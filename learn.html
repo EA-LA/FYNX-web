@@ -149,7 +149,6 @@
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
   <link rel="stylesheet" href="/assets/editorial-pages.css?v=20261109-nav-wrap">
   <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-  <script src="/assets/js/module-loader.js?v=20260922-routing" defer></script>
 <meta name="description" content="Explore finance learning resources, trading lesson outlines, quizzes and glossaries covering forex, stocks, crypto, funds, futures, bonds and options.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://www.fynxfinanceworld.com/learn.html">
@@ -278,9 +277,22 @@
       });
     }
 
-    // The shared module loader handles arrow, Home and End navigation.
+    // These static panels don't embed modules. Keep tab navigation with the page.
     modeTabs.forEach((tab, index) => {
       tab.addEventListener("click", () => setLearnMode(index));
+      tab.addEventListener("keydown", (event) => {
+        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const last = modeTabs.length - 1;
+        let next;
+        if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = last;
+        else if (event.key === "ArrowLeft") next = index === 0 ? last : index - 1;
+        else if (event.key === "ArrowRight") next = index === last ? 0 : index + 1;
+        else return;
+        event.preventDefault();
+        setLearnMode(next);
+        modeTabs[next].focus();
+      });
     });
 
   </script>

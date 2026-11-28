@@ -91,10 +91,9 @@ test('keyboard tablist keeps a single stop and moves focus, selection and panel 
       assert.equal(panel.tabIndex, 0);
     });
   }
-  assert.match(document.querySelector('script[src*="module-loader.js"]').getAttribute('src'), /module-loader\.js/);
+  assert.equal(document.querySelector('script[src*="module-loader.js"]'), null, 'static Learn tabs do not depend on the iframe loader');
   verify(0); // The first paint has the same state as the interactive widget.
   window.eval(controller.textContent);
-  window.eval(fs.readFileSync(path.join(root, 'assets/js/module-loader.js'), 'utf8'));
   tabs[0].focus();
   const key = (name, modifiers = {}) => {
     const event = new window.KeyboardEvent('keydown', { key: name, cancelable: true, bubbles: true, ...modifiers });
@@ -114,6 +113,7 @@ test('keyboard tablist keeps a single stop and moves focus, selection and panel 
   move('End', 1);
   assert.equal(key('ArrowDown'), false, 'ordinary page scrolling stays available');
   assert.equal(key('Tab'), false, 'Tab keeps its native sequential focus behavior');
+  assert.equal(key('ArrowLeft', { altKey:true }), false, 'Alt+Left preserves browser history navigation');
   verify(1);
   tabs[0].click();
   verify(0);
