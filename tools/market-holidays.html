@@ -377,6 +377,15 @@
     body:not(.dark-mode) .rightNote{color:rgba(0, 0, 0, .50)}
     /* Simple hide/show */
     .hidden{display:none!important}
+    .holiday-date-check{margin:1rem 0;padding:1rem;border:1px solid rgba(255,255,255,.16);border-radius:16px;background:rgba(255,255,255,.04)}
+    .holiday-date-check h2{font-size:1.15rem;margin:0 0 .3rem}
+    .holiday-date-check p{line-height:1.5;margin:0 0 .45rem}
+    .holiday-date-check label{display:block;margin:.6rem 0 .25rem;font-weight:700}
+    .holiday-date-check input{min-width:0;max-width:100%;min-height:44px;margin-bottom:.55rem;padding:.5rem .65rem;font:inherit;color:inherit;background:#151515;border:1px solid currentColor;border-radius:8px;color-scheme:dark}
+    body:not(.dark-mode) .holiday-date-check{background:#fff;border-color:rgba(0,0,0,.14)}
+    body:not(.dark-mode) .holiday-date-check input{background:#fff;color-scheme:light}
+    .holiday-date-check ul{padding-inline-start:1.2rem}
+    .holiday-date-check li{margin:.35rem 0;overflow-wrap:anywhere}
   </style>
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
@@ -522,6 +531,15 @@
       </p>
       <p id="calendarExportStatus" role="status" aria-live="polite" style="font-size:.82rem;padding-bottom:12px"></p>
     </div>
+    <section class="holiday-date-check" aria-labelledby="holiday-date-title">
+      <h2 id="holiday-date-title">Check a specific date</h2>
+      <p id="holidayDateHelp">Look up an exchange calendar date using the Region, Market Type and High Impact filters above. The date has its own year and does not change the other views or the calendar download.</p>
+      <label for="holidayDateLookup">Exchange calendar date</label>
+      <input type="date" id="holidayDateLookup" aria-describedby="holidayDateHelp holidayDateCoverage" disabled>
+      <p id="holidayDateStatus" role="status" aria-atomic="true">Choose a date to check the published holiday entries.</p>
+      <ul id="holidayDateMatches" aria-label="Holiday entries on this date" hidden></ul>
+      <p id="holidayDateCoverage">Coverage varies by exchange and year. No matching entry does not mean normal trading hours.</p>
+    </section>
 
     <!-- List -->
     <div class="section" id="secList">
@@ -910,6 +928,10 @@
     const impactBtn = document.getElementById("impactBtn");
     const downloadHolidays = document.getElementById("downloadHolidays");
     const calendarExportStatus = document.getElementById("calendarExportStatus");
+    const lookupDate = document.getElementById("holidayDateLookup");
+    const lookupStatus = document.getElementById("holidayDateStatus");
+    const lookupMatches = document.getElementById("holidayDateMatches");
+    const lookupYears = Array.from(yearSel.options, option => Number(option.value));
 
     const viewList = document.getElementById("viewList");
     const viewTimeline = document.getElementById("viewTimeline");
@@ -938,13 +960,48 @@
     const heatBody = document.getElementById("heatBody");
 
     /* ------------------------------ Filtering ------------------------------ */
-    function filtered() {
+    function filtered(year = state.year) {
       return ALL
-        .filter(h => h.date.getFullYear() === state.year)
+        .filter(h => h.date.getFullYear() === year)
         .filter(h => state.region === "all" ? true : h.regions.includes(state.region))
         .filter(h => state.market === "all" ? true : h.markets.includes(state.market))
         .filter(h => state.highImpactOnly ? h.impact === "high" : true)
         .sort((a,b) => a.date - b.date);
+    }
+
+    function renderDateLookup() {
+      if (!lookupDate || !lookupStatus || !lookupMatches) return;
+      const explain = message => { if (lookupStatus.textContent !== message) lookupStatus.textContent = message; };
+      lookupMatches.replaceChildren();
+      lookupMatches.hidden = true;
+      lookupDate.removeAttribute("aria-invalid");
+      const value = lookupDate.value;
+      if (!value && !lookupDate.validity.badInput) {
+        explain("Choose a date to check the published holiday entries.");
+        return;
+      }
+      const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      const [year, month, day] = parts ? parts.slice(1).map(Number) : [];
+      const civil = new Date(year, month - 1, day);
+      if (!lookupYears.includes(year) || civil.getFullYear() !== year || civil.getMonth() !== month - 1 || civil.getDate() !== day) {
+        lookupDate.setAttribute("aria-invalid", "true");
+        explain(`Enter a valid date from ${lookupYears[0]} through ${lookupYears[lookupYears.length - 1]}.`);
+        return;
+      }
+      const label = formatExchangeDate(civil, { year:"numeric", month:"short", day:"numeric" });
+      const matches = filtered(year).filter(h => h.date.getMonth() === month - 1 && h.date.getDate() === day);
+      if (!matches.length) {
+        explain(`No matching entries for ${label} under these filters.`);
+        return;
+      }
+      explain(`${matches.length} matching ${matches.length === 1 ? "entry" : "entries"} for ${label}.`);
+      for (const holiday of matches) {
+        const row = document.createElement("li");
+        const earlyNote = holiday.status === "early" && holiday.notes ? ` — ${holiday.notes}` : "";
+        row.textContent = `${holiday.name} · ${statusLabel(holiday.status)} · ${holiday.exchanges.join(", ")}${earlyNote}`;
+        lookupMatches.appendChild(row);
+      }
+      lookupMatches.hidden = false;
     }
 
     function nextEventForYear() {
@@ -1138,6 +1195,7 @@
       }).join('; ')+'. Missing entries do not mean open. Future emergency changes require exchange notices.';
 
       renderNext();
+      renderDateLookup();
       if (state.view === "list") renderList(items);
       if (state.view === "timeline") renderTimeline(items);
       if (state.view === "heatmap") renderHeatmap(items);
@@ -1192,6 +1250,13 @@
       yearSel.value = String(state.year);
       setPressed(impactBtn, state.highImpactOnly);
 
+      if (lookupDate && lookupStatus && lookupMatches) {
+        lookupDate.min = `${lookupYears[0]}-01-01`;
+        lookupDate.max = `${lookupYears[lookupYears.length - 1]}-12-31`;
+        lookupDate.disabled = false;
+        lookupDate.addEventListener("input", renderDateLookup);
+        lookupDate.addEventListener("change", renderDateLookup);
+      }
       setView("list");
       render();
 
