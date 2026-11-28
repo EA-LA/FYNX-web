@@ -688,12 +688,12 @@
         const vols = [...mvol.slice(0, t + 1)].filter(finite).sort((a, b) => a - b), hiVol = finite(mvol[t]) && vols.length > 250 && mvol[t] > quantile(vols, 0.5);
         // vol-scaled weight from the previous 126 days of WML
         const past = hist.slice(-126), wv = past.length >= 60 ? Math.min(2, 0.12 / (sd(past) * Math.sqrt(252) || 1)) : 1, wr = bear && hiVol ? 0 : wv;
-        let mRet = 1, mktRet = 1; const t2 = me[j + 1];
+        let mRet = 1, mktRet = 1, volRet = 1, covered = 0; const t2 = me[j + 1];
         for (let i = t + 1; i <= t2; i++) {
           const lw = W.map(([s]) => R[s][i]).filter(finite), ll = L.map(([s]) => R[s][i]).filter(finite); if (!lw.length || !ll.length) continue;
-          const x = mean(lw) - mean(ll); daily.push(x); dailyDates.push(dates[i]); dailyM.push(M[i]); wVol.push(wv); wReg.push(wr); hist.push(x); mRet *= 1 + x; mktRet *= 1 + M[i];
+          const x = mean(lw) - mean(ll); daily.push(x); dailyDates.push(dates[i]); dailyM.push(M[i]); wVol.push(wv); wReg.push(wr); hist.push(x); mRet *= 1 + x; mktRet *= 1 + M[i]; volRet *= 1 + x * wv; covered++;
         }
-        months.push({date: dates[t2].slice(0, 7), formed: dates[t], wml: mRet - 1, mkt: mktRet - 1, bear, hiVol, rebound: bear && mktRet > 1, winners: W, losers: L, wv, wr});
+        months.push({date: dates[t2].slice(0, 7), formed: dates[t], wml: mRet - 1, mkt: mktRet - 1, through: dates[t2], volScaled: covered ? volRet - 1 : NaN, bear, hiVol, rebound: bear && mktRet > 1, winners: W, losers: L, wv, wr});
       }
       // Current signal, formed as of today with the same 12-1 rule; regime as of today.
       const t = N - 1, jn = me.length - 1, tm = me[jn - 1], t12n = me[Math.max(0, jn - 12)];
@@ -723,6 +723,38 @@
     w.append(note('Long ' + r.now.winners.slice(0, 3).map(x => x[0]).join(' ') + ' · short ' + r.now.losers.slice(-3).map(x => x[0]).join(' ')));
     requestAnimationFrame(() => lineChart(cb, {series: [{v: r.eqPlain, color: '#7d8a83', width: 1.2, name: 'Plain'}, {v: r.eqReg, color: '#ffb000', width: 1.8, name: 'Regime-aware'}], log: true, yfmt: v => v.toFixed(2) + '×', aria: 'Momentum strategy growth', xs: r.dailyDates}));
   }
+  function rmomPauseSummary(periods) {
+    const pauses = periods.filter(p => p.bear && p.hiVol && p.wr === 0);
+    const observed = pauses.filter(p => finite(p.volScaled));
+    const losses = observed.filter(p => p.volScaled < 0).length;
+    const gains = observed.filter(p => p.volScaled > 0).length;
+    const recent = observed.slice().sort((a, b) => b.through.localeCompare(a.through)).slice(0, 5);
+    return {losses, gains, flat: observed.length - losses - gains, unavailable: pauses.length - observed.length, recent};
+  }
+
+  function rmomPauseCard(periods) {
+    const title = 'When the regime-aware strategy sat out';
+    const {losses, gains, flat, unavailable, recent} = rmomPauseSummary(periods);
+    const explainer = note('When bear and high-volatility conditions were both present at formation, the regime-aware model held no momentum exposure. The comparison uses the same vol-scaled strategy without the pause. It excludes costs and cash interest.');
+    if (!recent.length && !unavailable) return card(title, note('No holding periods met both conditions in this backtest.'), explainer);
+    const summary = note(`In this backtest, the pause avoided ${losses} loss periods and missed ${gains} gain periods. ${flat} were flat.${unavailable ? ' Vol-scaled returns were unavailable for ' + unavailable + ' paused periods.' : ''}`);
+    if (!recent.length) return card(title, summary, explainer);
+    const region = el('div'); region.style.cssText = 'min-width:0;max-width:100%;overflow-x:auto'; region.tabIndex = 0;
+    region.setAttribute('role', 'region'); region.setAttribute('aria-label', 'Most recent paused holding periods');
+    const table = el('table', 'fx-ql-tbl fx-rmom-pauses'), head = el('thead'), header = el('tr'), body = el('tbody');
+    table.setAttribute('aria-label', 'Most recent paused holding periods');
+    for (const text of ['Signal date', 'Period through', 'Vol-scaled return']) {
+      const th = el('th', '', text); th.scope = 'col'; header.append(th);
+    }
+    for (const p of recent) {
+      const row = el('tr');
+      row.append(el('td', '', p.formed), el('td', '', p.through), el('td', '', spct(p.volScaled, 2)));
+      body.append(row);
+    }
+    head.append(header); table.append(head, body); region.append(table);
+    return card(title, summary, region, note('Up to five latest measured periods. This comparison describes those periods, not the effect on the full portfolio or a forecast.'), explainer);
+  }
+
   async function renderRmomPage(host) {
     PG.setHead('RMOM', 'Regime-dependent momentum', 'Winners minus losers, split by market regime: when does momentum pay, and when does it crash? (Daniel & Moskowitz)');
     const wrap = el('div', 'fx-ql fx-ql-page'); host.append(wrap);
@@ -741,6 +773,7 @@
     const tbl = el('table', 'fx-ql-tbl'), th = el('tr'); ['STATE', 'MONTHS', 'AVG WML / MONTH', 'MONTHLY VOL', 'HIT RATE', 'WORST MONTH', 'BEST MONTH', 'WML BETA TO MARKET'].forEach(x => th.append(el('th', '', x))); tbl.append(th);
     for (const [n, s] of r.states) { const tr = el('tr'); if (!s.n) { tr.append(el('td', '', n), el('td', '', '0'), ...Array.from({length: 6}, () => el('td', '', '—'))); tbl.append(tr); continue; } const m = el('td', '', spct(s.mean, 2)); m.style.color = s.mean >= 0 ? '#3ecf8e' : '#ff5a4f'; const bt = el('td', '', num(s.beta)); if (s.beta < -0.3) bt.style.color = '#ff5a4f'; tr.append(el('td', '', n), el('td', '', String(s.n)), m, el('td', '', pct(s.sd, 1)), el('td', '', pct(s.hit, 0)), el('td', '', spct(s.worst)), el('td', '', spct(s.best)), bt); tbl.append(tr); }
     const tc = card('MOMENTUM BY REGIME', tbl, note('The Daniel–Moskowitz pattern: in bear markets the loser portfolio is full of beaten-down, high-beta names, so winners-minus-losers carries a negative market beta. When the market rebounds, losers jump and momentum crashes. Look at the beta and the “bear + rebound” row.')); tc.style.overflowX = 'auto'; out.append(tc);
+    out.append(rmomPauseCard(r.months));
     const two = el('div', 'fx-qr-two'), mb = chartBox(240);
     const legs = el('div', 'fx-qr-two'), lw = el('table', 'fx-qr-mini'), ll = el('table', 'fx-qr-mini');
     for (const [t, list, color] of [[lw, r.now.winners, '#3ecf8e'], [ll, r.now.losers.slice().reverse(), '#ff5a4f']]) { const h = el('tr'); h.append(el('th', '', t === lw ? 'LONG · WINNERS' : 'SHORT · LOSERS'), el('th', '', '12-1 RET')); t.append(h); for (const [s, v] of list) { const tr = el('tr'), c = el('td', '', spct(v, 0)); c.style.color = color; tr.append(el('td', '', s), c); t.append(tr); } }
@@ -774,5 +807,5 @@
     T.PAGE_NAMES.push('VCLUST', 'GARCH', 'ISEAS', 'SEASONALITY', 'FACTOR', 'RMOM', 'MOMENTUM');
   }
   if (T.DESK_DEFS?.quant) Object.assign(T.DESK_DEFS.quant, {slots: ['oflow', 'panic', 'mcvar', 'vclust', 'iseas', 'factor', 'rmom'], grid: {cols: '1fr 1fr 1fr 1fr 1fr 1fr', areas: ['s1 s1 s1 s2 s2 s2', 's1 s1 s1 s2 s2 s2', 's3 s3 s4 s4 s5 s5', 's6 s6 s6 s7 s7 s7']}});
-  T.QuantResearch = {acf, garch, rollingBetaSummary, weekdayHourRows, fittedBandCoverage, ols, ljungBox, chi2p, intradayReturns, loadBars, mean, sd, ui: {frame, label, lineChart, heatmap, heatColor, legendScale, card, chartBox, note, chips, symbolBox, pill, betaBar}};
+  T.QuantResearch = {acf, garch, rmomPauseSummary, rollingBetaSummary, weekdayHourRows, fittedBandCoverage, ols, ljungBox, chi2p, intradayReturns, loadBars, mean, sd, ui: {frame, label, lineChart, heatmap, heatColor, legendScale, card, chartBox, note, chips, symbolBox, pill, betaBar}};
 });
