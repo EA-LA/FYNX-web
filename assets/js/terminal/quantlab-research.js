@@ -723,11 +723,24 @@
     w.append(note('Long ' + r.now.winners.slice(0, 3).map(x => x[0]).join(' ') + ' · short ' + r.now.losers.slice(-3).map(x => x[0]).join(' ')));
     requestAnimationFrame(() => lineChart(cb, {series: [{v: r.eqPlain, color: '#7d8a83', width: 1.2, name: 'Plain'}, {v: r.eqReg, color: '#ffb000', width: 1.8, name: 'Regime-aware'}], log: true, yfmt: v => v.toFixed(2) + '×', aria: 'Momentum strategy growth', xs: r.dailyDates}));
   }
+  // A monthly product of daily multipliers can miss exact 1 by a few floating-point units.
+  // This tolerance is only for the evidence card; the strategy and its equity paths are unchanged.
+  const RMOM_ROUNDING_TOL = 32 * Number.EPSILON;
+  const rmomPauseDirection = v => Math.abs(v) <= RMOM_ROUNDING_TOL ? 0 : Math.sign(v);
+  function rmomPauseReturnText(v) {
+    if (!finite(v)) return '—';
+    const dir = rmomPauseDirection(v);
+    if (!dir) return '0.00%';
+    const magnitude = Math.abs(v);
+    if (magnitude < 0.000001) return dir > 0 ? 'Gain <0.0001%' : 'Loss <0.0001%';
+    return spct(v, magnitude < 0.0001 ? 4 : 2);
+  }
+
   function rmomPauseSummary(periods) {
     const pauses = periods.filter(p => p.bear && p.hiVol && p.wr === 0);
     const observed = pauses.filter(p => finite(p.volScaled));
-    const losses = observed.filter(p => p.volScaled < 0).length;
-    const gains = observed.filter(p => p.volScaled > 0).length;
+    const losses = observed.filter(p => rmomPauseDirection(p.volScaled) < 0).length;
+    const gains = observed.filter(p => rmomPauseDirection(p.volScaled) > 0).length;
     const recent = observed.slice().sort((a, b) => b.through.localeCompare(a.through)).slice(0, 5);
     return {losses, gains, flat: observed.length - losses - gains, unavailable: pauses.length - observed.length, recent};
   }
@@ -748,7 +761,7 @@
     }
     for (const p of recent) {
       const row = el('tr');
-      row.append(el('td', '', p.formed), el('td', '', p.through), el('td', '', spct(p.volScaled, 2)));
+      row.append(el('td', '', p.formed), el('td', '', p.through), el('td', '', rmomPauseReturnText(p.volScaled)));
       body.append(row);
     }
     head.append(header); table.append(head, body); region.append(table);
@@ -807,5 +820,5 @@
     T.PAGE_NAMES.push('VCLUST', 'GARCH', 'ISEAS', 'SEASONALITY', 'FACTOR', 'RMOM', 'MOMENTUM');
   }
   if (T.DESK_DEFS?.quant) Object.assign(T.DESK_DEFS.quant, {slots: ['oflow', 'panic', 'mcvar', 'vclust', 'iseas', 'factor', 'rmom'], grid: {cols: '1fr 1fr 1fr 1fr 1fr 1fr', areas: ['s1 s1 s1 s2 s2 s2', 's1 s1 s1 s2 s2 s2', 's3 s3 s4 s4 s5 s5', 's6 s6 s6 s7 s7 s7']}});
-  T.QuantResearch = {acf, garch, rmomPauseSummary, rollingBetaSummary, weekdayHourRows, fittedBandCoverage, ols, ljungBox, chi2p, intradayReturns, loadBars, mean, sd, ui: {frame, label, lineChart, heatmap, heatColor, legendScale, card, chartBox, note, chips, symbolBox, pill, betaBar}};
+  T.QuantResearch = {acf, garch, rmomPauseSummary, rmomPauseReturnText, rollingBetaSummary, weekdayHourRows, fittedBandCoverage, ols, ljungBox, chi2p, intradayReturns, loadBars, mean, sd, ui: {frame, label, lineChart, heatmap, heatColor, legendScale, card, chartBox, note, chips, symbolBox, pill, betaBar}};
 });
