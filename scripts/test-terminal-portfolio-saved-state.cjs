@@ -14,7 +14,8 @@ function element(_tag, className) {
     textContent: '',
     append(...children) {this.children.push(...children);},
     replaceChildren(...children) {this.children = children;},
-    addEventListener() {},
+    listeners: {},
+    addEventListener(type, fn) { this.listeners[type] = fn; },
     setAttribute() {},
     getBoundingClientRect() { return {left: 0, top: 0, width: 390, height: 440}; }
   };
@@ -159,4 +160,21 @@ test('changing a chart market uses in-Terminal navigation without queuing a clos
   await h.pages.chart(element(), 'AAPL', () => true);
   h.buttons.find(b => b.label.startsWith('Change market')).click();
   assert.deepEqual(calls, [['open', 'chart', 'MSFT']]);
+});
+
+
+test('price readout uses SVG chart coordinates rather than the letterboxed CSS box', async () => {
+  const h = setup(), host = element();
+  await h.pages.chart(host, 'AAPL', () => true);
+  const graph = host.children.find(n => n.className === 'pg-chart');
+  const [svg, readout] = graph.children;
+  // Pointer in viewport px = 100px left gutter + half the SVG coordinate.
+  svg.getScreenCTM = () => ({inverse: () => ({x: x => 2 * (x - 100), y: y => 2 * y})});
+  svg.createSVGPoint = () => ({matrixTransform(m) { return {x: m.x(this.x), y: m.y(this.y)}; }});
+  const firstCandleX = 8 + (640 - 8 - 70) / 6 / 2;
+  svg.listeners.pointermove({clientX: 100 + firstCandleX / 2, clientY: 100});
+  assert.match(readout.textContent, /^2026-11-10 · O 100 /);
+  svg.getScreenCTM = () => null;
+  svg.listeners.pointermove({clientX: 999, clientY: 0});
+  assert.match(readout.textContent, /^2026-11-10 · O 100 /, 'missing transform should not change the readout');
 });
