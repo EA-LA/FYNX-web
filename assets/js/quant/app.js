@@ -9,7 +9,7 @@
   function selectStrategyModel(model){$('strategyModel').value=model;state.news=model==='news';$('meanLookbackLabel').hidden=$('meanEntryZLabel').hidden=model!=='mean-reversion';}
   const marketChanges = new Map(),marketQuotes=new Map(),archiveCloses=new Map(),quoteFailures=new Map();
   let quoteRequest=null,quoteAttemptAt=0,quoteRefreshTimer,quotesUnconfigured=false;
-  let portfolioSelectionTouched=false,savedVersion=0;
+  let portfolioSelectionTouched=false,portfolioMarket=null,savedVersion=0;
   let pendingSaved={strategies:new Set(),portfolios:new Set()};
   const steps = {backtest:'bt',optimize:'opt',portfolio:'port',montecarlo:'mc',ftmo:'ftmo',deploy:'dep'};
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -186,12 +186,16 @@
     log('Walk-forward calculation complete. Cells with fewer than ten trades are excluded.');
   }
   function renderSleeves() {
-    const checked=new Set([...document.querySelectorAll('#sleeves input:checked')].map(el=>el.value));const initial=!$('sleeves').children.length;
+    const marketChanged=portfolioMarket!==state.symbol;
+    // The default follows the current market; deliberate multi-market or saved selections stay put.
+    const checked=new Set(marketChanged&&!portfolioSelectionTouched?[state.symbol]:[...document.querySelectorAll('#sleeves input:checked')].map(el=>el.value));
+    portfolioMarket=state.symbol;
     const markets=Q.SYMBOLS.map(s=>({id:s.id,name:`ATR · ${s.label}`}));
     const entries=[...markets,{id:'news',name:`News · ${symbol().label}`},...state.sleeves.map((s,i)=>({id:`custom-${i}`,name:s.name}))];
-    $('sleeves').innerHTML=entries.map(s=>`<label><input type="checkbox" value="${esc(s.id)}" ${state.busy?'disabled':''} ${(checked.has(s.id)||(initial&&s.id===state.symbol))?'checked':''}>${esc(s.name)}</label>`).join('');
+    $('sleeves').innerHTML=entries.map(s=>`<label><input type="checkbox" value="${esc(s.id)}" ${state.busy?'disabled':''} ${checked.has(s.id)?'checked':''}>${esc(s.name)}</label>`).join('');
     $('loadSaved').textContent=`My strategies (${state.saved.length})`;
-    if(!$('newsSleeveStatus')){const note=document.createElement('p');note.id='newsSleeveStatus';note.className='note';note.textContent='The default portfolio adds a news sleeve only when verified historical releases are available.';$('sleeves').after(note);}
+    if(!$('newsSleeveStatus')){const note=document.createElement('p');note.id='newsSleeveStatus';note.className='note';$('sleeves').after(note);}
+    if(marketChanged)$('newsSleeveStatus').textContent='The default portfolio adds a news sleeve only when verified historical releases are available.';
   }
   function confirmedHistory(data,market,from,to) {
     if(data.scheduled||data.status==='scheduled')throw new Error('A schedule cannot be used as a record of past news releases.');
