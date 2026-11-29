@@ -314,6 +314,67 @@
     requestAnimationFrame(() => { prevXY = null; networkSvg(split, t); timelineSvg(tl, {sel: t, years: 2, onPick: () => T.openPage('panic')}); });
   }
 
+  function panicDateComparison(data, baseline, selected) {
+    return [
+      ['Average correlation', data.avg, 1],
+      ['Top factor share', data.share, 100],
+      ['SPY drawdown', data.dd, 100]
+    ].map(([label, values, scale]) => {
+      const a = values[baseline], b = values[selected];
+      return {label, baseline: a, selected: b, scale, delta: finite(a) && finite(b) ? (b - a) * scale : NaN};
+    });
+  }
+  function panicComparisonControls(data, selected) {
+    let baseline = null, painted = null;
+    const card = el('div', 'fx-ql-card'), actions = el('div', 'fx-ql-row'), status = el('p', 'fx-ql-note'), out = el('div');
+    card.append(el('h3', '', 'Compare two dates'));
+    out.style.cssText = 'min-width:0;max-width:100%;overflow-x:auto';
+    status.setAttribute('role', 'status');
+    const pin = btn('Use selected date as baseline', 'fx-ql-btn', () => {
+      baseline = selected();
+      status.textContent = `Baseline set to ${data.A.dates[baseline]}.`;
+      update();
+    });
+    const clear = btn('Clear baseline', 'fx-ql-btn', () => {
+      baseline = null;
+      status.textContent = 'Baseline cleared.';
+      pin.focus();
+      update();
+    });
+    pin.style.minHeight = clear.style.minHeight = '44px';
+    actions.append(pin, clear); card.append(actions, status, out);
+    function update() {
+      const t = selected(), key = baseline === null ? 'empty' : baseline + '|' + t;
+      if (painted === key) return;
+      painted = key;
+      clear.disabled = baseline === null;
+      if (baseline === null) {
+        out.replaceChildren(el('p', 'fx-ql-note', 'Set a baseline, then move to another date on the timeline to see what changed.'));
+        return;
+      }
+      const table = el('table', 'fx-ql-tbl'), head = el('thead'), hr = el('tr'), body = el('tbody');
+      table.setAttribute('aria-label', 'Panic detector date comparison');
+      for (const value of ['Metric', 'Baseline', 'Selected', 'Change']) {
+        const th = el('th', '', value); th.scope = 'col'; hr.append(th);
+      }
+      head.append(hr);
+      for (const row of panicDateComparison(data, baseline, t)) {
+        const r = el('tr'), th = el('th', '', row.label);
+        th.scope = 'row'; th.style.whiteSpace = 'normal';
+        const fmt = v => finite(v) ? row.scale === 1 ? v.toFixed(3) : pct(v, 1) : '—';
+        const digits = row.scale === 1 ? 3 : 1, suffix = row.scale === 1 ? '' : ' pp';
+        const change = !finite(row.delta) ? '—' : Math.abs(row.delta) < 0.5 * (10 ** -digits) ? (0).toFixed(digits) + suffix :
+          (row.delta > 0 ? '+' : '−') + Math.abs(row.delta).toFixed(digits) + suffix;
+        r.append(th, el('td', '', fmt(row.baseline)), el('td', '', fmt(row.selected)), el('td', '', change)); body.append(r);
+      }
+      table.append(head, body);
+      out.replaceChildren(el('p', 'fx-ql-note', `Baseline: ${data.A.dates[baseline]} · Selected: ${data.A.dates[t]}`), table,
+        el('p', 'fx-ql-note', 'Change is selected minus baseline; pp means percentage points. Each date uses its already calculated observations.'));
+    }
+    update();
+    return {card, update};
+  }
+
   async function renderPanicPage(host) {
     PG.setHead('PANIC', 'Market panic detector', '50 large US stocks · 60-day rolling correlations · 5 years of daily closes');
     const wrap = el('div', 'fx-ql fx-ql-page'); host.append(wrap);
@@ -338,7 +399,8 @@
     for (const t of ['Each dot is a stock, coloured by sector. Stocks that moved together over the last 60 trading days sit close; the distance is √(2(1 − correlation)), on the same scale every day.', 'Calm markets spread out into sector clusters. In a sell-off almost everything moves together, so the whole network collapses towards the centre and red links (correlation 0.6 or more) appear everywhere.', 'Average correlation is the mean of all 1,225 pairwise correlations. λ1/N is the share of all stock variance explained by the single strongest common factor (the top eigenvalue of the correlation matrix divided by the number of stocks). Both rising together is the classic warning that diversification inside equities is failing.', 'Prices: Yahoo Finance daily adjusted closes via FYNX. Computed in your browser. History, not a forecast.']) explain.append(el('p', 'fx-ql-note', t));
     right.append(explain);
     split.append(left, right);
-    wrap.append(head, gWrap, kp, ctrl, split);
+    const compare = panicComparisonControls(P, () => sel);
+    wrap.append(head, gWrap, kp, ctrl, compare.card, split);
     const failed = Object.keys(P.failed || {}).filter(s => UNIVERSE.includes(s)); if (failed.length) wrap.append(el('p', 'fx-ql-note', `Not loaded: ${failed.join(', ')}.`));
     function go(t, {fromSlider = false} = {}) {
       sel = Math.max(P.first, Math.min(P.last, t)); if (!fromSlider) slider.value = sel;
@@ -347,6 +409,7 @@
       gWrap.replaceChildren(); gauge(gWrap, p);
       kp.replaceChildren(); kpis(kp, [['AVG CORRELATION', P.avg[sel].toFixed(3), `higher than ${Math.round(p * 100)}% of days`, col], ['λ1 / N', P.share[sel].toFixed(3), 'top eigenvalue share'], ['LINKS ρ ≥ 0.6', String(layoutCount(sel)), `of 1,225 pairs`], ['SPY FROM HIGH', finite(P.dd[sel]) ? pct(P.dd[sel], 1) : '—', 'drawdown'], ['FIVE-YEAR RANGE', `${quantile(P.hist, 0).toFixed(2)}–${quantile(P.hist, 1).toFixed(2)}`, 'avg correlation']]);
       dateLab.textContent = P.A.dates[sel];
+      compare.update();
       networkSvg(netHost, sel, {big: true}); timelineSvg(tl, {sel, big: true, onPick: t2 => go(t2)});
     }
     const layoutCount = t => { const C = P.corrs.get(nearestCorrIndex(t)), n = P.n; let c = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (C[i * n + j] >= 0.6) c++; return c; };
@@ -629,5 +692,5 @@
       grid: {cols: '1fr 1fr 1fr 1fr 1fr 1fr', areas: ['s1 s1 s1 s2 s2 s2', 's1 s1 s1 s2 s2 s2', 's3 s3 s4 s5 s6 s7']}};
     const wi = T.DESK_ORDER.indexOf('world'); T.DESK_ORDER.splice(wi >= 0 ? wi + 1 : 1, 0, 'quant');
   }
-  T.QuantLab = {loadCloses, alignedReturns, quantile, erfc, cholesky, topEigen, kpis, UNIVERSE, SECTOR_OF, lossThresholdStats};
+  T.QuantLab = {loadCloses, alignedReturns, quantile, erfc, cholesky, topEigen, kpis, UNIVERSE, SECTOR_OF, lossThresholdStats, panicDateComparison};
 });
