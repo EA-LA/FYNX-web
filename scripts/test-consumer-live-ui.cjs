@@ -989,3 +989,59 @@ test('late paid analysis and list responses are discarded before Firebase notifi
   }finally{h.close();}
  }
 });
+
+test('saved Journal analysis labels its snapshot and explicitly compares without replacing it',async()=>{
+ const saved={id:'snapshot',name:'November review',product:'analytics',createdAt:Date.UTC(2026,10,7,16),input:{},result:{trades:1,netPL:100,winRate:100}};
+ let current={trades:2,netPL:60,winRate:50},fail=false;
+ const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:data=>{
+  if(data.action==='list')return {items:[saved],limit:25};
+  if(data.action==='run'){if(fail)throw Error('Journal temporarily unavailable');return {result:current};}
+ }});
+ try{
+  const doc=h.document, result=doc.getElementById('result'), open=doc.querySelector('#savedItems article button');
+  open.onclick();
+  assert.equal(h.calls.filter(x=>x.action==='run').length,0,'opening a snapshot is not a refresh');
+  assert.equal(result.querySelector('time').dateTime,'2026-11-07T16:00:00.000Z');
+  assert.match(result.textContent,/Saved Journal snapshot/);
+  const compare=result.querySelector('[aria-labelledby="journal-snapshot-title"] button');
+  await compare.onclick();
+  assert.equal(h.calls.filter(x=>x.action==='run'&&x.product==='analytics').length,1);
+  const rows=()=>[...result.querySelectorAll('section table tbody tr')].map(row=>[...row.cells].map(cell=>cell.textContent));
+  assert.deepEqual(rows(),[['Trades','1','2','+1'],['Net P/L','100','60','-40'],['Win rate','100%','50%','-50 pp']]);
+  assert.equal(result.querySelectorAll('section table tbody th[scope=row]').length,3);
+  assert.match(result.querySelector(':scope > .metric-grid').textContent,/Net P\/L100/);
+  assert.equal(doc.getElementById('workspaceName').value,saved.name);
+  assert.equal(h.calls.filter(x=>['save','delete'].includes(x.action)).length,0);
+  assert.equal(saved.result.netPL,100);
+  current={trades:0,netPL:0,winRate:0};
+  await compare.onclick();
+  assert.deepEqual(rows().at(-1),['Win rate','100%','—','—'],'no trades is not a meaningful 0% win rate');
+  fail=true;
+  await compare.onclick();
+  assert.equal(result.querySelector('section table'),null);
+  assert.match(doc.getElementById('status').textContent,/Journal temporarily unavailable/);
+  assert.match(result.querySelector(':scope > .metric-grid').textContent,/Net P\/L100/);
+ }finally{h.close();}
+});
+
+test('legacy Journal snapshot dates stay unknown and late comparison does not cross a tool switch',async()=>{
+ let release;
+ const h=await load({user:true,tier:'starter',handler:data=>{
+  if(data.action==='list')return {items:[{id:'old',name:'Legacy',product:'analytics',input:{},result:{trades:1,netPL:50}}],limit:25};
+  if(data.action==='run')return new Promise(resolve=>{release=resolve;});
+ }});
+ try{
+  const doc=h.document, result=doc.getElementById('result');
+  doc.querySelector('#savedItems article button').onclick();
+  assert.match(result.textContent,/Save date unavailable/);
+  assert.equal(result.querySelector('time'),null);
+  const pending=result.querySelector('section button').onclick();
+  assert.equal(typeof release,'function');
+  doc.querySelector('#productCards [data-key="risk"]').onclick();
+  release({result:{trades:2,netPL:999}});
+  await pending;
+  assert.doesNotMatch(result.textContent,/999|saved Journal snapshot|recorded Journal results/i);
+  assert.match(doc.getElementById('toolTitle').textContent,/Position risk planner/);
+  assert.doesNotMatch(doc.getElementById('status').textContent,/comparison ready/i);
+ }finally{h.close();}
+});
