@@ -4,8 +4,11 @@ on:
     paths:
       - 'tools/stock.html'
       - 'assets/js/stock-two-exit.js'
+      - 'assets/js/stock-average-entry.js'
+      - 'assets/js/calculator-decimal-input.js'
       - 'assets/vendor/decimal.js'
       - 'scripts/test-stock-two-exit.cjs'
+      - 'scripts/test-stock-average-entry.cjs'
       - '.github/workflows/stock-two-exit.yml'
 permissions:
   contents: read
@@ -19,5 +22,5 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: node --check assets/js/stock-two-exit.js
-      - run: node --test scripts/test-stock-two-exit.cjs scripts/test-stock-plan.cjs scripts/test-stock-risk-result-freshness.cjs
+      - run: node --check assets/js/stock-two-exit.js && node --check assets/js/stock-average-entry.js
+      - run: node --test scripts/test-stock-two-exit.cjs scripts/test-stock-plan.cjs scripts/test-stock-risk-result-freshness.cjs scripts/test-stock-average-entry.cjs
