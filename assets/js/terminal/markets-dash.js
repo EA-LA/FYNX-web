@@ -464,8 +464,20 @@
     let ix = pref('hm-ix', 'sp500'), period = pref('hm-per', '1D');
     const bar = el('div', 'ov-bar'), box = el('div', 'xm-box'), legend = el('div', 'xm-legend');
     const LIM = {'1D': 3, '1W': 6, '1M': 10, '6M': 20, YTD: 25, '1Y': 30};
+    // Keep these buttons mounted so selecting a filter or resizing the map never drops keyboard focus.
+    const indexChoices = [['sp500', 'S&P 500'], ['ndx', 'NASDAQ 100'], ['dow', 'DOW 30']];
+    const periodChoices = ['1D', '1W', '1M', '6M', 'YTD', '1Y'].map(p => [p, p === '1D' ? 'TODAY' : p]);
+    const indexTabs = PG.pageTabs(indexChoices, ix, v => { ix = v; setPref('hm-ix', v); draw(); });
+    const periodTabs = PG.pageTabs(periodChoices, period, v => { period = v; setPref('hm-per', v); draw(); });
+    bar.append(indexTabs, periodTabs);
+    const syncTabs = (tabs, choices, active) => choices.forEach(([key], i) => {
+      const button = tabs.children[i], on = key === active;
+      button.classList.toggle('on', on);
+      button.setAttribute('aria-pressed', String(on));
+    });
     function draw() {
-      bar.replaceChildren(PG.pageTabs([['sp500', 'S&P 500'], ['ndx', 'NASDAQ 100'], ['dow', 'DOW 30']], ix, v => { ix = v; setPref('hm-ix', v); draw(); }), PG.pageTabs(['1D', '1W', '1M', '6M', 'YTD', '1Y'].map(p => [p, p === '1D' ? 'TODAY' : p]), period, v => { period = v; setPref('hm-per', v); draw(); }));
+      syncTabs(indexTabs, indexChoices, ix);
+      syncTabs(periodTabs, periodChoices, period);
       box.replaceChildren();
       const qs = members(ix).map(mq).filter(q => q && finite(q.cap) && q.cap > 0), lim = LIM[period];
       if (!qs.length) return box.append(el('p', 'fx-empty', 'Market values are not available right now.'));

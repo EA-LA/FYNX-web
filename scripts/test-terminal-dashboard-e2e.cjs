@@ -110,8 +110,8 @@ function harness() {
 let browser;
 test.before(async () => { browser = await chromium.launch({executablePath, args: ['--no-sandbox']}); });
 test.after(async () => { await browser?.close(); });
-async function boot({time = NOW, width = 1600, height = 1100} = {}) {
-  const ctx = await browser.newContext({viewport: {width, height}}), page = await ctx.newPage();
+async function boot({time = NOW, width = 1600, height = 1100, phone = false} = {}) {
+  const ctx = await browser.newContext({viewport: {width, height}, isMobile: phone, hasTouch: phone}), page = await ctx.newPage();
   await page.clock.install({time: new Date(time)});
   const json = (route, body) => route.fulfill({contentType: 'application/json', body: JSON.stringify(body)});
   await page.route('**/*', route => {
@@ -228,4 +228,32 @@ test('HMAP heat map by sector and industry with periods; INDUSTRIES table', asyn
   await page.waitForSelector('.ov-card');
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+
+test('HMAP keeps index and period controls focused through selection and a responsive redraw', async () => {
+  for (const width of [1365,390]) {
+    const phone = width === 390;
+    const {ctx,page,errors} = await boot({width,height:900,phone});
+    try {
+      await command(page,'HMAP');
+      await page.locator('.xm-tile').first().waitFor();
+      const choose = async label => {
+        const control=page.locator('.ov-bar').getByRole('button',{name:label,exact:true});
+        await control.focus();
+        if(phone) await control.tap(); else await control.press('Enter');
+        assert.equal(await control.getAttribute('aria-pressed'),'true');
+        assert.equal(await control.evaluate(el=>document.activeElement===el),true,label+' retains focus');
+        return control;
+      };
+      await choose('NASDAQ 100');
+      const period = await choose('YTD');
+      await page.locator('.xm-tile').first().evaluate(el=>el.dataset.oldTile='true');
+      await page.setViewportSize({width:width+100,height:900});
+      await page.waitForFunction(()=>!document.querySelector('[data-old-tile]'));
+      assert.equal(await period.evaluate(el=>document.activeElement===el),true,'resize did not remove the active period');
+      assert.equal(await period.getAttribute('aria-pressed'),'true');
+      assert.deepEqual(errors,[]);
+    } finally { await ctx.close(); }
+  }
 });
