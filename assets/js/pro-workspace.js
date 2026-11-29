@@ -18,6 +18,12 @@ const title=k=>k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCas
 // Position sizing returns values down to 0.000001; rounding units to 3 decimals can falsely show zero.
 const fmt=(v,key)=>typeof v==='number'?v.toLocaleString(undefined,{maximumFractionDigits:key==='units'?6:3}):v===null?'—':String(v);
 function node(tag,text,className){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(className)e.className=className;return e;}
+// Paid result tables may overflow on narrow screens; let keyboard users focus and scroll them.
+function resultTableWrap(label){
+ const wrap=node('div',undefined,'table-wrap');
+ wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label',label);
+ return wrap;
+}
 function status(s){$('status').textContent=s;}
 function clearExportUrl(){if(exportUrl){URL.revokeObjectURL(exportUrl);exportUrl=null;}}
 function expireExport(url){
@@ -76,8 +82,9 @@ function renderPathInspector(area,values){
  const simulated=selected==='simulation',details=node('details');details.className='path-inspector';
  details.append(node('summary','Inspect path: trade changes and drawdowns'));
  details.append(node('p',simulated?'One illustrative simulated path, not the distribution across all 500 paths. Amounts are in account currency; not a forecast.':'Recorded Journal trade order. Cumulative realized P/L starts at zero, not account equity. Amounts are in account currency.'));
- const wrap=node('div',undefined,'table-wrap'),table=node('table');
- table.append(node('caption',simulated?'Illustrative equity path details':'Realized P/L path details'));
+ const caption=simulated?'Illustrative equity path details':'Realized P/L path details';
+ const wrap=resultTableWrap(caption),table=node('table');
+ table.append(node('caption',caption));
  const head=node('tr'),thead=node('thead');
  for(const label of ['Step',simulated?'Equity':'Cumulative P/L','Change','Drawdown from peak']){const th=node('th',label);th.scope='col';head.append(th);}
  thead.append(head);table.append(thead);const body=node('tbody');
@@ -111,8 +118,9 @@ function renderPortfolioDrivers(area,rows){
  const details=node('details',undefined,'portfolio-drivers');
  details.append(node('summary','Inspect stress drivers by symbol'));
  details.append(node('p','Positions with the same symbol are combined before ranking. Losses and gains are shown separately, in account currency.'));
- const wrap=node('div',undefined,'table-wrap'),table=node('table');
- table.append(node('caption','Symbol contributions to this price shock'));
+ const caption='Symbol contributions to this price shock';
+ const wrap=resultTableWrap(caption),table=node('table');
+ table.append(node('caption',caption));
  const head=node('tr'),thead=node('thead');
  for(const label of ['Symbol','Impact','Scenario P/L','Share of impact group']){const th=node('th',label);th.scope='col';head.append(th);}
  thead.append(head);table.append(thead);
@@ -164,8 +172,7 @@ function renderSimulationComparison(area,result,input){
    panel.append(node('p','Baseline: '+assumptions(baseline.assumptions)),node('p','Latest: '+assumptions(latest.assumptions)));
    if(baseline.assumptions.balance!==latest.assumptions.balance||baseline.assumptions.trades!==latest.assumptions.trades)
     panel.append(node('p','Starting equity or trade count differs. The change reflects different assumptions, not a like-for-like improvement.'));
-   const wrap=node('div',undefined,'table-wrap'),table=node('table'),thead=node('thead'),header=node('tr'),body=node('tbody');
-   wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Scrollable simulation comparison');
+   const wrap=resultTableWrap('Scrollable simulation comparison'),table=node('table'),thead=node('thead'),header=node('tr'),body=node('tbody');
    table.append(node('caption','Simulated outcomes: baseline versus latest'));
    for(const label of ['Metric','Baseline','Latest','Change']){const cell=node('th',label);cell.scope='col';header.append(cell);}
    thead.append(header);table.append(thead);
@@ -190,8 +197,9 @@ function render(result,simulationInput=null){clearExportUrl();hasCurrentResult=t
  if(values.length){const min=Math.min(...values),max=Math.max(...values),span=max-min||1;const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 600 170');svg.setAttribute('role','img');svg.setAttribute('aria-label',selected==='simulation'?'One illustrative simulated equity path':'Cumulative realized Journal profit and loss, starting at zero');const line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',values.map((v,i)=>`${10+i/Math.max(1,values.length-1)*580},${150-(v-min)/span*130}`).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','2');svg.append(line);area.append(svg);area.append(node('p',`${selected==='simulation'?'One illustrative path':'Cumulative P/L from zero'} · range ${fmt(min)} to ${fmt(max)} · account currency`));}
  renderPathInspector(area,result.curve);
  for(const key of ['rows','scenarios'])if(result[key]?.length){
-  const wrap=node('div',undefined,'table-wrap'),table=node('table');
-  const caption=node('caption',key==='scenarios'?'Scenario comparison results':selected==='portfolio'?'Portfolio stress test results':'Journal analysis results');
+  const label=key==='scenarios'?'Scenario comparison results':selected==='portfolio'?'Portfolio stress test results':'Journal analysis results';
+  const wrap=resultTableWrap(label),table=node('table');
+  const caption=node('caption',label);
   const thead=node('thead'),head=node('tr');
   const cols=Object.keys(result[key][0]).filter(k=>k!=='notice');
   cols.forEach(k=>{const th=node('th',title(k));th.scope='col';head.append(th);});
@@ -223,7 +231,7 @@ function renderJournalSnapshot(saved,createdAt){
   const {data}=await call({action:'run',product:'analytics',input:{}});
   if(!panel.isConnected||selected!=='analytics'||!entitled())return;
   const current=data.result;
-  const wrap=node('div',undefined,'table-wrap'),table=node('table'),thead=node('thead'),head=node('tr'),tbody=node('tbody');
+  const wrap=resultTableWrap('Saved vs. current recorded Journal results'),table=node('table'),thead=node('thead'),head=node('tr'),tbody=node('tbody');
   table.append(node('caption','Saved vs. current recorded Journal results'),thead,tbody);thead.append(head);
   for(const label of ['Metric','Saved','Current','Change']){const th=node('th',label);th.scope='col';head.append(th);}
   for(const [key,label,unit,deltaUnit] of [['trades','Trades','',''],['netPL','Net P/L','',''],['winRate','Win rate','%',' pp']]){
