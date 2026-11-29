@@ -17,6 +17,12 @@
 /* Long position names must not push numeric columns out of the paid results viewport. */
 #workbench #result .table-wrap > table > tbody > tr > td:first-child{overflow-wrap:anywhere}
 
+/* Ranked stress results use row headers for symbols; keep impact and P/L in view. */
+#workbench #result .portfolio-drivers tbody th[scope=row]{overflow-wrap:anywhere}
+@media(max-width:480px){
+  #workbench #result .portfolio-drivers :is(th,td){padding-inline:6px}
+}
+
 /* Browser Print / Save as PDF: output the completed paid analysis, not the account UI. */
 @media print{
   html:has(#workbench #result > .metric-grid){
