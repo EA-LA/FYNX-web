@@ -14,9 +14,9 @@
   const maximum = new Decimal('1000000000000');
 
   function read(field) {
-    const raw = field.value.trim();
-    if (raw.length > 32 || !/^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{0,12})?|\.\d{1,12})$/.test(raw)) return null;
-    const value = new Decimal(raw.replaceAll(',', ''));
+    const raw = window.FynxDecimalInput.normalize(field.value);
+    if (raw === null || raw.length > 32 || !/^\+?(?:\d+(?:\.\d{0,12})?|\.\d{1,12})$/.test(raw)) return null;
+    const value = new Decimal(raw);
     return value.lte(maximum) ? value : null;
   }
 

@@ -426,7 +426,7 @@
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="stylesheet" href="/assets/css/api-calculator-pilot.css">
 <style>.scenario-link-status{margin:10px 0 0;font-size:13px;line-height:1.5;color:inherit;opacity:.85}.scenario-link-status:empty{display:none}.scenario-link-box{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:16px;padding:10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit}</style>
-<script src="/assets/js/scenario-link.js?v=20261111-scenario-privacy-4" defer></script>
+<script src="/assets/js/scenario-link.js?v=20261129-decimal-1" defer></script>
 <link rel="canonical" href="https://www.fynxfinanceworld.com/tools/risk-reward.html">
 <meta property="og:title" content="Risk-to-Reward Ratio Calculator | FYNX">
 <meta property="og:description" content="Compare potential trade risk and reward using entry, stop-loss and target prices before planning a position.">
@@ -503,7 +503,7 @@
           <div class="actions">
             <button id="calcBtn" class="primary"><i class="fa-solid fa-sliders"></i> Calculate</button>
             <button id="clearBtn" class="ghost"><i class="fa-solid fa-eraser"></i> Clear</button>
-            <button class="ghost" id="shareScenarioBtn" type="button" data-scenario-fields="entry,sl,tp,winRate" data-scenario-optional="winRate" data-scenario-run="calcBtn"><i class="fa-solid fa-link"></i> Copy scenario link</button>
+            <button class="ghost" id="shareScenarioBtn" type="button" data-scenario-decimal-input="true" data-scenario-percent-field="winRate" data-scenario-fields="entry,sl,tp,winRate" data-scenario-optional="winRate" data-scenario-run="calcBtn"><i class="fa-solid fa-link"></i> Copy scenario link</button>
           </div>
 
           <div class="msg" id="error" role="alert" aria-atomic="true"></div>
@@ -664,6 +664,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
   <script src="/assets/vendor/decimal.js"></script>
+  <script src="/assets/js/calculator-decimal-input.js?v=20261129-1"></script>
 <script>
     const el = {
       entry: document.getElementById("entry"),
@@ -704,19 +705,17 @@
     };
 
     /* ===== iOS-like helpers ===== */
-    function toDouble(s){
-      const cleaned = String(s ?? "")
-        .replaceAll(",", "")
-        .replaceAll(" ", "")
-        .replace(/[^0-9.\-]/g, "");
-      const n = Number(cleaned);
-      return Number.isFinite(n) ? n : 0;
+    const normalizeNum = window.FynxDecimalInput.normalize;
+    function toDouble(raw){
+      const text = normalizeNum(raw);
+      const value = text === null ? NaN : Number(text);
+      return Number.isFinite(value) ? value : 0;
     }
 
     // Show at least 4 decimals, more when the inputs use them (5-decimal FX quotes), up to 8.
     let priceDecimals = 4;
     function decimalsOf(s){
-      const m = String(s ?? "").replaceAll(",", "").trim().match(/\.(\d+)$/);
+      const m = normalizeNum(s)?.match(/\.(\d+)$/);
       return m ? m[1].length : 0;
     }
     function money(x){
@@ -779,30 +778,17 @@
             `Reward: ${el.rewardOut.textContent}`,
             `R:R = ${el.rrOut.textContent}`,
             `Break-even win rate: ${el.beOut.textContent}`,
-            ...(el.winRate.value.trim() ? [`Win rate: ${el.winRate.value.trim()}%`, `Expectancy: ${el.expOut.textContent}`, `Losing streak to plan for (100 trades): ${el.streakOut.textContent}`] : []),
+            ...(el.winRate.value.trim() ? [`Win rate: ${el.winRate.value.trim().replace(/%$/, "").trim()}%`, `Expectancy: ${el.expOut.textContent}`, `Losing streak to plan for (100 trades): ${el.streakOut.textContent}`] : []),
             `Targets: 1R ${el.r1Out.textContent} · 2R ${el.r2Out.textContent} · 3R ${el.r3Out.textContent}`,
           ].join("\n");
 
       return `FYNX • Risk/Reward Calculator\n\nEntry: ${entryT}\nStop: ${slT}\nTake Profit: ${tpT}\n\nResult:\n${resultLines}\n`;
     }
 
-    /* ===== Numeric input filtering (soft) ===== */
-    function clampNumber(str){
-      const filtered = String(str ?? "").replace(/[^0-9.\-]/g,"");
-      let s = filtered;
-      const minusCount = (s.match(/\-/g) || []).length;
-      if (minusCount > 1) s = s.replace(/\-/g, "");
-      if (s.includes("-") && s.indexOf("-") !== 0) s = s.replace(/\-/g,"");
-      const parts = s.split(".");
-      if (parts.length > 2) s = parts[0] + "." + parts.slice(1).join("");
-      return s;
-    }
     const tradeInputs = [el.entry, el.sl, el.tp, el.winRate];
     let evaluatedValues = null;
     tradeInputs.forEach(input => {
       const invalidate = () => {
-        const c = clampNumber(input.value);
-        if (c !== input.value) input.value = c;
         // Tabbing out after Enter commits the edit but doesn't change the values.
         if (evaluatedValues && tradeInputs.every((field, i) => field.value === evaluatedValues[i])) return;
         evaluatedValues = null;
@@ -829,7 +815,7 @@
       }
 
       const winRaw = String(el.winRate.value ?? "").trim().replace(/%$/, "").trim();
-      const winRate = winRaw === "" ? null : Number(winRaw);
+      const winRate = winRaw === "" ? null : toDouble(winRaw);
       if (winRate !== null && !(Number.isFinite(winRate) && winRate > 0 && winRate < 100)){
         setError("Win rate must be a percentage above 0 and below 100, or leave it blank.");
         resetResults("Invalid win rate. Correct it or leave it blank, then calculate again.");
@@ -993,7 +979,7 @@
 
 // Opt-in first-party adapter; all network access stays in the shared controller.
 window.fynxRiskPilot=async()=>{
- const value=id=>document.getElementById(id).value.trim();
+ const value=id=>normalizeNum(document.getElementById(id).value);
  const number=(raw,digits)=>{const cleaned=String(raw).replace(/[^0-9.+-]/g,'');if(!cleaned||!Number.isFinite(Number(cleaned)))throw new Error('Calculate valid inputs first.');return Number(cleaned).toFixed(digits);};
  const meta={instrument_type:'forex',symbol:'FOREX.MODEL',account_currency:'USD',contract_size:'100000',quote_to_account_rate:'1'};
 calculate();if(el.error.textContent)throw new Error(el.error.textContent);
@@ -1019,7 +1005,7 @@ calculate();if(el.error.textContent)throw new Error(el.error.textContent);
   </script>
 
 
-<script src="/assets/js/risk-reward-costs.js?v=20261125"></script>
+<script src="/assets/js/risk-reward-costs.js?v=20261129-1"></script>
 <script type="module" src="/assets/js/api-calculator-pilot.js"></script>
 <footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
 </body>

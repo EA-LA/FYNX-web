@@ -32,7 +32,7 @@ function boot() {
     },
     activeElement: { blur() {} }
   };
-  vm.runInNewContext(controller, {
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/js/calculator-decimal-input.js'), 'utf8') + '\n' + controller, {
     document,
     window: {},
     navigator: {},
