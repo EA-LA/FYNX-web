@@ -42,7 +42,7 @@
 .fx-ml-sw{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:2px;vertical-align:-1px}
 .fx-ml-legend{display:flex;flex-wrap:wrap;gap:10px;font:600 11px 'IBM Plex Mono',monospace;color:#c9d2cd}
 .fx-ml-in{background:#0d1312;border:1px solid #26302c;color:var(--tx);font:12px 'IBM Plex Mono',monospace;padding:5px 8px;min-height:30px;width:100%;box-sizing:border-box}
-@media (max-width:900px){.fx-ml-grid{grid-template-columns:1fr}}`;
+@media (max-width:900px){.fx-ml-grid{grid-template-columns:1fr}.fx-ml-regime-grid{grid-template-columns:minmax(0,1fr)}}`;
   document.head.append(st);
 
   /* ------------------------------------------------ helpers ------------------------------------------------ */
@@ -318,6 +318,13 @@
     const groups = rows.slice(cut).map(row => { const p = fit.predict(zTrain(row)); return ranks.get(p.indexOf(Math.max(...p))); });
     return {cut, stats: regimeForwardStats(groups, idx.slice(cut).map(i => nextReturns[i + 1]), K)};
   }
+  function regimeTransitions(state, K) {
+    const counts = Array.from({length: K}, () => new Uint32Array(K));
+    for (let i = 1; i < state.length; i++) counts[state[i - 1]][state[i]]++;
+    const totals = counts.map(row => row.reduce((a, b) => a + b, 0));
+    const rates = counts.map((row, i) => Float64Array.from(row, n => n / (totals[i] || 1)));
+    return {counts, totals, rates};
+  }
   async function regimeRun(sym, K) {
     const B = await dailyBars(sym, 1000), c = B.c, r = returns(c), v20 = rollSd(r, 20), rows = [], idx = [];
     for (let i = 21; i < c.length; i++) { const f = [Math.log(c[i] / c[i - 20]), Math.log(v20[i] * Math.sqrt(252) + 1e-4)]; if (f.every(finite)) { rows.push(f); idx.push(i); } }
@@ -333,13 +340,12 @@
       let runs = 0; for (let i = 0; i < state.length; i++) if (state[i] === j && state[i - 1] !== j) runs++;
       return {name: `${VOLW[j]} ${x.trend > 0.01 ? 'uptrend' : x.trend < -0.01 ? 'downtrend' : 'sideways'}`, color: RCOL[j * (K === 2 ? 3 : K === 3 ? 1.5 : 1) | 0] || RCOL[j], share: days.length / state.length, ret: mean(dr) * 252, vol: sd(dr) * Math.sqrt(252), fwd: mean(fwd), dur: days.length / Math.max(1, runs), trend: x.trend, volc: x.vol};
     });
-    const trans = Array.from({length: K}, () => new Float64Array(K)); for (let i = 1; i < state.length; i++) trans[state[i - 1]][state[i]]++;
-    trans.forEach(row => { const s = row.reduce((a, b) => a + b, 0) || 1; for (let j = 0; j < K; j++) row[j] /= s; });
+    const transitions = regimeTransitions(state, K), trans = transitions.rates;
     const nowP = raw.map(x => fit.post[Z.length - 1][x.k]);
     const {cut, stats: oos} = regimeHoldout(rows, idx, r, K);
     const enough = oos.every(x => finite(x.nextVol));
     const oosOrdered = enough ? oos.every((x, j) => !j || x.nextVol >= oos[j - 1].nextVol * 0.9) : null;
-    return {B, K, idx, state, regimes, trans, nowP, now: state[state.length - 1], bic, oos, oosOrdered, cutDay: B.day[idx[cut]]};
+    return {B, K, idx, state, regimes, trans, transitions, nowP, now: state[state.length - 1], bic, oos, oosOrdered, cutDay: B.day[idx[cut]]};
   }
   const regimeGet = () => cached(['regime', RV.sym, RV.K].join('|'), () => regimeRun(RV.sym, RV.K));
   function regimeChart(box, r, from = 0) {
@@ -360,6 +366,34 @@
     kpis(w, [['REGIME NOW', g.name, `probability ${pct(r.nowP[r.now], 0)}`, g.color], ['TYPICAL STAY', Math.round(g.dur) + ' days', `${pct(r.trans[r.now][r.now], 0)} chance it holds tomorrow`], ['VOLATILITY IN IT', pct(g.vol, 0), 'annualised']]);
     const cb = el('div', 'fx-ql-chart'); w.append(cb); requestAnimationFrame(() => regimeChart(cb, r, Math.max(0, r.idx.length - 500)));
   }
+  function regimeTransitionCard(r) {
+    const title = 'Historical regime transitions', controls = el('div', 'fx-ql-row'), body = el('div');
+    body.style.minWidth = '0';
+    const mode = sel('Show transitions as', 'rates', [['rates', 'Percent of prior regime'], ['counts', 'Observation counts']], render);
+    mode.querySelector('select').style.minHeight = '44px';
+    controls.append(mode);
+    function render(view) {
+      const {counts, rates, totals} = r.transitions;
+      const data = view === 'counts' ? counts : rates;
+      const display = table(['From / to', 'Prior observations', ...REGIME_VOL_LABELS[r.K]],
+        data.map((row, i) => [r.regimes[i].name, totals[i].toLocaleString('en-US'), ...Array.from(row, n =>
+          view === 'counts' ? n.toLocaleString('en-US') : totals[i] ? pct(n, 1) : '—')]),
+        (i, j) => i + 2 === j && totals[i] ? AMBER : null);
+      display.tabIndex = 0;
+      display.setAttribute('role', 'region');
+      display.setAttribute('aria-label', title);
+      const t = display.firstChild; t.setAttribute('aria-label', title + (view === 'counts' ? ' (counts)' : ' (percentages)'));
+      for (const th of t.rows[0].cells) th.scope = 'col';
+      for (const r of [...t.rows].slice(1)) {
+        const name = el('th', '', r.cells[0].textContent); name.scope = 'row'; name.style.whiteSpace = 'normal';
+        r.cells[0].replaceWith(name);
+      }
+      body.replaceChildren(display);
+    }
+    render('rates');
+    return card(title, controls, body, note('Each row starts from a regime and ends at the next labeled observation. The diagonal shows how often the regime stayed the same. Percentages use the prior-observation count in that row; a dash means there were no observations. These model labels describe the fitted history, not a forecast or held-out result.'));
+  }
+
   async function renderRegime(host, arg) {
     if (arg && SYM_RE.test(String(arg).toUpperCase())) { RV.sym = String(arg).toUpperCase(); saveR(); }
     const {ic, out, rerun} = shell(host, 'REGIME', 'Market regimes (Gaussian mixture)', 'An unsupervised model sorts every day by trend and volatility into regimes, then checks they still mean something out of sample');
@@ -381,9 +415,8 @@
     out.append(card('REGIME VALIDATION · LATER DATA ONLY', evidence,
       note('The first 70% of observations set the scaling, model and volatility ranks. Each later day is scored using its next observed daily return when available. A dash means fewer than 20 returns. Adjacent ranks are treated as broadly ordered if the next rank is no more than 10% lower.')));
     const cb = chartBox(320); out.append(card('PRICE (LOG SCALE) SHADED BY REGIME', cb, legend(r)));
-    const two = el('div', 'fx-ml-grid');
-    const tr = table(['From \\ to', ...r.regimes.map(x => x.name.split(' ')[0])], r.trans.map((row, i) => [r.regimes[i].name, ...Array.from(row, v => pct(v, 1))]), (i, j) => j && i === j - 1 ? AMBER : null);
-    two.append(card('TRANSITIONS · CHANCE OF EACH REGIME TOMORROW', tr, note('The diagonal is how sticky each regime is. Sticky regimes are what make them useful.')),
+    const two = el('div', 'fx-ml-grid fx-ml-regime-grid');
+    two.append(regimeTransitionCard(r),
       card('REGIME STATISTICS (IN SAMPLE)', table(['Regime', 'Days', 'Return / yr', 'Vol', 'Avg stay', 'Next 20d'], r.regimes.map(x => [x.name, pct(x.share, 0), spct(x.ret, 0), pct(x.vol, 0), Math.round(x.dur) + 'd', spct(x.fwd, 1)]))));
     out.append(two);
     out.append(card('HOW IT WORKS', ...['Each day is described by two numbers: the 20-day return (trend) and the log of 20-day volatility. A Gaussian mixture model fitted by expectation–maximisation finds groups (regimes) in that plane without being told what they are, and gives every day a probability of belonging to each.', 'Regimes are ordered by volatility and named by their volatility and average trend. BIC (lower is better) compares 2, 3 and 4 regimes: ' + r.bic.map((b, i) => `${i + 2}: ${b.toFixed(0)}`).join(', ') + '.', 'Delayed Yahoo Finance data. Not advice.'].map(note)));
@@ -702,5 +735,5 @@
       grid: {cols: '1fr 1fr 1fr', areas: ['s1 s2 s3', 's4 s5 s6']}};
     const si = T.DESK_ORDER.indexOf('strategy'), qi = T.DESK_ORDER.indexOf('quant'), at = si >= 0 ? si + 1 : qi >= 0 ? qi + 1 : 1; T.DESK_ORDER.splice(at, 0, 'ailab');
   }
-  T.MLLab = {pairSpreadSeries, regimeForwardStats, regimeHoldout, probabilityCalibration, dirFeatures, mlpredRun, gbmHeldoutBias, volmlRun, regimeRun, pcaRun, pairsRun, anomalyRun, anomalyOutcomeStats, rlRun};
+  T.MLLab = {pairSpreadSeries, regimeForwardStats, regimeHoldout, regimeTransitions, probabilityCalibration, dirFeatures, mlpredRun, gbmHeldoutBias, volmlRun, regimeRun, pcaRun, pairsRun, anomalyRun, anomalyOutcomeStats, rlRun};
 });
