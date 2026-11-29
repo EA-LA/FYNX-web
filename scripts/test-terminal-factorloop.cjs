@@ -31,6 +31,15 @@ ok(Math.abs(flipped.ic + mom.ic) < 1e-9, 'a reversed part flips the IC exactly')
     'winner evidence shows the exact later-window close dates and counts');
   ok(Math.abs(r.evidence.reduce((n, w) => n + w.ic, 0) / r.oos.n - r.oos.ic) < 1e-12 &&
     r.evidence.every((w, i) => w.spread === r.oos.lsSeries[i]), 'window ICs and signed log spreads reconcile to summary');
+  const csv = F.validationCsv(r).trimEnd().split('\r\n');
+  ok(r.seed === 7 && r.rounds === 5 && csv.length === r.evidence.length + 1 &&
+    csv[1].startsWith('7,5,') && csv.slice(1).every((row, i) => {
+      const w = r.evidence[i];
+      return row.endsWith([w.from, w.through, w.n, w.ic, w.spread].join(','));
+    }), 'CSV exports every measured window, run identity and exact signed values in date order');
+  const safe = F.validationCsv({...r, sign: -1, best: {key: '=typed,"formula"'}, evidence: [{from: '2026-11-01', through: '2026-11-22', n: 40, ic: -0.23, spread: NaN}]}).split('\r\n');
+  ok(safe[1] === `7,5,"'=typed,""formula""",reversed,2026-11-01,2026-11-22,40,-0.23,`,
+    'CSV protects text formulas, escapes quotes and keeps signed numbers and missing metrics distinct');
   const skip = D.oosDays[0], fixtures = [], sparse = {...D, fwd: {...D.fwd, [skip]: Array(N).fill(NaN)}};
   F.evaluate(sparse, r.best.cand, D.oosDays.slice(0, 2), fixtures);
   ok(fixtures.length === 1 && fixtures[0].from === dates[D.oosDays[1]], 'skipped windows never look like zero-return observations');
