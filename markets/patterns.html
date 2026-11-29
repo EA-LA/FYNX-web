@@ -37,6 +37,16 @@
     .pattern-compare-card svg{display:block;width:100%;height:auto;margin:.35rem 0}
     .pattern-compare-card svg text{fill:currentColor;font-size:18px}
     @media(max-width:650px){.pattern-compare-grid{grid-template-columns:minmax(0,1fr)}}
+    #patternPractice,#patternPracticeChart{scroll-margin-top:6rem}
+    #patternPractice{margin-top:1.1rem}
+    #patternPractice[hidden],#patternPracticeLink[hidden]{display:none}
+    #patternPracticeChart:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+    #patternPracticeChart svg{display:block;width:min(100%,38rem);height:auto}
+    #patternPracticeChart svg text{fill:currentColor;font-size:18px}
+    .pattern-practice-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:.6rem 0}
+    .pattern-practice-actions button,#patternPracticeLink:not([hidden]){min-height:44px}
+    #patternPracticeLink:not([hidden]){display:inline-flex;align-items:center}
+    #patternPracticeCheck[aria-disabled="true"]{opacity:.55;cursor:default}
 </style>
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
@@ -105,6 +115,7 @@
     </div>
     <section id="patternExample" class="pattern-example" aria-live="polite" tabindex="-1"></section>
     <p><a id="patternCompareLink" href="#patternCompare" hidden>Compare two patterns ↓</a></p>
+    <p><a id="patternPracticeLink" href="#patternPractice" hidden>Practice spotting a pattern ↓</a></p>
     <section id="patternCompare" class="card" aria-labelledby="patternCompareTitle" hidden>
       <h2 id="patternCompareTitle">Compare two chart patterns</h2>
       <p class="desc">Compare the shapes and confirmation cues on the same page. These are educational illustrations, not live signals or guaranteed outcomes.</p>
@@ -115,10 +126,23 @@
       <p id="patternCompareStatus" class="desc" role="status" aria-live="polite" aria-atomic="true"></p>
       <div id="patternCompareGrid" class="pattern-compare-grid"></div>
     </section>
+    <section class="card" id="patternPractice" aria-labelledby="patternPracticeTitle" hidden>
+      <h2 id="patternPracticeTitle">Practice spotting a pattern</h2>
+      <p class="desc">Identify the pattern in each unlabeled example, then check its confirmation cue. These illustrations are not live trade signals.</p>
+      <div id="patternPracticeChart" tabindex="-1" role="group" aria-label="Practice chart"></div>
+      <div class="pattern-compare-fields">
+        <div class="pattern-compare-field"><label for="patternPracticeAnswer">Your answer</label><select id="patternPracticeAnswer"></select></div>
+      </div>
+      <div class="pattern-practice-actions">
+        <button type="button" class="btn" id="patternPracticeCheck" aria-disabled="true">Check answer</button>
+        <button type="button" class="btn" id="patternPracticeNext">Next example</button>
+      </div>
+      <p id="patternPracticeStatus" class="desc" role="status" aria-atomic="true"></p>
+    </section>
   </div>
 <!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/markets/cot.html"><strong>CFTC Commitments of Traders: Weekly Positions</strong><span>Explore the latest published CFTC Legacy Futures Only positions, including net commercial and non-commercial positions and open interest.</span></a><a href="/markets/liquidity.html"><strong>Crypto Liquidity: Coinbase Bid, Ask &amp; Spread</strong><span>View Coinbase BTC/USD and ETH/USD best bid, ask, spread and displayed size, refreshed every 15 seconds while visible.</span></a><a href="/markets/crypto.html"><strong>Crypto Market Overview: Bitcoin, Ethereum &amp; Altcoins</strong><span>Explore Bitcoin, Ethereum and other cryptocurrency markets with charts and market context for your research.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </main>
-<script src="../assets/js/pattern-examples.js?v=20261127-compare" defer></script>
+<script src="../assets/js/pattern-examples.js?v=20261129-practice-1" defer></script>
 
 <script>
   const THEME_KEY="fynx_theme";
