@@ -478,6 +478,15 @@
           <div id="resultArea" class="result-placeholder" role="status" aria-live="polite" aria-atomic="true">
             Your option payoff result will appear here.
           </div>
+          <section class="move-wrap" aria-labelledby="option-target-title">
+            <h3 id="option-target-title">Price to reach a profit target</h3>
+            <div class="field-group">
+              <label for="optionProfitTarget">Total profit target ($, optional)</label>
+              <input id="optionProfitTarget" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="e.g. 500" aria-describedby="option-target-note" disabled>
+            </div>
+            <p class="move-note" id="option-target-note">Uses the type, position, strike, premium and contract count above. This expiration-only model assumes 100 shares per contract, excludes fees, and rounds stock prices to the cent in the direction that reaches the target. The target does not change the regular payoff or scenario link.</p>
+            <p id="optionTargetResult" role="status" aria-atomic="true"></p>
+          </section>
         </div>
       </div>
 
@@ -710,6 +719,8 @@
     });
   </script>
 
+<script src="/assets/vendor/decimal.js" defer></script>
+<script src="/assets/js/options-profit-target.js?v=20261129" defer></script>
 <footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
 </body>
 </html>
