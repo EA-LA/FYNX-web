@@ -118,6 +118,9 @@
           <thead><tr><th scope="col">Date (UTC)</th><th scope="col">VIX close</th></tr></thead>
           <tbody id="vixObservationRows"></tbody>
         </table>
+        <button type="button" class="btn" id="vixExport" disabled style="min-height:44px;margin:.75rem 0 .25rem">Download displayed closes (CSV)</button>
+        <p class="desc" style="margin-bottom:.25rem">Includes the selected range, source date, retrieval time when available, and stale or failed-refresh flags. Daily closes, not live quotes.</p>
+        <p id="vixExportStatus" class="desc" role="status" style="margin-bottom:0;overflow-wrap:anywhere"></p>
       </details>
       <section class="vix-observations" id="vixComparison" aria-labelledby="vixComparisonTitle" hidden>
         <h3 id="vixComparisonTitle" style="margin-bottom:.5rem">Compare with a reference date</h3>
@@ -149,7 +152,7 @@ applyTheme(getTheme());
 document.getElementById("themeToggle").addEventListener("click",toggleTheme);
 window.addEventListener("storage",e=>{if(e.key===THEME_KEY)applyTheme(getTheme());});
 </script>
-  <script src="../assets/js/vix-chart.js?v=20261128-reference-date"></script>
+  <script src="../assets/js/vix-chart.js?v=20261129-verified-csv"></script>
 
 <footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
 </body>
