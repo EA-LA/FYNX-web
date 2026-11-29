@@ -121,6 +121,17 @@ let fail = 0; const ok = (c, m) => { if (!c || process.env.VERBOSE) console.log(
   const kp = pr.sig.find(x => x.a === 'KO' || x.b === 'KO'); ok(kp && kp.pTest < 0.05 && kp.half < 30, 'PAIRS: planted pair still cointegrated out of sample, half-life ' + kp?.half.toFixed(1));
   const an = await L.anomalyRun('CRASH', 1);
   ok(an.list[0] && Math.abs(an.list.findIndex(a => an.B.day[a.i] === days[2400])) < 3, 'ANOMALY: injected crash is among the top 3 (' + an.list.slice(0, 3).map(a => an.B.day[a.i] + ' ' + a.why).join('; ') + ')');
+  const moves = [Math.log(0.9), 0, Math.log(1.01), Math.log(1.2), NaN, Infinity];
+  const ao = L.anomalyOutcomeStats(moves, 7);
+  ok(ao.n === 4 && ao.missing === 3 && ao.up === 2 && ao.down === 1 && ao.flat === 1 &&
+    Math.abs(ao.median - .005) < 1e-12 && Math.abs(ao.low + .1) < 1e-12 && Math.abs(ao.high - .2) < 1e-12,
+    'ANOMALY: excludes unmeasured endpoints, separates flat from up/down and reports ordinary-return quantiles');
+  const none = L.anomalyOutcomeStats([NaN, NaN]);
+  ok(none.n === 0 && none.missing === 2 && !none.flat && Number.isNaN(none.median), 'ANOMALY: unavailable cohorts do not report flat or a zero median');
+  const {flagged, other} = an.outcomes;
+  ok(flagged.n + flagged.missing === an.list.length && other.n + other.missing === an.idx.length - an.list.length &&
+    flagged.n === an.list.filter(a => Number.isFinite(a.next5)).length && flagged.missing + other.missing === 5,
+    'ANOMALY: both cohorts reconcile to the actual run; the final five candidate dates remain unavailable');
   const rl = await L.rlRun('SPY', 5);
   ok(rl.policy.length === 8 && rl.randomSharpes.length === 500 && Number.isFinite(rl.sOut) && rl.pct >= 0 && rl.pct <= 1, `RLTRADE: OOS Sharpe ${rl.sOut.toFixed(2)} vs B&H ${rl.bhSOut.toFixed(2)}, percentile ${(rl.pct * 100).toFixed(0)}`);
   console.log(fail ? `${fail} AI lab check(s) failed` : 'AI lab pages: predictor, volatility, regimes, PCA, pairs, anomaly and RL pipelines passed');

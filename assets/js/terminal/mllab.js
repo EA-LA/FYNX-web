@@ -539,6 +539,39 @@
   const NV = loadState('anomaly', {sym: 'SPY', share: 1}, (k, v) => k === 'sym' ? SYM_RE.test(v) : [0.5, 1, 2].includes(v));
   const saveN = saver('anomaly', NV);
   const AFEAT = ['Return', 'Overnight gap', 'Day range', 'Volume', '5-day move'];
+  // The model's follow-through uses log returns. Convert only the display sample to ordinary
+  // close-to-close returns; don't change scoring, flags, or the existing statistics.
+  function anomalyOutcomeStats(logMoves, candidates = logMoves.length) {
+    const values = logMoves.map(Math.expm1).filter(finite).sort((a, b) => a - b);
+    const n = values.length, up = values.filter(v => v > 0).length, down = values.filter(v => v < 0).length;
+    return {n, up, down, flat: n - up - down, missing: candidates - n,
+      median: n ? QL.quantile(values, 0.5) : NaN, low: n ? values[0] : NaN, high: n ? values[n - 1] : NaN};
+  }
+  function anomalyOutcomeCard(r) {
+    const title = 'Five-session outcome breakdown', t = el('table', 'fx-ml-tbl');
+    t.setAttribute('aria-label', title);
+    const head = el('thead'), tr = el('tr'), body = el('tbody');
+    for (const label of ['Outcome', 'Flagged days', 'Other scored days']) {
+      const th = el('th', '', label); th.scope = 'col'; th.style.whiteSpace = 'normal'; tr.append(th);
+    }
+    head.append(tr);
+    const {flagged, other} = r.outcomes;
+    const count = v => v.toLocaleString('en-US');
+    const direction = key => v => v.n ? `${count(v[key])} (${pct(v[key] / v.n, 0)})` : '—';
+    const move = v => !finite(v) ? '—' : !v ? '0.00%' : Math.abs(v) < 0.00005 ? (v > 0 ? 'Up <0.005%' : 'Down <0.005%') : spct(v, 2);
+    for (const [label, fmt] of [
+      ['Measured', v => count(v.n)], ['Unavailable', v => count(v.missing)],
+      ['Higher', direction('up')], ['Lower', direction('down')], ['Flat', direction('flat')],
+      ['Median move', v => move(v.median)], ['Lowest move', v => move(v.low)], ['Highest move', v => move(v.high)]
+    ]) {
+      const row = el('tr'), th = el('th', '', label); th.scope = 'row'; row.append(th);
+      row.append(el('td', '', fmt(flagged)), el('td', '', fmt(other))); body.append(row);
+    }
+    t.append(head, body);
+    const scroller = el('div'); scroller.style.cssText = 'min-width:0;max-width:100%;overflow-x:auto';
+    scroller.append(t);
+    return card(title, scroller, note('Close-to-close moves over the next five trading sessions. Percentages use only measured outcomes. Days without five more sessions in the sample (or without a usable return) are unavailable, not flat. Windows can overlap, and these historical outcomes are not a forecast.'));
+  }
   async function anomalyRun(sym, share) {
     const B = await dailyBars(sym, 600), c = B.c, N = c.length, r = returns(c), v60 = rollSd(r, 60), rng60 = smaA(B.h.map((h, i) => Math.log(h / B.l[i])), 60), lv = B.v.map(v => Math.log(1 + (v || 0))), lv60 = smaA(lv, 60), hasVol = B.v.some(v => v > 0);
     const X = [], idx = [];
@@ -547,9 +580,11 @@
     const flag = score.map(s => s >= thr), list = idx.map((i, k) => ({i, k, s: score[k], f: X[k]})).filter((_, k) => flag[k]).sort((a, b) => b.s - a.s);
     const why = f => { const z = [Math.abs(f[0]) / 2.5, Math.abs(f[1]) / 2.5, f[2] / 0.7, hasVol ? f[3] / 0.8 : 0, Math.abs(f[4]) / 2.5], j = z.indexOf(Math.max(...z)); return [f[0] < 0 ? 'Big down day' : 'Big up day', f[1] < 0 ? 'Gap down' : 'Gap up', 'Very wide range', 'Volume spike', f[4] < 0 ? 'Fast 5-day drop' : 'Fast 5-day rise'][j]; };
     list.forEach(a => { a.why = why(a.f); a.next5 = a.i + 5 < N ? Math.log(c[a.i + 5] / c[a.i]) : NaN; a.vol5 = a.i + 5 < N ? sd(Array.from(r.slice(a.i + 1, a.i + 6))) : NaN; });
-    const normalVol = sd(Array.from(r.slice(61))), after = list.filter(a => finite(a.vol5)), volAfter = mean(after.map(a => a.vol5)), normal5 = mean(idx.filter((i, k) => !flag[k] && i + 5 < N).map(i => Math.log(c[i + 5] / c[i])));
+    const normal = idx.filter((i, k) => !flag[k]), normalMoves = normal.filter(i => i + 5 < N).map(i => Math.log(c[i + 5] / c[i]));
+    const normalVol = sd(Array.from(r.slice(61))), after = list.filter(a => finite(a.vol5)), volAfter = mean(after.map(a => a.vol5)), normal5 = mean(normalMoves);
+    const outcomes = {flagged: anomalyOutcomeStats(list.map(a => a.next5)), other: anomalyOutcomeStats(normalMoves, normal.length)};
     const recent = list.filter(a => a.i >= N - 21).sort((a, b) => b.i - a.i);
-    return {B, idx, score, flag, list, thr, normalVol, volAfter, next5: mean(after.map(a => a.next5)), normal5, recent, lastScore: score[score.length - 1], N};
+    return {B, idx, score, flag, list, thr, normalVol, volAfter, next5: mean(after.map(a => a.next5)), followCount: after.length, normal5, outcomes, recent, lastScore: score[score.length - 1], N};
   }
   const anomalyGet = () => cached(['anomaly', NV.sym, NV.share].join('|'), () => anomalyRun(NV.sym, NV.share));
   function anomalyChart(box, r, from) {
@@ -578,8 +613,12 @@
     if (!out.isConnected) return; out.replaceChildren();
     const unusual = r.lastScore >= r.thr, last = r.recent[0];
     headline(out, unusual ? 'TODAY IS UNUSUAL' : last ? 'RECENT ANOMALY' : 'NOTHING UNUSUAL RECENTLY', unusual ? RED : last ? AMBER : GREEN, `${r.B.name || NV.sym}: ${r.list.length} of ${r.idx.length.toLocaleString('en-US')} days flagged (top ${NV.share}%). ${last ? `Most recent: ${r.B.day[last.i]} (${last.why.toLowerCase()}).` : 'None in the last month.'}`);
-    kpis(out, [['TODAY’S SCORE', r.lastScore.toFixed(2), `flag threshold ${r.thr.toFixed(2)}`, unusual ? RED : GREY], ['DAYS FLAGGED', String(r.list.length), `top ${NV.share}%`], ['VOLATILITY NEXT 5 DAYS', (r.volAfter / r.normalVol).toFixed(1) + '× normal', 'after anomalies', r.volAfter > r.normalVol * 1.3 ? RED : GREY], ['AVG NEXT 5-DAY MOVE', spct(r.next5), `normal days ${spct(r.normal5)}`]]);
-    out.append(verdict(`After the flagged days, volatility over the next week averaged ${(r.volAfter / r.normalVol).toFixed(1)} times its normal level: unusual days tend to come in clusters, which matters more for position size than for direction. The average next-week move after anomalies was ${spct(r.next5)} against ${spct(r.normal5)} on normal days, from only ${r.list.length} events, so do not read it as a signal.`, null));
+    const volRatio = r.volAfter / r.normalVol;
+    kpis(out, [['TODAY’S SCORE', r.lastScore.toFixed(2), `flag threshold ${r.thr.toFixed(2)}`, unusual ? RED : GREY], ['DAYS FLAGGED', String(r.list.length), `top ${NV.share}%`], ['VOLATILITY NEXT 5 DAYS', finite(volRatio) ? volRatio.toFixed(1) + '× normal' : '—', 'after anomalies', volRatio > 1.3 ? RED : GREY], ['AVG NEXT 5-DAY MOVE', spct(r.next5), `normal days ${spct(r.normal5)}`]]);
+    const volNote = finite(volRatio) ? `After flagged days, volatility over the next five sessions averaged ${volRatio.toFixed(1)} times its normal level.` : 'A five-session volatility comparison is unavailable.';
+    const moveNote = finite(r.next5) ? `The average five-session move after anomalies was ${spct(r.next5)} from ${r.followCount} measured event${r.followCount === 1 ? '' : 's'}${finite(r.normal5) ? ', versus ' + spct(r.normal5) + ' on other scored days' : ''}.` : 'The average five-session move after anomalies is unavailable.';
+    out.append(verdict(`${volNote} ${moveNote} These are historical observations, not a signal.`, null));
+    out.append(anomalyOutcomeCard(r));
     const cb = chartBox(320); out.append(card('PRICE WITH FLAGGED DAYS (GREEN = UP DAY, RED = DOWN DAY)', cb));
     out.append(card('MOST UNUSUAL DAYS', table(['Date', 'Why', 'Score', 'Return', 'Gap', 'Volume vs 60d', 'Next 5 days'], r.list.slice(0, 25).map(a => { const i = a.i, c = r.B.c; return [r.B.day[i], a.why, a.s.toFixed(2), spct(Math.log(c[i] / c[i - 1])), spct(Math.log(r.B.o[i] / c[i - 1])), r.B.v[i] ? (Math.exp(a.f[3])).toFixed(1) + '×' : '—', spct(a.next5)]; }), (i, j) => j === 3 || j === 6 ? (() => { const a = r.list[i], v = j === 3 ? Math.log(r.B.c[a.i] / r.B.c[a.i - 1]) : a.next5; return finite(v) ? (v >= 0 ? GREEN : RED) : null; })() : null)));
     out.append(card('HOW IT WORKS', ...[`Each day is described by its ${AFEAT.join(', ').toLowerCase()}, each scaled by the market’s own recent behaviour (60-day volatility, range and volume) so that a busy year and a quiet one are comparable.`, 'An isolation forest splits the data at random again and again. Unusual days get isolated in very few splits; the score (0 to 1) rises as the average number of splits falls. It needs no labels, which is why it is also used for fraud detection.', 'Delayed Yahoo Finance data. Not advice.'].map(note)));
@@ -663,5 +702,5 @@
       grid: {cols: '1fr 1fr 1fr', areas: ['s1 s2 s3', 's4 s5 s6']}};
     const si = T.DESK_ORDER.indexOf('strategy'), qi = T.DESK_ORDER.indexOf('quant'), at = si >= 0 ? si + 1 : qi >= 0 ? qi + 1 : 1; T.DESK_ORDER.splice(at, 0, 'ailab');
   }
-  T.MLLab = {pairSpreadSeries, regimeForwardStats, regimeHoldout, probabilityCalibration, dirFeatures, mlpredRun, gbmHeldoutBias, volmlRun, regimeRun, pcaRun, pairsRun, anomalyRun, rlRun};
+  T.MLLab = {pairSpreadSeries, regimeForwardStats, regimeHoldout, probabilityCalibration, dirFeatures, mlpredRun, gbmHeldoutBias, volmlRun, regimeRun, pcaRun, pairsRun, anomalyRun, anomalyOutcomeStats, rlRun};
 });
