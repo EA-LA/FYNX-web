@@ -61,7 +61,7 @@
       + '@keyframes fynx-photo-wait{0%{background-position:100% 0}100%{background-position:0 0}}'
       + '.fx-live.is-stale{opacity:.3}'
       + '.fx-movers-error{font-size:12px;line-height:1.6;opacity:.85;padding:12px 4px}.fx-movers-retry{border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;padding:7px 12px;margin-left:8px;min-height:36px;cursor:pointer;font:inherit}'
-      + '.fx-movers-retry:disabled{opacity:.5;cursor:wait}'
+      + '.fx-movers-retry[aria-disabled=true]{opacity:.5;cursor:wait}'
       + '@media (prefers-reduced-motion:reduce){.fx-live,.fx-mv-skel{animation:none}}';
     document.head.append(st);
   }
@@ -76,6 +76,20 @@
       + '<span class="fx-mv-id"><b>' + esc(sym.replace(/-USD$/,'')) + '</b><span>' + esc(r.name || '') + '</span></span>'
       + '<span class="fx-mv-px">' + (kind === 'crypto' ? '$' : '') + price(r.price) + (extra ? '<small>' + esc(extra) + '</small>' : '') + '</span>'
       + '<span class="fx-mv-ch">' + (num(ch) ? (ch > 0 ? '+' : '') + ch.toFixed(2) + '%' : '—') + '</span></a>';
+  }
+  // Scheduled refreshes replace rows. Keep a keyboard user's instrument or
+  // retry action focused, falling back to the stable panel if it disappears.
+  function replaceBody(body, html) {
+    const active = document.activeElement;
+    const wasInside = active && active !== body && body.contains(active);
+    const href = wasInside && active.matches('a.fx-mv') ? active.getAttribute('href') : null;
+    const wasRetry = wasInside && active.matches('[data-movers-retry]');
+    body.innerHTML = html;
+    if (!wasInside) return;
+    const replacement = href !== null
+      ? Array.from(body.querySelectorAll('a.fx-mv')).find(link => link.getAttribute('href') === href)
+      : wasRetry ? body.querySelector('[data-movers-retry]') : null;
+    (replacement || body).focus({preventScroll:true});
   }
   function render(host) {
     const meta = TABS.find(t => t[0] === tab), list = (data && Array.isArray(data[tab]) ? data[tab] : []).filter(usableMover).slice(0, 6);
@@ -93,18 +107,18 @@
     // A verified stock snapshot must not unlock unverified crypto (or vice versa).
     if (!data || !verifiedTime(asOf)) {
       const label = !data ? 'Market' : cryptoTab ? 'Crypto' : 'Stock';
-      body.innerHTML = (loadFailed || data)
+      replaceBody(body, (loadFailed || data)
         ? '<p class="fx-movers-error" role="status">' + label + ' movers are temporarily unavailable. No market prices are estimated. <button type="button" class="fx-movers-retry" data-movers-retry>Retry</button></p>'
-        : '<div class="fx-mv-skel"></div>'.repeat(5);
+        : '<div class="fx-mv-skel"></div>'.repeat(5));
       return;
     }
     const src = cryptoTab ? 'CoinGecko' : 'Nasdaq screener';
     // Recovery is source-specific: keep a healthy feed current while its peer fails.
     const peerFailure = !loadFailed && !sourceFailed && (cryptoTab ? partialFailure.stocks : partialFailure.crypto);
-    body.innerHTML = '<p class="fx-movers-desc">' + esc(meta[2]) + '</p>'
+    replaceBody(body, '<p class="fx-movers-desc">' + esc(meta[2]) + '</p>'
       + (list.length ? list.map(r => row(r, tab)).join('') : '<p class="fx-movers-desc">No verified movers are available for this category. Open the scanner for additional coverage.</p>')
       + '<p class="fx-movers-foot"><span class="fx-movers-quality" role="status">' + esc(quality.label) + '</span> · Source: ' + src + (ago(asOf) ? ' · as of ' + esc(ago(asOf)) : '') + ' · Stock data may be delayed. Not a recommendation.'
-      + (showingPrior ? ' <span role="status">Update failed. Showing the previous snapshot.</span> <button type="button" class="fx-movers-retry" data-movers-retry>Retry</button>' : peerFailure ? ' <span role="status">Update failed for ' + (cryptoTab ? 'stock' : 'crypto') + ' movers. This snapshot remains verified.</span> <button type="button" class="fx-movers-retry" data-movers-retry>Retry</button>' : '') + '</p>';
+      + (showingPrior ? ' <span role="status">Update failed. Showing the previous snapshot.</span> <button type="button" class="fx-movers-retry" data-movers-retry>Retry</button>' : peerFailure ? ' <span role="status">Update failed for ' + (cryptoTab ? 'stock' : 'crypto') + ' movers. This snapshot remains verified.</span> <button type="button" class="fx-movers-retry" data-movers-retry>Retry</button>' : '') + '</p>');
   }
   async function load(host) {
     if (loading) return;
@@ -183,7 +197,7 @@
     host.addEventListener('click', e => {
       const retry = e.target.closest('[data-movers-retry]');
       if (!retry || loading) return;
-      retry.disabled = true;
+      retry.setAttribute('aria-disabled', 'true');
       retry.textContent = 'Retrying…';
       load(host);
     });

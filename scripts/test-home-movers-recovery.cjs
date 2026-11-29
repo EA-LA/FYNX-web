@@ -374,3 +374,50 @@ test('when both sources regress the previous verified snapshots are preserved', 
     assert.doesNotMatch(app.host().textContent, /OLD/);
   } finally { app.close(); }
 });
+
+test('scheduled refresh preserves the focused instrument across row reordering', async () => {
+  const app = setup();
+  try {
+    await flush(); await flush();
+    const row = app.host().querySelector('.fx-mv');
+    row.focus();
+    app.snapshot({...snapshot, gainers:[{symbol:'MSFT',price:400,changePct:3}, ...snapshot.gainers]});
+    app.intervals[0](); await flush(); await flush();
+    assert.notEqual(app.w.document.activeElement, row);
+    assert.equal(app.w.document.activeElement.getAttribute('href'), '/terminal.html?sym=AAPL');
+    assert.equal(app.host().querySelectorAll('.fx-mv').length, 2);
+    app.snapshot({...snapshot, gainers:[]});
+    app.intervals[0](); await flush(); await flush();
+    assert.equal(app.w.document.activeElement, app.host().querySelector('[role="tabpanel"]'));
+  } finally { app.close(); }
+});
+
+test('retry keeps keyboard focus through failure and moves it to the panel after recovery', async () => {
+  const app = setup('fail');
+  try {
+    await flush(); await flush();
+    const retry = app.host().querySelector('[data-movers-retry]');
+    retry.focus(); retry.click();
+    assert.equal(retry.getAttribute('aria-disabled'), 'true');
+    retry.click();
+    assert.equal(app.requests, 2);
+    await flush(); await flush();
+    const replacement = app.host().querySelector('[data-movers-retry]');
+    assert.equal(app.w.document.activeElement, replacement);
+    assert.equal(replacement.getAttribute('aria-disabled'), null);
+    app.mode('ok'); replacement.click();
+    await flush(); await flush();
+    assert.equal(app.w.document.activeElement, app.host().querySelector('[role="tabpanel"]'));
+  } finally { app.close(); }
+});
+
+test('background refresh does not steal focus outside the market movers panel', async () => {
+  const app = setup();
+  try {
+    await flush(); await flush();
+    const external = app.w.document.createElement('button');
+    app.w.document.body.append(external); external.focus();
+    app.intervals[0](); await flush(); await flush();
+    assert.equal(app.w.document.activeElement, external);
+  } finally { app.close(); }
+});
