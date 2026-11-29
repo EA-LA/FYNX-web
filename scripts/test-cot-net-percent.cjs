@@ -78,3 +78,88 @@ test('normalized view uses the verified count snapshot, preserves filters, focus
   assert.deepEqual(headings(),originalHeadings);
   assert.deepEqual(cells(),original);
 });
+
+const rankedFixture = [
+  ['A SMALL', '000001','11','1','1','4','20'],
+  ['B LARGE', '000002','110','10','10','5','1000'],
+  ['C NEGATIVE', '000003','2','32','41','11','100'],
+  ['D ZERO INTEREST', '000004','0','0','0','0','0'],
+  ['E TIED', '000005','12','2','1','3','20'],
+].map(([market_and_exchange_names,cftc_contract_market_code,noncomm_positions_long_all,noncomm_positions_short_all,comm_positions_long_all,comm_positions_short_all,open_interest_all])=>({
+  market_and_exchange_names,cftc_contract_market_code,report_date_as_yyyy_mm_dd:date,
+  noncomm_positions_long_all,noncomm_positions_short_all,comm_positions_long_all,comm_positions_short_all,open_interest_all
+}));
+
+test('sorting uses signed count or normalized net, holds ties, and keeps missing shares last', async t=>{
+  const p=new JSDOM(read('markets/cot.html'),{runScripts:'outside-only',url:'https://www.fynxfinanceworld.com/markets/cot.html'});
+  const w=p.window,d=w.document,id=name=>d.getElementById(name),calls=[],csv=[];
+  t.after(()=>w.close());
+  w.fetch=async url=>{
+    const query=new URL(url).searchParams;
+    calls.push(query);
+    return {ok:true,json:async()=>query.get('$limit')==='1'?[{report_date_as_yyyy_mm_dd:date}]:rankedFixture};
+  };
+  w.Blob=class{constructor(parts){this.body=parts.join('');}};
+  w.URL.createObjectURL=blob=>{csv.push(blob.body);return 'blob:fixture';};
+  w.URL.revokeObjectURL=()=>{};
+  w.HTMLAnchorElement.prototype.click=function(){};
+  w.eval(read('assets/js/cot-feed.js'));
+  await tick();await tick();
+
+  const menu=id('cotSort'),net=id('cotNetPercent');
+  const names=()=>[...id('cotRows').rows].map(row=>row.cells[0].textContent);
+  const order=value=>{menu.value=value;menu.dispatchEvent(new w.Event('change',{bubbles:true}));};
+  const headings=()=>[...d.querySelectorAll('th[aria-sort]')];
+  const original=rankedFixture.map(row=>row.market_and_exchange_names);
+  assert.equal(menu.disabled,false);
+  assert.deepEqual(names(),original);
+  id('cotExport').click();
+
+  menu.focus();
+  order('noncommercial-desc');
+  assert.deepEqual(names(),['B LARGE','A SMALL','E TIED','D ZERO INTEREST','C NEGATIVE']);
+  assert.equal(d.activeElement,menu);
+  assert.deepEqual(headings().map(el=>el.id),['cotNoncommercialHeading']);
+  assert.equal(headings()[0].getAttribute('aria-sort'),'descending');
+  net.click();
+  assert.deepEqual(names(),['A SMALL','E TIED','B LARGE','C NEGATIVE','D ZERO INTEREST']);
+  order('noncommercial-asc');
+  assert.deepEqual(names(),['C NEGATIVE','B LARGE','A SMALL','E TIED','D ZERO INTEREST']);
+  order('commercial-desc');
+  assert.equal(names()[0],'C NEGATIVE');
+  assert.deepEqual(headings().map(el=>el.id),['cotCommercialHeading']);
+  order('interest-desc');
+  assert.deepEqual(names(),['B LARGE','C NEGATIVE','A SMALL','E TIED','D ZERO INTEREST']);
+  assert.deepEqual(headings().map(el=>el.id),['cotInterestHeading']);
+  id('cotExport').click();
+  assert.equal(csv[0],csv[1],'CSV retains report order and raw counts');
+  assert.equal(calls.length,2,'sorting and switching units use the fetched report');
+
+  id('cotRows').rows[0].querySelector('button').click();
+  id('cotSavedOnly').click();
+  assert.deepEqual(names(),['B LARGE']);
+  id('cotSavedOnly').click();
+  id('cotSearch').value='000003';
+  id('cotSearch').dispatchEvent(new w.Event('input'));
+  assert.deepEqual(names(),['C NEGATIVE']);
+  id('cotSearch').value='';
+  id('cotSearch').dispatchEvent(new w.Event('input'));
+  order('report');
+  assert.deepEqual(names(),original);
+  assert.equal(headings().length,0);
+});
+
+test('old report markup still renders and normalizes with the current asset', async t=>{
+  const p=new JSDOM(read('markets/cot.html'),{runScripts:'outside-only',url:'https://www.fynxfinanceworld.com/markets/cot.html'});
+  const w=p.window,d=w.document;
+  t.after(()=>w.close());
+  d.querySelector('.cot-sort').remove();
+  d.getElementById('cotInterestHeading').removeAttribute('id');
+  w.fetch=async url=>({ok:true,json:async()=>new URL(url).searchParams.get('$limit')==='1'?[{report_date_as_yyyy_mm_dd:date}]:rankedFixture});
+  w.eval(read('assets/js/cot-feed.js'));
+  await tick();await tick();
+  assert.equal(d.getElementById('cotRows').rows.length,rankedFixture.length);
+  d.getElementById('cotNetPercent').click();
+  assert.match(d.getElementById('cotNoncommercialHeading').textContent,/% of open interest/);
+  assert.match(d.getElementById('cotRows').rows[0].cells[1].textContent,/50%/);
+});
