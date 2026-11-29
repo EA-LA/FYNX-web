@@ -198,3 +198,42 @@ test('an explicit scanner command seeds a visit once; sort, filter, and asset ch
   const newVisit = await renderPage('CRYPTO', {});
   assert.deepEqual(symbols(newVisit), ['ZZZ','AAA'], 'a new command still applies its initial preset');
 });
+
+test('size filters require a reported market cap, but missing caps stay visible without that filter', async () => {
+  const stock = (s, cap) => [s, s + ' Corp', 4, 6, 5000000, cap, 'Technology', 'Software', 'US', 2026, []];
+  const feed = {...snapshot, stocks:{rows:[
+    stock('KNOWN', 12000000), stock('NOCAP', null), stock('EMPTY', 0), stock('BOUNDARY', 50000000)
+  ]}};
+  const state = {asset:'stocks', preset:'custom', f:{}, sort:['sym',1]};
+  const {renderPage, T} = fixture(state, [], feed);
+  const visit = {};
+  const symbols = node => [...node.querySelectorAll('.sc-sym')].map(cell => cell.textContent);
+  let host = await renderPage(null, visit);
+  assert.deepEqual(symbols(host), ['BOUNDARY','EMPTY','KNOWN','NOCAP']);
+  const choose = async cap => {
+    const input = host.querySelector('option[value="nano"]').parentElement;
+    input.value = cap;
+    input.dispatchEvent(new host.ownerDocument.defaultView.Event('change'));
+    host = await renderPage(null, visit);
+  };
+  await choose('nano');
+  assert.deepEqual(symbols(host), ['KNOWN']);
+  await T.RENDER.scan();
+  assert.deepEqual([...host.ownerDocument.querySelectorAll('section:last-of-type button b')].map(n => n.textContent), ['KNOWN']);
+  await choose('micro');
+  assert.deepEqual(symbols(host), ['BOUNDARY'], 'the $50M boundary remains micro');
+  await choose('');
+  assert.deepEqual(symbols(host), ['BOUNDARY','EMPTY','KNOWN','NOCAP']);
+});
+
+test('top-300 crypto preset includes rank 300, but not missing, zero, or rank 301', async () => {
+  const coin = (s, rank) => [s.toLowerCase(), s, s + ' Coin', 0.3, 0, 2, 0, 8000000, 5000000, rank, -3, []];
+  const feed = {...snapshot, crypto:{rows:[coin('AT300',300), coin('OUTSIDE',301), coin('UNRANKED',null), coin('ZERO',0)]}};
+  const {renderPage} = fixture(undefined, [], feed);
+  const visit = {}, symbols = node => [...node.querySelectorAll('.sc-sym')].map(cell => cell.textContent);
+  let host = await renderPage('CRYPTO', visit);
+  assert.deepEqual(symbols(host), ['AT300','OUTSIDE','UNRANKED','ZERO']);
+  [...host.querySelectorAll('button')].find(b => b.textContent === 'Under $1 (top 300)').click();
+  host = await renderPage('CRYPTO', visit);
+  assert.deepEqual(symbols(host), ['AT300']);
+});
