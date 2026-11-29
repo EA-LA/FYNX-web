@@ -28,14 +28,15 @@ async function listSubscriptions(s,customer,expandInvoice=false){
  fail('unavailable','Subscription history could not be fully verified. Please retry or contact support.');
 }
 // Inspect every page before expiring or reusing checkout sessions; a partial list is not safe.
-async function reconcileOpenCheckout(s,customer,tier){
+async function reconcileOpenCheckout(s,customer,uid,tier){
  const params={customer,status:'open',limit:100},seen=new Set(),sessions=new Map();
  let complete=false;
  for(let pageNumber=0;pageNumber<10;pageNumber++){
   const page=await s.checkout.sessions.list(params);
   for(const session of page.data){
    if(session.metadata?.product!==PRODUCT)continue;
-   if(typeof session.id!=='string'||!session.id)fail('unavailable','An open checkout could not be verified. Please retry or contact support.');
+   // Never reuse or expire a FYNX checkout until its live owner and product binding are verified.
+   if(typeof session.id!=='string'||!session.id||session.customer!==customer||session.livemode!==true||session.status!=='open'||session.mode!=='subscription'||session.metadata.fynx_uid!==uid||session.client_reference_id!==uid||!Object.hasOwn(PLANS,session.metadata.tier))fail('unavailable','An open checkout could not be verified. Please retry or contact support.');
    sessions.set(session.id,session);
   }
   if(!page.has_more){complete=true;break;}
@@ -147,7 +148,7 @@ async function handler(data,ctx){
   let customer=(await ref.get()).data()?.customer;
   if(!customer){const c=await s.customers.create({email:user.email,metadata:{product:PRODUCT,fynx_uid:uid}},{idempotencyKey:'fynx-consumer-live-customer-'+uid});customer=c.id;await ref.set({customer},{merge:true});}
   const subs=await listSubscriptions(s,customer);if(subs.some(x=>x.metadata?.product===PRODUCT&&['active','trialing','past_due','unpaid','incomplete','paused'].includes(x.status)))fail('already-exists','Manage your existing subscription before opening a new one.');
-  const reusable=await reconcileOpenCheckout(s,customer,tier);
+  const reusable=await reconcileOpenCheckout(s,customer,uid,tier);
   const tool=TOOLS.has(data.tool)?data.tool:'analytics';
   let attempt=(await ref.get()).data()?.checkoutAttempt;
   if(attempt?.session){
