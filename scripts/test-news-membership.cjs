@@ -100,3 +100,70 @@ test('an older server cannot enable new research-save promises',async()=>{
  const h=harness({user:true,tier:'starter',call:data=>data.action==='status'?{mode:'live',tier:'starter',plans:PLANS}:undefined});
  await h.open();assert.equal(h.doc.querySelector('button[form]'),null);assert.match(h.doc.querySelector('[role="status"]').textContent,/being updated/);h.close();
 });
+
+test('paid note budget matches the existing citation limit and preserves the draft on overflow', async () => {
+  const h = harness({ user: true, tier: 'starter' });
+  const long = { title: 'T'.repeat(300), source: 'S'.repeat(100), publishedAt: article.publishedAt, url: 'https://example.invalid/' + 'a'.repeat(1176) };
+  const normalized = normalizeArticle(long);
+  const citation = [normalized.title, 'Source: ' + normalized.source, 'Published: ' + normalized.publishedAt, normalized.url].join('\n');
+  const limit = 2000 - citation.length - 9;
+  try {
+    assert.ok(limit > 0 && limit < 1000);
+    await h.api.saveResearch(long);
+    const field = h.doc.querySelector('[name="notes"]');
+    const budget = h.doc.getElementById('newsMembershipNoteBudget');
+    const type = value => { field.value = value; field.dispatchEvent(new h.win.Event('input', { bubbles: true })); };
+    assert.equal(field.getAttribute('aria-describedby'), budget.id);
+    assert.match(budget.textContent, new RegExp('^' + limit + ' characters left'));
+    const units = '🙂'.repeat(Math.floor(limit / 2)) + 'x'.repeat(limit % 2);
+    const draft = '  ' + units + 'x  ';
+    type(draft);
+    assert.match(budget.textContent, /^1 character over the note limit/);
+    h.submit(); await tick();
+    assert.equal(h.calls.filter(c => c.action === 'save').length, 0);
+    assert.equal(field.value, draft, 'do not cut a pasted or restored note');
+    assert.match(h.doc.querySelector('[role="status"]').textContent, new RegExp('Shorten your note to ' + limit));
+    type('  ' + units + '  ');
+    assert.match(budget.textContent, /^0 characters left/);
+    h.submit(); await tick();
+    const save = h.calls.find(c => c.action === 'save');
+    assert.deepEqual(save, { action: 'save', accountUid: 'owner', requestId: save.requestId, product: 'watchlist',
+      name: normalized.title.slice(0, 100), input: { symbols: ['MARKET NEWS'], notes: citation + '\n\nNote: ' + units } });
+    assert.match(h.doc.querySelector('[role="status"]').textContent, /Saved to your account/);
+    assert.equal(h.doc.getElementById('newsMembershipNoteBudget'), null, 'save completion no longer offers editing guidance');
+  } finally { h.close(); }
+});
+
+test('paid note budget respects the existing short-source editor cap and disappears on account change', async () => {
+  const h = harness({ user: true, tier: 'starter' });
+  try {
+    await h.open();
+    assert.match(h.doc.getElementById('newsMembershipNoteBudget').textContent, /^1000 characters left/);
+    assert.equal(h.doc.querySelector('[name="notes"]').maxLength, 1000);
+    h.changeUser({ uid: 'another' });
+    assert.equal(h.doc.getElementById('newsMembershipNoteBudget'), null);
+    assert.equal(h.doc.querySelector('[name="notes"]').hasAttribute('aria-describedby'), false);
+    assert.equal(h.calls.filter(c => c.action === 'save').length, 0);
+  } finally { h.close(); }
+});
+
+test('restored notes get the current citation budget only after paid verification', async () => {
+  const draft = { article, notes: '  recovered  ', labels: 'AAPL', ownerUid: 'owner', createdAt: Date.now(), returnPath: '/news.html' };
+  for (const options of [{}, {user: true}, {user: true, tier: 'starter'}]) {
+    const paid = options.tier === 'starter';
+    const h = harness({ ...options, ...(paid ? { query: '?resumeResearch=1', draft } : {}) });
+    try {
+      if (paid) { await tick(); await tick(); } else await h.open();
+      const budget = h.doc.getElementById('newsMembershipNoteBudget');
+      if (paid) {
+        assert.equal(h.doc.querySelector('[name="notes"]').value, draft.notes);
+        assert.match(budget.textContent, /^991 characters left/);
+      } else {
+        assert.equal(budget, null);
+        assert.equal(h.doc.querySelector('[name="notes"]').hasAttribute('aria-describedby'), false);
+        assert.equal(h.doc.querySelector('.news-member-free').href, article.url);
+      }
+      assert.equal(h.calls.filter(c => c.action === 'save').length, 0);
+    } finally { h.close(); }
+  }
+});

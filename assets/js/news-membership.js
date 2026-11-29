@@ -21,11 +21,16 @@
   function entitled(state) {
     return state?.mode === 'live' && state.features?.researchNotesVersion === 1 && !state.billingUnavailable && ['starter', 'plus', 'pro'].includes(state.tier) && state.plans?.[state.tier]?.products?.includes('watchlist');
   }
+  function researchCitation(article) {
+    return [article.title, 'Source: ' + article.source, article.publishedAt ? 'Published: ' + article.publishedAt : '', article.url].filter(Boolean).join('\n');
+  }
+  // Preserve the existing allowance, including headroom for the note separator.
+  const noteBudget = citation => 2000 - citation.length - 9;
   function saveRequest(article, labels, notes, uid, requestId) {
     const symbols = [...new Set(String(labels).split(',').map(s => clean(s, 30).toUpperCase()).filter(Boolean))];
     if (!symbols.length || symbols.length > 30) throw Error('Add between 1 and 30 research labels or symbols.');
-    const citation = [article.title, 'Source: ' + article.source, article.publishedAt ? 'Published: ' + article.publishedAt : '', article.url].filter(Boolean).join('\n');
-    const available = 2000 - citation.length - 9;
+    const citation = researchCitation(article);
+    const available = noteBudget(citation);
     const note = String(notes || '').trim();
     if (note.length > available) throw Error('Shorten your note to ' + Math.max(0, available) + ' characters so its full source link can be saved.');
     return { action: 'save', accountUid: uid, requestId, product: 'watchlist', name: article.title.slice(0, 100), input: { symbols, notes: citation + (note ? '\n\nNote: ' + note : '') } };
@@ -41,7 +46,7 @@
   }
   function create(options = {}) {
     const win = options.window, doc = win.document;
-    let servicePromise, services, dialog, current, version = 0, accountUid = null, requestId, state, pending = false, trigger;
+    let servicePromise, services, dialog, current, version = 0, accountUid = null, requestId, state, pending = false, trigger, budgetMessage;
     const node = (tag, text, className) => { const el = doc.createElement(tag); if (text !== undefined) el.textContent = text; if (className) el.className = className; return el; };
     const timeout = (promise, message) => { let timer; return Promise.race([promise, new Promise((_, reject) => { timer = win.setTimeout(() => reject(Error(message)), 8500); })]).finally(() => win.clearTimeout(timer)); };
     function draftPath() { return ['/news.html', '/news/news.html', '/market-analysis.html'].includes(win.location.pathname) ? win.location.pathname : '/news.html'; }
@@ -57,6 +62,29 @@
     function status(text) { dialog.querySelector('[role="status"]').textContent = text; }
     function close() { version++; pending = false; dialog.close(); trigger?.focus?.(); }
     function addLink(parent, label, href, className) { const a = node('a', label, className); a.href = href; parent.append(a); return a; }
+    function updateNoteBudget(show) {
+      const field = dialog.querySelector('[name="notes"]');
+      if (!show) {
+        if (budgetMessage?.isConnected) {
+          budgetMessage.remove();
+          field.removeAttribute('aria-describedby');
+        }
+        return;
+      }
+      if (!budgetMessage) {
+        budgetMessage = node('p', '', 'news-member-fine');
+        budgetMessage.id = 'newsMembershipNoteBudget';
+      }
+      if (!budgetMessage.isConnected) {
+        field.after(budgetMessage);
+        field.setAttribute('aria-describedby', budgetMessage.id);
+      }
+      const limit = Math.max(0, Math.min(field.maxLength, noteBudget(researchCitation(current))));
+      const remaining = limit - field.value.trim().length;
+      const count = Math.abs(remaining);
+      const characters = count === 1 ? ' character' : ' characters';
+      budgetMessage.textContent = (remaining < 0 ? count + characters + ' over the note limit.' : count + characters + ' left for your note.') + ' The title and source link also use space in this entry.';
+    }
     function build() {
       if (dialog) return;
       dialog = node('dialog', undefined, 'news-member-dialog'); dialog.id = 'newsMembershipDialog'; dialog.setAttribute('aria-labelledby', 'newsMembershipTitle');
@@ -71,7 +99,10 @@
         const field = node(type); field.id = l.htmlFor; field.name = name;
         if (name === 'labels') { field.required = true; field.maxLength = 800; field.placeholder = 'AAPL, US rates, earnings'; }
         else { field.rows = 3; field.maxLength = 1000; field.placeholder = 'What matters, what to watch, and what would change your view.'; }
-        field.addEventListener('input', () => { requestId = win.crypto.randomUUID(); }); form.append(l, field);
+        field.addEventListener('input', () => {
+          requestId = win.crypto.randomUUID();
+          if (name === 'notes' && budgetMessage?.isConnected) updateNoteBudget(true);
+        }); form.append(l, field);
       }
       form.append(node('p', 'Labels organize your research. They do not subscribe you to a live price feed.', 'news-member-fine'));
       const actions = node('div', undefined, 'news-member-actions'); actions.id = 'newsMembershipActions';
@@ -96,6 +127,7 @@
       return timeout(servicePromise, 'Sign-in services are taking too long. Your source remains free to read.');
     }
     function renderActions(kind) {
+      updateNoteBudget(kind === 'member');
       const area = dialog.querySelector('#newsMembershipActions'); area.replaceChildren();
       const link = addLink(area, 'Continue reading free', current?.url || '/news.html', 'news-member-free'); link.target = '_blank'; link.rel = 'noopener noreferrer';
       if (kind === 'checking') return;
