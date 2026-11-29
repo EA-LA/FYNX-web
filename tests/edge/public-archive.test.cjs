@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { eventMoves } = require('../../backend/edge/engine.cjs');
-const { parseClaimArchive, parseCalendar, validateBars, summarize, loadBars } = require('../../scripts/refresh-public-research.cjs');
+const { parseClaimArchive, parseCalendar, validateBars, summarize, loadBars, refresh, refreshCalendarOnly, MARKET_STALE } = require('../../scripts/refresh-public-research.cjs');
 
 const day = n => new Date(Date.UTC(2026, 0, n)).toISOString();
 test('official release dates inform daily moves only after observation, without inventing an intraday time', () => {
@@ -102,4 +102,148 @@ test('historical provider errors keep the API contract and expose only allowlist
 });
 test('installed Dukascopy dependency exposes the expected downloader without network access', () => {
   assert.equal(typeof require('dukascopy-node').getHistoricalRates,'function');
+});
+
+
+const fs = require('node:fs/promises'), path = require('node:path'), os = require('node:os');
+const { spawnSync } = require('node:child_process');
+const nowAfterRollover = Date.parse('2026-11-29T05:45:00Z');
+const row = (title,date) => ({title,date,country:'USD',impact:'High'});
+const weeklyFixture = [
+  row('JOLTS Job Openings','2026-12-01T10:00:00-05:00'),
+  row('ISM Manufacturing PMI','2026-12-01T10:00:00-05:00'),
+  row('ISM Services PMI','2026-12-03T10:00:00-05:00'),
+  row('Employment Situation','2026-12-04T08:30:00-05:00'),
+];
+async function publicFixture(t) {
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'fynx-market-calendar-'));
+  t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+  const now='2026-11-23T15:14:32Z';
+  const values={
+    'bars/EURUSD-D1.json':require('../../assets/data/research/bars/EURUSD-D1.json'),
+    'factors.json':{asOf:now,calendarAvailable:false},
+    'edge.json':{generatedAt:now},
+    'manifest.json':{version:1,generatedAt:now},
+    'calendar.json':{from:'2026-11-22',to:'2026-11-29T00:00:00Z',updatedAt:now,events:[],nextWeek:[]},
+  };
+  await fs.mkdir(path.join(dir,'bars'));
+  const files=Object.fromEntries(Object.entries(values).map(([name,value])=>[name,JSON.stringify(value)+'\n']));
+  await Promise.all(Object.entries(files).map(([name,value])=>fs.writeFile(path.join(dir,name),value)));
+  return {dir, files, readFile:name=>fs.readFile(path.join(dir,name),'utf8')};
+}
+test('all-stale markets fail before writes; independent fallback changes only the validated calendar',async(t)=>{
+  const {dir,files,readFile}=await publicFixture(t);
+  let priceAttempts=0, calendarAttempts=0;
+  await assert.rejects(refresh(dir,{markets:[{id:'EURUSD'}],provider:{
+    async history(){priceAttempts++;throw Object.assign(Error('synthetic source denial'),{providerFailure:'access-denied'});}
+  }}),{code:MARKET_STALE});
+  assert.equal(priceAttempts,1);
+  for(const [name,bytes] of Object.entries(files))assert.equal(await readFile(name),bytes,name);
+  const data=await refreshCalendarOnly(dir,{now:()=>nowAfterRollover,fetchSchedule:async()=>{calendarAttempts++;return weeklyFixture;}});
+  assert.equal(calendarAttempts,1);
+  assert.equal(data.from,'2026-11-29');
+  assert.equal(data.to,'2026-12-06T00:00:00.000Z');
+  assert.equal(data.updatedAt,'2026-11-29T05:45:00.000Z');
+  assert.deepEqual(data.events.map(({title,time})=>[title,time]),[
+    ['JOLTS Job Openings','2026-12-01T15:00:00.000Z'],
+    ['ISM Manufacturing PMI','2026-12-01T15:00:00.000Z'],
+    ['ISM Services PMI','2026-12-03T15:00:00.000Z'],
+    ['Employment Situation','2026-12-04T13:30:00.000Z'],
+  ]);
+  assert(data.events.every(event=>event.timing==='scheduled'&&event.actual===null));
+  assert.deepEqual(JSON.parse(await readFile('calendar.json')),data);
+  for(const [name,bytes] of Object.entries(files))if(name!=='calendar.json')assert.equal(await readFile(name),bytes,name);
+});
+test('calendar-only fallback preserves the archive on a failed, old-week or unusable response',async(t)=>{
+  const {dir,files,readFile}=await publicFixture(t);
+  let fetches=0;
+  await assert.rejects(refreshCalendarOnly(dir,{now:()=>Date.parse('2026-11-29T00:45:00Z'),fetchSchedule:async()=>{fetches++;return weeklyFixture;}}),/has not rolled over/);
+  assert.equal(fetches,0,'do not fetch the old provider week in the UTC rollover gap');
+  for(const fetchSchedule of [
+    async()=>{throw Error('Fixture unavailable');},
+    async()=>[],
+    async()=>[row('Old schedule','2026-11-27T08:30:00-05:00')],
+    async()=>[{...weeklyFixture[0],country:''}],
+  ]){
+    await assert.rejects(refreshCalendarOnly(dir,{now:()=>nowAfterRollover,fetchSchedule}));
+    for(const [name,bytes] of Object.entries(files))assert.equal(await readFile(name),bytes,name);
+  }
+});
+test('calendar-only fallback retains valid same-week preview rows but never advances market timestamps',async(t)=>{
+  const {dir,files,readFile}=await publicFixture(t);
+  const prior={...JSON.parse(files['calendar.json']),from:'2026-11-29',to:'2026-12-06T00:00:00Z',updatedAt:'2026-11-29T05:30:00Z',
+    nextWeek:[
+      {title:'Current week is not a preview',time:'2026-12-01T15:00:00Z'},
+      {title:'Verified preview',time:'2026-12-08T15:00:00Z'},
+      {title:'Outside the next week',time:'2026-12-13T00:00:00Z'},
+    ]};
+  await fs.writeFile(path.join(dir,'calendar.json'),JSON.stringify(prior));
+  const result=await refreshCalendarOnly(dir,{now:()=>nowAfterRollover,fetchSchedule:async()=>weeklyFixture});
+  assert.deepEqual(result.nextWeek.map(e=>e.title),['Verified preview']);
+  assert.equal(result.nextWeekCheckedAt,'2026-11-29T05:30:00.000Z');
+  assert.equal(result.to,'2026-12-06T00:00:00.000Z');
+  await assert.rejects(refreshCalendarOnly(dir,{now:()=>nowAfterRollover-1000,fetchSchedule:async()=>weeklyFixture}),/newer calendar/);
+  assert.deepEqual(JSON.parse(await readFile('calendar.json')),result);
+  const expiredPreview=await refreshCalendarOnly(dir,{now:()=>Date.parse('2026-11-30T05:35:00Z'),fetchSchedule:async()=>weeklyFixture});
+  assert.deepEqual(expiredPreview.nextWeek,[],'refreshing this week does not renew old preview rows');
+  assert.equal(await readFile('manifest.json'),files['manifest.json']);
+});
+
+function runBlock(workflow,step) {
+  const chunk=workflow.split('      - name: '+step+'\n')[1]?.split('\n      - name: ')[0];
+  assert(chunk,'Workflow step missing: '+step);
+  const pos=chunk.indexOf('        run: |\n');
+  assert(pos>=0,'Workflow run block missing: '+step);
+  return chunk.slice(pos+15).split('\n').map(line=>line.slice(10)).join('\n');
+}
+test('only all-markets-stale enables the workflow fallback and the failed market step remains failed',async(t)=>{
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'fynx-calendar-action-'));
+  t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+  const workflow=await fs.readFile(path.resolve(__dirname,'../../.github/workflows/refresh-public-research.yml'),'utf8');
+  assert.match(workflow,/failure\(\) && steps\.market\.outputs\.mode == 'calendar-only'/);
+  assert.match(workflow,/steps\.calendar\.outcome == 'success'/);
+  for(const [code,expected] of [[0,'mode=full\n'],[78,'mode=calendar-only\n'],[1,'']]){
+    const out=path.join(dir,'out');await fs.writeFile(out,'');
+    const result=spawnSync('bash',['-c','node() { return "$MOCK_EXIT"; }\n'+runBlock(workflow,'Refresh from market publishers')],{
+      env:{...process.env,MOCK_EXIT:String(code),GITHUB_OUTPUT:out,RUNNER_TEMP:dir},encoding:'utf8'
+    });
+    assert.equal(result.status,code,result.stderr);
+    assert.equal(await fs.readFile(out,'utf8'),expected);
+  }
+});
+test('calendar-only publication stages one path and refuses pre-staged market data or hosting changes',async(t)=>{
+  const workflow=await fs.readFile(path.resolve(__dirname,'../../.github/workflows/refresh-public-research.yml'),'utf8');
+  for(const mode of ['calendar-only','staged-market','missing-hosting-guard']){
+    const temp=await fs.mkdtemp(path.join(os.tmpdir(),'fynx-calendar-index-'));
+    t.after(()=>fs.rm(temp,{recursive:true,force:true}));
+    const cwd=path.join(temp,'public-research'),folder=path.join(cwd,'assets/data/research');
+    await fs.mkdir(folder,{recursive:true});
+    const git=(...args)=>{
+      const result=spawnSync('git',args,{cwd,encoding:'utf8'});
+      assert.equal(result.status,0,result.stderr);
+      return result.stdout.trim();
+    };
+    git('init','-q');
+    await fs.writeFile(path.join(folder,'calendar.json'),'old calendar');
+    await fs.writeFile(path.join(folder,'manifest.json'),'market manifest');
+    if(mode!=='missing-hosting-guard')await fs.writeFile(path.join(cwd,'vercel.json'),'{"git":{"deploymentEnabled":false}}');
+    git('add','--all');git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','Fixture');
+    await fs.writeFile(path.join(folder,'calendar.json'),'validated calendar');
+    await fs.writeFile(path.join(folder,'manifest.json'),'unpublished market artifact');
+    if(mode==='staged-market')git('add','--','assets/data/research/manifest.json');
+    // Local only: override the final push so the test cannot publish anywhere.
+    const result=spawnSync('bash',['-c','git() { if [[ "$1" == push ]]; then echo "synthetic push only"; else command git "$@"; fi; }\n'+runBlock(workflow,'Publish validated snapshot paths')],{
+      env:{...process.env,PUBLISH_MODE:'calendar-only',RUNNER_TEMP:temp},encoding:'utf8'
+    });
+    if(mode==='calendar-only'){
+      assert.equal(result.status,0,result.stderr);
+      assert.match(result.stdout,/synthetic push only/);
+      assert.equal(git('diff-tree','--no-commit-id','--name-only','-r','HEAD'),'assets/data/research/calendar.json');
+      assert.equal(git('show','HEAD:assets/data/research/manifest.json'),'market manifest');
+    }else{
+      assert.notEqual(result.status,0);
+      assert.doesNotMatch(result.stdout,/synthetic push only/);
+      assert.equal(git('log','-1','--format=%s'),'Fixture');
+    }
+  }
 });

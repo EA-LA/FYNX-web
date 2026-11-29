@@ -191,8 +191,10 @@ async function observedSources(previous, previousCalendar) {
     calendarAsOf: calendar?.updatedAt || null, calendarCoverageTo: calendar?.to || null, sources: SOURCE, providerStatus};
   return { factors, calendar: calendar || {source: SOURCE.calendar.name, sourceURL: SOURCE.calendar.url, status:'unavailable',events:[],from:null,to:null,updatedAt:null} };
 }
-async function refresh(dir) {
-  const dates = coverage(Date.now()), markets = symbols(), provider = new DukascopyProvider();
+const MARKET_STALE = 'PUBLIC_RESEARCH_ALL_MARKETS_STALE';
+const MARKET_STALE_EXIT = 78; // The workflow may attempt only a calendar recovery on this exit.
+async function refresh(dir, {markets = symbols(), provider = new DukascopyProvider()} = {}) {
+  const dates = coverage(Date.now());
   const queue = markets.slice(), datasets = new Map();
   async function collect() {
     while (queue.length) {
@@ -203,7 +205,9 @@ async function refresh(dir) {
     }
   }
   await Promise.all([collect(), collect()]);
-  if ([...datasets.values()].every(s => s.status === 'stale')) throw new Error('No markets refreshed. Keeping the previous publication.');
+  if ([...datasets.values()].every(s => s.status === 'stale')) {
+    throw Object.assign(new Error('No markets refreshed. Keeping all previously published market artifacts.'), {code: MARKET_STALE});
+  }
   const { factors, calendar } = await observedSources(await read(dir, 'factors.json'), await read(dir, 'calendar.json'));
   const inputs = Object.fromEntries(markets.map(market => {
     const data = datasets.get(market.id), legs = COT_MARKETS[market.id];
@@ -228,5 +232,44 @@ async function refresh(dir) {
   await write(dir, 'manifest.json', {version:1, generatedAt:factors.asOf, markets:markets.map(m => summarize(datasets.get(m.id)))});
   console.log(`Published ${snapshot.markets.length} markets with ${factors.cot.length} CFTC reports, ${factors.vix.length} VIX closes and ${factors.events.length} upcoming announcements.`);
 }
-module.exports = { coverage, validateBars, summarize, parseCalendar, publicRows, parseClaimArchive, loadBars };
-if (require.main === module) refresh(path.resolve(process.argv[2] || path.join(__dirname, '../assets/data/research'))).catch(error => { console.error(error.message); process.exitCode = 1; });
+async function refreshCalendarOnly(dir, {
+  now = Date.now,
+  fetchSchedule = () => fetchJSON(SOURCE.calendar.url, {provider: SOURCE.calendar.name, timeout: 20000}),
+} = {}) {
+  const initial = now();
+  // Coverage expires at midnight UTC; do not sample the old NY week during the rollover gap.
+  if (Date.parse(weekStart(initial)) + 7 * DAY <= initial) throw new Error('The weekly calendar has not rolled over yet.');
+  const rows = await fetchSchedule();
+  const observed = now();
+  const calendar = parseCalendar(rows, iso(observed));
+  const end = Date.parse(calendar.to);
+  if (end <= observed || !calendar.all.some(e => Date.parse(e.time) >= observed && Date.parse(e.time) < end)) {
+    throw new Error('No verified upcoming rows in the current weekly calendar. Preserving the saved calendar.');
+  }
+  const previous = await read(dir, 'calendar.json');
+  if (Date.parse(previous?.updatedAt) > observed || Date.parse(previous?.from) > Date.parse(calendar.from)) {
+    throw new Error('A newer calendar is already published.');
+  }
+  // This path makes just one provider request. Preserve still-upcoming preview rows from
+  // the same recently checked week without promoting those previews into coverage.
+  const checked = Date.parse(previous?.nextWeekCheckedAt || previous?.updatedAt);
+  calendar.nextWeek = previous?.from === calendar.from && checked <= observed && observed - checked < DAY
+    ? (Array.isArray(previous.nextWeek) ? previous.nextWeek : []).filter(e => {
+      const time = Date.parse(e?.time);
+      return time >= end && time < end + 7 * DAY && typeof e.title === 'string';
+    })
+    : [];
+  if (calendar.nextWeek.length) calendar.nextWeekCheckedAt = iso(checked);
+  await write(dir, 'calendar.json', calendar);
+  console.log(`Prepared verified weekly calendar only through ${calendar.to} (exclusive). No market data changed.`);
+  return calendar;
+}
+module.exports = { coverage, validateBars, summarize, parseCalendar, publicRows, parseClaimArchive, loadBars, refresh, refreshCalendarOnly, MARKET_STALE };
+if (require.main === module) {
+  const calendarOnly = process.argv[2] === '--calendar-only';
+  const dir = path.resolve(process.argv[calendarOnly ? 3 : 2] || path.join(__dirname, '../assets/data/research'));
+  (calendarOnly ? refreshCalendarOnly(dir) : refresh(dir)).catch(error => {
+    console.error(error.message);
+    process.exitCode = !calendarOnly && error.code === MARKET_STALE ? MARKET_STALE_EXIT : 1;
+  });
+}
