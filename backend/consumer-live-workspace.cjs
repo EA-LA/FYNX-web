@@ -147,10 +147,21 @@ async function handler(data,ctx){
   let customer=(await ref.get()).data()?.customer;
   if(!customer){const c=await s.customers.create({email:user.email,metadata:{product:PRODUCT,fynx_uid:uid}},{idempotencyKey:'fynx-consumer-live-customer-'+uid});customer=c.id;await ref.set({customer},{merge:true});}
   const subs=await listSubscriptions(s,customer);if(subs.some(x=>x.metadata?.product===PRODUCT&&['active','trialing','past_due','unpaid','incomplete','paused'].includes(x.status)))fail('already-exists','Manage your existing subscription before opening a new one.');
-  const openUrl=await reconcileOpenCheckout(s,customer,tier);if(openUrl)return {url:openUrl,mode:'live'};
+  const openUrl=await reconcileOpenCheckout(s,customer,tier);
   const tool=TOOLS.has(data.tool)?data.tool:'analytics';
   let attempt=(await ref.get()).data()?.checkoutAttempt;
-  if(attempt?.session){const previous=await s.checkout.sessions.retrieve(attempt.session);if(previous.status!=='open')attempt=null;}
+  if(attempt?.session){
+   const previous=await s.checkout.sessions.retrieve(attempt.session,{expand:['subscription']});
+   // A checkout can complete after the subscription list was read. Verify its linked subscription
+   // before reusing another open checkout or creating a new one; only terminal states permit retry.
+   if(previous.status==='complete'){
+    const linked=previous.subscription;
+    if(!linked||typeof linked!=='object'||linked.livemode!==true||linked.customer!==customer||linked.metadata?.product!==PRODUCT||linked.metadata.fynx_uid!==uid)fail('unavailable','A completed checkout could not be verified. Please retry or contact support.');
+    if(!['canceled','incomplete_expired'].includes(linked.status))fail('already-exists','A checkout has already completed. Refresh membership or manage your existing subscription before opening another.');
+   }
+   if(previous.status!=='open')attempt=null;
+  }
+  if(openUrl)return {url:openUrl,mode:'live'};
   if(!attempt||attempt.tier!==tier||Date.now()-attempt.at>23*60*60*1000){attempt={tier,tool,at:Date.now(),key:'fynx-consumer-live-checkout-'+require('crypto').randomUUID()};// Replace the attempt map: a merged write would retain an expired session from the previous attempt.
    await ref.set({checkoutAttempt:attempt},{mergeFields:['checkoutAttempt']});}
   // Keep retry payloads identical, including attempts created before tool returns existed.

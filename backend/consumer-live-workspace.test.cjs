@@ -13,7 +13,7 @@ function harness(options={}){
  const db={collection,runTransaction:async fn=>fn({get:async r=>snapshot(r.path),set:(r,v,o)=>r.set(v,o),create:(r,v)=>r.set(v),delete:r=>data.delete(r.path)})};
  function sub(tier='starter'){return {id:'sub_paid',customer:'cus_owner',livemode:true,status:'active',metadata:{product:PRODUCT,fynx_uid:'owner',tier},items:{data:[{quantity:1,price:{id:PRICES[tier],livemode:true,type:'recurring',unit_amount:PLANS[tier].cents,currency:'usd',recurring:{interval:'month',interval_count:1,usage_type:'licensed'}}}]},latest_invoice:{customer:'cus_owner',livemode:true,status:'paid',paid:true}};}
  const state={subscriptions:options.paid?[sub(options.tier)]:[],sessions:[],failCreate:false};
- const stripe={subscriptions:{list:async params=>{if(options.stripeDown||state.failSubscriptionPage&&params.starting_after)throw Error('Stripe unavailable');if(!options.paginated)return {data:state.subscriptions};calls.push(['subscription-list',{...params}]);const start=params.starting_after?state.subscriptions.findIndex(s=>s.id===params.starting_after)+1:0;return {data:state.subscriptions.slice(start,start+params.limit),has_more:state.subscriptions.length>start+params.limit};}},prices:{retrieve:async id=>{const tier=Object.keys(PRICES).find(t=>PRICES[t]===id);return {...sub(tier).items.data[0].price,active:true,...options.price};}},customers:{create:async(...args)=>{calls.push(['customer',...args]);return {id:'cus_owner'};}},checkout:{sessions:{list:async params=>{if(state.failCheckoutPage&&params.starting_after)throw Error('Checkout list unavailable');if(!options.paginatedCheckout)return {data:state.sessions,has_more:false};calls.push(['checkout-list',{...params}]);const start=params.starting_after?state.sessions.findIndex(s=>s.id===params.starting_after)+1:0;return {data:state.sessions.slice(start,start+params.limit),has_more:state.sessions.length>start+params.limit};},retrieve:async()=>({status:'expired'}),expire:async id=>{calls.push(['expire',id]);if(state.failExpire)throw Error('Checkout expiration unavailable');},create:async(...args)=>{calls.push(['checkout',...args]);if(state.failCreate)throw Error('Timeout');return {id:'cs_new',url:'https://checkout.stripe.com/c/pay/cs_new'};}}},billingPortal:{configurations:{create:async()=>({id:'bpc_owner'})},sessions:{create:async args=>{calls.push(['portal',args]);return {url:'https://billing.stripe.com/session/live'};}}}};
+ const stripe={subscriptions:{list:async params=>{if(options.stripeDown||state.failSubscriptionPage&&params.starting_after)throw Error('Stripe unavailable');if(!options.paginated)return {data:state.subscriptions};calls.push(['subscription-list',{...params}]);const start=params.starting_after?state.subscriptions.findIndex(s=>s.id===params.starting_after)+1:0;return {data:state.subscriptions.slice(start,start+params.limit),has_more:state.subscriptions.length>start+params.limit};}},prices:{retrieve:async id=>{const tier=Object.keys(PRICES).find(t=>PRICES[t]===id);return {...sub(tier).items.data[0].price,active:true,...options.price};}},customers:{create:async(...args)=>{calls.push(['customer',...args]);return {id:'cus_owner'};}},checkout:{sessions:{list:async params=>{if(state.failCheckoutPage&&params.starting_after)throw Error('Checkout list unavailable');if(!options.paginatedCheckout)return {data:state.sessions,has_more:false};calls.push(['checkout-list',{...params}]);const start=params.starting_after?state.sessions.findIndex(s=>s.id===params.starting_after)+1:0;return {data:state.sessions.slice(start,start+params.limit),has_more:state.sessions.length>start+params.limit};},retrieve:async()=>state.previousCheckout||({status:'expired'}),expire:async id=>{calls.push(['expire',id]);if(state.failExpire)throw Error('Checkout expiration unavailable');},create:async(...args)=>{calls.push(['checkout',...args]);if(state.failCreate)throw Error('Timeout');return {id:'cs_new',url:'https://checkout.stripe.com/c/pay/cs_new'};}}},billingPortal:{configurations:{create:async()=>({id:'bpc_owner'})},sessions:{create:async args=>{calls.push(['portal',args]);return {url:'https://billing.stripe.com/session/live'};}}}};
  class HttpsError extends Error{constructor(code,message){super(message);this.code=code;}}
  const module={exports:{}};const stubs={'firebase-functions/v1':{https:{HttpsError},runWith:()=>({https:{onCall:f=>f}})},'firebase-admin':{firestore:()=>db,auth:()=>({getUser:async()=>({email:'owner@example.invalid',disabled:false,...options.user})})},stripe:function(){return stripe;}};
  vm.runInNewContext(fs.readFileSync(__dirname+'/consumer-live-workspace.cjs','utf8'),{module,exports:module.exports,process:{env:{FYNX_CONSUMER_STRIPE_SECRET_KEY:options.key||'sk_live_UNIT_TEST_ONLY',FYNX_ACCOUNT_MEMBERSHIP_BRIDGE:options.bridge?'pro-equivalent':''}},require:n=>stubs[n]||require(n),Date,URL});
@@ -413,4 +413,37 @@ for(const tier of ['starter','plus'])test('replacement checkout preserves retry 
  assert.equal(h.data.get(path).savedCount,7);
  assert.equal(h.data.get(path).customer,'cus_owner');
  assert.equal(h.data.get(path).checkoutLockUntil,0);
+});
+
+test('completed checkout blocks another payment before subscription list reflects completion',async()=>{
+ const h=harness({customer:true}),path='fynxConsumerLive/owner';
+ h.data.set(path,{customer:'cus_owner',checkoutAttempt:{tier:'starter',at:Date.now()-1000,key:'previous',session:'cs_completed'}});
+ h.state.previousCheckout={status:'complete',subscription:h.sub('starter')};
+ await assert.rejects(h.call({action:'checkout',tier:'plus'}),{code:'already-exists'});
+ assert.equal(h.calls.filter(c=>c[0]==='checkout').length,0);
+ assert.equal(h.data.get(path).checkoutAttempt.key,'previous');
+ assert.equal(h.data.get(path).checkoutLockUntil,0);
+ h.state.sessions=[{id:'cs_other',url:'https://checkout.stripe.com/other',metadata:{product:PRODUCT,tier:'plus'}}];
+ await assert.rejects(h.call({action:'checkout',tier:'plus'}),{code:'already-exists'});
+});
+test('completed checkout without verified linked subscription fails closed',async()=>{
+ for(const linked of [null,'sub_unexpanded',{livemode:true,customer:'cus_other',metadata:{product:PRODUCT,fynx_uid:'owner'},status:'canceled'}]){
+  const h=harness({customer:true}),path='fynxConsumerLive/owner';
+  h.data.set(path,{customer:'cus_owner',checkoutAttempt:{tier:'starter',at:Date.now()-1000,key:'previous',session:'cs_completed'}});
+  h.state.previousCheckout={status:'complete',subscription:linked};
+  await assert.rejects(h.call({action:'checkout',tier:'starter'}),{code:'unavailable'});
+  assert.equal(h.calls.filter(c=>c[0]==='checkout').length,0);
+  assert.equal(h.data.get(path).checkoutLockUntil,0);
+ }
+});
+test('completed checkout with terminal linked subscription permits a legitimate new purchase',async()=>{
+ for(const status of ['canceled','incomplete_expired']){
+  const h=harness({customer:true}),path='fynxConsumerLive/owner';
+  h.data.set(path,{customer:'cus_owner',checkoutAttempt:{tier:'starter',at:Date.now()-1000,key:'previous',session:'cs_completed'}});
+  h.state.previousCheckout={status:'complete',subscription:{...h.sub('starter'),status}};
+  assert.match((await h.call({action:'checkout',tier:'plus'})).url,/checkout.stripe.com/);
+  assert.equal(h.calls.filter(c=>c[0]==='checkout').length,1);
+  assert.notEqual(h.data.get(path).checkoutAttempt.key,'previous');
+  assert.equal(h.data.get(path).checkoutLockUntil,0);
+ }
 });
