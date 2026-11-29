@@ -104,7 +104,7 @@
     const all = [...tried.values()].map(l => ({...l, oos: evaluate(D, l.cand, D.oosDays)}));
     const bonf = Math.min(1, 2 * (1 - ncdf(Math.abs(best.is.t))) * all.length);
     const corr = spearman(all.map(a => a.is.ic), all.map(a => a.oos.ic));
-    return {log, best, sign, evidence, oos: {...oos, ic: sign * oos.ic, t: sign * oos.t, ls: sign * oos.ls, lsSeries: oos.lsSeries.map(v => sign * v), hit: sign > 0 ? oos.hit : 1 - oos.hit}, isS: {...best.is, ic: sign * best.is.ic, t: sign * best.is.t, ls: sign * best.is.ls, lsSeries: best.is.lsSeries.map(v => sign * v)}, all, bonf, corr, tried: all.length};
+    return {seed, rounds, log, best, sign, evidence, oos: {...oos, ic: sign * oos.ic, t: sign * oos.t, ls: sign * oos.ls, lsSeries: oos.lsSeries.map(v => sign * v), hit: sign > 0 ? oos.hit : 1 - oos.hit}, isS: {...best.is, ic: sign * best.is.ic, t: sign * best.is.t, ls: sign * best.is.ls, lsSeries: best.is.lsSeries.map(v => sign * v)}, all, bonf, corr, tried: all.length};
   }
 
   /* ------------------------------------------------- page ------------------------------------------------- */
@@ -116,7 +116,7 @@
     if (!A || A.symbols.length < 30 || A.dates.length < 700) throw new Error('Not enough stock history right now.');
     // alignedReturns labels its returns from index 1 but keeps the first close. Restore the offset for price-indexed dates.
     return prepare({...A, dates: [null, ...A.dates]}); }).catch(e => { dataP = null; throw e; }));
-  const get = () => { const k = FV.seed + '|' + FV.rounds; if (!memo.has(k)) memo.set(k, data().then(D => loop(D, FV.seed, FV.rounds).then(r => ({...r, D}))).catch(e => { memo.delete(k); throw e; })); return memo.get(k); };
+  const get = () => { const {seed, rounds} = FV, k = seed + '|' + rounds; if (!memo.has(k)) memo.set(k, data().then(D => loop(D, seed, rounds).then(r => ({...r, D}))).catch(e => { memo.delete(k); throw e; })); return memo.get(k); };
   const cum = rs => { let e = 1; return rs.map(v => (e *= Math.exp(v))); };
   function scatter(box, pts, {xl, yl, aria}) {
     const {w, h, s} = frame(box, aria), padL = 46, padR = 10, padT = 10, padB = 28, iw = w - padL - padR, ih = h - padT - padB;
@@ -136,6 +136,38 @@
     const cb = el('div', 'fx-ql-chart'); w.append(cb);
     requestAnimationFrame(() => lineChart(cb, {series: [{v: [...cum(r.isS.lsSeries), ...r.oos.lsSeries.map(() => NaN)], color: BLUE, width: 1.5, name: 'Research'}, {v: [...r.isS.lsSeries.map((_, i, a) => i === a.length - 1 ? cum(r.isS.lsSeries)[i] : NaN), ...cum(r.oos.lsSeries).map(v => v * cum(r.isS.lsSeries).slice(-1)[0])], color: AMBER, width: 1.5, name: 'Unseen'}], xs: [...r.D.isDays, ...r.D.oosDays].map(t => r.D.dates[t]), log: true, yfmt: v => v.toFixed(2) + '×', aria: 'Long-short growth of the winning factor'}));
   }
+  function validationCsv(r) {
+    const fields = ['loop_seed', 'rounds', 'winner_formula', 'winner_direction', 'rank_date', 'return_through',
+      'stocks', 'rank_ic', 'long_short_log_spread'];
+    const cell = v => {
+      if (typeof v === 'number') return finite(v) ? String(v) : '';
+      const value = String(v ?? ''), safe = /^[\s]*[=+@-]|^[\t\r\n]/.test(value) ? "'" + value : value;
+      return /[",\r\n]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
+    };
+    const rows = r.evidence.map(w => [r.seed, r.rounds, r.best.key, r.sign < 0 ? 'reversed' : 'original',
+      w.from, w.through, w.n, w.ic, w.spread]);
+    return [fields, ...rows].map(row => row.map(cell).join(',')).join('\r\n') + '\r\n';
+  }
+  function validationExport(r) {
+    const row = el('div', 'fx-ql-row'), status = note('');
+    status.setAttribute('role', 'status');
+    const download = btn('Download validation windows (CSV)', 'fx-ql-btn', () => {
+      let url, link;
+      try {
+        url = URL.createObjectURL(new Blob([validationCsv(r)], {type: 'text/csv;charset=utf-8'}));
+        link = el('a'); link.href = url; link.download = `fynx-factor-validation-loop-${r.seed}-${r.rounds}r.csv`;
+        document.body.append(link); link.click();
+        status.textContent = 'CSV download requested.';
+      } catch (_) {
+        status.textContent = 'The browser could not start the CSV download.';
+      } finally {
+        link?.remove();
+        if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    });
+    download.style.minHeight = '44px'; row.append(download, status);
+    return row;
+  }
   function evidenceCard(r) {
     const details = el('details', 'fx-factor-evidence'), summary = el('summary', '', `Show ${r.evidence.length} validation windows`);
     summary.style.cssText = 'min-height:44px;align-content:center;cursor:pointer';
@@ -154,7 +186,7 @@
     details.append(summary, scroller);
     return card('WINNER · VALIDATION BY WINDOW',
       note('Later data only. Each row compares the factor ranking on one date with returns over the next 21 trading days. The spread is the difference in average log return between the two groups, before costs.'),
-      r.evidence.length ? details : note('No validation windows had enough stocks.'));
+      ...(r.evidence.length ? [validationExport(r), details, note('CSV includes this loop’s seed, rounds and winning formula. Long–short log spreads are decimal values before costs (0.01 = 1 log percentage point).')] : [note('No validation windows had enough stocks.')]));
   }
   async function renderPage(host) {
     PG.setHead('FACTORLOOP', 'Automated factor research loop', 'Propose, implement, evaluate, feed back: a research loop in the spirit of RD-Agent(Q) on 50 US stocks, then one honest test on unseen years');
@@ -169,8 +201,8 @@
     if (!out.isConnected) return; out.replaceChildren();
     const D = r.D, survived = r.oos.t > 2, strong = survived && r.bonf < 0.05, col = strong ? GREEN : r.oos.t > 0 ? AMBER : RED;
     const hd = el('div', 'fx-ql-head'), s0 = el('span', 'fx-ql-state', strong ? 'WINNER SURVIVED' : survived ? 'SURVIVED, BUT MANY TRIED' : r.oos.t > 0 ? 'WINNER WEAKENED' : 'WINNER FAILED'); s0.style.color = col;
-    hd.append(s0, el('span', 'fx-ql-sub', `After ${r.tried} factors over ${FV.rounds} rounds, the loop picked “${r.best.say}${r.sign < 0 ? ' (reversed: the opposite worked)' : ''}”.`)); out.append(hd);
-    kpis(out, [['FACTORS TRIED', String(r.tried), `${FV.rounds} rounds`], ['RESEARCH IC', num(r.isS.ic, 3), `t ${num(r.isS.t)} · ${D.isDays.length} months`, BLUE], ['UNSEEN-YEARS IC', num(r.oos.ic, 3), `t ${num(r.oos.t)} · ${D.oosDays.length} months`, col], ['LONG–SHORT / MONTH', spct(r.oos.ls, 2), 'top minus bottom fifth, unseen', r.oos.ls > 0 ? GREEN : RED], ['MULTIPLE-TESTING p', r.bonf < 0.001 ? '< 0.001' : r.bonf.toFixed(3), `Bonferroni over ${r.tried}`, r.bonf < 0.05 ? GREEN : AMBER], ['RESEARCH → UNSEEN', num(r.corr), 'rank correlation of all ICs', r.corr > 0.3 ? GREEN : RED]]);
+    hd.append(s0, el('span', 'fx-ql-sub', `After ${r.tried} factors over ${r.rounds} rounds, the loop picked “${r.best.say}${r.sign < 0 ? ' (reversed: the opposite worked)' : ''}”.`)); out.append(hd);
+    kpis(out, [['FACTORS TRIED', String(r.tried), `Loop #${r.seed} · ${r.rounds} rounds`], ['RESEARCH IC', num(r.isS.ic, 3), `t ${num(r.isS.t)} · ${D.isDays.length} months`, BLUE], ['UNSEEN-YEARS IC', num(r.oos.ic, 3), `t ${num(r.oos.t)} · ${D.oosDays.length} months`, col], ['LONG–SHORT / MONTH', spct(r.oos.ls, 2), 'top minus bottom fifth, unseen', r.oos.ls > 0 ? GREEN : RED], ['MULTIPLE-TESTING p', r.bonf < 0.001 ? '< 0.001' : r.bonf.toFixed(3), `Bonferroni over ${r.tried}`, r.bonf < 0.05 ? GREEN : AMBER], ['RESEARCH → UNSEEN', num(r.corr), 'rank correlation of all ICs', r.corr > 0.3 ? GREEN : RED]]);
     const v = el('div', 'fx-ql-verdict'); v.style.borderColor = col;
     v.textContent = `On the research years the winner had an information coefficient of ${num(r.isS.ic, 3)} (t = ${num(r.isS.t)}). On the ${D.oosDays.length} later months it never saw, the IC was ${num(r.oos.ic, 3)} (t = ${num(r.oos.t)}) and a long–short portfolio made ${spct(r.oos.ls, 2)} a month. ${strong ? 'It held up, and stays significant after accounting for every factor tried.' : survived ? `It held up, but with ${r.tried} factors tried the research result is not significant after a Bonferroni correction, so part of it may be luck.` : 'It did not hold up: the classic fate of a factor found by searching.'} Across all candidates, research and unseen ICs had a rank correlation of ${num(r.corr)}${r.corr < 0.3 ? ', so ranking factors on past data told you little about the future' : ''}.`;
     out.append(v, evidenceCard(r));
@@ -197,5 +229,5 @@
   T.PANELS.factorloop = ['FACTORLOOP', 'Factor research loop', 'factorloop']; T.PANEL_DESC.factorloop = 'RD-Agent-style propose → test → feedback, then unseen years'; T.LINK_LABEL.factorloop = 'Full'; T.RENDER.factorloop = renderPanel;
   if (PG) { for (const n of ['factorloop', 'rdagent', 'factorlab']) { T.premium?.(n, 'ai', 'Factor research loop', ['factorloop']); PG.add(n, 'Factor research loop', renderPage); } T.PAGE_NAMES.push('FACTORLOOP', 'RDAGENT', 'FACTORLAB'); }
   const grp = T.EXTRA_GROUPS.find(g => g[0] === 'AI lab'); if (grp) grp[1].push('factorloop'); else T.EXTRA_GROUPS.push(['AI lab', ['factorloop']]);
-  T.FactorLoop = {FAM, prepare, evaluate, loop, spearman, rank, keyOf, sayOf};
+  T.FactorLoop = {FAM, prepare, evaluate, loop, spearman, rank, keyOf, sayOf, validationCsv};
 });
