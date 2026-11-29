@@ -86,9 +86,12 @@
     const train = [], test = []; quotes.forEach(q => (rnd() < 0.7 ? train : test).push(q));
     if (!train.length || !test.length) throw new Error('Not enough distinct quotes for a model evaluation.');
     const models = fitModels(train, exps), sc = score(models, test), full = fitModels(quotes, exps);
+    const evalRow = quotes => quotes.length ? {n: quotes.length, scores: score(models, quotes)} : null;
     const evaluation = new Map(exps.map(({date}) => {
       const selected = test.filter(q => q.exp === date);
-      return [date, selected.length ? {n: selected.length, scores: score(models, selected)} : null];
+      const row = evalRow(selected);
+      if (row) row.sides = {calls: evalRow(selected.filter(q => q.call)), puts: evalRow(selected.filter(q => !q.call))};
+      return [date, row];
     }));
     return {u, quotes, exps, train, test, sc, evaluation, full, best: MODELS.map(m => m[0]).sort((a, b) => sc[b].inside - sc[a].inside || sc[a].rmse - sc[b].rmse)[0]};
   }
@@ -171,17 +174,25 @@
     es.addEventListener('change', () => { OV.exp = es.value; save(); smile(smc, a, OV.exp); fillTable(OV.exp); renderEvaluation(OV.exp); });
     const lg = el('div', 'fx-ql-sub', 'Dots: market (green calls, red puts) · lines: grey one volatility, blue term structure, violet quadratic, amber neural net');
     two.append(card('VOLATILITY SMILE', es, smc, lg), card('TERM STRUCTURE · AT-THE-MONEY IMPLIED VOLATILITY', tc, note('Upward-sloping is normal; an inverted curve (short-dated volatility above long-dated) means the market expects near-term turbulence.')));
-    const evalSummary = note(''), evalTable = el('div');
+    const evalSummary = note(''), evalTable = el('div'), sideRow = el('div', 'fx-ql-row'), sideLabel = el('label', '', 'Evaluation side'), side = el('select');
+    side.style.minHeight = '44px';
+    for (const [value, label] of [['all', 'Calls and puts'], ['calls', 'Calls only'], ['puts', 'Puts only']]) {
+      const option = el('option', '', label); option.value = value; side.append(option);
+    }
+    sideLabel.append(side); sideRow.append(sideLabel);
+    side.addEventListener('change', () => renderEvaluation(es.value));
     evalSummary.setAttribute('role', 'status');
     evalTable.style.overflowX = 'auto';
     function renderEvaluation(date) {
-      const row = a.evaluation.get(date);
-      evalSummary.textContent = row ? `${date} · ${row.n} evaluation quote${row.n === 1 ? '' : 's'}. Small samples can make model comparisons noisy.` :
-        `${date} · No evaluation quotes for this expiry. Choose another expiry.`;
+      const expiry = a.evaluation.get(date), filtered = side.value !== 'all';
+      const row = filtered ? expiry?.sides[side.value] : expiry;
+      const group = filtered ? side.value : 'calls and puts';
+      evalSummary.textContent = row ? `${date} · ${group} · ${row.n} evaluation quote${row.n === 1 ? '' : 's'}. Small samples can make model comparisons noisy.` :
+        `${date} · No evaluation quotes for ${group} at this expiry. Choose another side or expiry.`;
       evalTable.textContent = '';
       if (!row) return;
       const table = el('table', 'fx-ql-tbl'), thead = el('thead'), hr = el('tr'), tbody = el('tbody');
-      table.setAttribute('aria-label', 'Evaluation scores for ' + date);
+      table.setAttribute('aria-label', 'Evaluation scores for ' + date + ', ' + group);
       for (const title of ['Model', 'Inside bid–ask', 'Price RMSE']) {
         const th = el('th', '', title); th.scope = 'col'; hr.append(th);
       }
@@ -195,8 +206,8 @@
       evalTable.append(table);
     }
     renderEvaluation(exp);
-    out.append(card('MODEL EVALUATION BY EXPIRY', evalSummary, evalTable,
-      note('Fitted on the training subset and scored only on the evaluation quotes. Both groups use the same chain-derived forward and at-the-money volatility. Price RMSE is the typical size of a model’s price error in dollars; lower is better.')));
+    out.append(card('MODEL EVALUATION BY EXPIRY', sideRow, evalSummary, evalTable,
+      note('Fitted on the training subset and scored only on the evaluation quotes. The training and evaluation subsets share the same chain-derived forward and at-the-money volatility. The side filter changes only the evaluation table, not the model fit or quote table. Price RMSE is the typical size of a model’s price error in dollars; lower is better.')));
     const tbWrap = el('div'); tbWrap.style.cssText = 'max-height:340px;overflow:auto';
     function fillTable(date) {
       const t = el('table', 'fx-ql-tbl'), hr = el('tr'); ['Strike', 'Type', 'Bid', 'Ask', 'Market IV', 'One-vol BS', 'Quadratic', 'Neural net', 'Set'].forEach(x => hr.append(el('th', '', x))); t.append(hr);
