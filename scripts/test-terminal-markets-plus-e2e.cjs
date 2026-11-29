@@ -347,6 +347,41 @@ test('WIRE: four headline columns, each with its own category, remembered', asyn
   await ctx.close();
 });
 
+test('WIRE: a slow previous category cannot overwrite the selected column', async () => {
+  const delayed = NEWS_STUB.replace('const items = Array.from',
+    "if (cat === 'energy') await new Promise(resolve => { window.__releaseWireEnergy = resolve; }); const items = Array.from");
+  for (const width of [1365, 390]) {
+    const {ctx, page, errors} = await boot({width, height: 900, phone: width === 390, intercept(url, route) {
+      if (url.origin !== ORIGIN || url.pathname !== '/assets/js/market-intelligence-data.js') return false;
+      route.fulfill({contentType: 'text/javascript', body: delayed});
+      return true;
+    }});
+    try {
+      await command(page, 'WIRE');
+      const col = page.locator('.nw-col').nth(3);
+      const select = col.getByRole('combobox', {name: 'Column 4 category'});
+      await col.getByText('FOREX fixture headline 1', {exact: true}).waitFor();
+      await select.selectOption('energy');
+      await page.waitForFunction(() => typeof window.__releaseWireEnergy === 'function');
+      assert.match(await col.locator('.nw-st').textContent(), /Loading/);
+      const beforeSwitch = await col.locator('.nw-list').textContent();
+      await select.selectOption('technology');
+      await col.getByText('TECHNOLOGY fixture headline 1', {exact: true}).waitFor();
+      await page.evaluate(() => { window.__releaseWireEnergy(); });
+      await page.clock.runFor(300);
+      assert.equal(await select.inputValue(), 'technology');
+      const finalRows = await col.locator('.nw-list').textContent();
+      assert.deepEqual({
+        foreignRowsWhileLoading: /FOREX fixture/.test(beforeSwitch),
+        currentCategory: /TECHNOLOGY fixture headline 1/.test(finalRows),
+        staleResponse: /ENERGY fixture/.test(finalRows),
+      }, {foreignRowsWhileLoading: false, currentCategory: true, staleResponse: false});
+      assert.match(await page.locator('.nw-col').nth(1).locator('.nw-list').textContent(), /STOCKS fixture headline 1/);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }
+});
+
 test('FILINGS: company identity, form tabs, 8-K items and sec.gov links; offline is reported plainly', async () => {
   const {ctx, page, errors} = await boot();
   await command(page, 'FILINGS AAPL');

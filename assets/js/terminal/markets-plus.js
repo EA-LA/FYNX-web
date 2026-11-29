@@ -233,8 +233,12 @@
     let chosen; try { chosen = JSON.parse(store.get('wire-cats') || 'null'); } catch { chosen = null; }
     if (!Array.isArray(chosen) || chosen.length !== 4 || chosen.some(c => !cats.includes(c))) chosen = defaults.filter(c => cats.includes(c) || c === 'all');
     async function fill(i, force) {
-      const col = cols[i], cat = chosen[i]; col.status.textContent = 'Loading…';
-      const r = await T.loadNews(cat, force); if (!alive()) return;
+      const col = cols[i], cat = chosen[i], request = ++col.request;
+      // Do not show old-category rows under a new label. Keep same-category rows on a refresh.
+      if (col.category !== cat) { col.category = cat; col.list.replaceChildren(); }
+      col.status.textContent = 'Loading…';
+      const r = await T.loadNews(cat, force);
+      if (!alive() || request !== col.request) return;
       const items = (r?.items || []).slice(0, 40); col.list.replaceChildren();
       PG.newsList(col.list, items, 'No headlines in this feed right now.');
       col.status.textContent = items.length ? `${items.length} · ${new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}` : '';
@@ -244,7 +248,7 @@
       for (const c of cats) { const o = el('option', '', (CAT_LABEL[c] || c).toUpperCase()); o.value = c; if (c === cat) o.selected = true; sel.append(o); }
       sel.addEventListener('change', () => { chosen[i] = sel.value; store.set('wire-cats', JSON.stringify(chosen)); fill(i); });
       const status = el('small', 'nw-st'), refresh = btn('↻', 'nw-rf', () => fill(i, true), 'Refresh this column');
-      head.append(sel, status, refresh); const list = el('div', 'nw-list'); box.append(head, list); grid.append(box); cols.push({list, status});
+      head.append(sel, status, refresh); const list = el('div', 'nw-list'); box.append(head, list); grid.append(box); cols.push({list, status, category: cat, request: 0});
     });
     host.append(grid, PG.sourceNote('Headlines from the FYNX news feeds (publisher links open the source). Each column refreshes every two minutes while this page is open; your column choices are remembered.'));
     chosen.forEach((_, i) => fill(i));
