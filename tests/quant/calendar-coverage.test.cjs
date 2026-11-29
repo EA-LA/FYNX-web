@@ -15,12 +15,20 @@ function fixture({apiAvailable=true,calendarNow,archives={},calendarPayload={},p
  const Date0=w.Date;w.Date=class extends Date0{constructor(...args){super(...(args.length?args:[clock]));}static now(){return clock;}};
  w.FynxQuant=Q;w.matchMedia=()=>({matches:false});
  w.requestAnimationFrame=fn=>w.setTimeout(fn,0);w.AbortController=AbortController;
+ w.Plotly={newPlot:async(el,traces)=>{el.traces=traces;},Plots:{resize(){}},purge(){}};
  w.Worker=class {
    terminate(){}
    postMessage({id,action,payload}){
      workers.push({action,payload});
-     const result=Q.eventStudy(payload.bars,payload.events,payload.options);
-     queueMicrotask(()=>this.onmessage({data:{id,result}}));
+     const calculators={
+       eventstudy:()=>Q.eventStudy(payload.bars,payload.events,payload.options),
+       backtest:()=>Q.backtest(payload.bars,payload.params),
+       portfolio:()=>Q.portfolio(payload.sleeves,payload.options)
+     };
+     queueMicrotask(()=>{
+       try{this.onmessage({data:{id,result:calculators[action]()}});}
+       catch(error){this.onmessage({data:{id,error:error.message}});}
+     });
    }
  };
  w.fetch=async(url,options={})=>{
@@ -129,6 +137,49 @@ test('Quant event study still requires confirmed past releases, never a fallback
      assert.equal(f.requests.some(r=>r.route.endsWith('/calendar.json')),false);
    }finally{f.dom.window.close();}
  }
+});
+
+const checkedSleeves=f=>Array.from(f.w.document.querySelectorAll('#sleeves input:checked'), node=>node.value);
+const choosePortfolioMarket=async(f,id)=>{
+  f.w.document.querySelector('[data-market="'+id+'"]').click();
+  await f.ready();
+  f.id('tab-port').click();
+};
+const fixtureJPYRelease={...scheduledEvent('2026-10-01T13:30:00Z','Japan CPI','JPY'),timing:'confirmed',type:'CPI'};
+
+test('switching markets retargets the automatic portfolio and checks new-market news coverage',async()=>{
+ const f=fixture({calendarNow:fixtureDate,pastCalendar:{status:'historical',events:[fixtureJPYRelease]}});
+ try{
+   await f.ready();
+   assert.deepEqual(checkedSleeves(f),['EURUSD']);
+   await choosePortfolioMarket(f,'GBPJPY');
+   assert.deepEqual(checkedSleeves(f),['GBPJPY']);
+   f.id('weighting').value='equal-weight';
+   await f.id('runPort').onclick();
+   await f.ready();
+   const run=f.workers.find(w=>w.action==='portfolio');
+   assert.ok(run,f.id('log').textContent);
+   assert.deepEqual(Array.from(run.payload.sleeves,sleeve=>sleeve.name),['ATR · GBP/JPY','News · GBP/JPY']);
+   assert.match(f.id('newsSleeveStatus').textContent,/1 verified releases for GBP\/JPY/);
+   await choosePortfolioMarket(f,'AUDUSD');
+   assert.deepEqual(checkedSleeves(f),['AUDUSD']);
+   assert.doesNotMatch(f.id('newsSleeveStatus').textContent,/GBP\/JPY/);
+   await f.id('runPort').onclick();
+   await f.ready();
+   assert.deepEqual(Array.from(f.workers.filter(w=>w.action==='portfolio').at(-1).payload.sleeves,sleeve=>sleeve.name),['ATR · AUD/USD']);
+   assert.match(f.id('newsSleeveStatus').textContent,/omitted/);
+ }finally{f.dom.window.close();}
+});
+
+test('switching markets preserves explicitly checked portfolio sleeves',async()=>{
+ const f=fixture({calendarNow:fixtureDate});
+ try{
+   await f.ready();
+   f.id('tab-port').click();
+   f.w.document.querySelector('#sleeves input[value="USDJPY"]').click();
+   await choosePortfolioMarket(f,'AUDUSD');
+   assert.deepEqual(checkedSleeves(f),['EURUSD','USDJPY']);
+ }finally{f.dom.window.close();}
 });
 
 test('Quant calendar modules have matching page and release-builder asset pins',()=>{
