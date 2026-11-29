@@ -253,3 +253,29 @@ test('feed previews without update timestamps compare their verified preparation
  h.api.remember([{...baseOptions,reader:article({title:'Newer preview',updatedAt:undefined,preparedAt:iso(-10000)})}]);
  assert.equal(h.api.getCachedArticle(baseOptions).title,'Newer preview');
 });
+
+
+test('a failed reader request can recover a verified preview cached while it was in flight',async()=>{
+ let rejectRequest;const h=harness({fetch:()=>new Promise((_,reject)=>{rejectRequest=reject;})});
+ const pending=h.api.loadArticle(baseOptions);await tick();
+ h.api.remember([{...baseOptions,reader:article({title:'Late verified preview'})}]);
+ rejectRequest(new Error('offline'));
+ const fallback=await pending;
+ assert.equal(fallback.title,'Late verified preview');
+ assert.equal(fallback.refreshUnavailable,true);
+ assert.equal(h.api.getCachedArticle(baseOptions).refreshUnavailable,undefined);
+});
+
+test('failed refresh uses a newer in-flight preview without extending its original cache lifetime',async()=>{
+ let rejectRequest;const h=harness({fetch:()=>new Promise((_,reject)=>{rejectRequest=reject;})});
+ h.api.remember([{...baseOptions,reader:article({title:'Old preview'})}]);
+ const pending=h.api.loadArticle(baseOptions);await tick();
+ h.advance(1000);
+ h.api.remember([{...baseOptions,reader:article({title:'New preview',updatedAt:iso(-10000)})}]);
+ h.advance(2000);rejectRequest(new Error('offline'));
+ const fallback=await pending;
+ assert.equal(fallback.title,'New preview');
+ assert.equal(fallback.refreshUnavailable,true);
+ h.advance(298001);
+ assert.equal(h.api.getCachedArticle(baseOptions),null);
+});
