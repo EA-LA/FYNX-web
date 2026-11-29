@@ -25,7 +25,7 @@ test('rejects sandbox keys and unknown actions',async()=>{await assert.rejects(h
 for(const tier of Object.keys(PRICES))test('checkout uses fixed '+tier+' price and owner identity',async()=>{const h=harness();await h.call({action:'checkout',tier,price:'price_attacker',uid:'other'});const [,args,opts]=h.calls.find(c=>c[0]==='checkout');assert.equal(args.line_items[0].price,PRICES[tier]);assert.equal(args.client_reference_id,'owner');assert.equal(args.subscription_data.metadata.fynx_uid,'owner');assert.equal(args.metadata.product,PRODUCT);assert.equal(args.mode,'subscription');assert.match(opts.idempotencyKey,/fynx-consumer-live-checkout-/);assert.equal(h.data.get('fynxConsumerLive/owner').checkoutLockUntil,0);});
 test('wrong price configuration prevents checkout',async()=>{const h=harness({price:{unit_amount:1}});await assert.rejects(h.call({action:'checkout',tier:'starter'}),{code:'failed-precondition'});assert.equal(h.calls.length,0);});
 test('ambiguous Stripe failure reuses saved idempotency key',async()=>{const h=harness();h.state.failCreate=true;await assert.rejects(h.call({action:'checkout',tier:'starter'}));h.state.failCreate=false;await h.call({action:'checkout',tier:'starter'});const calls=h.calls.filter(c=>c[0]==='checkout');assert.equal(calls[0][2].idempotencyKey,calls[1][2].idempotencyKey);});
-test('open same-tier checkout is reused',async()=>{const h=harness({customer:true});h.state.sessions=[{id:'cs_existing',url:'https://checkout.stripe.com/existing',metadata:{product:PRODUCT,tier:'starter'}}];assert.equal((await h.call({action:'checkout',tier:'starter'})).url,'https://checkout.stripe.com/existing');assert.equal(h.calls.length,0);});
+test('open same-tier checkout is reused',async()=>{const h=harness({customer:true});h.state.sessions=[{...openCheckout('cs_existing','starter'),url:'https://checkout.stripe.com/existing'}];assert.equal((await h.call({action:'checkout',tier:'starter'})).url,'https://checkout.stripe.com/existing');assert.equal(h.calls.length,0);});
 test('existing unpaid subscription blocks duplicate payment and still permits billing portal',async()=>{const h=harness({paid:true});h.state.subscriptions[0].status='past_due';await assert.rejects(h.call({action:'checkout',tier:'starter'}),{code:'already-exists'});assert.equal((await h.call({action:'status'})).hasBillingAccount,true);assert.match((await h.call({action:'portal'})).url,/billing.stripe.com/);});
 test('revocation is checked on the next tool request',async()=>{const h=harness({paid:true});assert.equal((await h.call({action:'status'})).tier,'starter');h.state.subscriptions[0].status='canceled';await assert.rejects(h.call({action:'run',product:'watchlist',input:{symbols:['AAPL']}}),{code:'permission-denied'});});
 test('payment API outage never grants tools',async()=>{await assert.rejects(harness({customer:true,stripeDown:true}).call({action:'run',product:'watchlist',input:{symbols:['AAPL']}}),/Stripe unavailable/);});
@@ -314,7 +314,7 @@ test('paid Journal Intelligence does not create a session table from invalid his
  assert.equal(Object.hasOwn(result,'rows'),false);
 });
 
-const openCheckout=(id,tier,product=PRODUCT)=>({id,url:'https://checkout.stripe.com/'+id,metadata:{product,tier}});
+const openCheckout=(id,tier,product=PRODUCT)=>({id,url:'https://checkout.stripe.com/'+id,customer:'cus_owner',livemode:true,status:'open',mode:'subscription',client_reference_id:'owner',metadata:{product,tier,fynx_uid:'owner'}});
 test('same-tier reuse first expires all competing FYNX open sessions and preserves unrelated products',async()=>{
  const h=harness({customer:true});
  h.state.sessions=[openCheckout('cs_keep','starter'),openCheckout('cs_other','plus'),openCheckout('cs_duplicate','starter'),openCheckout('cs_unrelated','pro','other-product')];
@@ -423,7 +423,7 @@ test('completed checkout blocks another payment before subscription list reflect
  assert.equal(h.calls.filter(c=>c[0]==='checkout').length,0);
  assert.equal(h.data.get(path).checkoutAttempt.key,'previous');
  assert.equal(h.data.get(path).checkoutLockUntil,0);
- h.state.sessions=[{id:'cs_other',url:'https://checkout.stripe.com/other',metadata:{product:PRODUCT,tier:'plus'}}];
+ h.state.sessions=[{...openCheckout('cs_other','plus'),url:'https://checkout.stripe.com/other'}];
  await assert.rejects(h.call({action:'checkout',tier:'plus'}),{code:'already-exists'});
 });
 test('completed checkout without verified linked subscription fails closed',async()=>{
@@ -485,4 +485,32 @@ test('reusing the same tracked open checkout preserves its original attempt meta
  assert.equal((await h.call({action:'checkout',tier:'starter'})).url,'https://checkout.stripe.com/cs_existing');
  assert.deepEqual(h.data.get(path).checkoutAttempt,attempt);
  assert.equal(h.calls.filter(c=>c[0]==='checkout').length,0);
+});
+
+test('unverified recovered checkout cannot be reused or expired',async()=>{
+ const invalid=[
+  {customer:'cus_other'},{livemode:false},{status:'complete'},{mode:'payment'},{client_reference_id:'other'},
+  {metadata:{product:PRODUCT,tier:'starter',fynx_uid:'other'}},
+  {metadata:{product:PRODUCT,tier:'starter'}},
+  {metadata:{product:PRODUCT,tier:'unknown',fynx_uid:'owner'}}
+ ];
+ for(const fields of invalid){
+  for(const includeValid of [false,true]){
+   const h=harness({customer:true}),path='fynxConsumerLive/owner';
+   h.state.sessions=[...(includeValid?[openCheckout('cs_keep','starter')]:[]),{...openCheckout('cs_bad','starter'),...fields}];
+   await assert.rejects(h.call({action:'checkout',tier:'starter'}),{code:'unavailable'});
+   assert.equal(h.calls.some(c=>['expire','checkout'].includes(c[0])),false);
+   assert.equal(h.data.get(path).checkoutAttempt,undefined);
+   assert.equal(h.data.get(path).checkoutLockUntil,0);
+  }
+ }
+});
+test('unverified recovered checkout on a later page blocks all expiration and reuse',async()=>{
+ const h=harness({customer:true,paginatedCheckout:true});
+ h.state.sessions=[openCheckout('cs_keep','starter'),openCheckout('cs_competing','plus'),...Array.from({length:98},(_,i)=>openCheckout('cs_unrelated_'+i,'plus','other-product')),{...openCheckout('cs_bad','starter'),client_reference_id:'other'}];
+ await assert.rejects(h.call({action:'checkout',tier:'starter'}),{code:'unavailable'});
+ assert.equal(h.calls.filter(c=>c[0]==='checkout-list').length,2);
+ assert.equal(h.calls.some(c=>['expire','checkout'].includes(c[0])),false);
+ assert.equal(h.data.get('fynxConsumerLive/owner').checkoutAttempt,undefined);
+ assert.equal(h.data.get('fynxConsumerLive/owner').checkoutLockUntil,0);
 });
