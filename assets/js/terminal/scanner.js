@@ -65,8 +65,10 @@
       if (f.priceMin != null && f.priceMin !== '' && !(r.price >= +f.priceMin)) return false;
       if (f.priceMax != null && f.priceMax !== '' && !(r.price <= +f.priceMax)) return false;
       if (f.volMin && !(r.vol >= +f.volMin)) return false;
-      if (f.chgMin != null && f.chgMin !== '' && !((asset === 'crypto' ? r.c24 : r.chg) >= +f.chgMin)) return false;
-      if (f.chgMax != null && f.chgMax !== '' && !((asset === 'crypto' ? r.c24 : r.chg) <= +f.chgMax)) return false;
+      // A missing comparison value is not a reported zero; require a value only when filtered.
+      const dayChange = asset === 'crypto' ? r.c24 : r.chg;
+      if (f.chgMin != null && f.chgMin !== '' && !(finite(dayChange) && dayChange >= +f.chgMin)) return false;
+      if (f.chgMax != null && f.chgMax !== '' && !(finite(dayChange) && dayChange <= +f.chgMax)) return false;
       // A missing size is not a nano cap; keep it visible only when there is no size filter.
       if (capR && !(finite(r.cap) && r.cap > 0 && capR.some(c => r.cap >= c[2] && r.cap < c[3]))) return false;
       if (f.theme && !(r.themes || []).includes(f.theme)) return false;
@@ -76,7 +78,7 @@
       if (f.noSpac && (r.themes || []).includes('spac')) return false;
       if (f.noLev && (r.themes || []).includes('leveraged')) return false;
       if (f.rankMax && !(Number.isInteger(r.rank) && r.rank > 0 && r.rank <= +f.rankMax)) return false;
-      if (f.athMin != null && f.athMin !== '' && !(r.ath >= +f.athMin)) return false;
+      if (f.athMin != null && f.athMin !== '' && !(finite(r.ath) && r.ath >= +f.athMin)) return false;
       if (f.group && !matchGroup(r.group, f.group)) return false;
       if (f.nearHigh && !(r.fromHigh >= -f.nearHigh)) return false;
       if (f.nearLow && !(r.fromLow <= f.nearLow)) return false;

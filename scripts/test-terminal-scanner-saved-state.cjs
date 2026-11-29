@@ -237,3 +237,36 @@ test('top-300 crypto preset includes rank 300, but not missing, zero, or rank 30
   host = await renderPage('CRYPTO', visit);
   assert.deepEqual(symbols(host), ['AT300']);
 });
+
+test('Near all-time high requires a reported distance and retains the inclusive boundary', async () => {
+  const coin = (s, ath) => [s.toLowerCase(), s, s + ' Coin', 0.3, 0, 2, 0, 8e6, 5e6, 8, ath, []];
+  const feed = {...snapshot, crypto:{rows:[coin('RECENTHIGH',0),coin('EXACT',-15),coin('OUTSIDE',-15.01),coin('UNKNOWN',null)]}};
+  const {renderPage, T} = fixture(undefined, [], feed);
+  const visit = {}, symbols = node => [...node.querySelectorAll('.sc-sym')].map(cell => cell.textContent);
+  let host = await renderPage('CRYPTO', visit);
+  assert.deepEqual(symbols(host), ['RECENTHIGH','EXACT','OUTSIDE','UNKNOWN'], 'unfiltered rows stay available');
+  [...host.querySelectorAll('button')].find(b => b.textContent === 'Near all-time high').click();
+  host = await renderPage('CRYPTO', visit);
+  assert.deepEqual(symbols(host), ['RECENTHIGH','EXACT'], 'genuine zero and -15% qualify, null does not');
+  await T.RENDER.scan();
+  assert.deepEqual([...host.ownerDocument.querySelectorAll('section:last-of-type button b')].map(n => n.textContent), ['RECENTHIGH','EXACT']);
+});
+
+test('active daily change bounds compare only reported values, including a genuine zero', async () => {
+  const stock = (s, chg) => [s, s + ' Corp', 4, chg, 5e6, 2e8, 'Technology', 'Software', 'US', 2026, []];
+  const coin = (s, chg) => [s.toLowerCase(), s, s + ' Coin', 0.3, 9, chg, 17, 8e6, 5e6, 8, -11, []];
+  const samples = [['FLAT',0], ['NEG',-1], ['POS',1], ['UNKNOWN',null]];
+  const feed = {...snapshot, stocks:{rows:samples.map(args=>stock(...args))}, crypto:{rows:samples.map(args=>coin(...args))}};
+  for (const asset of ['stocks','crypto']) {
+    for (const [f, expected] of [
+      [{}, ['FLAT','NEG','POS','UNKNOWN']],
+      [{chgMax:0}, ['FLAT','NEG']],
+      [{chgMin:0}, ['FLAT','POS']],
+      [{chgMax:'0', chgMin:'0'}, ['FLAT']]
+    ]) {
+      const {renderPage} = fixture({asset, preset:'custom', f, sort:['sym',1]}, [], feed);
+      const host = await renderPage();
+      assert.deepEqual([...host.querySelectorAll('.sc-sym')].map(cell => cell.textContent), expected, `${asset} ${JSON.stringify(f)}`);
+    }
+  }
+});
