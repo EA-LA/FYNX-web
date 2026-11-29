@@ -48,7 +48,11 @@
       var out = new URLSearchParams();
       fields.forEach(function (el) {
         var value = String(el.value).trim();
-        if (isValid(el, value)) out.set(el.id, value);
+        if (el.tagName !== 'SELECT' && btn.getAttribute('data-scenario-decimal-input') === 'true' && window.FynxDecimalInput) {
+          if (el.id === btn.getAttribute('data-scenario-percent-field')) value = value.replace(/%$/, '').trim();
+          value = window.FynxDecimalInput.normalize(value);
+        }
+        if (value !== null && isValid(el, value)) out.set(el.id, value);
       });
       return window.location.origin + window.location.pathname + '?' + out.toString();
     }

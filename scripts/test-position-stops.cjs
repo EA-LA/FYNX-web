@@ -91,6 +91,7 @@ test("the real risk mode switch is named, and clicking its label updates the cal
     window.AbortSignal.timeout = () => new window.AbortController().signal;
     window.fetch = () => Promise.reject(new Error("Offline fixture"));
     window.eval(decimalSrc);
+    window.eval(fs.readFileSync(path.resolve(__dirname, "../assets/js/calculator-decimal-input.js"), "utf8"));
     const controller = [...doc.scripts].find(script => script.textContent.includes("function syncRiskUI()"));
     assert.ok(controller);
     window.eval(controller.textContent);
@@ -118,6 +119,10 @@ test("the real risk mode switch is named, and clicking its label updates the cal
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(get("lotsOut").textContent, "0.10", get("message").textContent);
     label.click();
+    update("balance", "1000"); update("riskPercent", "0,10");
+    assert.equal(get("riskPercent").value, "0,10");
+    assert.equal(get("riskComputed").textContent, "$1.00");
+    update("balance", "1000"); update("riskPercent", "1.0");
     assert.equal(control.getAttribute("aria-checked"), "true");
     assert.equal(control.classList.contains("on"), true);
     assert.equal(get("riskDollarsRow").style.display, "none");
@@ -128,4 +133,39 @@ test("the real risk mode switch is named, and clicking its label updates the cal
   } finally {
     window.close();
   }
+});
+
+test("localized manual price retains ownership when an older reference rate arrives", async () => {
+  const {window} = new JSDOM(html, {url:"https://www.fynxfinanceworld.com/tools/position-size.html",runScripts:"outside-only"});
+  const requests=[];
+  try {
+    Object.defineProperty(window.navigator,'language',{value:'es-ES'});
+    window.AbortSignal.timeout=()=>new window.AbortController().signal;
+    window.fetch=url=>new Promise(resolve=>requests.push({url:new URL(url),resolve}));
+    window.eval(decimalSrc);
+    window.eval(fs.readFileSync(path.resolve(__dirname,"../assets/js/calculator-decimal-input.js"),"utf8"));
+    const get=id=>window.document.getElementById(id);
+    const edit=(id,value,type='input')=>{get(id).value=value;get(id).dispatchEvent(new window.Event(type,{bubbles:true}));};
+    window.eval([...window.document.scripts].find(script=>script.textContent.includes("function syncRiskUI()")).textContent);
+    edit('pair','EUR/USD','change');
+    const eur=requests.find(r=>r.url.searchParams.get('base')==='EUR');
+    assert.ok(eur);
+    get('manualModeBtn').click();
+    edit('manualPrice','1,20');
+    edit('balance','1000');
+    edit('riskPercent','0,10');
+    edit('stopPips','10');
+    eur.resolve({ok:true,json:async()=>({date:new Date().toISOString().slice(0,10),base:'EUR',rates:{USD:2}})});
+    await new Promise(setImmediate);
+    assert.equal(get('priceValue').textContent,'1.20000');
+    assert.match(get('priceStatus').textContent,/Manual/);
+    const check=await window.fynxRiskPilot();
+    assert.equal(check.input.entry_price,'1.2');
+    assert.equal(check.input.risk_percent,'0.10');
+    assert.equal(get('riskComputed').textContent,'$1.00');
+    edit('riskPercent','0,1,0');
+    get('calcBtn').click();
+    assert.equal(get('riskComputed').textContent,'—');
+    assert.match(get('message').textContent,/Risk must be/);
+  } finally {window.close();}
 });

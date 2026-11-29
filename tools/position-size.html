@@ -532,7 +532,7 @@
             <input id="manualPrice" class="field mono" type="text" inputmode="decimal" placeholder="e.g. 2042.50" />
           </div>
 
-          <div class="row"><label for="quoteUsdRate">Quote currency → USD rate</label><input class="field" id="quoteUsdRate" type="number" min="0" step="any" placeholder="For cross pairs: USD per 1 quote unit" /></div>
+          <div class="row"><label for="quoteUsdRate">Quote currency → USD rate</label><input class="field" id="quoteUsdRate" type="text" inputmode="decimal" placeholder="For cross pairs: USD per 1 quote unit" /></div>
           <div class="divider"></div>
 
           <div class="row">
@@ -686,6 +686,7 @@
 </main>
 
   <script src="/assets/vendor/decimal.js"></script>
+  <script src="/assets/js/calculator-decimal-input.js?v=20261129-1"></script>
   <script>
     /* =========================
        CONFIG / PAIRS
@@ -742,12 +743,11 @@
        UTIL
     ========================== */
     const fmt = (n, d=2) => (Number.isFinite(n) ? n.toFixed(d) : "—");
-    const clampNumber = (str) => {
-      const filtered = String(str ?? "").replace(/[^0-9.]/g,"");
-      const parts = filtered.split(".");
-      if (parts.length > 2) return parts[0] + "." + parts.slice(1).join("");
-      return filtered;
-    };
+    const normalizeNum = window.FynxDecimalInput.normalize;
+    function readNumber(raw){
+      const value = normalizeNum(raw);
+      return value === null || !Number.isFinite(Number(value)) ? 0 : Number(value);
+    }
 
     const isGoldPair = (pair) => pair === "XAU/USD";
     const isJPYPair = (pair) => pair.endsWith("/JPY") || pair.startsWith("JPY/") || pair.includes("JPY");
@@ -815,10 +815,15 @@
     }
 
     function computeAccountRiskUSD(){
-      const bal = parseFloat(els.balance.value) || 0;
-      const rp = parseFloat(els.riskPercent.value) || 0;
-      const rd = parseFloat(els.riskDollars.value) || 0;
+      const bal = readNumber(els.balance.value);
+      const rp = readNumber(els.riskPercent.value);
+      const rd = readNumber(els.riskDollars.value);
 
+      if (!(bal > 0 && (usePercentRisk ? rp > 0 && rp <= 100 : rd > 0))){
+        els.riskComputed.textContent = "—";
+        renderStreaks(0, 0);
+        return 0;
+      }
       const risk = usePercentRisk ? riskAmountFromPercent(bal, rp) : rd;
       els.riskComputed.textContent = "$" + fmt(risk, 2);
       renderStreaks(bal, risk);
@@ -856,7 +861,7 @@
         setLoading(false);
         els.manualPriceRow.style.display = "grid";
         els.priceStatus.textContent = "Manual";
-        currentPrice = parseFloat(els.manualPrice.value) || 0;
+        currentPrice = readNumber(els.manualPrice.value);
         els.priceValue.textContent = displayedPrice(pair, currentPrice);
         return;
       }
@@ -879,7 +884,7 @@
         manualMode = true;
         stopAutoUpdates();
         els.manualPriceRow.style.display = "grid";
-        currentPrice = parseFloat(els.manualPrice.value) || 0;
+        currentPrice = readNumber(els.manualPrice.value);
         els.priceValue.textContent = displayedPrice(pair, currentPrice);
         els.priceStatus.textContent = "Manual";
         setMessage("External rates unavailable. Enter a current manual price; cross pairs also need a quote-to-USD rate.");
@@ -913,7 +918,7 @@
       if (quote === "USD") return pipValueQuote;
 
       if (base === "USD") return pipValueQuote / price;
-      const manualRate = Number(document.getElementById("quoteUsdRate").value);
+      const manualRate = readNumber(document.getElementById("quoteUsdRate").value);
       const qToUsd = manualRate > 0 ? manualRate : await fxConvert(quote, "USD");
       return pipValueQuote * qToUsd;
     }
@@ -971,13 +976,13 @@
       clearResults();
 
       const pair = els.pair.value;
-      const bal = parseFloat(els.balance.value) || 0;
-      const rp = parseFloat(els.riskPercent.value) || 0;
-      const rd = parseFloat(els.riskDollars.value) || 0;
-      const stopPips = parseFloat(els.stopPips.value) || 0;
+      const bal = readNumber(els.balance.value);
+      const rp = readNumber(els.riskPercent.value);
+      const rd = readNumber(els.riskDollars.value);
+      const stopPips = readNumber(els.stopPips.value);
 
       if (isGoldPair(pair) || els.manualPriceRow.style.display !== "none"){
-        currentPrice = parseFloat(els.manualPrice.value) || 0;
+        currentPrice = readNumber(els.manualPrice.value);
         els.priceValue.textContent = displayedPrice(pair, currentPrice);
         els.priceStatus.textContent = "Manual";
       }
@@ -990,6 +995,12 @@
       }
       if (stopPips <= 0) return setMessage("Stop pips must be greater than 0.");
       if (!Number.isFinite(currentPrice) || currentPrice <= 0) return setMessage("Enter a positive manual price or refresh the external rate.");
+
+      const quoteRate = document.getElementById("quoteUsdRate").value.trim();
+      const {base, quote} = baseQuote(pair);
+      if (base !== "USD" && quote !== "USD" && quoteRate && !(readNumber(quoteRate) > 0)) {
+        return setMessage("Enter a positive quote-to-USD conversion rate or leave it blank.");
+      }
 
       const riskUSD = computeAccountRiskUSD();
       const usedPrice = currentPrice;
@@ -1168,26 +1179,6 @@
       els.pair.value = "GBP/CAD";
     }
 
-    function enforceNumeric(el, maxDecimals){
-      el.addEventListener("input", () => {
-        const cleaned = clampNumber(el.value);
-        if (!cleaned.includes(".")){
-          el.value = cleaned;
-          return;
-        }
-        const [a,b] = cleaned.split(".");
-        el.value = a + "." + (b || "").slice(0, maxDecimals);
-      });
-      el.addEventListener("blur", () => {
-        const v = parseFloat(el.value);
-        if (!Number.isFinite(v) || v < 0){
-          el.value = "0";
-          return;
-        }
-        el.value = v.toFixed(maxDecimals);
-      });
-    }
-
     function setStopPipsDecimals(){
       const pair = els.pair.value;
       if (isGoldPair(pair)){
@@ -1199,12 +1190,6 @@
 
     function init(){
       setupPairs();
-
-      enforceNumeric(els.balance, 2);
-      enforceNumeric(els.riskPercent, 2);
-      enforceNumeric(els.riskDollars, 2);
-      enforceNumeric(els.manualPrice, 5);
-      enforceNumeric(els.stopPips, 2);
 
       const toggleRisk = () => {
         usePercentRisk = !usePercentRisk;
@@ -1234,14 +1219,14 @@
 
       els.manualPrice.addEventListener("input", () => {
         if (els.manualPriceRow.style.display !== "none"){
-          currentPrice = parseFloat(els.manualPrice.value) || 0;
+          currentPrice = readNumber(els.manualPrice.value);
           els.priceValue.textContent = displayedPrice(els.pair.value, currentPrice);
         }
       });
 
       document.getElementById("manualModeBtn").addEventListener("click", () => {
         manualMode = true; stopAutoUpdates();
-        ++priceRequest; referenceDate = ""; currentPrice = parseFloat(els.manualPrice.value) || 0;
+        ++priceRequest; referenceDate = ""; currentPrice = readNumber(els.manualPrice.value);
         els.priceValue.textContent = displayedPrice(els.pair.value, currentPrice);
         els.priceStatus.title = ""; setLoading(false);
         els.manualPriceRow.style.display = "grid";
@@ -1279,17 +1264,22 @@
       };
       const usingManual = () => isGoldPair(els.pair.value) || els.manualPriceRow.style.display !== "none";
 
+      const shareNum = (raw, max) => {
+        const normalized = normalizeNum(raw);
+        if (normalized === null) return null;
+        return num(normalized, max);
+      };
       function buildLink(){
         const q = new URLSearchParams();
         q.set("pair", els.pair.value);
         q.set("mode", usePercentRisk ? "pct" : "usd");
-        const bal = num(els.balance.value, 1e12); if (bal) q.set("balance", bal);
-        const risk = usePercentRisk ? num(els.riskPercent.value, 100) : num(els.riskDollars.value, 1e12);
+        const bal = shareNum(els.balance.value, 1e12); if (bal) q.set("balance", bal);
+        const risk = usePercentRisk ? shareNum(els.riskPercent.value, 100) : shareNum(els.riskDollars.value, 1e12);
         if (risk) q.set(usePercentRisk ? "riskPercent" : "riskDollars", risk);
-        const stop = num(els.stopPips.value, 1e6); if (stop) q.set("stopPips", stop);
+        const stop = shareNum(els.stopPips.value, 1e6); if (stop) q.set("stopPips", stop);
         if (usingManual()){
-          const price = num(els.manualPrice.value, 1e7); if (price) q.set("price", price);
-          const rate = num(quoteRate.value, 1e6); if (rate) q.set("quoteUsdRate", rate);
+          const price = shareNum(els.manualPrice.value, 1e7); if (price) q.set("price", price);
+          const rate = shareNum(quoteRate.value, 1e6); if (rate) q.set("quoteUsdRate", rate);
         }
         return location.origin + location.pathname + "?" + q.toString();
       }
@@ -1348,13 +1338,13 @@
 
 // Opt-in first-party adapter; all network access stays in the shared controller.
 window.fynxRiskPilot=async()=>{
- const value=id=>document.getElementById(id).value.trim();
+ const value=id=>normalizeNum(document.getElementById(id).value);
  const number=(raw,digits)=>{const cleaned=String(raw).replace(/[^0-9.+-]/g,'');if(!cleaned||!Number.isFinite(Number(cleaned)))throw new Error('Calculate valid inputs first.');return Number(cleaned).toFixed(digits);};
  const meta={instrument_type:'forex',symbol:'FOREX.MODEL',account_currency:'USD',contract_size:'100000',quote_to_account_rate:'1'};
 const selected=els.pair.value;if(isGoldPair(selected))throw new Error('Gold contract verification is outside this Forex beta.');
  const {base,quote}=baseQuote(selected);
  if(base!=='USD'&&quote!=='USD'&&!(Number(value('quoteUsdRate'))>0))throw new Error('Enter an explicit quote-to-USD rate before API verification.');
- if(!(Number(els.balance.value)>0)||!(Number(els.stopPips.value)>0)||!(Number(usePercentRisk?els.riskPercent.value:els.riskDollars.value)>0)||(usePercentRisk&&Number(els.riskPercent.value)>100))throw new Error('Correct the balance, risk and stop inputs first.');
+ if(!(readNumber(els.balance.value)>0)||!(readNumber(els.stopPips.value)>0)||!(readNumber(usePercentRisk?els.riskPercent.value:els.riskDollars.value)>0)||(usePercentRisk&&readNumber(els.riskPercent.value)>100))throw new Error('Correct the balance, risk and stop inputs first.');
  await calculate();if(!(currentPrice>0))throw new Error('Enter a valid price first.');
  const price=String(currentPrice),stop=new Decimal(price).minus(new Decimal(value('stopPips')).mul(String(pipSizeForPair(selected))));
  if(!stop.gt(0))throw new Error('The modeled stop must remain above zero for API verification.');
