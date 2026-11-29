@@ -137,7 +137,7 @@ test('paid Portfolio Stress can wrap a long symbol without changing its numeric 
   }, 'plus');
 });
 
-test('print report isolates an available paid result without changing unrun or edited workspaces', async () => {
+test('print isolates paid results and stale notices, but not unrun workspaces', async () => {
   await withPaidResult('risk', async ({window, document}) => {
     const styles = [...document.styleSheets].flatMap(sheet => [...sheet.cssRules]);
     const print = styles.find(rule => rule.media?.mediaText === 'print');
@@ -162,7 +162,22 @@ test('print report isolates an available paid result without changing unrun or e
     const entry = document.getElementById('tool-entry');
     entry.value = '101';
     entry.dispatchEvent(new window.Event('input', { bubbles: true }));
-    assert.equal(hiddenInPrint(toolForm), false);
+    for (const hidden of [toolForm, saved, header, document.getElementById('toolGuide')])
+      assert.equal(hiddenInPrint(hidden), true, 'edited result must not print account UI');
+    assert.equal(hiddenInPrint(result), false);
+    assert.equal(hiddenInPrint(heading), false);
+    assert.equal(result.querySelector('.metric-grid'), null);
+    const notice = result.querySelector('p.print-stale-result:only-child');
+    assert.match(notice?.textContent || '', /Run this tool again/);
+    assert.notEqual(window.getComputedStyle(toolForm).display, 'none', 'edited inputs remain usable on screen');
+    entry.value = '102';
+    entry.dispatchEvent(new window.Event('input', { bubbles: true }));
+    assert.equal(result.firstElementChild, notice, 'additional edits do not restore full-page printing');
+    document.getElementById('runTool').click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(result.querySelector('.metric-grid'));
+    assert.equal(result.querySelector('.print-stale-result'), null);
+    assert.equal(hiddenInPrint(toolForm), true);
   });
 });
 
