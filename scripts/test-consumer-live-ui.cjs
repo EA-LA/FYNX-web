@@ -1045,3 +1045,55 @@ test('legacy Journal snapshot dates stay unknown and late comparison does not cr
   assert.doesNotMatch(doc.getElementById('status').textContent,/comparison ready/i);
  }finally{h.close();}
 });
+
+test('paid result tables are named keyboard-focusable scroll regions',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const cases=[
+  ['analytics','starter',['Realized P/L path details','Journal analysis results']],
+  ['scenarios','starter',['Scenario comparison results']],
+  ['portfolio','plus',['Portfolio stress test results','Symbol contributions to this price shock']],
+  ['simulation','pro',['Illustrative equity path details']]
+ ];
+ for(const [tool,tier,labels] of cases){
+  const h=await load({user:true,tier,query:'?tool='+tool,handler:d=>{
+   if(d.action!=='run')return;
+   const result=run(d.product,d.input,[{pl:120},{pl:-40}]);
+   if(tool==='analytics')result.rows=[{session:'London',trades:2,netPL:80}];
+   return {result};
+  }});
+  try{
+   const doc=h.document;
+   doc.getElementById('toolForm').onsubmit({preventDefault(){}});
+   await new Promise(r=>setImmediate(r));
+   const wraps=[...doc.querySelectorAll('#result .table-wrap')];
+   assert.deepEqual(wraps.map(w=>w.getAttribute('aria-label')),labels,tool);
+   for(const w of wraps){
+    const disclosure=w.closest('details');if(disclosure)disclosure.open=true;
+    assert.equal(w.tabIndex,0,tool);
+    assert.equal(w.getAttribute('role'),'region',tool);
+    assert.equal(w.querySelector('caption').textContent,w.getAttribute('aria-label'));
+    w.focus();assert.equal(doc.activeElement,w,tool);
+   }
+  }finally{h.close();}
+ }
+});
+
+test('saved Journal comparison exposes its own named keyboard-scroll region',async()=>{
+ const saved={id:'keyboard-snapshot',name:'Saved review',product:'analytics',input:{},result:{trades:1,netPL:100,winRate:100}};
+ const h=await load({user:true,tier:'starter',handler:d=>{
+  if(d.action==='list')return {items:[saved],limit:25};
+  if(d.action==='run')return {result:{trades:2,netPL:60,winRate:50}};
+ }});
+ try{
+  const doc=h.document;
+  doc.querySelector('#savedItems article button').click();
+  await doc.querySelector('[aria-labelledby="journal-snapshot-title"] button').onclick();
+  const wrap=doc.querySelector('#result section .table-wrap');
+  assert.ok(wrap);
+  assert.equal(wrap.tabIndex,0);
+  assert.equal(wrap.getAttribute('role'),'region');
+  assert.equal(wrap.getAttribute('aria-label'),'Saved vs. current recorded Journal results');
+  assert.equal(wrap.querySelector('caption').textContent,wrap.getAttribute('aria-label'));
+  wrap.focus();assert.equal(doc.activeElement,wrap);
+ }finally{h.close();}
+});
