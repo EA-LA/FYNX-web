@@ -453,3 +453,29 @@ test('Plus portfolio stress rejects malformed position records with an indexed v
   assert.throws(()=>run('portfolio',{balance:10000,shock:-5,positions:[{symbol:'A',value:2000},invalid]}),{message:'Position 2 needs a symbol and signed value.'});
  }
 });
+
+test('paid Portfolio Stress separates its long and short notional legs without hiding offsets',()=>{
+ const data={balance:10000,shock:-5,positions:[{symbol:'AAA',value:6000},{symbol:'BBB',value:4000},{symbol:'AAA',value:-2000}]};
+ const r=run('portfolio',data);
+ assert.equal(r.grossExposure,12000);
+ assert.equal(r.grossLongExposure,10000);
+ assert.equal(r.grossShortExposure,2000);
+ assert.equal(r.netExposure,8000);
+ assert.equal(r.netExposureShareOfGross,'+66.667%');
+ assert.equal(r.scenarioPL,-400);
+ assert.equal(r.accountEquityChange,'-4%');
+ assert.match(r.notice,/does not measure correlation or hedging effectiveness/);
+ const noShock=run('portfolio',{...data,shock:0});
+ assert.equal(noShock.netExposureShareOfGross,r.netExposureShareOfGross);
+});
+
+test('paid Portfolio Stress distinguishes balanced, single-sided, tiny and empty net exposure',()=>{
+ const calc=(...values)=>run('portfolio',{balance:10000,shock:0,positions:values.map((value,i)=>({symbol:'ABC'+i,value}))});
+ for(const [values,want] of [[[1,-1],'0%'],[[100],'+100%'],[[-100],'-100%'],[[1000000,-999999],'+<0.001%'],[[999999,-1000000],'−<0.001%'],[[0,0],null]]){
+  const r=calc(...values);
+  assert.equal(r.netExposureShareOfGross,want);
+  assert.equal(r.grossLongExposure+r.grossShortExposure,r.grossExposure);
+ }
+ assert.equal(calc(-100).grossShortExposure,100);
+ assert.equal(calc(-100).grossLongExposure,0);
+});
