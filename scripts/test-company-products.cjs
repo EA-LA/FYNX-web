@@ -186,3 +186,41 @@ test('failed modal activation retains the static products link and can be retrie
     assert.equal(trigger.getAttribute('aria-expanded'), 'true');
   } finally {dom.window.close();}
 });
+
+test('directory search combines words across fields and keeps the featured duplicate consistent', async () => {
+  const {dom,w} = await page();
+  try {
+    const {dialog} = openDirectory(w); await tick();
+    const input = dialog.querySelector('[data-company-products-search]');
+    const featured = dialog.querySelector('.fp-featured');
+    const search = value => {
+      input.value = value;
+      input.dispatchEvent(new w.Event('input', {bubbles:true}));
+      return [...dialog.querySelectorAll('[data-product-item]')].filter(item => !item.closest('[hidden]')).map(item => item.querySelector('a').getAttribute('href'));
+    };
+    const wallet = search('wallet waitlist');
+    assert(wallet.includes('https://ea-la.github.io/FYNX-Wallet/'));
+    assert.deepEqual(search('WAITLIST   wallet'), wallet);
+    assert.equal(featured.hidden, true);
+    assert(search('forex flagship').includes('/terminal.html'));
+    assert.equal(featured.hidden, false);
+    assert(!search('open terminal').includes('/terminal.html'));
+    assert.equal(featured.hidden, true, 'Preview-only call to action cannot create a false result');
+    assert.equal(search('zzq-unmatched').length, 0);
+    assert.equal(featured.hidden, true);
+  } finally {dom.window.close();}
+});
+
+test('static products page searches across catalog fields as well', async () => {
+  const dom = new JSDOM(read('products.html'), {url:'https://www.fynxfinanceworld.com/products.html',runScripts:'outside-only'});
+  try {
+    const w = dom.window;
+    await new Promise(resolve => w.addEventListener('load',resolve,{once:true}));
+    w.eval(read('assets/js/company-products.js'));
+    const input = w.document.querySelector('main [data-company-products-search]');
+    input.value='wallet waitlist';
+    input.dispatchEvent(new w.Event('input',{bubbles:true}));
+    const row=w.document.querySelector('main [data-product-item] a[href="https://ea-la.github.io/FYNX-Wallet/"]').closest('[data-product-item]');
+    assert.equal(row.closest('[hidden]'),null);
+  } finally {dom.window.close();}
+});
