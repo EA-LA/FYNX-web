@@ -14,7 +14,7 @@ const article = () => ({
   publishedAt: new Date(Date.now() - 60000).toISOString(),
   readerUrl: '/news/article.html?' + new URLSearchParams({id, edition: 'us', category: 'macro'})
 });
-function browser() {
+function browser({RegExpImpl = RegExp} = {}) {
   const data = new Map(), handlers = new Map(), events = [];
   const localStorage = {
     getItem: key => data.has(key) ? data.get(key) : null,
@@ -28,7 +28,7 @@ function browser() {
   };
   const document = {dispatchEvent: event => {events.push(event.type); return true;}};
   class CustomEvent {constructor(type) {this.type = type;}}
-  vm.runInNewContext(source, {window, document, CustomEvent, URL, URLSearchParams, Date}, {filename:'news-preferences.js'});
+  vm.runInNewContext(source, {window, document, CustomEvent, URL, URLSearchParams, Date, RegExp: RegExpImpl}, {filename:'news-preferences.js'});
   return {
     api: window.FYNXYourNews, localStorage, events,
     storage: (key, newValue) => handlers.get('storage')({key, newValue})
@@ -89,4 +89,33 @@ test('invalid cross-tab payload cannot replace current private state', () => {
   assert.equal(b.api.getHistory().length, 1);
   assert.deepEqual(Array.from(b.api.getTopics()), ['economics']);
   assert.deepEqual(b.events, []);
+});
+
+test('personalized news reasons work without regexp lookbehind and preserve Unicode word boundaries', () => {
+  const LegacyRegExp = new Proxy(RegExp, {
+    construct(target, args) {
+      if (String(args[0]).includes('(?<!') || String(args[0]).includes('(?<=')) {
+        throw new SyntaxError('Lookbehind unsupported');
+      }
+      return Reflect.construct(target, args);
+    }
+  });
+  const {api} = browser({RegExpImpl: LegacyRegExp});
+  api.setTopics(['artificial-intelligence']);
+  api.setCompanies(['BRK-B', 'V']);
+  const cases = [
+    ['AI sector expands', 'artificial-intelligence', true],
+    ['said the company', 'artificial-intelligence', false],
+    ['éAI', 'artificial-intelligence', false],
+    ['AI2', 'artificial-intelligence', false],
+    ['AI中', 'artificial-intelligence', false],
+    ['(ai) outlook', 'artificial-intelligence', true],
+    ['BRK-B shares', 'company:BRK-B', true],
+    ['XBRK-B shares', 'company:BRK-B', false],
+    ['V shares', 'company:V', true],
+    ['CV shares', 'company:V', false]
+  ];
+  for (const [title, reason, expected] of cases) {
+    assert.equal(api.reasons({title, category:'world'}).includes(reason), expected, title);
+  }
 });
