@@ -87,6 +87,12 @@
     if (!button.isConnected || excluded(button) || button.matches(':disabled') || button.getAttribute('aria-disabled') === 'true') return false;
     for (let element = button; element; element = element.parentElement) {
       if (element.hasAttribute('hidden') || element.hasAttribute('inert') || element.getAttribute('aria-hidden') === 'true') return false;
+      // A closed native disclosure hides all but its first direct summary, even
+      // when computed display/visibility on the descendants still look visible.
+      if (element.tagName === 'DETAILS' && !element.open) {
+        const summary = Array.from(element.children).find(child => child.tagName === 'SUMMARY');
+        if (!summary || !summary.contains(button)) return false;
+      }
       const style = window.getComputedStyle(element);
       if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false;
     }
