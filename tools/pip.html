@@ -608,21 +608,29 @@
       return Math.floor(x / step + 1e-9) * step;
     }
 
-    function clampNumber(str){
-      const filtered = String(str ?? "").replace(/[^0-9.\-]/g,"");
-      let s = filtered;
-      const minusCount = (s.match(/\-/g) || []).length;
-      if (minusCount > 1) s = s.replace(/\-/g, "");
-      if (s.includes("-") && s.indexOf("-") !== 0) s = s.replace(/\-/g,"");
-      const parts = s.split(".");
-      if (parts.length > 2) s = parts[0] + "." + parts.slice(1).join("");
-      return s;
+    const commaLocale = new Intl.NumberFormat(navigator.language).formatToParts(1.1)
+      .some(part => part.type === "decimal" && part.value === ",");
+    function normalizeNum(raw){
+      let text = String(raw ?? "").trim().replace(/[\u00a0\u202f]/g, " ");
+      if (/\s/.test(text)) {
+        if (!/^[+-]?[1-9]\d{0,2}(?: \d{3})+(?:[.,]\d*)?$/.test(text)) return null;
+        text = text.replaceAll(" ", "");
+      }
+      // Keep a plain dot decimal compatible with the examples and fetched rates on all devices.
+      if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text)) return text;
+      const commaDecimal = /^[+-]?(?:\d+,\d*|,\d+)$/.test(text);
+      const groupedUS = /^[+-]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d*)?$/.test(text);
+      if (groupedUS && (!commaLocale || !commaDecimal)) return text.replaceAll(",", "");
+      const groupedCommaDecimal = /^[+-]?[1-9]\d{0,2}(?:\.\d{3})+,\d*$/.test(text);
+      if (groupedCommaDecimal) return text.replaceAll(".", "").replace(",", ".");
+      if (commaDecimal) return text.replace(",", ".");
+      return null;
     }
 
-    function parseNum(s){
-      const cleaned = String(s ?? "").replaceAll(",", "").replaceAll(" ", "");
-      const n = Number(cleaned);
-      return Number.isFinite(n) ? n : null;
+    function parseNum(raw){
+      const text = normalizeNum(raw);
+      const value = text === null ? NaN : Number(text);
+      return Number.isFinite(value) ? value : null;
     }
 
     function money(x){
@@ -807,8 +815,6 @@
 
     [el.price, el.lots, el.pipMove, el.riskAmount].forEach(inp => {
       inp.addEventListener("input", () => {
-        const c = clampNumber(inp.value);
-        if (c !== inp.value) inp.value = c;
         if (inp === el.price) {
           // An explicit entry owns this pair/account selection, even while a
           // reference request is pending. Update provenance before recalculating.
@@ -886,7 +892,7 @@ window.fynxRiskPilot=async()=>{
  const number=(raw,digits)=>{const cleaned=String(raw).replace(/[^0-9.+-]/g,'');if(!cleaned||!Number.isFinite(Number(cleaned)))throw new Error('Calculate valid inputs first.');return Number(cleaned).toFixed(digits);};
  const meta={instrument_type:'forex',symbol:'FOREX.MODEL',account_currency:'USD',contract_size:'100000',quote_to_account_rate:'1'};
 calculate();if(el.error.textContent)throw new Error(el.error.textContent);
- return {endpoint:'pip-value',input:{...meta,pip_size:value('pipIncrement'),lot_size:value('lots'),quote_to_account_rate:value('price')},resultKey:'pip_value',precision:2,local:number(el.yourOut.textContent,2)};
+ return {endpoint:'pip-value',input:{...meta,pip_size:value('pipIncrement'),lot_size:normalizeNum(value('lots')),quote_to_account_rate:normalizeNum(value('price'))},resultKey:'pip_value',precision:2,local:number(el.yourOut.textContent,2)};
 };
 </script>
 
