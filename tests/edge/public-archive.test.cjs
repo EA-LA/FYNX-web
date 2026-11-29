@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { eventMoves } = require('../../backend/edge/engine.cjs');
-const { parseClaimArchive, parseCalendar, validateBars, summarize, loadBars, refresh, refreshCalendarOnly, MARKET_STALE } = require('../../scripts/refresh-public-research.cjs');
+const { parseClaimArchive, parseCalendar, publicRows, validateBars, summarize, loadBars, refresh, refreshCalendarOnly, MARKET_STALE } = require('../../scripts/refresh-public-research.cjs');
 
 const day = n => new Date(Date.UTC(2026, 0, n)).toISOString();
 test('official release dates inform daily moves only after observation, without inventing an intraday time', () => {
@@ -23,6 +23,30 @@ test('a feed from another week cannot imply there are no events in the next 24 h
   assert.equal(result.events[0].availableAt, result.updatedAt);
   assert.equal(result.events[0].timing, 'scheduled');
   assert.equal(result.events[0].actual, null);
+});
+test('global schedule rows are preserved as source-labelled public events only', () => {
+  const observed = '2026-11-29T09:00:00Z';
+  const rows = [
+    {title:'OPEC-JMMC Meetings',country:'All',date:'2026-11-29T05:15:00-05:00',impact:'Medium'},
+    {title:'OPEC Meetings',country:'All',date:'2026-11-29T06:15:00-05:00',impact:'Medium'},
+    {title:'US release',country:'USD',date:'2026-11-29T07:00:00-05:00',impact:'High',forecast:'0.3%'},
+    {title:'Currency-code control',country:'ALL',date:'2026-11-29T08:00:00-05:00',impact:'Low'},
+    {title:'Unknown region',country:'all',date:'2026-11-29T09:00:00-05:00',impact:'Medium'}
+  ];
+  const result = parseCalendar(rows, observed);
+  assert.deepEqual(result.all.map(e => [e.title,e.currency,e.impact]), [
+    ['OPEC-JMMC Meetings','All','medium'],['OPEC Meetings','All','medium'],
+    ['US release','USD','high'],['Currency-code control','ALL','low']
+  ]);
+  assert.deepEqual(result.events, parseCalendar(rows.filter(r => r.country !== 'All'), observed).events);
+  assert.equal(result.all[0].time,'2026-11-29T10:15:00.000Z','preserve publisher time and offset');
+  assert.equal(result.all[0].forecast,null);
+  assert.equal(result.all[0].actual,undefined,'a schedule does not imply a result');
+  assert.match(result.sourceURL,/ff_calendar_thisweek/);
+  assert.notEqual(result.all[0].stableEventID,result.all[1].stableEventID);
+  const preview = publicRows([{...rows[0],date:'2026-12-06T05:15:00-05:00'}]);
+  assert.equal(preview[0].currency,'All','the preview path uses the same display-only mapping');
+  assert.notEqual(preview[0].stableEventID,result.all[0].stableEventID);
 });
 test('published bar archives and the manifest agree about observations and completed-close timestamps', () => {
   const manifest = require('../../assets/data/research/manifest.json');
@@ -164,6 +188,7 @@ test('calendar-only fallback preserves the archive on a failed, old-week or unus
     async()=>[],
     async()=>[row('Old schedule','2026-11-27T08:30:00-05:00')],
     async()=>[{...weeklyFixture[0],country:''}],
+    async()=>[{...weeklyFixture[0],country:'All'}],
   ]){
     await assert.rejects(refreshCalendarOnly(dir,{now:()=>nowAfterRollover,fetchSchedule}));
     for(const [name,bytes] of Object.entries(files))assert.equal(await readFile(name),bytes,name);

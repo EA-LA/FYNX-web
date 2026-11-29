@@ -98,14 +98,14 @@ function weekStart(value) {
   date.setUTCDate(date.getUTCDate() - date.getUTCDay());
   return date.toISOString().slice(0,10);
 }
-// Public calendar rows: every country and importance level, as published (no values estimated).
+// Public calendar rows: every country, the feed's exact All marker, and all importance levels (no values estimated).
 const IMPACTS = {High: 'high', Medium: 'medium', Low: 'low', Holiday: 'holiday', 'Non-Economic': 'other'};
 function calendarValue(value) {
   const text = typeof value === 'number' && Number.isFinite(value) ? String(value) : typeof value === 'string' ? value.trim() : '';
   return text && text.length <= 160 && !/^(?:[-—–]|n\/a|na|null|none|pending|tba)$/i.test(text) ? text : null;
 }
 function publicRows(rows) {
-  return (Array.isArray(rows) ? rows : []).filter(r => typeof r.title === 'string' && r.title.trim() && /^[A-Z]{3}$/.test(String(r.country || '')) && Number.isFinite(Date.parse(r.date))).map(r => {
+  return (Array.isArray(rows) ? rows : []).filter(r => typeof r.title === 'string' && r.title.trim() && (r.country === 'All' || /^[A-Z]{3}$/.test(String(r.country || ''))) && Number.isFinite(Date.parse(r.date))).map(r => {
     const time = iso(Date.parse(r.date)), name = r.title.trim();
     const event = { id: hash([r.country, name, time]), stableEventID: hash([r.country, String(r.date).slice(0, 10), r.title].join('|')), time, title: name, currency: r.country, impact: IMPACTS[r.impact] || 'other', forecast: calendarValue(r.forecast), previous: calendarValue(r.previous) };
     for (const field of ['actual', 'unit', 'reference', 'revised']) { const value = calendarValue(r[field]); if (value !== null) event[field] = value; }
@@ -243,7 +243,8 @@ async function refreshCalendarOnly(dir, {
   const observed = now();
   const calendar = parseCalendar(rows, iso(observed));
   const end = Date.parse(calendar.to);
-  if (end <= observed || !calendar.all.some(e => Date.parse(e.time) >= observed && Date.parse(e.time) < end)) {
+  // A display-only global row is not enough to replace the verified currency schedule.
+  if (end <= observed || !calendar.all.some(e => e.currency !== 'All' && Date.parse(e.time) >= observed && Date.parse(e.time) < end)) {
     throw new Error('No verified upcoming rows in the current weekly calendar. Preserving the saved calendar.');
   }
   const previous = await read(dir, 'calendar.json');

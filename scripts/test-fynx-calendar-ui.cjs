@@ -8,17 +8,17 @@ const {JSDOM} = require('jsdom');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'assets/js/fynx-calendar.js'), 'utf8');
 const page = fs.readFileSync(path.join(__dirname, '..', 'tools/economic-calendar.html'), 'utf8');
-assert.match(page, /fynx-calendar\.js\?v=20261125-calendar-bea-links-1/, 'page loads the updated calendar script');
+assert.match(page, /fynx-calendar\.js\?v=20261129-calendar-global-1/, 'page loads the updated calendar script');
 assert.match(page, /verify the actual figure at the source/, 'page does not promise verified release data');
 const home = fs.readFileSync(path.join(__dirname, '..', 'home.html'), 'utf8');
-assert.match(home, /fynx-calendar\.js\?v=20261125-calendar-bea-links-1/, 'homepage preview loads the updated calendar script');
+assert.match(home, /fynx-calendar\.js\?v=[a-z0-9-]+/, 'homepage preview is versioned before packaging');
 const releaseAssets = require('./build-release-assets.cjs');
-assert.equal(releaseAssets.ASSET_VERSIONS['assets/js/fynx-calendar.js'], '20261125-calendar-bea-links-1',
+assert.equal(releaseAssets.ASSET_VERSIONS['assets/js/fynx-calendar.js'], '20261129-calendar-global-1',
   'release asset builder must not undo calendar cache invalidation');
 const rewritten = releaseAssets.rewriteReferences(
-  '<script src="/assets/js/fynx-calendar.js?v=20261120-site-pages-1"></script>', 'home.html', new Set(['assets/js/fynx-calendar.js'])
+  home, 'home.html', new Set(['assets/js/fynx-calendar.js'])
 );
-assert.match(rewritten, /fynx-calendar\.js\?v=20261125-calendar-bea-links-1/,
+assert.match(rewritten, /fynx-calendar\.js\?v=20261129-calendar-global-1/,
   'a website build upgrades stale economic calendar script versions');
 
 const base = Date.now();
@@ -253,6 +253,40 @@ const fixture = {updatedAt: new Date(base).toISOString(), all: [
   closeDetails().click();
   assert.equal(bw.document.activeElement, currentSearch, 'when the opener is filtered out, focus returns to search');
   stopBea(); bw.close();
+
+  const globalDom = new JSDOM('<!doctype html><body><div id="full"></div><div id="compact"></div></body>', {
+    url:'https://www.fynxfinanceworld.com/tools/economic-calendar.html', runScripts:'outside-only', pretendToBeVisual:true
+  });
+  const g = globalDom.window;
+  const globalRow = {id:'global-1', title:'OPEC Meetings', currency:'All', impact:'medium', time:at(1)};
+  let globalArchive = {updatedAt:at(0),to:at(24),source:'Fixture schedule provenance',all:[globalRow,{id:'domestic-control',title:'CPI m/m',currency:'USD',impact:'high',time:at(2)}]};
+  g.fetch = async () => ({ok:true,json:async()=>JSON.parse(JSON.stringify(globalArchive))});
+  g.TextEncoder = TextEncoder;
+  g.eval(source);
+  const fullCalendar = g.document.getElementById('full'), preview = g.document.getElementById('compact');
+  const stopGlobal = g.FynxCalendar.mount(fullCalendar), stopPreview = g.FynxCalendar.mount(preview,{compact:true});
+  const titles = host => [...host.querySelectorAll('.fc-title')].map(n=>n.textContent);
+  await tick();
+  assert.deepEqual(titles(fullCalendar),['OPEC Meetings','CPI m/m']);
+  assert.deepEqual(titles(preview),['CPI m/m'],'the global Home edition still shows currency releases only');
+  assert.doesNotMatch(preview.querySelector('.fc-next').textContent,/OPEC/);
+  assert.equal(fullCalendar.querySelector('.fc-row .fc-ccy').textContent,'Global');
+  assert.equal(fullCalendar.querySelector('[data-fc-key="Currency:All"]'),null,'global is not a currency selector');
+  assert.equal(fullCalendar.querySelector('.fc-row').querySelector('.fc-add'),null,'no reminder for the feed-supplied global time');
+  assert.equal(fullCalendar.querySelector('.fc-ics').textContent,'Add 1 upcoming to calendar (.ics)');
+  fullCalendar.querySelector('.fc-open-event').click();
+  assert.match(fullCalendar.querySelector('.fc-detail').textContent,/Global · Medium importance.*time comes from the calendar feed.*Fixture schedule provenance/);
+  assert.equal([...fullCalendar.querySelectorAll('.fc-detail-actions button')].some(b=>b.textContent==='Add reminder (.ics)'),false);
+  fullCalendar.querySelector('[data-fc-key="Currency:USD"]').click();
+  assert.deepEqual(titles(fullCalendar),['CPI m/m']);
+  globalArchive = {...globalArchive,all:[globalRow],to:at(-1),nextWeek:[{...globalRow,id:'global-next',time:at(25)}]};
+  await g.FynxCalendar.load(true);
+  g.document.dispatchEvent(new g.Event('visibilitychange'));
+  await tick();
+  assert.deepEqual(titles(preview),[]);
+  assert.equal(preview.querySelector('.fc-next').textContent,'','no next lead leaked into Home');
+  assert.match(preview.textContent,/Current calendar coverage is unavailable.*No matching events in the saved schedule/);
+  stopGlobal(); stopPreview(); g.close();
 
   stop();
   assert.ok(fetches >= 1);
