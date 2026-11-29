@@ -238,3 +238,32 @@ test('removing and reinserting the same refresh control restores registration', 
     assert.equal(button.nextElementSibling.classList.contains('fx-auto'), true);
   } finally { app.close(); }
 });
+
+
+test('closed native disclosures suppress hidden refreshes while preserving visible summary controls', async () => {
+  const app = await setup();
+  try {
+    const box = app.document.createElement('details');
+    box.innerHTML = '<summary>Outer <button id="summaryRefresh">Refresh</button></summary>' +
+      '<button id="bodyRefresh">Refresh</button>' +
+      '<details open><summary>Inner <button id="innerSummaryRefresh">Refresh</button></summary>' +
+      '<button id="innerBodyRefresh">Refresh</button></details>';
+    app.document.body.append(box);
+    await new Promise(resolve => app.window.setTimeout(resolve, 0));
+    const ids = ['summaryRefresh', 'bodyRefresh', 'innerSummaryRefresh', 'innerBodyRefresh'];
+    const calls = [0, 0, 0, 0];
+    ids.forEach((id, index) => {
+      const button = app.document.getElementById(id);
+      assert.equal(button.dataset.fxAuto, '1', id);
+      button.addEventListener('click', () => calls[index]++);
+    });
+    app.advance(10 * 60 * 1000 + 1);
+    assert.deepEqual(calls, [1, 0, 0, 0]);
+    box.open = true;
+    app.advance(10 * 60 * 1000 + 1);
+    assert.deepEqual(calls, [2, 1, 1, 1]);
+    box.querySelector('details').open = false;
+    app.advance(10 * 60 * 1000 + 1);
+    assert.deepEqual(calls, [3, 2, 2, 1]);
+  } finally { app.close(); }
+});
