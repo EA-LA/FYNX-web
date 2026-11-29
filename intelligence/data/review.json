@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-28T21:46:15.579Z",
+ "generatedAt": "2026-11-29T03:05:31.764Z",
  "items": [
   {
    "reason": "sensitive subject",
@@ -48,23 +48,6 @@
     "portalcripto.com.br"
    ],
    "at": "2026-11-26T23:03:19.352Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Alice Huang Firms Financed $270M in AI Servers for China Data Centres",
-   "sources": [
-    "Global Banking & Finance Review",
-    "European Business Magazine"
-   ],
-   "at": "2026-11-25T21:47:00.511Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Mortgage abuse guidance sees 'huge amount of support' from lenders, says UK Finance’s Verlander",
-   "sources": [
-    "Mortgage Solutions"
-   ],
-   "at": "2026-11-25T21:47:00.511Z"
   }
  ]
 }
