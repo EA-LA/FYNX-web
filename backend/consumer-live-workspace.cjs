@@ -47,7 +47,7 @@ async function reconcileOpenCheckout(s,customer,tier){
  const reusable=[...sessions.values()].find(session=>session.metadata.tier===tier&&typeof session.url==='string'&&session.url);
  // Reuse at most one session, but only after expiring all competing unpaid FYNX checkouts.
  for(const session of sessions.values())if(session.id!==reusable?.id)await s.checkout.sessions.expire(session.id);
- return reusable?.url||null;
+ return reusable||null;
 }
 async function entitlement(uid,s){const profile=(await root(uid).get()).data()||{};if(!profile.customer)return {tier:null};const list=await listSubscriptions(s,profile.customer,true);// Select the highest independently verified paid tier, not the provider's list order.
  let sub=null,tier=null;
@@ -147,7 +147,7 @@ async function handler(data,ctx){
   let customer=(await ref.get()).data()?.customer;
   if(!customer){const c=await s.customers.create({email:user.email,metadata:{product:PRODUCT,fynx_uid:uid}},{idempotencyKey:'fynx-consumer-live-customer-'+uid});customer=c.id;await ref.set({customer},{merge:true});}
   const subs=await listSubscriptions(s,customer);if(subs.some(x=>x.metadata?.product===PRODUCT&&['active','trialing','past_due','unpaid','incomplete','paused'].includes(x.status)))fail('already-exists','Manage your existing subscription before opening a new one.');
-  const openUrl=await reconcileOpenCheckout(s,customer,tier);
+  const reusable=await reconcileOpenCheckout(s,customer,tier);
   const tool=TOOLS.has(data.tool)?data.tool:'analytics';
   let attempt=(await ref.get()).data()?.checkoutAttempt;
   if(attempt?.session){
@@ -159,9 +159,19 @@ async function handler(data,ctx){
     if(!linked||typeof linked!=='object'||linked.livemode!==true||linked.customer!==customer||linked.metadata?.product!==PRODUCT||linked.metadata.fynx_uid!==uid)fail('unavailable','A completed checkout could not be verified. Please retry or contact support.');
     if(!['canceled','incomplete_expired'].includes(linked.status))fail('already-exists','A checkout has already completed. Refresh membership or manage your existing subscription before opening another.');
    }
-   if(previous.status!=='open')attempt=null;
+   // A tracked checkout that is still open must not be replaced on inconsistent list results.
+   if(previous.status==='open'&&reusable?.id!==attempt.session)fail('unavailable','An existing checkout could not be reconciled. Please retry or contact support.');
+   if(previous.status!=='open'){
+    if(reusable?.id===attempt.session)fail('unavailable','Checkout status changed. Please retry.');
+    attempt=null;
+   }
   }
-  if(openUrl)return {url:openUrl,mode:'live'};
+  if(reusable){
+   // A recovered checkout may have been created before its ID was persisted (e.g. a timeout).
+   // Record it before returning the URL so subsequent attempts verify any completed payment.
+   if(attempt?.session!==reusable.id)await ref.set({checkoutAttempt:{tier,at:Date.now(),session:reusable.id}},{mergeFields:['checkoutAttempt']});
+   return {url:reusable.url,mode:'live'};
+  }
   if(!attempt||attempt.tier!==tier||Date.now()-attempt.at>23*60*60*1000){attempt={tier,tool,at:Date.now(),key:'fynx-consumer-live-checkout-'+require('crypto').randomUUID()};// Replace the attempt map: a merged write would retain an expired session from the previous attempt.
    await ref.set({checkoutAttempt:attempt},{mergeFields:['checkoutAttempt']});}
   // Keep retry payloads identical, including attempts created before tool returns existed.
