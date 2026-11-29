@@ -99,6 +99,13 @@ window.FynxTerminalPages = T => {
   }
   let closing = false;
   const base = () => location.pathname + location.search;
+  function replaceTopArg(arg) {
+    const top = stack.at(-1); if (!top) return;
+    // Switching tabs shares the current history entry, but both the URL and its route snapshot must change.
+    top.arg = arg;
+    history.replaceState(routeStack(), '', base() + hashOf(top.name, arg));
+    show();
+  }
   function closeAll() {
     if (!stack.length) return;
     const pushed = stack.filter(p => p.pushed).length;
@@ -535,7 +542,7 @@ window.FynxTerminalPages = T => {
     if (!b) { setHead('CB', 'Central banks'); return host.append(el('p', 'fx-empty', 'Loading central banks…')); }
     const rate = M.policyRate(b.currency, S.desk), n = M.nextDecision(b), odds = b.area === 'US' ? S.desk?.fed?.odds : null;
     setHead('CB', b.name, `${b.currency} · ${b.instrument || ''}`);
-    host.append(pageTabs(banks.map(x => [x.short, x.short.toUpperCase()]), b.short, v => { stack.at(-1).arg = v; history.replaceState(history.state, '', location.pathname + location.search + hashOf('cb', v)); show(); }));
+    host.append(pageTabs(banks.map(x => [x.short, x.short.toUpperCase()]), b.short, replaceTopArg));
     host.append(cards([['POLICY RATE', rate?.display || '—', '', rate ? `${rate.source}, ${rate.observationDate}` : ''], ['NEXT DECISION', n ? day(n.date) : '—', '', n?.at ? new Date(n.at).toLocaleString([], {weekday: 'short', hour: '2-digit', minute: '2-digit'}) : ''], ['COUNTDOWN', n ? (n.at ? M.countdown(n.at - Date.now()) : n.daysAway + ' days') : '—', 'fx-up'], ['FUTURES IMPLY', odds ? signed(odds.expectedChangeBp, 0, ' bp') : '—', '', odds ? 'CBOT Fed funds futures' : 'No free public futures feed']]));
     if (odds) { const s = section('Fed funds futures pricing'); const bar = el('span', 'fx-oddsbar pg-oddsbar'); for (const [k, c] of [['cut50', 'c2'], ['cut', 'c1'], ['hold', 'h'], ['hike', 'k1'], ['hike50', 'k2']]) if (odds[k] > 0) { const i = el('i', c); i.style.width = odds[k] + '%'; bar.append(i); } s.append(bar); kv(s, [...[['cut50', 'Cut 50 bp'], ['cut', 'Cut 25 bp'], ['hold', 'No change'], ['hike', 'Hike 25 bp'], ['hike50', 'Hike 50 bp']].filter(([k]) => odds[k] > 0).map(([k, l]) => [l, Math.round(odds[k]) + '%']), ['Implied rate after', finite(odds.impliedRateAfter) ? odds.impliedRateAfter.toFixed(3) + '%' : null], ['EFFR', S.desk.fed.effr ? `${S.desk.fed.effr.value.toFixed(2)}% (${S.desk.fed.effr.date})` : null], ['Method', odds.method === 'meeting-month' ? 'Meeting-month contract, FedWatch-style' : 'Following-month contract']]); host.append(s); }
     const sched = section('Decision schedule'); kv(sched, (b.decisions || []).filter(d => d >= new Date().toISOString().slice(0, 10)).slice(0, 8).map((d, i) => [i ? 'Then' : 'Next', new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'})])); sched.append(chips([b.calendarURL ? link('Official calendar ↗︎', b.calendarURL, 'fx-chip fx-chip-link') : null]));
@@ -671,7 +678,7 @@ window.FynxTerminalPages = T => {
     if (!sym) { setHead('OPT', 'Options'); return host.append(el('p', 'fx-empty', 'Loading option chains…')); }
     const u = all[sym]; let exp = Math.min(S.optExp, u.expiries.length - 1);
     setHead('OPT', `${sym} options`, `${S.opts.source} · ${new Date(u.asOf).toLocaleString()}`);
-    host.append(pageTabs(Object.keys(all).map(s => [s, s]), sym, v => { stack.at(-1).arg = v; S.optSym = v; S.optExp = 0; history.replaceState(history.state, '', location.pathname + location.search + hashOf('options', v)); show(); }));
+    host.append(pageTabs(Object.keys(all).map(s => [s, s]), sym, v => { S.optSym = v; S.optExp = 0; replaceTopArg(v); }));
     host.append(cards([['LAST', fmt(u.price, 2), '', '', {key: `opt:${u.symbol}:px`, value: u.price}], ['CHANGE', signed(u.changePercent, 2, '%'), tone(u.changePercent)], ['IV30', finite(u.iv30) ? u.iv30.toFixed(2) + '%' : '—', '', finite(u.iv30Change) ? signed(u.iv30Change, 2, ' pts') : '', {key: `opt:${u.symbol}:iv30`, value: u.iv30}], ['PUT/CALL VOL', finite(u.putCallVolume) ? u.putCallVolume.toFixed(2) : '—', '', `${count(u.putVolume)} puts · ${count(u.callVolume)} calls`], ['PUT/CALL OI', finite(u.putCallOI) ? u.putCallOI.toFixed(2) : '—', '', `${count(u.putOI)} · ${count(u.callOI)}`], ['CONTRACTS', count(u.contracts)]]));
     const chainSec = section('');
     const ivs = u.expiries.filter(x => finite(x.atmIV));

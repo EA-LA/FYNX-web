@@ -502,6 +502,49 @@ test('OPTIONS: expected move table and cone from the straddles', async () => {
   await ctx.close();
 });
 
+test('Terminal route history: changing an options or bank tab preserves its parent after reload', async () => {
+  for (const width of [1365, 390]) {
+    const phone = width === 390;
+    const {ctx, page, errors} = await boot({width, height: 900, phone, url: '?desk=stocks', intercept(url, route, json) {
+      if (!url.pathname.endsWith('/terminal-data/options.json')) return false;
+      json(route, {...OPTIONS, underlyings: {...OPTIONS.underlyings, AAPL: {...OPTIONS.underlyings.SPY, symbol: 'AAPL'}}});
+      return true;
+    }});
+    try {
+      const activate = control => phone ? control.tap() : control.press('Enter');
+      async function verifyRoute({parent, original, selected, tab, title, crumb}) {
+        assert.equal(new URL(page.url()).hash, original);
+        const entries = await page.evaluate(() => history.length);
+        await activate(page.locator('#fx-page-body').getByRole('button', {name: tab, exact: true}).first());
+        assert.equal(new URL(page.url()).hash, selected);
+        assert.equal(await page.evaluate(() => history.length), entries, 'switching tabs replaces rather than pushes');
+        const storedRoutes = await page.evaluate(() => history.state.fxRoutes.map(entry => entry[0]));
+        await page.reload();
+        await page.clock.runFor(2000);
+        await page.locator('#fx-page-name').getByText(title, {exact: true}).waitFor({state: 'visible'});
+        const breadcrumbs = await page.locator('#fx-page-crumbs .pg-crumb').allTextContents();
+        await activate(page.locator('#fx-page-back'));
+        await page.waitForFunction(previous => location.hash !== previous, selected);
+        assert.deepEqual({storedRoutes, hasParent: breadcrumbs.includes(crumb), back: new URL(page.url()).hash},
+          {storedRoutes: [parent, selected], hasParent: true, back: parent});
+        assert.equal(new URL(page.url()).searchParams.get('desk'), 'stocks');
+        await page.goForward();
+        await page.waitForFunction(hash => location.hash === hash, selected);
+        await page.locator('#fx-page-name').getByText(title, {exact: true}).waitFor({state: 'visible'});
+        await activate(page.locator('#fx-page-close'));
+        await page.waitForFunction(() => !location.hash);
+      }
+      await command(page, 'DES AAPL');
+      await activate(page.locator('#fx-page-body').getByRole('button', {name: 'Options ▸', exact: true}));
+      await verifyRoute({parent: '#des/AAPL', original: '#options/AAPL', selected: '#options/SPY', tab: 'SPY', title: 'SPY options', crumb: 'Security AAPL'});
+      await command(page, 'HELP');
+      await command(page, 'CB FED');
+      await verifyRoute({parent: '#help', original: '#cb/Fed', selected: '#cb/ECB', tab: 'ECB', title: 'European Central Bank', crumb: 'Help'});
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }
+});
+
 /* ---------- membership: free vs Pro vs owner ---------- */
 const IA = require('../backend/industry-analytics.cjs');
 function industriesFixture() {
