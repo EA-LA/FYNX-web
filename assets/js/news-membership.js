@@ -79,11 +79,16 @@
         field.after(budgetMessage);
         field.setAttribute('aria-describedby', budgetMessage.id);
       }
-      const limit = Math.max(0, Math.min(field.maxLength, noteBudget(researchCitation(current))));
-      const remaining = limit - field.value.trim().length;
-      const count = Math.abs(remaining);
-      const characters = count === 1 ? ' character' : ' characters';
-      budgetMessage.textContent = (remaining < 0 ? count + characters + ' over the note limit.' : count + characters + ' left for your note.') + ' The title and source link also use space in this entry.';
+      const editorRemaining = field.maxLength - field.value.length;
+      const sourceRemaining = noteBudget(researchCitation(current)) - field.value.trim().length;
+      const count = n => Math.abs(n) + (Math.abs(n) === 1 ? ' character' : ' characters');
+      const editor = editorRemaining < 0
+        ? 'Editor: ' + count(editorRemaining) + ' over the typing limit. Existing text is kept.'
+        : 'Editor: ' + count(editorRemaining) + ' left. Spaces count here.';
+      const source = sourceRemaining < 0
+        ? 'Saving with the source: shorten by ' + count(sourceRemaining) + '.'
+        : 'With the source: ' + count(sourceRemaining) + ' left when saving.';
+      budgetMessage.textContent = editor + ' ' + source + ' Spaces at the start and end do not count when saving.';
     }
     function build() {
       if (dialog) return;
