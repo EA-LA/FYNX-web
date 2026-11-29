@@ -47,7 +47,8 @@
   async function load() {
     if (busy) return;
     busy = true;
-    refresh.disabled = true;
+    // Expose the temporary state without removing keyboard focus.
+    refresh.setAttribute('aria-disabled', 'true');
     status.textContent = lastVerified
       ? 'Checking for an update… Showing verified observation: ' + lastVerified.date + ' UTC.'
       : 'Checking the latest daily observation…';
@@ -96,7 +97,7 @@
       meter.removeAttribute('value');
     } finally {
       busy = false;
-      refresh.disabled = false;
+      refresh.removeAttribute('aria-disabled');
     }
   }
 
