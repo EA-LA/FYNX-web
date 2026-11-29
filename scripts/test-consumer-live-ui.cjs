@@ -1097,3 +1097,47 @@ test('saved Journal comparison exposes its own named keyboard-scroll region',asy
   wrap.focus();assert.equal(doc.activeElement,wrap);
  }finally{h.close();}
 });
+
+test('paid Journal displays the recorded dates and valid trade numbers for the maximum drawdown period',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const history=[{date:'2026-11-02',pl:100},{date:'2026-11-03',pl:'invalid'},{date:'2026-11-08',pl:-60},{date:'2026-11-21',pl:60}];
+ const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>d.action==='run'?{result:run('analytics',{},history)}:undefined});
+ try{
+  h.document.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+  const section=h.document.querySelector('[aria-labelledby="journal-drawdown-period"]');
+  assert.deepEqual([...section.querySelectorAll('time')].map(e=>e.dateTime),['2026-11-02','2026-11-08','2026-11-21']);
+  assert.match(section.textContent,/Peak: Trade 1.*Trough: Trade 2.*First recovery: Trade 3/);
+  assert.match(section.textContent,/recorded day is not an execution time/);
+  assert.match(h.document.querySelector('#result .metric-grid').textContent,/Max Drawdown60/);
+  assert.doesNotMatch(h.document.querySelector('#result .metric-grid').textContent,/Max Drawdown Period/);
+  await h.changeUser(null);
+  assert.equal(h.document.querySelector('#journal-drawdown-period'),null);
+ }finally{h.close();}
+});
+
+test('paid Journal drawdown marks the baseline, missing date, no recovery and no drawdown, and leaves old snapshots untouched',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ let history=[{pl:-10,date:'2026-02-30'}];
+ const legacy={id:'legacy',name:'Old Journal',product:'analytics',input:{},result:{trades:1,maxDrawdown:5,curve:[-5]}};
+ const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>{
+  if(d.action==='run')return {result:run('analytics',{},history)};
+  if(d.action==='list')return {items:[legacy],limit:25};
+ }});
+ try{
+  const rerun=async()=>{h.document.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));};
+  const section=()=>h.document.querySelector('[aria-labelledby="journal-drawdown-period"]');
+  await rerun();
+  assert.match(section().textContent,/Starting P\/L of zero.*Trade 1 · Recorded date unavailable.*Not recovered in the included trades/);
+  assert.equal(section().querySelector('time'),null);
+  history=[{date:'2026-11-01',pl:5}];await rerun();
+  assert.match(section().textContent,/No drawdown in the included trades/);
+  assert.doesNotMatch(h.document.querySelector('#result .metric-grid').textContent,/Max Drawdown Period/);
+  history=[];await rerun();
+  assert.match(section().textContent,/No valid realized trades to measure/);
+  const before=h.calls.length;
+  h.document.querySelector('#savedItems article button').click();
+  assert.equal(section(),null);
+  assert.match(h.document.querySelector('#result .metric-grid').textContent,/Max Drawdown5/);
+  assert.equal(h.calls.length,before);
+ }finally{h.close();}
+});
