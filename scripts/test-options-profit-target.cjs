@@ -44,10 +44,11 @@ test('missing, invalid and oversized inputs never produce a threshold', () => {
   for(const target of ['', '-1', '0', '0.001', 'Infinity', '1000000000001']){
     assert.deepEqual(withInputs({target}),{state:'invalid-target'});
   }
-  for(const inputs of [{strike:''},{premium:'-2'},{contracts:'0'},{contracts:'1.5'},{type:'unknown'},{position:'unknown'}]){
+  for(const inputs of [{strike:''},{strike:'1e2'},{premium:'-2'},{premium:'3e0'},{contracts:'0'},{contracts:'1.5'},{contracts:'1e2'},{contracts:'1.0000000000000001'},{contracts:'1000000001'},{type:'unknown'},{position:'unknown'}]){
     assert.deepEqual(withInputs(inputs),{state:'invalid-setup'});
   }
   assert.deepEqual(withInputs({premium:'0',target:'0.01'}),price('100.01',true));
+  assert.deepEqual(withInputs({contracts:'2.00'}),price('105.50',true));
 });
 
 test('free route wires the local enhancement without changing the scenario link', () => {
@@ -55,5 +56,6 @@ test('free route wires the local enhancement without changing the scenario link'
   assert.match(src,/id="optionProfitTarget"[^>]*aria-describedby="option-target-note"/);
   assert.match(src,/id="optionTargetResult"[^>]*role="status"/);
   assert.match(src,/vendor\/decimal\.js" defer><\/script>\s*<script src="\/assets\/js\/options-profit-target\.js\?v=[^"]+" defer/);
+  assert.ok(src.indexOf('/assets/js/options-inputs.js') < src.indexOf('/assets/js/scenario-link.js'));
   assert.doesNotMatch(src.match(/data-scenario-fields="[^"]+"/)[0],/optionProfitTarget/);
 });

@@ -7,6 +7,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { JSDOM } = require('jsdom');
 
+const inputs = require('../assets/js/options-inputs.js');
 const page = readFileSync(join(__dirname, '..', 'tools', 'options.html'), 'utf8');
 const inline = [...page.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
   .map(match => match[1])
@@ -15,6 +16,7 @@ assert.ok(inline, 'The options calculator script must exist');
 
 function run(values) {
   const dom = new JSDOM(page, { url: 'https://www.fynxfinanceworld.com/tools/options.html', runScripts: 'outside-only' });
+  dom.window.FynxOptionsInputs = inputs;
   dom.window.eval(inline);
   const doc = dom.window.document;
   for (const [id, value] of Object.entries(values)) doc.getElementById(id).value = value;
@@ -95,4 +97,78 @@ test('invalid input shows the error and no table', () => {
   assert.equal(state.rows.length, 0);
   assert.match(state.text, /Please enter valid values/);
   dom.window.close();
+});
+
+const typicalCall = {optionType:'call', positionType:'long', strikePrice:'100', premium:'3', stockPrice:'110', contracts:'1'};
+test('whole contracts are never silently truncated', () => {
+  for (const contracts of ['1e2', '1.5', '1.0000000000000001', '0', '1000000001']) {
+    const { dom, state } = run({...typicalCall, contracts});
+    assert.match(state.text, /whole number of contracts/);
+    assert.equal(state.rows.length, 0);
+    dom.window.close();
+  }
+  for (const [contracts, profit] of [['100', '$70,000.00'], ['2.00', '$1,400.00']]) {
+    const { dom, state } = run({...typicalCall, contracts});
+    assert.ok(state.text.includes('Profit: ' + profit));
+    assert.ok(state.rows.length);
+    dom.window.close();
+  }
+});
+
+test('payoff validates dollar amounts without changing ordinary decimals', () => {
+  for (const [field, value] of [
+    ['strikePrice','1e2'], ['premium','3e0'], ['stockPrice','1.1e2'],
+    ['strikePrice','-1'], ['strikePrice','1000000000000.00000001']
+  ]) {
+    const { dom, state } = run({...typicalCall, [field]:value});
+    assert.match(state.text, /without scientific notation/);
+    assert.equal(state.rows.length, 0);
+    dom.window.close();
+  }
+  const { dom, state } = run({...typicalCall, premium:'.5', stockPrice:'110.25'});
+  assert.match(state.text, /Profit: \$975\.00/);
+  dom.window.close();
+});
+
+test('valid copied scenarios keep their payoff; invalid legacy values on replay are not coerced', async () => {
+  const base = 'https://www.fynxfinanceworld.com/tools/options.html';
+  const scenario = readFileSync(join(__dirname, '../assets/js/scenario-link.js'), 'utf8');
+  function scenarioPage(url) {
+    const dom = new JSDOM(page, { url, runScripts: 'outside-only' });
+    dom.window.FynxOptionsInputs = inputs;
+    dom.window.eval(inline);
+    return dom;
+  }
+
+  const source = scenarioPage(base);
+  const doc = source.window.document;
+  for (const [id,value] of Object.entries({...typicalCall, contracts:'100', optionProfitTarget:'500'})) {
+    doc.getElementById(id).value = value;
+  }
+  source.window.eval(scenario);
+  await new Promise(resolve => doc.addEventListener('DOMContentLoaded', resolve, { once:true }));
+  doc.getElementById('shareScenarioBtn').click();
+  const link = new URL(doc.querySelector('.scenario-link-box').value);
+  assert.equal(link.searchParams.get('contracts'), '100');
+  assert.equal(link.searchParams.has('optionProfitTarget'), false);
+  assert.equal(source.window.location.href, base);
+  source.window.close();
+
+  async function replay(url, expected, tableAppears) {
+    const dom = scenarioPage(url.href);
+    const replayDoc = dom.window.document;
+    dom.window.eval(scenario);
+    await new Promise(resolve => replayDoc.addEventListener('DOMContentLoaded', resolve, { once:true }));
+    assert.match(replayDoc.getElementById('resultArea').textContent, expected);
+    assert.equal(Boolean(replayDoc.getElementById('payoffTable')), tableAppears);
+    dom.window.close();
+  }
+  await replay(link, /Profit: \$70,000\.00/, true);
+  for (const invalid of ['1e2', '1.5']) {
+    link.searchParams.set('contracts', invalid);
+    await replay(link, /whole number of contracts/, false);
+  }
+  link.searchParams.set('contracts', '1');
+  link.searchParams.set('strikePrice', '1e2');
+  await replay(link, /without scientific notation/, false);
 });

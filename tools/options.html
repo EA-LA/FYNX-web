@@ -367,6 +367,7 @@
 <meta name="description" content="Estimate call and put option profit or loss at expiration using strike price, premium, contract count and underlying price.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <style>.scenario-link-status{margin:10px 0 0;font-size:13px;line-height:1.5;color:inherit;opacity:.85}.scenario-link-status:empty{display:none}.scenario-link-box{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:16px;padding:10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit}</style>
+<script src="/assets/js/options-inputs.js?v=20261129" defer></script>
 <script src="/assets/js/scenario-link.js?v=20261111-scenario-privacy-4" defer></script>
 <link rel="canonical" href="https://www.fynxfinanceworld.com/tools/options.html">
 <meta property="og:title" content="Options Profit &amp; Loss Calculator | FYNX">
@@ -459,7 +460,8 @@
 
               <div class="field-group">
                 <label for="contracts">Contracts</label>
-                <input id="contracts" type="number" step="1" min="1" placeholder="e.g. 1">
+                <input id="contracts" type="number" inputmode="numeric" step="1" min="1" max="1000000000" placeholder="e.g. 1" aria-describedby="contracts-help">
+                <small id="contracts-help">Enter a whole number, such as 1 or 100.</small>
               </div>
             </div>
 
@@ -546,23 +548,27 @@
     function calculateOptionPL() {
       const type = optionType.value;
       const position = positionType.value;
-      const strike = parseFloat(strikePrice.value);
-      const prem = parseFloat(premium.value);
-      const stock = parseFloat(stockPrice.value);
-      const contractCount = parseInt(contracts.value, 10);
-
-      if (![strike, prem, stock].every(Number.isFinite) || !Number.isFinite(contractCount) || contractCount <= 0) {
-        resultArea.className = "result-box";
-        resultArea.innerHTML = `<div class="result-line"><strong>Error:</strong> Please enter valid values in all fields.</div>`;
+      const inputs = window.FynxOptionsInputs;
+      if (!inputs) {
+        showPendingResult("Unable to load Options input validation. Reload the page and try again.");
         return;
       }
 
-      if (strike < 0 || prem < 0 || stock < 0) {
+      const quantity = inputs.contracts(contracts.value);
+      const prices = [strikePrice, premium, stockPrice].map(field => inputs.amount(field.value));
+      if (quantity === null) {
         resultArea.className = "result-box";
-        resultArea.innerHTML = `<div class="result-line"><strong>Error:</strong> Values cannot be negative.</div>`;
+        resultArea.innerHTML = `<div class="result-line"><strong>Error:</strong> Enter a whole number of contracts from 1 to 1,000,000,000 without scientific notation.</div>`;
+        return;
+      }
+      if (prices.some(value => value === null)) {
+        resultArea.className = "result-box";
+        resultArea.innerHTML = `<div class="result-line"><strong>Error:</strong> Please enter valid values for strike, premium and stock price: $0 to $1 trillion, without scientific notation.</div>`;
         return;
       }
 
+      const contractCount = Number(quantity);
+      const [strike, prem, stock] = prices.map(Number);
       const sharesPerContract = 100;
       const totalShares = contractCount * sharesPerContract;
 
@@ -720,7 +726,7 @@
   </script>
 
 <script src="/assets/vendor/decimal.js" defer></script>
-<script src="/assets/js/options-profit-target.js?v=20261129" defer></script>
+<script src="/assets/js/options-profit-target.js?v=20261129-inputs" defer></script>
 <footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
 </body>
 </html>
