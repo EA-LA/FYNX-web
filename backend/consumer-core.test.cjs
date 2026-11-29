@@ -423,3 +423,33 @@ test('Professional simulation still counts small genuine losses and long-horizon
  assert.equal(run('simulation',{...input,rewardRisk:input.rewardRisk+1e-8}).lossFrequency,25.4);
  assert.equal(run('simulation',{...input,trades:500}).lossFrequency,49);
 });
+
+test('Plus portfolio stress reports signed account equity change rather than just the asset shock',()=>{
+ const data={balance:10000,shock:-5,positions:[{symbol:'A',value:6000},{symbol:'B',value:-2000}]};
+ const result=run('portfolio',data);
+ assert.equal(result.accountEquityChange,'-2%');
+ assert.equal(result.scenarioPL,-200);
+ assert.equal(result.scenarioEquity,9800);
+ assert.match(result.notice,/modeled P\/L divided by starting equity/);
+ assert.equal(run('portfolio',{...data,shock:5}).accountEquityChange,'+2%');
+ assert.equal(run('portfolio',{...data,shock:0}).accountEquityChange,'0%');
+ assert.equal(run('portfolio',{...data,positions:[{symbol:'A',value:2000},{symbol:'B',value:-2000}]}).accountEquityChange,'0%');
+ const tiny={balance:1e9,shock:1,positions:[{symbol:'A',value:1}]};
+ assert.equal(run('portfolio',tiny).accountEquityChange,'+<0.001%');
+ assert.equal(run('portfolio',{...tiny,shock:-1}).accountEquityChange,'−<0.001%');
+});
+test('Plus portfolio stress warns when modeled equity is depleted, without implying a liquidation price',()=>{
+ const data={balance:10000,positions:[{symbol:'A',value:20000}]};
+ for(const [shock,equity,change] of [[-50,0,'-100%'],[-60,-2000,'-120%']]){
+  const result=run('portfolio',{...data,shock});
+  assert.equal(result.scenarioEquity,equity);
+  assert.equal(result.accountEquityChange,change);
+  assert.match(result.notice,/actual liquidation may occur earlier/);
+ }
+ assert.doesNotMatch(run('portfolio',{...data,shock:-49}).notice,/actual liquidation may occur earlier/);
+});
+test('Plus portfolio stress rejects malformed position records with an indexed validation error',()=>{
+ for(const invalid of [null,undefined,[],false,42,'AAPL']){
+  assert.throws(()=>run('portfolio',{balance:10000,shock:-5,positions:[{symbol:'A',value:2000},invalid]}),{message:'Position 2 needs a symbol and signed value.'});
+ }
+});
