@@ -10,8 +10,45 @@
   const {S, el, btn, signed, tone, fmt, finite, store} = T;
   const read = (k, d) => { try { return JSON.parse(store.get(k) || 'null') ?? d; } catch { return d; } };
   const save = (k, v) => store.set(k, JSON.stringify(v));
-  let DATA = null, loading = null;
-  const load = () => DATA ? Promise.resolve(DATA) : (loading ||= T.getJSON(T.TDATA + 'scanner.json', {bust: true, timeout: 30000}).then(d => (DATA = d)).catch(e => { T.report('scanner', e); loading = null; return null; }));
+  const GROUP_KEYS = ['stocks', 'etfs', 'crypto'];
+  const SCAN_TTL = 5 * 60000, SCAN_RETRY = 60000;
+  let DATA = null, loading = null, nextLoad = 0, refreshFailed = false;
+  const groupDate = (group, snapshot) => Number.isFinite(Date.parse(group?.asOf)) ? group.asOf : snapshot.generatedAt;
+  function keepNewerGroups(next, previous) {
+    if (!previous) return next;
+    const merged = {...next, sources: {...next.sources}};
+    for (const key of GROUP_KEYS) {
+      const prior = previous[key], incoming = next[key];
+      if (!Array.isArray(prior?.rows)) continue;
+      const priorDate = groupDate(prior, previous);
+      const asOf = Date.parse(incoming?.asOf || (Number.isFinite(Date.parse(prior.asOf)) ? '' : next.generatedAt));
+      // A newer file may contain an older (or absent) group. Do not relabel saved rows with the file's timestamp.
+      if (!Array.isArray(incoming?.rows) || !Number.isFinite(asOf) || asOf < Date.parse(priorDate)) {
+        merged[key] = {...prior, asOf: priorDate, stale: true};
+        merged.sources[key] = previous.sources?.[key] || merged.sources[key];
+      }
+    }
+    return merged;
+  }
+  function load() {
+    if (loading) return loading;
+    if (Date.now() < nextLoad) return Promise.resolve(DATA);
+    loading = T.getJSON(T.TDATA + 'scanner.json', {bust: true, timeout: 30000}).then(next => {
+      const checked = Date.parse(next?.generatedAt);
+      if (!Number.isFinite(checked) || !GROUP_KEYS.some(key => Array.isArray(next[key]?.rows))) throw new Error('Invalid scanner snapshot');
+      if (DATA && checked < Date.parse(DATA.generatedAt)) throw new Error('Older scanner snapshot');
+      DATA = keepNewerGroups(next, DATA);
+      nextLoad = Date.now() + SCAN_TTL;
+      refreshFailed = false;
+      return DATA;
+    }).catch(e => {
+      nextLoad = Date.now() + SCAN_RETRY;
+      refreshFailed = true;
+      T.report('scanner', e);
+      return DATA;
+    }).finally(() => { loading = null; });
+    return loading;
+  }
   const big = n => !finite(n) ? '—' : n >= 1e12 ? (n / 1e12).toFixed(2) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(0) + 'K' : String(Math.round(n));
   const price = p => !finite(p) ? '—' : p >= 1000 ? p.toLocaleString('en-US', {maximumFractionDigits: 2}) : p >= 1 ? p.toFixed(2) : p >= 0.01 ? p.toFixed(4) : p.toPrecision(3);
   const pct = v => finite(v) ? signed(v, 2, '%') : '—';
@@ -210,9 +247,11 @@
     PG.setHead('SCAN', 'Market scanner', 'Screen every US stock and ETF, the top 500 crypto assets and FYNX’s cross-asset markets');
     host.append(el('p', 'fx-empty', 'Loading the market universe…'));
     const d = await load(); if (!alive()) return; host.replaceChildren();
-    if (!d && st.asset !== 'markets') return host.append(el('p', 'fx-empty', 'The scanner universe is being published; FX, futures and index scans work now.'), PG.chips([btn('Scan FX · futures · indices', 'fx-chip fx-chip-link', () => setSt({asset: 'markets', preset: 'unusual', f: {}, sort: ['z', -2]}))]));
-    // Asset class tabs and ready-made scans.
+    // Asset class tabs stay available if one group is not yet in the feed.
     host.append(PG.pageTabs(ASSETS, st.asset, a => { const p = PRESETS[a][0]; setSt({asset: a, preset: p[0], f: {...p[2]}, sort: p[3], limit: 100}); }));
+    if (st.asset !== 'markets' && !Array.isArray(d?.[st.asset]?.rows)) {
+      return host.append(el('p', 'fx-empty', 'Scanner data for this asset group is not available right now. Try another asset tab.'));
+    }
     const pre = el('div', 'fx-chips sc-presets');
     PRESETS[st.asset].forEach(([id, label, f, s]) => { const b = btn(label, 'fx-chip' + (st.preset === id ? ' on' : ''), () => setSt({preset: id, f: {...f, ...(st.f.q ? {q: st.f.q} : {})}, sort: s, limit: 100})); b.setAttribute('aria-pressed', String(st.preset === id)); pre.append(b); });
     const saved = savedScans().filter(x => x.asset === st.asset);
@@ -262,21 +301,24 @@
       if (hits.length > st.limit) host.append(PG.chips([btn(`Show ${Math.min(100, hits.length - st.limit)} more`, 'fx-chip fx-chip-link', () => setSt({limit: st.limit + 100}))]));
     }
     const src = st.asset === 'markets' ? `FYNX market snapshot (${S.mk?.source || 'Yahoo Finance, delayed'}). “Vs normal” = today’s move ÷ its 20-day typical daily move.`
-      : `${d.sources[st.asset]} · as of ${new Date(d[st.asset]?.asOf || d.generatedAt).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}${d[st.asset]?.stale ? ' (last saved copy)' : ''}.` + (st.asset === 'stocks' ? ' Themes come from exchange-reported industry, words in the registered company name or short curated member lists — check the company before trading.' : st.asset === 'crypto' ? ' Categories from CoinGecko.' : '') + ' Click a row to load everything for that market.';
+      : `${d.sources?.[st.asset] || 'Scanner snapshot'} · as of ${new Date(groupDate(d[st.asset], d)).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}${d[st.asset]?.stale ? ' (last saved copy)' : ''}${refreshFailed ? ' · Refresh unavailable; showing the last loaded snapshot' : ''}.` + (st.asset === 'stocks' ? ' Themes come from exchange-reported industry, words in the registered company name or short curated member lists — check the company before trading.' : st.asset === 'crypto' ? ' Categories from CoinGecko.' : '') + ' Click a row to load everything for that market.';
     host.append(PG.sourceNote(src));
   });
 
   // Command line: SCAN · SCAN CRYPTO · SCAN AI3 · SCAN PENNY …
   T.PAGE_NAMES.push('SCAN');
-  T.loadScanner = load; // shared with the heat maps (one download of scanner.json)
+  T.loadScanner = load; // Scanner and heat maps share the cache and any in-flight request.
   // Panel: the last scan's top results.
   T.PANELS.scan = ['SCAN', 'Market scanner', 'scan'];
   T.PANEL_DESC.scan = 'Top results of your last scan — gainers, AI stocks under $3, crypto movers and more';
   T.LINK_LABEL.scan = 'Open scanner';
   T.RENDER.scan = async () => {
     const host = T.panel('scan'); host.append(el('p', 'fx-empty', 'Loading scanner…'));
-    await load(); if (!host.isConnected) return; host.replaceChildren();
+    const d = await load(); if (!host.isConnected) return; host.replaceChildren();
     const st = restoreScanState(read('scan-state', null)) || (() => { const a = deskAsset(), p = PRESETS[a][0]; return {asset: a, preset: p[0], f: {...p[2]}, sort: p[3]}; })();
+    if (st.asset !== 'markets' && !Array.isArray(d?.[st.asset]?.rows)) {
+      return host.append(el('p', 'fx-empty', 'Scanner data for this asset group is not available right now.'));
+    }
     const hits = sortRows(apply(rowsFor(st.asset), st.f, st.asset), st.sort, st.asset).slice(0, 10);
     host.append(el('p', 'pm-lead', (PRESETS[st.asset].find(p => p[0] === st.preset)?.[1] || (st.preset.startsWith('saved:') ? st.preset.slice(6) : 'Custom scan')) + ' · ' + ASSETS.find(a => a[0] === st.asset)[1]));
     const key = st.asset === 'crypto' ? 'c24' : 'chg';

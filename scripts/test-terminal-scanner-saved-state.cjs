@@ -16,7 +16,7 @@ const snapshot = {
   etfs: {rows: []}, crypto: {rows: []}, themes: [{id: 'ai', label: 'AI'}]
 };
 
-function fixture(savedState, savedScans = [], scannerFeed = snapshot) {
+function fixture(savedState, savedScans = [], scannerFeed = snapshot, clock = Date) {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', {url: 'https://www.fynxfinanceworld.com/terminal.html'});
   const doc = dom.window.document, raw = new Map();
   if (savedState !== undefined) raw.set('scan-state', JSON.stringify(savedState));
@@ -54,7 +54,7 @@ function fixture(savedState, savedScans = [], scannerFeed = snapshot) {
     el, btn, store: {get: k => raw.get(k) ?? null, set: (k, v) => raw.set(k, v)},
     signed: (n, dp, suffix) => n.toFixed(dp) + suffix,
     tone: () => '', fmt: n => String(n), finite: Number.isFinite,
-    getJSON: async () => scannerFeed, report: () => {}, setSymbol: () => {},
+    getJSON: async () => typeof scannerFeed === 'function' ? scannerFeed() : scannerFeed, report: () => {}, setSymbol: () => {},
     digitsOf: () => 2, rowButton: (cls, handler) => btn('Open', cls, handler),
     TDATA: '/terminal-data/', PAGE_NAMES: [], PANELS: {}, PANEL_DESC: {}, LINK_LABEL: {},
     EXTRA_GROUPS: [], RENDER: {}, panel: () => {
@@ -64,7 +64,7 @@ function fixture(savedState, savedScans = [], scannerFeed = snapshot) {
   const context = {
     window: dom.window, document: doc,
     matchMedia: () => ({matches: false}), setTimeout, setInterval: () => 0,
-    clearTimeout, prompt: () => null, Blob, URL, console
+    clearTimeout, prompt: () => null, Blob, URL, Date:clock, console
   };
   vm.runInNewContext(script, context, {filename: 'scanner.js'});
   assert.equal(dom.window.FynxTerminalPlugins.length, 1);
@@ -269,4 +269,67 @@ test('active daily change bounds compare only reported values, including a genui
       assert.deepEqual([...host.querySelectorAll('.sc-sym')].map(cell => cell.textContent), expected, `${asset} ${JSON.stringify(f)}`);
     }
   }
+});
+
+test('Scanner and heatmap waiters share refresh, preserve source dates, and recover without rewinding', async () => {
+  const t0 = Date.parse(snapshot.generatedAt), at = minutes => new Date(t0+minutes*60000).toISOString();
+  let now = t0, requests = 0, finish;
+  const clock = class extends Date { static now() { return now; } };
+  const etf = {asOf:at(-120),rows:[['HOLD','Fixture ETF',101,2,3,[]]]};
+  const initial = {...snapshot,sources:{...snapshot.sources,etfs:'Original ETF source'},etfs:etf};
+  const newer = {...initial,generatedAt:at(6),etfs:{...etf,stale:true}};
+  const {T,renderPage} = fixture(undefined,[],()=>{requests++;return new Promise((resolve,reject)=>finish={resolve,reject});},clock);
+
+  const first = T.loadScanner();
+  assert.equal(T.loadScanner(),first,'simultaneous first loads share the request');
+  finish.resolve(initial);
+  assert.equal(await first,initial);
+  now = t0+4*60000;
+  assert.equal(await T.loadScanner(),initial);
+  assert.equal(requests,1);
+
+  now = t0+6*60000;
+  const refresh = T.loadScanner(), coalesced = T.loadScanner();
+  assert.equal(requests,2);
+  assert.equal(refresh,coalesced,'expired consumers share the refresh');
+  finish.resolve(newer);
+  const current = await refresh;
+  assert.equal(current.generatedAt,at(6));
+  assert.equal(current.etfs.asOf,at(-120));
+  assert.equal(current.etfs.stale,true);
+
+  now = t0+12*60000;
+  const failing = T.loadScanner();
+  finish.reject(new Error('Fixture outage'));
+  assert.equal(await failing,current,'keep the last loaded snapshot on failure');
+  const saved = await renderPage('ETFS');
+  assert.match(saved.querySelector('.source').textContent,/Original ETF source .*\(last saved copy\).*Refresh unavailable/);
+  assert.equal(requests,3,'no extra retry during the backoff');
+
+  now = t0+13*60000;
+  const backwards = T.loadScanner();
+  finish.resolve(initial);
+  assert.equal(await backwards,current,'an older whole file never replaces a newer one');
+  now = t0+14*60000;
+  const recovery = T.loadScanner();
+  finish.resolve({...newer,generatedAt:at(14),sources:{...initial.sources,etfs:'Unexpected replacement'},etfs:{asOf:at(-180),rows:[]}});
+  const result = await recovery;
+  assert.equal(result.generatedAt,at(14));
+  assert.deepEqual(result.etfs.rows,etf.rows,'a valid newer file can still contain an older asset group');
+  assert.equal(result.etfs.asOf,etf.asOf);
+  assert.equal(result.etfs.stale,true);
+  assert.equal(result.sources.etfs,'Original ETF source');
+  assert.doesNotMatch((await renderPage('ETFS')).querySelector('.source').textContent,/Refresh unavailable/);
+  now = t0+20*60000;
+  const unstamped = T.loadScanner();
+  finish.resolve({...newer,generatedAt:at(20),etfs:{rows:[]}});
+  assert.equal((await unstamped).etfs.asOf,etf.asOf,'envelope time cannot replace a missing group date');
+});
+
+test('a cold partial snapshot keeps asset tabs navigable and distinguishes unavailable from no matches', async () => {
+  const {renderPage} = fixture(undefined,[],{...snapshot,stocks:undefined});
+  const host = await renderPage('STOCKS');
+  assert.match(host.textContent,/Scanner data for this asset group is not available/);
+  assert.ok([...host.querySelectorAll('button')].some(b=>b.textContent==='ETFs'));
+  assert.doesNotMatch(host.textContent,/No market matches/);
 });
