@@ -166,6 +166,56 @@ console.log('Market Holidays heatmap regression checks passed');
     assert.equal(title.textContent, 'January 2025');
     assert.equal(next.getAttribute('aria-disabled'), 'false');
 
+    // The date lookup uses the same scoped entries without altering the main
+    // calendar year, selected view, or the dataset available for ICS export.
+    const dayLookup = get('holidayDateLookup');
+    const dayStatus = get('holidayDateStatus');
+    const dayMatches = get('holidayDateMatches');
+    const publish = (input, value, event = 'change') => {
+      input.value = value;
+      input.dispatchEvent(new window.Event(event, { bubbles: true }));
+    };
+    assert.equal(dayLookup.disabled, false);
+    assert.equal(dayLookup.min, '2025-01-01');
+    assert.equal(dayLookup.max, '2029-12-31');
+    assert.equal(dayStatus.getAttribute('role'), 'status');
+    publish(year, '2027');
+    publish(market, 'all');
+    if (impact.getAttribute('aria-pressed') === 'true') impact.click();
+    const before = get('count').textContent;
+    publish(dayLookup, '2026-11-26', 'input');
+    assert.match(dayStatus.textContent, /2 matching entries for Nov 26, 2026/);
+    assert.match(dayMatches.textContent, /Thanksgiving Day · Market Closed · NYSE, NASDAQ/);
+    assert.match(dayMatches.textContent, /Thanksgiving \(FX Liquidity\) · Liquidity Warning/);
+    assert.equal(get('count').textContent, before);
+    assert.equal(get('yearTxt').textContent, '2027');
+    const selections = [];
+    window.FynxHolidayCalendarExport = {
+      download(entries, year) {
+        selections.push({ count: entries.length, year });
+        return { count: entries.length, name: 'fixture.ics' };
+      }
+    };
+    get('downloadHolidays').click();
+    assert.deepEqual(selections, [{ count: Number(before), year: 2027 }]);
+
+    publish(market, 'Stocks');
+    publish(dayLookup, '2026-11-27');
+    assert.match(dayStatus.textContent, /1 matching entry for Nov 27, 2026/);
+    assert.match(dayMatches.textContent, /Early Close.*13:00 America\/New_York/);
+    publish(dayLookup, '2026-11-25');
+    assert.match(dayStatus.textContent, /No matching entries.*under these filters/);
+    assert.match(get('holidayDateCoverage').textContent, /does not mean normal trading hours/);
+    assert.equal(dayMatches.hidden, true);
+    publish(dayLookup, '2030-01-01');
+    assert.equal(dayLookup.getAttribute('aria-invalid'), 'true');
+    assert.match(dayStatus.textContent, /2025 through 2029/);
+    publish(dayLookup, '');
+    assert.equal(dayLookup.hasAttribute('aria-invalid'), false);
+    assert.match(dayStatus.textContent, /Choose a date/);
+    assert.equal(dayMatches.children.length, 0);
+    console.log('Market Holidays date lookup: exact matching, filters, date bounds and independent calendar export passed.');
+
   } finally {
     dom.window.close();
   }
