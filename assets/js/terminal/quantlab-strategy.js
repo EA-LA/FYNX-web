@@ -215,6 +215,49 @@
     if (side) { trades.push({side, entryI, exitI: N - 1, entry: entryPx, exit: B.c[N - 1], ret: side * (B.c[N - 1] / entryPx - 1), open: true, why: 'open', bars: N - 1 - entryI}); }
     return {eq, pos, trades, start};
   }
+  function worstDrawdownEpisode(eq, from, to) {
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to <= from || to >= eq.length ||
+        !finite(eq[from]) || eq[from] <= 0) return null;
+    let peak = from, active = null, worst = null;
+    const finish = recovered => {
+      if (active && (!worst || active.depth < worst.depth)) worst = {...active, recovered};
+      active = null;
+    };
+    for (let i = from + 1; i <= to; i++) {
+      if (!finite(eq[i])) return null;
+      if (eq[i] >= eq[peak]) {
+        finish(i);
+        peak = i;
+        continue;
+      }
+      const depth = eq[i] / eq[peak] - 1;
+      if (!active || depth < active.depth) active = {peak, trough: i, depth};
+    }
+    finish(null);
+    return {episode: worst};
+  }
+  function drawdownEvidenceCard(r, tf) {
+    const title = 'Worst drawdown after the out-of-sample split';
+    const grid = el('div', 'fx-sl-grid');
+    const when = i => {
+      if (tf !== '1h' || !finite(r.B.t?.[i])) return r.B.day[i] || '—';
+      const d = new Date(r.B.t[i] * 1000);
+      return finite(d.valueOf()) ? d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : r.B.day[i] || '—';
+    };
+    for (const [name, eq] of [['Strategy', r.res.eq], ['Buy & hold', r.bh]]) {
+      const evidence = worstDrawdownEpisode(eq, r.cut, r.N - 1);
+      if (!evidence) { grid.append(card(name, note('Insufficient usable equity history for this period.'))); continue; }
+      const e = evidence.episode;
+      if (!e) { grid.append(card(name, note('No drawdown from the starting bar through the end of the test.'))); continue; }
+      const loss = Math.abs(e.depth) < 0.00005 ? 'less than 0.005%' : pct(-e.depth, 2);
+      const end = e.recovered ?? r.N - 1;
+      grid.append(card(name, note(`Peak-to-trough loss: ${loss}`),
+        note(`Peak: ${when(e.peak)} · Trough: ${when(e.trough)}`),
+        note(e.recovered == null ? `Not recovered by ${when(end)} (${end - e.peak} bars since peak).` :
+          `Back to the peak: ${when(end)} (${end - e.peak} bars after peak).`)));
+    }
+    return card(title, grid, note('Each series starts with a new peak at the first out-of-sample bar. Recovery means equity got back to its prior peak, not just that it rose from the trough. These are simulated results.'));
+  }
   function perf(eq, from, to, ann) {
     const r = []; for (let i = from + 1; i <= to; i++) if (finite(eq[i]) && finite(eq[i - 1]) && eq[i - 1] > 0) r.push(eq[i] / eq[i - 1] - 1);
     if (r.length < 5) return null;
@@ -419,6 +462,7 @@
       sv.textContent = `Over ${g.years.toFixed(1)} years the strategy earned ${(Math.abs(g.excess) * 100).toFixed(1)}% a year ${g.excess >= 0 ? 'more' : 'less'} than buy & hold (after costs). ${g.excess >= 0 ? `A block bootstrap puts the chance of an edge that large arising by luck at ${g.pExcess < 0.001 ? 'under 0.1%' : (g.pExcess * 100).toFixed(1) + '%'}` : `So there is no return edge over holding (block bootstrap p ${g.pExcess.toFixed(2)})`}, and the Sharpe ratio gap has a 90% range of ${num(g.gapLo)} to ${num(g.gapHi)}. ${luck ? `The same trades placed at random times did as well ${pct(1 - g.randPct, 0)} of the time, so the timing itself is not clearly adding value.` : `Only ${pct(1 - g.randPct, 0)} of randomly timed copies with the same exposure did as well, so the timing looks informative.`} ${sigBeat && !luck ? 'This passes the test most published timing strategies fail.' : 'Like most timing strategies in long tests (the FINSABER finding), this does not convincingly beat simply holding.'}`;
       sc.append(sv); out.append(card('IS IT SIGNIFICANT? · FINSABER-STYLE CHECK AGAINST BUY & HOLD', sc, note('Block bootstrap (20-day blocks, 2,000 resamples) of daily returns over buy & hold; random timing shifts the strategy’s own position series to random start dates, keeping exposure and holding periods. Inspired by FINSABER (Li et al., 2025), which found that many celebrated timing strategies lose their edge against buy & hold once tested over long periods and many assets.')));
     }
+    out.append(drawdownEvidenceCard(r, exportTf));
     const eqc = chartBox(300); out.append(card('EQUITY (LOG SCALE) · SHADED = OUT OF SAMPLE', eqc));
     const grid = el('div', 'fx-sl-grid'), pc = chartBox(300), mc = chartBox(Math.max(160, 22 * 11 + 30));
     grid.append(card('LAST 160 BARS · ▲ ENTRY ▼ EXIT', pc), card('MONTHLY RETURNS (%)', mc)); out.append(grid);
@@ -787,5 +831,5 @@
       grid: {cols: '1fr 1fr 1fr 1fr 1fr 1fr', areas: ['s1 s1 s1 s2 s2 s2', 's1 s1 s1 s2 s2 s2', 's3 s3 s3 s4 s4 s4']}};
     const qi = T.DESK_ORDER.indexOf('quant'); T.DESK_ORDER.splice(qi >= 0 ? qi + 1 : 1, 0, 'strategy');
   }
-  T.StrategyLab = {optimizerConcentration, tradeCsv, significance, parseRules, normalizeText, backtest, perf, covEstimate, hrp, erc, minVarLambda, projCapped, weightsFor, features, forecastAt, fcastAnalogRows, smaArr, emaArr, rsiArr, atrArr, candleChart};
+  T.StrategyLab = {optimizerConcentration, tradeCsv, worstDrawdownEpisode, significance, parseRules, normalizeText, backtest, perf, covEstimate, hrp, erc, minVarLambda, projCapped, weightsFor, features, forecastAt, fcastAnalogRows, smaArr, emaArr, rsiArr, atrArr, candleChart};
 });
