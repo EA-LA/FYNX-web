@@ -165,3 +165,23 @@ test('print report isolates an available paid result without changing unrun or e
     assert.equal(hiddenInPrint(toolForm), false);
   });
 });
+
+test('paid Portfolio Stress driver symbols wrap without hiding or changing contribution values', async () => {
+  await withPaidResult('portfolio', async ({window, document}) => {
+    const symbol = 'NASDAQ100WEEKLYCALL20261218USD';
+    const positions = document.getElementById('tool-positions');
+    positions.value = symbol + ', 6000\nSPY, -2000';
+    positions.dispatchEvent(new window.Event('input', { bubbles: true }));
+    document.getElementById('runTool').click();
+    await new Promise(resolve => setImmediate(resolve));
+    const drivers = document.querySelector('#result details.portfolio-drivers');
+    assert.ok(drivers);
+    drivers.open = true;
+    const [rowHeader, ...cells] = drivers.querySelector('tbody tr').cells;
+    assert.equal(rowHeader.scope, 'row');
+    assert.equal(rowHeader.textContent, symbol);
+    assert.equal(window.getComputedStyle(rowHeader).overflowWrap, 'anywhere');
+    assert.deepEqual(cells.map(cell => cell.textContent), ['Loss', '-300', '100.0%']);
+    for (const cell of cells) assert.notEqual(window.getComputedStyle(cell).overflowWrap, 'anywhere');
+  }, 'plus');
+});
