@@ -7,12 +7,17 @@ const {JSDOM}=require('jsdom');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 const script=read('assets/js/pattern-examples.js');
 
-function open(t){
+function open(t, oldMarkup=false){
   const dom=new JSDOM(read('markets/patterns.html'),{runScripts:'outside-only'});
   t.after(()=>dom.window.close());
   const {window}=dom,id=name=>window.document.getElementById(name);
   assert.equal(id('patternCompare').hidden,true);
   assert.equal(id('patternCompareLink').hidden,true);
+  if(oldMarkup){
+    id('patternPracticeLink').remove();
+    id('patternPractice').remove();
+  }
+  window.Math.random=()=>0;
   window.eval(script);
   return {window,id,change(which,index){
     const el=id(which);
@@ -54,4 +59,65 @@ test('comparison uses independent controls and no duplicate or stale diagrams',t
   assert.equal(p.window.document.activeElement,p.id('patternExample'));
   assert.equal(p.id('patternCompareGrid').children.length,2);
   assert.match(p.id('patternCompareStatus').textContent,/Descending Triangle and Range \/ Box/);
+});
+
+
+test('visual practice hides the name but includes a nonspoiler shape description and grades a choice',t=>{
+  const p=open(t),panel=p.id('patternPractice'),chart=p.id('patternPracticeChart');
+  const answer=p.id('patternPracticeAnswer'),check=p.id('patternPracticeCheck'),status=p.id('patternPracticeStatus');
+  assert.equal(panel.hidden,false);
+  assert.equal(p.id('patternPracticeLink').hidden,false);
+  assert.equal(answer.options.length,10);
+  const first=chart.querySelector('svg');
+  assert.equal(first.querySelectorAll('text').length,1,'the example structure label is hidden before answering');
+  assert.match(first.getAttribute('aria-label'),/Three valleys, with the middle valley deepest/);
+  assert.doesNotMatch(first.outerHTML,/Inverse Head and Shoulders|Neckline/);
+  assert.match(status.textContent,/Example 1 of 9/);
+  assert.equal(check.getAttribute('aria-disabled'),'true');
+  check.click();
+  assert.match(status.textContent,/Choose a pattern/);
+  p.change('patternPracticeAnswer',1);
+  check.focus();
+  check.click();
+  assert.match(status.textContent,/Correct: Inverse Head and Shoulders.*close above the neckline/);
+  assert.equal(p.window.document.activeElement,check);
+  assert.equal(answer.disabled,true);
+
+  const next=p.id('patternPracticeNext');
+  next.click();
+  assert.equal(p.window.document.activeElement,chart);
+  assert.equal(answer.disabled,false);
+  assert.equal(answer.value,'');
+  assert.match(status.textContent,/Example 2 of 9/);
+  p.change('patternPracticeAnswer',7);
+  check.click();
+  assert.match(status.textContent,/The answer is: Double Top.*break|The answer is: Double Top.*intervening low/);
+  assert.equal(p.id('patternExample').querySelector('h2').textContent,'Head and Shoulders');
+  assert.match(p.id('patternCompareStatus').textContent,/Ascending Triangle and Descending Triangle/);
+});
+
+test('a practice round exposes each diagram once and restarts without repeating the adjacent example',t=>{
+  const p=open(t),chart=p.id('patternPracticeChart'),next=p.id('patternPracticeNext');
+  const points=()=>chart.querySelector('polyline').getAttribute('points');
+  const seen=new Set();
+  for(let index=1;index<=9;index++){
+    assert.match(p.id('patternPracticeStatus').textContent,new RegExp(`Example ${index} of 9`));
+    assert.equal(seen.has(points()),false);
+    seen.add(points());
+    if(index<9)next.click();
+  }
+  const last=points();
+  assert.equal(next.textContent,'Start a new round');
+  next.click();
+  assert.notEqual(points(),last);
+  assert.equal(seen.size,9);
+  assert.equal(next.textContent,'Next example');
+  assert.match(p.id('patternPracticeStatus').textContent,/Example 1 of 9/);
+});
+
+test('prior page without practice markup still displays the reference and two-pattern comparison',t=>{
+  const p=open(t,true);
+  assert.equal(p.id('patternPractice'),null);
+  assert.equal(p.id('patternExample').querySelector('h2').textContent,'Head and Shoulders');
+  assert.equal(p.id('patternCompareGrid').querySelectorAll('svg').length,2);
 });

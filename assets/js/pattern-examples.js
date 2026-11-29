@@ -12,11 +12,16 @@
  ];
  const buttons=[...document.querySelectorAll('button.pattern')],out=document.getElementById('patternExample');
  if (!out || !buttons.length) return;
+ const escapeLabel=text=>text.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+ const patternName=index=>buttons[index].querySelector('h3').textContent;
+ function diagram(index,ariaLabel,showLabel){
+ const e=examples[index],label=escapeLabel(ariaLabel);
+ return `<svg viewBox="0 0 700 380" role="img" aria-label="${label}"><path d="M30 30V345H670" fill="none" stroke="currentColor" opacity=".15"/>${e.lines.map(l=>`<line x1="${l[0]}" y1="${l[1]}" x2="${l[2]}" y2="${l[3]}" stroke="#b58b47" stroke-width="2" stroke-dasharray="7 6"/>`).join('')}<polyline points="${e.path}" fill="none" stroke="#4a9274" stroke-width="4" stroke-linejoin="round"/><text x="40" y="365">Time → · Illustrative prices</text>${showLabel?`<text x="40" y="25">${e.label}</text>`:''}</svg>`;
+ }
  function draw(host,index,heading){
- const e=examples[index],name=buttons[index].querySelector('h3').textContent;
- const label=name.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+ const e=examples[index],name=patternName(index);
  host.textContent='';const title=document.createElement(heading);title.textContent=name;host.append(title);
- host.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 700 380" role="img" aria-label="${label} illustrative price line and structure"><path d="M30 30V345H670" fill="none" stroke="currentColor" opacity=".15"/>${e.lines.map(l=>`<line x1="${l[0]}" y1="${l[1]}" x2="${l[2]}" y2="${l[3]}" stroke="#b58b47" stroke-width="2" stroke-dasharray="7 6"/>`).join('')}<polyline points="${e.path}" fill="none" stroke="#4a9274" stroke-width="4" stroke-linejoin="round"/><text x="40" y="365">Time → · Illustrative prices</text><text x="40" y="25">${e.label}</text></svg>`);
+ host.insertAdjacentHTML('beforeend',diagram(index,name+' illustrative price line and structure',true));
  const text=document.createElement('p');text.textContent=e.tip+(heading==='h2'?' Educational illustration, not a live signal or a guaranteed outcome.':'');host.append(text);
  }
  function show(index,focus){
@@ -34,6 +39,67 @@
  }
  }
  buttons.forEach((b,i)=>b.addEventListener('click',()=>show(i,true)));show(0,false);
+
+ // Text conveys the same shape as the illustration without naming the answer.
+ const clues=[
+  'Three peaks, with the middle peak highest. The line then falls below the dashed boundary joining the valleys.',
+  'Three valleys, with the middle valley deepest. The line then rises above the dashed boundary joining the peaks.',
+  'Two peaks of similar height with a valley between them. The line then drops below the level of that valley.',
+  'Two valleys of similar depth with a peak between them. The line then rises above the level of that peak.',
+  'Successively higher valleys meet a flat ceiling. The line finally rises through the ceiling.',
+  'Successively lower peaks meet a flat floor. The line finally drops through the floor.',
+  'A steep rise is followed by a smaller pullback between roughly parallel falling lines, then the price line rises again.',
+  'Two upward boundaries get closer as successive peaks and valleys rise. The price line then drops below the lower boundary.',
+  'Repeated peaks and valleys bounce between a flat ceiling and flat floor, before the line rises above the ceiling.'
+ ];
+ function setupPractice(){
+  const get=id=>document.getElementById(id);
+  const panel=get('patternPractice'),link=get('patternPracticeLink'),chart=get('patternPracticeChart');
+  const answer=get('patternPracticeAnswer'),check=get('patternPracticeCheck'),next=get('patternPracticeNext'),status=get('patternPracticeStatus');
+  const count=Math.min(buttons.length,examples.length,clues.length);
+  if(!panel||!link||!chart||!answer||!check||!next||!status||count<2)return;
+  for(let index=-1;index<count;index++){
+   const option=document.createElement('option');
+   option.value=index<0?'':String(index);
+   option.textContent=index<0?'Choose a pattern':patternName(index);
+   answer.append(option);
+  }
+  let deck=[],position=0,graded=false;
+  function startRound(previous){
+   deck=Array.from({length:count},(_,i)=>i);
+   for(let i=deck.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [deck[i],deck[j]]=[deck[j],deck[i]];
+   }
+   if(deck[0]===previous)[deck[0],deck[1]]=[deck[1],deck[0]];
+   position=0;
+  }
+  function renderExample(focus){
+   graded=false;answer.value='';answer.disabled=false;
+   check.setAttribute('aria-disabled','true');
+   next.textContent=position===deck.length-1?'Start a new round':'Next example';
+   const index=deck[position];
+   chart.textContent='';
+   chart.insertAdjacentHTML('beforeend',diagram(index,'Practice chart. '+clues[index],false));
+   status.textContent=`Example ${position+1} of ${deck.length}. Choose a pattern.`;
+   if(focus)chart.focus();
+  }
+  answer.addEventListener('change',()=>check.setAttribute('aria-disabled',String(graded||answer.value==='')));
+  check.addEventListener('click',()=>{
+   if(graded||answer.value==='')return;
+   const index=deck[position],correct=answer.value===String(index);
+   graded=true;answer.disabled=true;check.setAttribute('aria-disabled','true');
+   status.textContent=`${correct?'Correct':'The answer is'}: ${patternName(index)}. ${examples[index].tip}`;
+  });
+  next.addEventListener('click',()=>{
+   if(position===deck.length-1)startRound(deck[position]);else position++;
+   renderExample(true);
+  });
+  startRound();renderExample(false);
+  panel.hidden=false;link.hidden=false;
+ }
+ setupPractice();
+
 
  const compare=document.getElementById('patternCompare');
  if(!compare || Math.min(buttons.length,examples.length)<2)return;
