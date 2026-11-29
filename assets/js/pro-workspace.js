@@ -203,6 +203,44 @@ function render(result,simulationInput=null){clearExportUrl();hasCurrentResult=t
  renderPortfolioDrivers(area,result.rows);
  if(result.symbols){const list=node('ul');result.symbols.forEach(symbol=>{const li=node('li'),a=node('a',symbol+' — research news ↗︎');a.href='/tools/symbol-news.html?q='+encodeURIComponent(symbol);li.append(a);list.append(li);});area.append(list);}
  for(const key of ['completed','missing'])if(result[key])area.append(node('p',`${title(key)}: ${result[key].join(', ')||'None'}`));if(result.notes)area.append(node('p',result.notes));if(result.notice)area.append(node('p',result.notice));}
+function journalSnapshotDate(createdAt){
+ const date=new Date(Number.isFinite(createdAt)?createdAt:NaN);
+ if(!Number.isFinite(date.valueOf()))return node('span','Save date unavailable');
+ const time=node('time',new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}).format(date)+' UTC');
+ time.dateTime=date.toISOString();
+ return time;
+}
+function renderJournalSnapshot(saved,createdAt){
+ const area=$('result'),panel=node('section'),heading=node('h3','Saved Journal snapshot'),provenance=node('p','Saved: ');
+ heading.id='journal-snapshot-title';panel.setAttribute('aria-labelledby',heading.id);
+ provenance.append(journalSnapshotDate(createdAt),document.createTextNode('. These figures do not update as your Journal changes.'));
+ const compare=node('button','Compare with current Journal','secondary');compare.type='button';
+ const output=node('div');
+ panel.append(heading,provenance,compare,output);area.prepend(panel);
+ compare.onclick=()=>perform(async()=>{
+  if(!panel.isConnected||selected!=='analytics'||!entitled())return;
+  output.replaceChildren();
+  const {data}=await call({action:'run',product:'analytics',input:{}});
+  if(!panel.isConnected||selected!=='analytics'||!entitled())return;
+  const current=data.result;
+  const wrap=node('div',undefined,'table-wrap'),table=node('table'),thead=node('thead'),head=node('tr'),tbody=node('tbody');
+  table.append(node('caption','Saved vs. current recorded Journal results'),thead,tbody);thead.append(head);
+  for(const label of ['Metric','Saved','Current','Change']){const th=node('th',label);th.scope='col';head.append(th);}
+  for(const [key,label,unit,deltaUnit] of [['trades','Trades','',''],['netPL','Net P/L','',''],['winRate','Win rate','%',' pp']]){
+   const read=r=>Number.isFinite(r?.[key])&&(key!=='winRate'||r.trades>0)?r[key]:null;
+   const before=read(saved),after=read(current),hasDelta=before!==null&&after!==null;
+   const digits=key==='winRate'?2:3;
+   const format=v=>v.toLocaleString(undefined,{maximumFractionDigits:digits});
+   const diff=hasDelta?Number((after-before).toFixed(digits)):null;
+   const tr=node('tr'),th=node('th',label);th.scope='row';
+   tr.append(th,node('td',before===null?'—':format(before)+unit),node('td',after===null?'—':format(after)+unit),node('td',diff===null?'—':(diff>0?'+':'')+format(diff)+deltaUnit));
+   tbody.append(tr);
+  }
+  wrap.append(table);
+  output.append(wrap,node('p','Net P/L is in account currency. pp = percentage points. This compares recorded trades, not equal time periods. The saved snapshot is unchanged.'));
+  status('Journal comparison ready. The saved snapshot was not changed.');
+ });
+}
 async function perform(fn){if(busy)return;const epoch=authEpoch,buttonStates=new Map([...document.querySelectorAll('button')].map(b=>[b,b.disabled]));busy=true;for(const b of buttonStates.keys())b.disabled=true;status('Working…');try{await fn();}catch(e){if(epoch===authEpoch)status(e.message||'Unable to complete the request. Please retry.');}finally{busy=false;for(const [b,wasDisabled] of buttonStates)if(b.isConnected)b.disabled=wasDisabled;}}
 async function refresh(){
  if(!user){state={tier:null,plans:{}};updateAccess();return;}
@@ -251,7 +289,7 @@ async function loadSaved(){if(!user||!state.tier){clearSavedView(state.billingUn
   throw Error(message);
  }
  if(epoch!==authEpoch)throw Error('Account changed. Please retry.');
- $('savedSearchControls').hidden=false;$('savedItems').replaceChildren(node('p',`${d.items.length} / ${d.limit} saved`));for(const item of d.items){const el=node('article');el.dataset.product=String(item.product||'');el.dataset.search=(String(item.name||'')+' '+(catalog[item.product]?.[0]||item.product||'')).toLocaleLowerCase();el.append(node('strong',item.name),node('p',catalog[item.product]?.[0]||item.product));const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!accountIsCurrent(uid,epoch)){status('Account changed. Please retry.');return;}if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;render(item.result);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
+ $('savedSearchControls').hidden=false;$('savedItems').replaceChildren(node('p',`${d.items.length} / ${d.limit} saved`));for(const item of d.items){const el=node('article');el.dataset.product=String(item.product||'');el.dataset.search=(String(item.name||'')+' '+(catalog[item.product]?.[0]||item.product||'')).toLocaleLowerCase();el.append(node('strong',item.name),node('p',catalog[item.product]?.[0]||item.product));const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!accountIsCurrent(uid,epoch)){status('Account changed. Please retry.');return;}if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;render(item.result);if(item.product==='analytics')renderJournalSnapshot(item.result,item.createdAt);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
  remove.onclick=()=>{remove.disabled=true;confirmDelete.hidden=false;cancelDelete.hidden=false;confirmDelete.focus();status('Confirm deletion of "'+(item.name||'Untitled workspace')+'". This cannot be undone.');};
  cancelDelete.onclick=()=>{remove.disabled=false;confirmDelete.hidden=true;cancelDelete.hidden=true;status('Deletion cancelled.');remove.focus();};
  confirmDelete.onclick=()=>perform(async()=>{
