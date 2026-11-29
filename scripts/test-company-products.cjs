@@ -224,3 +224,34 @@ test('static products page searches across catalog fields as well', async () => 
     assert.equal(row.closest('[hidden]'),null);
   } finally {dom.window.close();}
 });
+
+test('modified product link clicks preserve the open directory and native link behavior', async () => {
+  const {dom,w} = await page();
+  try {
+    const {trigger,dialog} = openDirectory(w);
+    const link = dialog.querySelector('[data-product-item] a');
+    let intercepted;
+    // Run after the directory handler; prevent actual navigation only in the fixture.
+    dialog.addEventListener('click', event => { intercepted = event.defaultPrevented; event.preventDefault(); });
+    for (const modifiers of [{ctrlKey:true},{metaKey:true},{shiftKey:true},{altKey:true},{button:1}]) {
+      link.dispatchEvent(new w.MouseEvent('click', {bubbles:true,cancelable:true,...modifiers}));
+      assert.equal(intercepted,false,'Native link activation must not be cancelled');
+      assert.equal(dialog.open,true,'Modified activation must not close the directory');
+      assert.equal(trigger.getAttribute('aria-expanded'),'true');
+    }
+    link.target='_blank';
+    link.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true}));
+    assert.equal(dialog.open,true);
+    link.removeAttribute('target');
+    link.setAttribute('download','');
+    link.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true}));
+    assert.equal(dialog.open,true);
+    link.removeAttribute('download');
+    link.addEventListener('click',event=>event.preventDefault(),{once:true});
+    link.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true}));
+    assert.equal(dialog.open,true,'Already handled links must not close the directory');
+    link.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true}));
+    assert.equal(dialog.open,false,'Ordinary same-tab navigation closes the directory');
+    assert.equal(trigger.getAttribute('aria-expanded'),'false');
+  } finally {dom.window.close();}
+});
