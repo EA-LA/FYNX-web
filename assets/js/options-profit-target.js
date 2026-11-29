@@ -1,22 +1,14 @@
-(function (Decimal, doc) {
+(function (Decimal, inputs, doc) {
   'use strict';
-  if (!Decimal) return;
+  if (!Decimal || !inputs) return;
   const D = Decimal.clone({ precision: 96 });
-  // Generous bounds keep decimal operations exact at the scale of real inputs.
-  const maxDollars = new D('1000000000000');
-  const maxContracts = new D('1000000000');
-  const amount = raw => {
-    const text = String(raw ?? '').trim();
-    if (!/^(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)$/.test(text) || text.length > 30) return null;
-    const value = new D(text);
-    return value.lte(maxDollars) ? value : null;
-  };
+  const exact = text => text === null ? null : new D(text);
 
   function solve({ type, position, strike, premium, contracts, target }) {
-    const k = amount(strike), p = amount(premium), count = amount(contracts), goal = amount(target);
+    const k = exact(inputs.amount(strike)), p = exact(inputs.amount(premium));
+    const count = exact(inputs.contracts(contracts)), goal = exact(inputs.amount(target));
     if (!goal || !goal.gt(0) || goal.decimalPlaces() > 2) return { state: 'invalid-target' };
-    if (!['call', 'put'].includes(type) || !['long', 'short'].includes(position)
-        || !k || !p || !count || !count.isInteger() || count.lt(1) || count.gt(maxContracts)) {
+    if (!['call', 'put'].includes(type) || !['long', 'short'].includes(position) || !k || !p || !count) {
       return { state: 'invalid-setup' };
     }
     const units = count.times(100);
@@ -91,4 +83,5 @@
   });
   update();
 })(typeof module !== 'undefined' && module.exports ? require('../vendor/decimal.js') : globalThis.Decimal,
+  typeof module !== 'undefined' && module.exports ? require('./options-inputs.js') : globalThis.FynxOptionsInputs,
   typeof document === 'undefined' ? null : document);
