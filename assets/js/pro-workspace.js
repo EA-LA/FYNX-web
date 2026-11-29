@@ -39,7 +39,7 @@ function invalidateResult(){
  if(!hasCurrentResult)return;
  hasCurrentResult=false;
  clearExportUrl();
- $('result').replaceChildren(node('p','Inputs changed. Run this tool again to update the result.'));
+ $('result').replaceChildren(node('p','Inputs changed. Run this tool again to update the result.','print-stale-result'));
  status('Inputs changed. Run analysis again to update the result.');
 }
 function entitled(){return state.plans[state.tier]?.products.includes(selected);}
