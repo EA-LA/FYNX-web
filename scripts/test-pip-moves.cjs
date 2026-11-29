@@ -13,8 +13,9 @@ const inline = [...page.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
   .find(source => source.includes('function renderMoves('));
 assert.ok(inline, 'The pip calculator script must exist');
 
-function open() {
+function open(locale = 'en-US') {
   const dom = new JSDOM(page, { url: 'https://www.fynxfinanceworld.com/tools/pip.html', runScripts: 'outside-only' });
+  Object.defineProperty(dom.window.navigator, 'language', {value: locale});
   dom.window.eval(inline);
   return dom;
 }
@@ -182,4 +183,53 @@ test('Clear does not assume parity: cross-currency restarts the lookup; matching
   f.get('clearBtn').click();
   assert.equal(f.get('price').value, '');
   assert.equal(f.requests.length, 2);
+});
+
+
+test('decimal comma edits keep their scale, do not rewrite the field, and export a dot decimal', async t => {
+  const dom = open('es-ES'); t.after(() => dom.window.close());
+  const doc = dom.window.document;
+  const edit = (id, text) => {
+    const input = doc.getElementById(id);
+    input.value = text;
+    input.dispatchEvent(new dom.window.Event('input', {bubbles: true}));
+    return input.value;
+  };
+  assert.equal(edit('lots', '0,10'), '0,10');
+  doc.getElementById('calcBtn').click();
+  assert.equal(read(dom).your, '1.00 USD');
+  assert.equal(edit('lots', '0,25'), '0,25');
+  assert.equal(read(dom).your, '2.50 USD');
+  edit('price', '0,8');
+  edit('pipMove', '3,5');
+  edit('riskAmount', '25,5');
+  const out = read(dom);
+  assert.equal(out.your, '2.00 USD');
+  assert.deepEqual(out.rows.find(row => row[0].startsWith('3.5')), ['3.5 pips (yours)', '0.00035', '7.00']);
+  assert.match(out.risk, /25\.50 USD/);
+  const pilot = await dom.window.fynxRiskPilot();
+  assert.equal(pilot.input.lot_size, '0.25');
+  assert.equal(pilot.input.quote_to_account_rate, '0.8');
+  assert.equal(pilot.local, '2.00');
+  edit('lots', '1,2,3');
+  assert.equal(read(dom).shown, false);
+  assert.match(read(dom).error, /positive number of lots/);
+});
+
+test('grouped dot and comma amounts stay readable without confusing decimal commas with thousands', t => {
+  for (const [locale, typed, expected] of [
+    ['en-US', '1,000', '10000.00 USD'],
+    ['en-US', '1,000.25', '10002.50 USD'],
+    ['en-US', '0,100', '1.00 USD'],
+    ['es-ES', '1,000', '10.00 USD'],
+    ['es-ES', '1.000,25', '10002.50 USD'],
+    ['es-ES', '1 000,25', '10002.50 USD'],
+    ['es-ES', '0.25', '2.50 USD'],
+  ]) {
+    const dom=open(locale); t.after(() => dom.window.close());
+    const doc=dom.window.document,lots=doc.getElementById('lots');
+    lots.value=typed; lots.dispatchEvent(new dom.window.Event('input', {bubbles:true}));
+    doc.getElementById('calcBtn').click();
+    assert.equal(read(dom).your, expected, locale + ': ' + typed);
+  }
 });
