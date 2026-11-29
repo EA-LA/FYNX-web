@@ -11,7 +11,17 @@
   const empty=scope.querySelector('[data-product-empty]');
   // The flagship feature mirrors an existing item; it must not inflate result counts.
   const featured=scope.querySelector('.fp-featured');
-  function filter(){const query=search.value.trim().toLocaleLowerCase();let matches=0;items.forEach(item=>{item.hidden=!item.textContent.toLocaleLowerCase().includes(query);if(!item.hidden)matches++;});if(featured)featured.hidden=!!query&&!featured.textContent.toLocaleLowerCase().includes(query);groups.forEach(group=>{group.hidden=!Array.from(group.querySelectorAll('[data-product-item]')).some(item=>!item.hidden);});columns.forEach(column=>{column.hidden=!Array.from(column.querySelectorAll('[data-product-group]')).some(group=>!group.hidden);});count.textContent=matches+' of '+items.length+' products & resources';if(empty)empty.hidden=matches>0;}
+  const searchable=items.map(item=>({item,text:Array.from(item.querySelectorAll('.fp-item-title, .fp-status, .fp-description')).map(field=>field.textContent).join(' ').toLocaleLowerCase(),href:item.querySelector('a')?.getAttribute('href')}));
+  function filter(){
+   const terms=search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+   let matches=0;
+   searchable.forEach(({item,text})=>{item.hidden=!terms.every(term=>text.includes(term));if(!item.hidden)matches++;});
+   // The featured card is a duplicate of the catalog entry, not an independent search result.
+   if(featured)featured.hidden=!!terms.length&&!searchable.some(({item,href})=>!item.hidden&&href===featured.getAttribute('href'));
+   groups.forEach(group=>{group.hidden=!Array.from(group.querySelectorAll('[data-product-item]')).some(item=>!item.hidden);});
+   columns.forEach(column=>{column.hidden=!Array.from(column.querySelectorAll('[data-product-group]')).some(group=>!group.hidden);});
+   count.textContent=matches+' of '+items.length+' products & resources';if(empty)empty.hidden=matches>0;
+  }
   search.addEventListener('input',filter);filter();
   const wrapper=scope.querySelector('[data-product-filter]');if(wrapper)wrapper.hidden=false;
  }
