@@ -926,3 +926,66 @@ test('paid saved-workspace tool filter combines with text search, survives refre
   assert.equal($('savedSearchControls').hidden,true);assert.equal(visible().length,0);
  }finally{h.close();}
 });
+
+test('paid workspace operations bind status, list, run, save and delete to the displayed account',async()=>{
+ const item={id:'account-fixture',product:'risk',name:'Account fixture',input:{},result:{}};
+ const h=await load({user:true,tier:'starter',query:'?tool=risk',handler:d=>{
+  if(d.action==='list')return {items:[item],limit:25};
+  if(d.action==='run'||d.action==='save')return {result:{units:5}};
+  if(d.action==='delete')return {deleted:true};
+ }});
+ const $=id=>h.document.getElementById(id);
+ try{
+  $('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+  await $('saveTool').onclick();
+  const buttons=[...$('savedItems').querySelectorAll('article button')];
+  buttons.find(b=>b.textContent==='Delete').click();
+  await buttons.find(b=>b.textContent==='Confirm delete').onclick();
+  for(const action of ['status','list','run','save','delete']){
+   const calls=h.calls.filter(d=>d.action===action);
+   assert.ok(calls.length,action);
+   assert.ok(calls.every(d=>d.accountUid==='owner'),action);
+  }
+ }finally{h.close();}
+});
+
+test('paid workspace rejects requests and saved record opening during an unobserved account switch',async()=>{
+ const item={id:'account-fixture',product:'risk',name:'Private fixture',input:{},result:{units:987654}};
+ const h=await load({user:true,tier:'starter',query:'?tool=risk',handler:d=>d.action==='list'?{items:[item],limit:25}:undefined});
+ const $=id=>h.document.getElementById(id);
+ try{
+  const buttons=[...$('savedItems').querySelectorAll('article button')];
+  buttons.find(b=>b.textContent==='Delete').click();
+  const count=h.calls.length;
+  h.setFirebaseUser({uid:'other'});
+  buttons.find(b=>b.textContent==='Open').click();
+  assert.doesNotMatch($('result').textContent,/987,654|987654/);
+  await buttons.find(b=>b.textContent==='Confirm delete').onclick();
+  $('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+  await $('saveTool').onclick();
+  await $('loadSaved').onclick();
+  assert.equal(h.calls.length,count,'no stale-account request is sent');
+ }finally{h.close();}
+});
+
+test('late paid analysis and list responses are discarded before Firebase notifies the page',async()=>{
+ for(const action of ['run','list']){
+  let finish,defer=false;
+  const h=await load({user:true,tier:'starter',query:'?tool=risk',handler:d=>{
+   if(defer&&d.action===action)return new Promise(resolve=>{finish=resolve;});
+  }});
+  const $=id=>h.document.getElementById(id);
+  try{
+   defer=true;
+   const pending=action==='run'?$('toolForm').onsubmit({preventDefault(){}}):$('loadSaved').onclick();
+   await new Promise(r=>setImmediate(r));
+   assert.equal(typeof finish,'function');
+   h.setFirebaseUser(null);
+   finish(action==='run'?{result:{units:987654}}:{items:[{id:'old',name:'Private delayed fixture',product:'risk',input:{},result:{}}],limit:25});
+   await pending;await new Promise(r=>setImmediate(r));
+   assert.doesNotMatch($('result').textContent,/987,654|987654/);
+   assert.doesNotMatch($('savedItems').textContent,/Private delayed fixture/);
+   assert.match($('status').textContent,/Account changed|could not be refreshed/);
+  }finally{h.close();}
+ }
+});

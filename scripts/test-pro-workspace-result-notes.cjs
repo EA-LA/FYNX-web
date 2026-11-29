@@ -18,7 +18,7 @@ async function withPaidResult(tool, exercise, tier = 'starter') {
     document.head.append(style);
     let ready, ran;
     const modules = {
-      '../../auth/firebase.js': { app: {}, auth: {}, authPersistenceReady: Promise.resolve() },
+      '../../auth/firebase.js': { app: {}, auth: {currentUser: {uid: 'synthetic-pro'}}, authPersistenceReady: Promise.resolve() },
       'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js': {
         onAuthStateChanged: (_, fn) => { ready = fn({ uid: 'synthetic-pro' }); }
       },

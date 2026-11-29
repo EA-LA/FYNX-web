@@ -8,7 +8,7 @@ async function setup(key,{tier=null,signedIn=false,blocked=false}={}){
   if(blocked)throw Error('SDK unavailable');
   if(url.includes('firebase-auth'))return {onAuthStateChanged:(_,fn)=>fn(signedIn?{uid:'test-owner'}:null)};
   if(url.includes('firebase-functions'))return {getFunctions:()=>({}),httpsCallable:()=>async request=>{calls.push(request);if(request.action==='status')return {data:{tier,plans:core.PLANS}};if(request.action==='list')return {data:{items:[],limit:25}};if(request.action==='run')return {data:{result:core.run(request.product,request.input)}};throw Error('Unexpected action');}};
-  return {app:{},auth:{},authPersistenceReady:Promise.resolve()};
+  return {app:{},auth:{currentUser:signedIn?{uid:'test-owner'}:null},authPersistenceReady:Promise.resolve()};
  };
  await w.eval('(async()=>{'+source+'})()');await new Promise(r=>setTimeout(r,10));return {dom,w,calls,doc:w.document};
 }

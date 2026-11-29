@@ -43,6 +43,7 @@ function invalidateResult(){
  status('Inputs changed. Run analysis again to update the result.');
 }
 function entitled(){return state.plans[state.tier]?.products.includes(selected);}
+function accountIsCurrent(uid,epoch){return !!uid&&user?.uid===uid&&billingAuth?.currentUser?.uid===uid&&authEpoch===epoch;}
 function updateNewsDraftLink(){
  $('newsDraftReturn')?.remove();
  if(!authEpoch)return;
@@ -238,7 +239,7 @@ function clearSavedView(message){
  $('savedSearchControls').hidden=true;$('savedSearchCount').textContent='';$('savedItems').replaceChildren(node('p',message));
 }
 async function loadSaved(){if(!user||!state.tier){clearSavedView(state.billingUnavailable?'Saved workspaces are temporarily unavailable. Refresh membership to try again.':'Sign in and activate a membership to save your work.');return;}
- const epoch=authEpoch;
+ const uid=user.uid,epoch=authEpoch;
  let d;
  try{d=(await call({action:'list'})).data;}
  catch(e){
@@ -250,11 +251,12 @@ async function loadSaved(){if(!user||!state.tier){clearSavedView(state.billingUn
   throw Error(message);
  }
  if(epoch!==authEpoch)throw Error('Account changed. Please retry.');
- $('savedSearchControls').hidden=false;$('savedItems').replaceChildren(node('p',`${d.items.length} / ${d.limit} saved`));for(const item of d.items){const el=node('article');el.dataset.product=String(item.product||'');el.dataset.search=(String(item.name||'')+' '+(catalog[item.product]?.[0]||item.product||'')).toLocaleLowerCase();el.append(node('strong',item.name),node('p',catalog[item.product]?.[0]||item.product));const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;render(item.result);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
+ $('savedSearchControls').hidden=false;$('savedItems').replaceChildren(node('p',`${d.items.length} / ${d.limit} saved`));for(const item of d.items){const el=node('article');el.dataset.product=String(item.product||'');el.dataset.search=(String(item.name||'')+' '+(catalog[item.product]?.[0]||item.product||'')).toLocaleLowerCase();el.append(node('strong',item.name),node('p',catalog[item.product]?.[0]||item.product));const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!accountIsCurrent(uid,epoch)){status('Account changed. Please retry.');return;}if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;render(item.result);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
  remove.onclick=()=>{remove.disabled=true;confirmDelete.hidden=false;cancelDelete.hidden=false;confirmDelete.focus();status('Confirm deletion of "'+(item.name||'Untitled workspace')+'". This cannot be undone.');};
  cancelDelete.onclick=()=>{remove.disabled=false;confirmDelete.hidden=true;cancelDelete.hidden=true;status('Deletion cancelled.');remove.focus();};
  confirmDelete.onclick=()=>perform(async()=>{
-   const epoch=authEpoch;await call({action:'delete',id:item.id});
+   if(!accountIsCurrent(uid,epoch))throw Error('Account changed. Please retry.');
+    await call({action:'delete',id:item.id,accountUid:uid});
    let message='Workspace deleted.';
    try{await loadSaved();}catch(e){if(epoch!==authEpoch)throw e;message+=' '+e.message;}
    if(epoch!==authEpoch)return;
@@ -289,7 +291,7 @@ function navigateStripe(url,checkoutTool){const u=new URL(url);if(u.protocol!=='
 async function openBilling(action,tier){
  const uid=user?.uid,epoch=authEpoch,tool=selected;
  // Firebase can change currentUser before its observer updates the workbench.
- const current=()=>uid&&user?.uid===uid&&billingAuth?.currentUser?.uid===uid&&authEpoch===epoch;
+ const current=()=>accountIsCurrent(uid,epoch);
  if(!current())throw Error('Account changed. Please retry.');
  // The backend already validates accountUid against the authenticated token.
  const d=(await call({action,accountUid:uid,tool,...(action==='checkout'?{tier}:{})})).data;
@@ -321,7 +323,14 @@ try {
   import('https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js')
  ]);
  const request=functionsSDK.httpsCallable(functionsSDK.getFunctions(config.app,'us-central1'),'consumerLiveWorkspace');
- call=async data=>{const epoch=authEpoch,result=await request(data);if(epoch!==authEpoch)throw Error('Account changed. Please retry.');return result;};
+ call=async data=>{
+   const uid=user?.uid,epoch=authEpoch;
+   // Bind every paid workspace operation to the displayed account, even if the
+   // Firebase observer has not caught up with the active token yet.
+   if(!accountIsCurrent(uid,epoch)||(data.accountUid!==undefined&&data.accountUid!==uid))throw Error('Account changed. Please retry.');
+   try{return await request({...data,accountUid:uid});}
+   finally{if(!accountIsCurrent(uid,epoch))throw Error('Account changed. Please retry.');}
+  };
  billingAuth=config.auth;
  await config.authPersistenceReady;authSDK.onAuthStateChanged(config.auth,async u=>{
   const epoch=++authEpoch;user=u;state={tier:null,plans:{}};
