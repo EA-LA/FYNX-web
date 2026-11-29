@@ -67,10 +67,19 @@
     const touch = matchMedia('(pointer:coarse)').matches;
     const read0 = el('p', 'fx-readout', touch ? 'Tap or drag on the chart for values · pick a tool above to draw' : 'Hover for values · pick a tool above to draw');
     let start = null;
-    const pt = e => { const b = c.getBoundingClientRect(); return {px: (e.clientX - b.left) / b.width * W, py: (e.clientY - b.top) / b.height * H}; };
+    const pt = e => {
+      // The SVG can letterbox inside its CSS box at wide sizes; map through the actual viewBox transform.
+      const matrix = c.getScreenCTM();
+      if (!matrix) return null;
+      const point = c.createSVGPoint();
+      point.x = e.clientX; point.y = e.clientY;
+      const {x: px, y: py} = point.matrixTransform(matrix.inverse());
+      return Number.isFinite(px) && Number.isFinite(py) ? {px, py} : null;
+    };
     const reset = () => { start = null; ['x1', 'x2', 'y1', 'y2'].forEach(a => temp.setAttribute(a, -10)); };
     c.addEventListener('pointermove', e => {
-      const {px, py} = pt(e), i = ix(px), r = rows[i];
+      const p = pt(e); if (!p) return;
+      const {px, py} = p, i = ix(px), r = rows[i];
       cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); hl.setAttribute('y1', py); hl.setAttribute('y2', py);
       read0.textContent = `${r.date.slice(0, 10)} · ${hasOHLC ? `O ${fmt(r.open, dg)} H ${fmt(r.high, dg)} L ${fmt(r.low, dg)} ` : ''}C ${fmt(r.close, dg)}${r.volume ? ` · Vol ${r.volume.toLocaleString()}` : ''} · cursor ${fmt(inv(py), dg)}`;
       if (start) { temp.setAttribute('x2', px); temp.setAttribute('y2', py); if (tool() === 'measure') { const p0 = start.price, p1 = inv(py); onMeasure(`${fmt(p0, dg)} → ${fmt(p1, dg)}: ${signed((p1 / p0 - 1) * 100, 2, '%')} over ${Math.abs(i - start.i)} sessions`); } }
@@ -79,12 +88,15 @@
       const t = tool();
       // Pointer mode: a tap on a phone has no hover, so show that bar's values on press (and while dragging).
       if (t === 'none') { if (e.pointerType !== 'mouse') { c.dispatchEvent(new PointerEvent('pointermove', {clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType})); c.setPointerCapture?.(e.pointerId); } return; }
-      const {px, py} = pt(e), i = ix(px), price = inv(py);
+      const p = pt(e); if (!p) return;
+      const {px, py} = p, i = ix(px), price = inv(py);
       if (t === 'h') { const list = drawingList(drawKey); list.push({type: 'h', price}); write(drawKey, list); draw(); return; }
       start = {i, price, date: rows[i].date}; temp.setAttribute('x1', x(i)); temp.setAttribute('y1', y(price)); temp.setAttribute('x2', x(i)); temp.setAttribute('y2', y(price)); c.setPointerCapture?.(e.pointerId);
     });
     c.addEventListener('pointerup', e => {
-      if (!start) return; const {px, py} = pt(e), i = ix(px), price = inv(py), t = tool();
+      if (!start) return;
+      const p = pt(e); if (!p) { reset(); return; }
+      const {px, py} = p, i = ix(px), price = inv(py), t = tool();
       if (t === 'trend' && i !== start.i) { const list = drawingList(drawKey); list.push({type: 'trend', a: {date: start.date, price: start.price}, b: {date: rows[i].date, price}}); write(drawKey, list); draw(); }
       reset();
     });
