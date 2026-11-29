@@ -34,6 +34,18 @@ const st = gb.trades.find(t => t.why === 'stop' && t.exitI === k + 2); ok(st && 
 const ls = S.backtest(B, S.parseRules('Buy when roc(10) > 0. Short when roc(10) < 0.'), {feeBps: 0, slipBps: 0, sizing: 'full', allowShort: true, ann: 252});
 ok(ls.trades.some(t => t.side < 0) && ls.trades.some(t => t.side > 0), 'long and short trades both occur');
 const perf = S.perf(bt.eq, bt.start, N - 1, 252); ok(perf && perf.psr > 0.9 && perf.mdd <= 0, 'perf + PSR computed: ' + perf.psr.toFixed(3));
+// Evidence is confined to the existing out-of-sample split and matches its max drawdown.
+const curve = [20, 200, 50, 100, 120, 120, 90, 95, 120, 150, 121, 152];
+const worst = S.worstDrawdownEpisode(curve, 3, 11).episode;
+ok(worst.peak === 5 && worst.trough === 6 && worst.recovered === 8 && Math.abs(worst.depth + .25) < 1e-12,
+  'OOS drawdown excludes older peaks; equal highs use the last peak before the drop, and a return to it counts as recovery');
+ok(worst.depth === S.perf(curve, 3, 11, 252).mdd, 'episode depth matches the existing out-of-sample maximum');
+const unfinished = S.worstDrawdownEpisode([100, 84, 105, 70, 77], 0, 4).episode;
+ok(unfinished.peak === 2 && unfinished.trough === 3 && unfinished.recovered === null, 'deepest unrecovered drop stays open at the final bar');
+ok(S.worstDrawdownEpisode([100, 100, 104], 0, 2).episode === null &&
+  S.worstDrawdownEpisode([100, NaN, 99], 0, 2) === null &&
+  S.worstDrawdownEpisode([0, -1], 0, 1) === null,
+  'no drawdown and unusable history are distinct and no dates are invented');
 // CSV covers the whole simulation, not the UI's last 40 rows.
 const closed = {side: -1, entryI: 0, exitI: 1, entry: 10, exit: 12, bars: 1, ret: -0.2, why: 'stop'};
 const open = {...closed, side: 1, open: true};
