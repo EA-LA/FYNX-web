@@ -734,7 +734,7 @@
 
       <div class="footerHint">
         <div>
-          Time-zone conversion uses <code>IANA time zones</code>. NYSE uses core equity hours, with November 26–27, 2026 holiday exceptions; this does not cover extended hours, options, or unscheduled closures.
+          Time-zone conversion uses <code>IANA time zones</code>. NYSE uses core equity hours, including the Thanksgiving and Christmas 2026 holiday exceptions; this does not cover extended hours, options, or unscheduled closures.
         </div>
         <div>
           Tip: if you want this to default to <code>America/Boise</code>, keep it selected in the timezone menu.
@@ -1113,8 +1113,13 @@ function renderAxis(){
 
 /* ---------- NYSE core equities schedule; no other product or venue overrides ---------- */
 const NYSE_TZ = 'America/New_York';
-const NYSE_THANKSGIVING_2026 = '2026-11-26';
-const NYSE_EARLY_CLOSE_2026 = '2026-11-27';
+// https://www.nyse.com/trade/hours-calendars
+const NYSE_CORE_EXCEPTIONS_2026 = {
+  '2026-11-26': {note:'Thanksgiving: closed (ET)'},
+  '2026-11-27': {endHour:13, note:'Early close: 13:00 ET'},
+  '2026-12-24': {endHour:13, note:'Christmas Eve early close: 13:00 ET'},
+  '2026-12-25': {note:'Christmas Day: closed (ET)'}
+};
 const DAY_MS = 86400000;
 
 function nyseCalendarDateMs({year, month, day}){
@@ -1138,15 +1143,13 @@ function nyseCoreWindow(ymd){
   const dayMs = nyseCalendarDateMs(ymd);
   const calendar = new Date(dayMs);
   const key = calendar.toISOString().slice(0, 10);
-  // Published NYSE core equity hours and November 2026 exceptions:
-  // https://www.nyse.com/trade/hours-calendars
-  if(key === NYSE_THANKSGIVING_2026) return {note:'Thanksgiving: closed (ET)'};
+  const exception = NYSE_CORE_EXCEPTIONS_2026[key];
+  if(exception && exception.endHour === undefined) return {note:exception.note};
   if([0, 6].includes(calendar.getUTCDay())) return {note:'Weekend: closed (ET)'};
-  const early = key === NYSE_EARLY_CLOSE_2026;
   return {
     start: nyseWallTime(ymd, 9, 30, NYSE_TZ),
-    end: nyseWallTime(ymd, early ? 13 : 16, 0, NYSE_TZ),
-    note: early ? 'Early close: 13:00 ET' : 'Core equities: regular hours (ET)'
+    end: nyseWallTime(ymd, exception?.endHour ?? 16, 0, NYSE_TZ),
+    note: exception?.note ?? 'Core equities: regular hours (ET)'
   };
 }
 
