@@ -35,8 +35,22 @@ for (const model of Object.keys(S)) {
   const sse = withQuotes.reduce((n, row) => n + row.n * row.scores[model].rmse ** 2, 0);
   ok(inSpread === S[model].insideCount && Math.abs(Math.sqrt(sse / a.test.length) - S[model].rmse) < 1e-9, model + ' expiry counts and squared errors reconcile to global evaluation');
 }
+for (const [date, row] of evaluation.filter(([, row]) => row)) {
+  const test = a.test.filter(q => q.exp === date);
+  for (const [side, wantCall] of [['calls', true], ['puts', false]]) {
+    const expected = test.filter(q => q.call === wantCall).length;
+    ok((row.sides[side]?.n || 0) === expected && (!expected ? row.sides[side] === null : true), date + ' ' + side + ' counts held-out quotes only');
+  }
+  for (const model of Object.keys(S)) {
+    const parts = Object.values(row.sides).filter(Boolean);
+    const count = parts.reduce((n, part) => n + part.scores[model].insideCount, 0);
+    const sse = parts.reduce((n, part) => n + part.n * part.scores[model].rmse ** 2, 0);
+    ok(count === row.scores[model].insideCount && Math.abs(Math.sqrt(sse / row.n) - row.scores[model].rmse) < 1e-9, date + ' ' + model + ' side spread hits and squared errors reconcile');
+  }
+}
 const shifted = [0, 1, 2, 3, 4, 5].map(j => ({...expiries[6], date: '2027-01-0' + (j + 1), chain: expiries[6].chain.slice(8, 13)}));
 const sparse = O.analyse({symbol: 'SPARSE', price: spot, expiries: shifted});
+ok([...sparse.evaluation.values()].some(row => row && Object.values(row.sides).includes(null)), 'one-sided held-out group remains unavailable');
 ok(sparse.exps.some(e => !sparse.test.some(q => q.exp === e.date) && sparse.evaluation.get(e.date) === null), 'no evaluation quotes is unavailable, not zero model error');
 console.log(fail ? `${fail} options lab check(s) failed` : 'Options lab: Black-76, implied volatility, parity forwards and model ranking checks passed');
 process.exit(fail ? 1 : 0);
