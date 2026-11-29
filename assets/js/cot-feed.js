@@ -3,6 +3,15 @@
  const host=document.getElementById('cotRows'),status=document.getElementById('cotStatus'),search=document.getElementById('cotSearch'),refresh=document.getElementById('cotRefresh'),exportButton=document.getElementById('cotExport'),exportStatus=document.getElementById('cotExportStatus'),savedOnly=document.getElementById('cotSavedOnly'),savedStatus=document.getElementById('cotSavedStatus');
  if(!host||!status||!search||!refresh||!exportButton||!exportStatus||!savedOnly||!savedStatus)return;
  const netPercent=document.getElementById('cotNetPercent'),noncommercialHeading=document.getElementById('cotNoncommercialHeading'),commercialHeading=document.getElementById('cotCommercialHeading');
+ const sortMenu=document.getElementById('cotSort'),interestHeading=document.getElementById('cotInterestHeading');
+ const sortModes=new Map([
+  ['noncommercial-desc',{side:'noncomm',order:'descending',heading:noncommercialHeading}],
+  ['noncommercial-asc',{side:'noncomm',order:'ascending',heading:noncommercialHeading}],
+  ['commercial-desc',{side:'comm',order:'descending',heading:commercialHeading}],
+  ['commercial-asc',{side:'comm',order:'ascending',heading:commercialHeading}],
+  ['interest-desc',{side:'interest',order:'descending',heading:interestHeading}]
+ ]);
+ const activeSort=()=>sortModes.get(sortMenu?.value);
  let rows=[],busy=false,reportDate=null,retrievedAt=null,visibleNetCells=[];
  const fields=['noncomm_positions_long_all','noncomm_positions_short_all','comm_positions_long_all','comm_positions_short_all','open_interest_all'];
  function summary(){return `${Date.now()-Date.parse(reportDate)>10*86400000?'Older report (over 10 days) — ':''}Positions as of ${reportDate.slice(0,10)} · ${rows.length} contracts · Retrieved ${new Date(retrievedAt).toLocaleString()} · Weekly CFTC Legacy Futures Only. Net positions = long minus short contracts.`;}
@@ -73,6 +82,23 @@
    (!savedOnly.checked||savedCodes.has(codeOf(r)))
   );
  };
+ function orderForView(filtered){
+  const mode=activeSort();
+  for(const heading of [noncommercialHeading,commercialHeading,interestHeading])heading?.removeAttribute('aria-sort');
+  if(!mode)return filtered;
+  mode.heading?.setAttribute('aria-sort',mode.order);
+  const score=row=>{
+   const interest=Number(row.open_interest_all);
+   if(mode.side==='interest')return interest;
+   const net=Number(row[mode.side+'_positions_long_all'])-Number(row[mode.side+'_positions_short_all']);
+   return netPercent?.checked?(interest?net/interest:null):net;
+  };
+  const multiplier=mode.order==='ascending'?1:-1;
+  return filtered.map((row,index)=>({row,index,value:score(row)})).sort((a,b)=>{
+   if(a.value===null||b.value===null)return a.value===b.value?a.index-b.index:a.value===null?1:-1;
+   return multiplier*(a.value-b.value)||a.index-b.index;
+  }).map(item=>item.row);
+ }
  restoreSaved();updateSavedStatus();
  function updateExportAvailability(){
   exportButton.disabled=busy||!reportDate||!retrievedAt||matchingRows().length===0;
@@ -121,7 +147,7 @@
   host.replaceChildren();
   visibleNetCells=[];
   const filtered=matchingRows();
-  for(const r of filtered){
+  for(const r of orderForView(filtered)){
    const tr=document.createElement('tr');
    const openInterest=Number(r.open_interest_all);
    const net=[Number(r.noncomm_positions_long_all)-Number(r.noncomm_positions_short_all),Number(r.comm_positions_long_all)-Number(r.comm_positions_short_all)];
@@ -185,7 +211,15 @@
  }catch(e){window.FynxMonitor?.report('feed','feed-load',e);status.textContent=rows.length?summary()+' Refresh failed — previous observations retained; check the official report.':'CFTC data is unavailable right now. Open the official report below or retry. No estimated positions are shown.';}finally{busy=false;refresh.disabled=false;updateExportAvailability();}}
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
  window.addEventListener('pageshow',event=>{if(event.persisted)load();});
- netPercent?.addEventListener('change',updateNetDisplay);
+ if(sortMenu){
+  sortMenu.disabled=false;
+  sortMenu.addEventListener('change',render);
+ }
+ netPercent?.addEventListener('change',()=>{
+  const mode=activeSort();
+  if(mode&&mode.side!=='interest')render();
+  else updateNetDisplay();
+ });
  search.addEventListener('input',()=>{render();exportStatus.textContent='';});
  savedOnly.addEventListener('change',()=>{render();exportStatus.textContent='';updateSavedStatus();});
  window.addEventListener('storage',event=>{
