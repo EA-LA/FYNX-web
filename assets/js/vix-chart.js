@@ -8,6 +8,8 @@
   const table = document.getElementById('vixObservationTable');
   const tableBody = document.getElementById('vixObservationRows');
   const tableCaption = document.getElementById('vixObservationCaption');
+  const exportButton = document.getElementById('vixExport');
+  const exportStatus = document.getElementById('vixExportStatus');
   const comparison = document.getElementById('vixComparison');
   const reference = document.getElementById('vixReferenceDate');
   const comparisonResult = document.getElementById('vixComparisonResult');
@@ -96,9 +98,57 @@
     updateComparison();
   }
 
-  function render(data, availableRows) {
+  function selectedCount() {
     const selected = Number(range?.value);
-    const count = [20, 60, 90].includes(selected) ? selected : 90;
+    return [20, 60, 90].includes(selected) ? selected : 90;
+  }
+
+  function sourceMetadata(data, latest) {
+    const fetchedAt = Date.parse(data.fetchedAt);
+    const credibleRetrieval = typeof data.fetchedAt === 'string' && Number.isFinite(fetchedAt) &&
+      fetchedAt <= Date.now() + 5 * 60 * 1000;
+    return {
+      retrievedAt: credibleRetrieval ? new Date(fetchedAt) : null,
+      stale: data.stale === true || Date.now() - Date.parse(`${latest.date}T00:00:00Z`) > 7 * 86400000
+    };
+  }
+
+  function downloadCSV() {
+    if (!exportButton || !exportStatus || busy || !snapshot) return;
+    const rows = snapshot.rows.slice(-selectedCount());
+    const latest = rows[rows.length - 1];
+    const {retrievedAt, stale} = sourceMetadata(snapshot.data, latest);
+    // Every field is fixed text, a validated ISO date or a finite positive number.
+    // Do not include remote free-form metadata or personal/account information.
+    const lines = ['Date (UTC),VIX close,Source,Latest source date (UTC),Retrieved (UTC),Stale source,Refresh failed'];
+    for (const row of rows.slice().reverse()) {
+      lines.push([row.date, row.close, 'Cboe VIX daily closes', latest.date,
+        retrievedAt ? retrievedAt.toISOString() : '', stale, refreshFailed].join(','));
+    }
+    let objectUrl, anchor;
+    try {
+      const csv = '\uFEFF' + lines.join('\r\n') + '\r\n';
+      objectUrl = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
+      anchor = document.createElement('a');
+      anchor.href = objectUrl;
+      anchor.download = 'fynx-vix-' + rows[0].date + '-to-' + latest.date + '.csv';
+      anchor.hidden = true;
+      document.body.append(anchor);
+      anchor.click();
+      exportStatus.textContent = 'Prepared ' + rows.length + ' sourced daily closes for CSV export.' +
+        (refreshFailed ? ' Last refresh failed.' : '') +
+        (stale ? ' Source is stale.' : '') +
+        (!retrievedAt ? ' Retrieval time unavailable.' : '');
+    } catch {
+      exportStatus.textContent = 'CSV export could not start. Try again or open the official Cboe source below.';
+    } finally {
+      if (anchor) anchor.remove();
+      if (objectUrl) setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    }
+  }
+
+  function render(data, availableRows) {
+    const count = selectedCount();
     const rows = availableRows.slice(-count);
     const values = rows.map(row => row.close);
     const min = Math.floor(Math.min(...values) - 1);
@@ -132,11 +182,8 @@
     chart.append(svgNode('text', {x: 60, y: 340, fill: 'currentColor', 'font-size': 14}, rows[0].date));
     chart.append(svgNode('text', {x: 660, y: 340, 'text-anchor': 'end', fill: 'currentColor', 'font-size': 14}, latest.date));
 
-    const fetchedAt = Date.parse(data.fetchedAt);
-    const credibleRetrieval = typeof data.fetchedAt === 'string' && Number.isFinite(fetchedAt) &&
-      fetchedAt <= Date.now() + 5 * 60 * 1000;
-    const retrieved = credibleRetrieval ? ` · Retrieved ${new Date(fetchedAt).toLocaleString()}` : ' · Retrieval time unavailable';
-    const stale = data.stale === true || Date.now() - Date.parse(`${latest.date}T00:00:00Z`) > 7 * 86400000;
+    const {retrievedAt, stale} = sourceMetadata(data, latest);
+    const retrieved = retrievedAt ? ` · Retrieved ${retrievedAt.toLocaleString()}` : ' · Retrieval time unavailable';
     const status = note(`${stale ? 'Stale source · ' : ''}Latest source observation ${latest.date} (UTC)${retrieved}`);
     const low = rows.reduce((a, b) => a.close <= b.close ? a : b);
     const high = rows.reduce((a, b) => a.close >= b.close ? a : b);
@@ -202,6 +249,8 @@
     if (busy) return;
     busy = true;
     button.disabled = true;
+    if (exportButton) exportButton.disabled = true;
+    if (exportStatus) exportStatus.textContent = '';
     root.setAttribute('aria-busy', 'true');
     if (!snapshot) root.textContent = 'Loading Cboe VIX daily observations…';
     try {
@@ -222,15 +271,18 @@
     } finally {
       busy = false;
       button.disabled = false;
+      if (exportButton) exportButton.disabled = !snapshot;
       root.removeAttribute('aria-busy');
     }
   }
 
   window.FynxVix = {load};
   button.addEventListener('click', load);
+  exportButton?.addEventListener('click', downloadCSV);
   reference?.addEventListener('change', updateComparison);
   range?.addEventListener('change', () => {
     if (!snapshot) return;
+    if (exportStatus) exportStatus.textContent = '';
     render(snapshot.data, snapshot.rows);
     showRefreshWarning();
   });

@@ -60,6 +60,11 @@ function setup(initial = sample(), options = {}) {
   const tableCaption = new Element('caption');
   table.hidden = true;
   table.open = false;
+  const exportButton = new Element('button');
+  exportButton.disabled = true;
+  const exportStatus = new Element('p');
+  const downloads = [];
+  const body = new Element('body');
   const comparison = new Element('section');
   const reference = new Element('select');
   const comparisonResult = new Element('p');
@@ -68,12 +73,24 @@ function setup(initial = sample(), options = {}) {
   let data = initial, requestCount = 0;
   const calls = [];
   const document = {
-    getElementById: id => ({volWidget:root,retryVix:button,vixRange:range,vixRangeControl:rangeControl,vixObservationTable:table,vixObservationRows:tableBody,vixObservationCaption:tableCaption,vixComparison:comparison,vixReferenceDate:reference,vixComparisonResult:comparisonResult})[id] ?? null,
-    createElement: tag => new Element(tag),
+    body,
+    getElementById: id => ({vixExport:exportButton,vixExportStatus:exportStatus,volWidget:root,retryVix:button,vixRange:range,vixRangeControl:rangeControl,vixObservationTable:table,vixObservationRows:tableBody,vixObservationCaption:tableCaption,vixComparison:comparison,vixReferenceDate:reference,vixComparisonResult:comparisonResult})[id] ?? null,
+    createElement: tag => {
+      const node = new Element(tag);
+      if (tag === 'a') node.click = () => { downloads[downloads.length - 1].filename = node.download; };
+      return node;
+    },
     createElementNS: (_ns, tag) => new Element(tag)
   };
   const sandbox = {
-    document, window: {}, Date, AbortSignal: options.AbortSignal ?? AbortSignal,
+    document, window: {}, Date,
+    Blob: class { constructor(parts) { this.text = parts.join(''); } },
+    URL: {createObjectURL(blob) {
+      if (options.downloadFails) throw new Error('Unsupported');
+      downloads.push({csv:blob.text});
+      return 'blob:test';
+    }, revokeObjectURL() {}},
+    AbortSignal: options.AbortSignal ?? AbortSignal,
     AbortController: options.noController ? undefined : AbortController,
     setTimeout: options.setTimeout ?? setTimeout, clearTimeout: options.clearTimeout ?? clearTimeout,
     fetch: async (_url, init) => {
@@ -85,7 +102,7 @@ function setup(initial = sample(), options = {}) {
     }
   };
   vm.runInNewContext(source, sandbox);
-  return {root, button, range, rangeControl, table, tableBody, tableCaption, comparison, reference, comparisonResult, calls, setData(next) { data = next; }, get requests() { return requestCount; }};
+  return {root, button, range, rangeControl, table, tableBody, tableCaption, exportButton, exportStatus, downloads, body, comparison, reference, comparisonResult, calls, setData(next) { data = next; }, get requests() { return requestCount; }};
 }
 
 test('renders sorted, source-verified Cboe dates and a monochrome chart', async () => {
@@ -329,7 +346,7 @@ test('public page provides a native disclosure and labeled table outside the cha
   assert.match(html,/<caption id="vixObservationCaption">/);
   assert.match(html,/<th scope="col">Date \(UTC\)<\/th><th scope="col">VIX close<\/th>/);
   assert.match(html,/<tbody id="vixObservationRows"><\/tbody>/);
-  assert.match(html,/vix-chart\.js\?v=20261128-reference-date/);
+  assert.match(html,/vix-chart\.js\?v=20261129-verified-csv/);
 });
 
 test('reference comparison uses an actual earlier close, no new request, and no default claim', async () => {
@@ -379,4 +396,58 @@ test('reference comparison remains hidden on invalid source and page exposes lab
   assert.match(html,/<label for="vixReferenceDate">/);
   assert.match(html,/<select id="vixReferenceDate"[^>]+aria-describedby="vixComparisonHelp"/);
   assert.match(html,/<p[^>]+id="vixComparisonResult" role="status"/);
+});
+
+
+test('CSV contains only displayed validated closes in table order and source metadata without another request', async () => {
+  const rows=Array.from({length:90},(_,i)=>({date:new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10),close:18+i*.125}));
+  const app=setup({rows,observationDate:rows[89].date,fetchedAt:'2026-04-01T00:00:00Z',stale:true});
+  assert.equal(app.exportButton.disabled,true);
+  app.exportButton.click();
+  assert.equal(app.downloads.length,0);
+  await settle();
+  assert.equal(app.exportButton.disabled,false);
+  app.range.value='20';app.range.listeners.change();
+  app.exportButton.click();
+  const file=app.downloads[0];
+  const lines=file.csv.trim().split('\r\n');
+  assert.equal(lines.length,21);
+  assert.equal(file.filename,'fynx-vix-'+rows[70].date+'-to-'+rows[89].date+'.csv');
+  assert.equal(lines[1],rows[89].date+','+rows[89].close+',Cboe VIX daily closes,'+rows[89].date+',2026-04-01T00:00:00.000Z,true,false');
+  assert.equal(lines[20].split(',')[0],rows[70].date);
+  assert.equal(app.body.children.length,0);
+  assert.match(app.exportStatus.textContent,/Prepared 20 sourced daily closes.*Source is stale/);
+  assert.equal(app.requests,1);
+});
+
+test('CSV is unavailable for invalid initial data and retains explicit failed-refresh provenance until recovery', async () => {
+  const app=setup({rows:[]});
+  await settle();
+  assert.equal(app.exportButton.disabled,true);
+  app.exportButton.click();assert.equal(app.downloads.length,0);
+  app.setData({...sample(),fetchedAt:'=malicious',stale:true});
+  app.button.click();assert.equal(app.exportButton.disabled,true);
+  await settle();
+  app.setData(new Error('offline'));app.button.click();
+  app.exportButton.click();assert.equal(app.downloads.length,0);
+  await settle();
+  app.exportButton.click();
+  assert.match(app.downloads[0].csv,/2026-11-14,,true,true/);
+  assert.doesNotMatch(app.downloads[0].csv,/malicious/);
+  assert.match(app.exportStatus.textContent,/Last refresh failed.*Retrieval time unavailable/);
+  app.setData(sample());app.button.click();await settle();
+  assert.equal(app.exportStatus.textContent,'');
+  app.exportButton.click();
+  assert.match(app.downloads[1].csv,/2026-11-15T03:00:00.000Z,(true|false),false/);
+});
+
+test('CSV browser failure has a recoverable message and the native control starts disabled', async () => {
+  const app=setup(sample(),{downloadFails:true});
+  await settle();
+  app.exportButton.click();
+  assert.match(app.exportStatus.textContent,/CSV export could not start/);
+  assert.equal(app.exportButton.disabled,false);
+  const html=fs.readFileSync(require('node:path').join(__dirname,'../markets/volatility.html'),'utf8');
+  assert.match(html,/<button type="button"[^>]+id="vixExport" disabled/);
+  assert.match(html,/<p id="vixExportStatus"[^>]+role="status"/);
 });
