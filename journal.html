@@ -933,7 +933,7 @@
                   <div class="hd">
                     <div>
                       <b>Trade Replay</b>
-                      <small>Review the last saved trade</small>
+                      <small>Review a saved trade</small>
                     </div>
                     <div style="display:flex; gap:10px;">
                       <button class="btn ghost" id="prevTradeBtn" type="button">Previous</button>
@@ -1111,7 +1111,9 @@
     let currentUid = null;
     let unsubTrades = null;
     let state = { trades: [] };
-    let replayIndex = 0;
+    const replayKeys = new WeakMap();
+    let replaySelection = null;
+    const replayKey = trade => replayKeys.get(trade) ?? trade;
     let journalReady = false;
     let journalEpoch = 0;
 
@@ -1330,12 +1332,22 @@
 
     function refreshReplay(){
       const box = document.getElementById("replaySummary");
-      if(visibleTrades().length === 0){
+      const rows = visibleTrades();
+      const t = replaySelection ? rows.find(trade => replayKey(trade) === replaySelection.key) : rows.at(-1);
+      if (replaySelection && !t) {
+        const exists = state.trades.some(trade => replayKey(trade) === replaySelection.key);
+        if (exists) replaySelection.awaitingSnapshot = false;
+        const note = exists ? 'This trade is outside the selected date range.'
+          : replaySelection.awaitingSnapshot ? 'Waiting for the saved trade to appear in your journal.'
+          : 'This trade is no longer available in your journal.';
+        box.innerHTML = `<div class="note">${note}</div>`;
+        return;
+      }
+      if(!t){
         box.innerHTML = `<div class="note">${currentUid ? 'No recorded trades in this period.' : 'Sign in to review your recorded trades.'}</div>`;
         return;
       }
-      replayIndex = Math.max(0, Math.min(replayIndex, visibleTrades().length - 1));
-      const t = visibleTrades()[replayIndex];
+      if (replaySelection) replaySelection.awaitingSnapshot = false;
       const pl = t.pl;
       const cls = pl >= 0 ? "good" : "bad";
       box.innerHTML = `
@@ -1406,16 +1418,17 @@
     }
     document.getElementById("resetFormBtn").addEventListener("click", clearForm);
 
-    document.getElementById("prevTradeBtn").addEventListener("click", () => {
-      if(visibleTrades().length === 0) return;
-      replayIndex = Math.max(0, replayIndex - 1);
+    function stepReplay(direction) {
+      const rows = visibleTrades();
+      if (!rows.length) return;
+      const index = replaySelection ? rows.findIndex(trade => replayKey(trade) === replaySelection.key) : rows.length - 1;
+      const next = index < 0 ? (direction < 0 ? rows.length - 1 : 0)
+        : Math.max(0, Math.min(rows.length - 1, index + direction));
+      replaySelection = {key: replayKey(rows[next]), awaitingSnapshot: false};
       refreshReplay();
-    });
-    document.getElementById("nextTradeBtn").addEventListener("click", () => {
-      if(visibleTrades().length === 0) return;
-      replayIndex = Math.min(visibleTrades().length - 1, replayIndex + 1);
-      refreshReplay();
-    });
+    }
+    document.getElementById("prevTradeBtn").addEventListener("click", () => stepReplay(-1));
+    document.getElementById("nextTradeBtn").addEventListener("click", () => stepReplay(1));
 
     async function saveSharedJournal(id, data) {
       const uid = currentUid;
@@ -1457,8 +1470,7 @@
         createdAt: new Date().toISOString()
       });
 
-      clearForm();
-      setActiveView("replay");
+      return tradeId;
     }
 
     const saveTradeButton = document.getElementById("saveTradeBtn");
@@ -1483,10 +1495,17 @@
       document.getElementById("resetFormBtn").disabled = true;
       saveTradeButton.textContent = "Saving…";
       tradeStatus.textContent = "Saving your trade. Please keep this page open.";
+      const owner = currentUid;
+      const request = journalEpoch;
       try {
-        await saveTradeLive();
+        const tradeId = await saveTradeLive();
+        if (request !== journalEpoch || owner !== currentUid) return;
+        replaySelection = {key: tradeId, awaitingSnapshot: true};
+        clearForm();
+        setActiveView("replay");
         tradeStatus.textContent = "Trade saved.";
       } catch (err) {
+        if (request !== journalEpoch || owner !== currentUid) return;
         const code = String(err?.code || "");
         if (code) window.FynxMonitor?.report("save", "journal-save", err);
         tradeStatus.textContent = code
@@ -1511,12 +1530,15 @@
           const trade = doc.data() || {};
           const value = trade.pl ?? trade.pnl;
           const recorded = (typeof value === 'number' || typeof value === 'string' && value.trim() !== '') && Number.isFinite(Number(value));
-          trades.push({...trade, pl: recorded ? Number(value) : null});
+          const row = {...trade, pl: recorded ? Number(value) : null};
+          // Keep Replay identity separate from the public trade object and stored data.
+          const id = typeof doc.id === "string" && doc.id ? doc.id : trade.id;
+          if (typeof id === "string" && id) replayKeys.set(row, id);
+          trades.push(row);
         });
         state.trades = trades;
         journalReady = true;
         modeText.textContent = hasRecordedResults() ? (trades.length ? 'Synced with your saved journal' : 'Record your first trade to start your journal.') : 'Some trades have no recorded realized P/L. Complete those records to view your results.';
-        replayIndex = Math.max(0, visibleTrades().length - 1);
         refreshDashboard(); refreshAnalytics(); refreshReplay(); refreshStreaks(); refreshCalendar();
         updateCharts();
         window.dispatchEvent(new CustomEvent("fynx:journal-trades", {detail: {count: trades.length}}));
@@ -1531,6 +1553,8 @@
           if (unsubTrades) unsubTrades();
           currentUid = null;
           journalReady = false;
+          replaySelection = null;
+          tradeStatus.textContent = "";
           modeText.textContent = "Journal sync unavailable. Check your connection and sign-in.";
           loginNote.style.display = "none";
           state.trades = [];
@@ -1552,6 +1576,8 @@
       if (unsubTrades) { unsubTrades(); unsubTrades = null; }
       state.trades = [];
       journalReady = false;
+      replaySelection = null;
+      tradeStatus.textContent = "";
       currentUid = user?.uid || null;
       refreshDashboard(); refreshAnalytics(); refreshReplay(); refreshStreaks(); refreshCalendar();
       updateCharts();
