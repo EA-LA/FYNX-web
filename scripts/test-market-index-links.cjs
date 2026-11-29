@@ -69,7 +69,7 @@ test('unknown and injection-shaped section queries never navigate', () => {
 });
 
 const historical = fs.readFileSync(path.join(root, 'markets/historical-data.html'), 'utf8');
-function historicalHarness(initialAsset = 'EUR/USD', initialPeriod = '1 Week', supportsObserver = true) {
+function historicalHarness(initialAsset = 'EUR/USD', initialPeriod = '1 Week', supportsObserver = true, share = null) {
   const scripts = [], storage = {}, windowEvents = {}, timers = new Map(), observers = [];
   let nextTimer = 0, frame = null;
   class FakeObserver {
@@ -78,24 +78,32 @@ function historicalHarness(initialAsset = 'EUR/USD', initialPeriod = '1 Week', s
     disconnect() { this.active = false; }
   }
   function node(props = {}) {
-    const listeners = {};
-    return { ...props, addEventListener(type, callback) { listeners[type] = callback; },
-      fire(type) { listeners[type](); } };
+    const listeners = {}, attributes = new Map();
+    return { ...props, attributes, addEventListener(type, callback) { listeners[type] = callback; },
+      setAttribute(name, value) { attributes.set(name, value); }, removeAttribute(name) { attributes.delete(name); },
+      fire(type) { return listeners[type](); } };
   }
   const els = {
     asset: node({ value: initialAsset }), period: node({ value: initialPeriod }),
     histResult: node(), histPending: node(), histApply: node(), themeLabel: node(), themeToggle: node(),
     histWidget: node({ querySelector(selector) { return selector === 'iframe' ? frame : { appendChild(script) { scripts.push(script); } }; } })
   };
+  if(share){
+    els.histShareBtn=node({disabled:true});
+    els.histShareStatus=node();
+    els.histShareURL=node({hidden:true,focus(){this.focused=true;},select(){this.selected=true;}});
+  }
   Object.defineProperty(els.histWidget, 'innerHTML', { set() { frame = null; } });
   const source = historical.match(/<script data-historical-chart>([\s\S]*?)<\/script>/);
   assert.ok(source, 'historical chart script is present');
   vm.runInNewContext(source[1], {
     MutationObserver: supportsObserver ? FakeObserver : undefined,
+    URL, URLSearchParams,
     setTimeout(callback, delay) { assert.equal(delay, 15000); const id = ++nextTimer; timers.set(id, callback); return id; },
     clearTimeout(id) { timers.delete(id); },
     document: { getElementById(id) { return els[id]; }, createElement() { return {}; }, body: { classList: { toggle() {} } } },
-    window: { FynxPreferences: { getItem(key) { return storage[key]; }, setItem(key,value) { storage[key] = value; } },
+    window: { location:share?.location,navigator:{clipboard:share?.clipboard},
+      FynxPreferences: { getItem(key) { return storage[key]; }, setItem(key,value) { storage[key] = value; } },
       addEventListener(type, callback) { windowEvents[type] = callback; } }
   });
   const latest = () => JSON.parse(scripts.at(-1).textContent);
@@ -346,4 +354,85 @@ test('Currencies handles overflow and does not render results after the input ch
   release({rate:1.09,date:'2026-11-26'});
   await request;
   assert.equal(h.els.fxResult.textContent,'Press Calculate to convert this amount.');
+});
+
+
+const historyURL = suffix => new URL('https://www.fynxfinanceworld.com/markets/historical-data.html' + suffix);
+
+test('a valid chart view link overrides restored controls before the first widget request', () => {
+  const h=historicalHarness('EUR/USD','1 Week',true,{location:historyURL('?market=gold&period=3m')});
+  assert.equal(h.els.asset.value,'Gold');
+  assert.equal(h.els.period.value,'3 Months');
+  assert.equal(h.latest().symbol,'OANDA:XAUUSD');
+  assert.equal(h.latest().range,'3M');
+  assert.equal(h.scripts.length,1);
+  assert.equal(h.els.histPending.hidden,true);
+});
+
+test('incomplete, duplicate or non-allowlisted parameters never alter the chart configuration', () => {
+  for(const query of ['?market=gold','?market=gold&period=7y','?market=gold&period=3m&period=1y',
+    '?market=gold&market=btcusd&period=3m','?market=PROVIDER%3AANY&period=3m']){
+    const h=historicalHarness('S&P 500','1 Year',true,{location:historyURL(query)});
+    assert.equal(h.latest().symbol,'FOREXCOM:SPXUSD');
+    assert.equal(h.latest().range,'12M');
+    assert.equal(h.scripts.length,1);
+  }
+});
+
+test('chart links copy the applied view only, excluding unsubmitted choices and all incoming extras', async () => {
+  const writes=[];
+  const h=historicalHarness('EUR/USD','1 Week',true,{
+    location:historyURL('?market=gold&period=3m&private=fixture#view'),
+    clipboard:{writeText:async text=>writes.push(text)}
+  });
+  const {els}=h;
+  els.asset.value='BTC/USD';
+  els.asset.fire('change');
+  await els.histShareBtn.fire('click');
+  assert.deepEqual(writes,[historyURL('?market=gold&period=3m').href]);
+  assert.match(els.histShareStatus.textContent,/Link copied: 3 Months view for Gold/);
+  assert.equal(els.histShareURL.hidden,true);
+  assert.equal(els.histPending.hidden,false);
+  assert.equal(h.scripts.length,1);
+  els.histApply.fire('click');
+  await els.histShareBtn.fire('click');
+  assert.equal(writes[1],historyURL('?market=btcusd&period=3m').href);
+});
+
+test('clipboard denial reveals a selected safe URL; another applied view clears it', async () => {
+  const h=historicalHarness('BTC/USD','1 Year',true,{
+    location:historyURL('?unused=fixture#view'),
+    clipboard:{writeText:async()=>{throw Error('denied');}}
+  });
+  const {els}=h;
+  await els.histShareBtn.fire('click');
+  assert.equal(els.histShareURL.hidden,false);
+  assert.equal(els.histShareURL.value,historyURL('?market=btcusd&period=1y').href);
+  assert.equal(els.histShareURL.focused,true);
+  assert.equal(els.histShareURL.selected,true);
+  assert.match(els.histShareStatus.textContent,/Copy the selected link manually/);
+  els.asset.value='Gold';els.histApply.fire('click');
+  assert.equal(els.histShareURL.value,'');
+  assert.equal(els.histShareURL.hidden,true);
+  assert.equal(els.histShareStatus.textContent,'');
+});
+
+test('a pending clipboard attempt cannot overwrite feedback after a chart change', async () => {
+  let rejectCopy,calls=0;
+  const h=historicalHarness('BTC/USD','1 Year',true,{
+    location:historyURL(''),
+    clipboard:{writeText(){calls++;return new Promise((_,reject)=>{rejectCopy=reject;});}}
+  });
+  const {els}=h;
+  const pending=els.histShareBtn.fire('click');
+  assert.equal(els.histShareBtn.disabled,false,'the copy action keeps browser keyboard focus');
+  assert.equal(els.histShareBtn.attributes.get('aria-disabled'),'true');
+  els.asset.value='Gold';els.histApply.fire('click');
+  await els.histShareBtn.fire('click');
+  assert.equal(calls,1);
+  rejectCopy(Error('late denial'));
+  await pending;
+  assert.equal(els.histShareURL.hidden,true);
+  assert.equal(els.histShareStatus.textContent,'');
+  assert.equal(els.histShareBtn.attributes.has('aria-disabled'),false);
 });
