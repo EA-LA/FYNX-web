@@ -201,6 +201,26 @@
       font-weight:700;
       letter-spacing:0.2px;
     }
+    /* Bypass workspace navigation and go directly to the briefing. */
+    .fynx-skip-link {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      z-index: 100000;
+      transform: translateY(-200%);
+      padding: 12px 16px;
+      border: 2px solid #111;
+      border-radius: 8px;
+      background: #fff;
+      color: #111;
+      font: 600 16px/1.3 system-ui, sans-serif;
+      text-decoration: none;
+    }
+    .fynx-skip-link:focus {
+      transform: none;
+      outline: 3px solid #fff;
+      outline-offset: 2px;
+    }
     /* MAIN */
     .main-content{
       margin-left:var(--nav-width);
@@ -971,6 +991,7 @@
 </head>
 
 <body data-protected-page="false" data-fynx-layout="workspace" data-fynx-section="FINANCE WORLD" data-fynx-terminal>
+<a class="fynx-skip-link" href="#fynx-home-content">Skip to main content</a>
 <!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <div class="bg-grid"></div>
 
@@ -1056,8 +1077,8 @@
       </div>
 
       <!-- CONTENT -->
-      <div class="content-area newsroom-content">
-        <h1 class="nr-sr-only">FYNX market briefing</h1>
+      <div class="content-area newsroom-content" id="fynx-home-content" tabindex="-1" role="region" aria-labelledby="fynx-home-briefing">
+        <h1 class="nr-sr-only" id="fynx-home-briefing">FYNX market briefing</h1>
         <div class="nr-daily-bar"><div><span id="greetingText" class="nr-greeting">Welcome to your workspace.</span><span id="greetingMeta" class="nr-sr-only">Local time</span><div id="dailyLine" class="nr-daily"><span>Daily</span> Build a considered trading routine.</div></div><form action="/explore.html" class="nr-search" role="search"><label class="nr-sr-only" for="resource-query">Find a tool, lesson or market topic</label><input id="resource-query" name="q" type="search" placeholder="Try margin, position size, bonds…"><button type="submit">Search</button></form></div>
         <div class="nr-front">
           <section class="nr-lead" aria-labelledby="briefing-title">
