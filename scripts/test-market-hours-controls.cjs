@@ -96,7 +96,7 @@ console.log('Market Hours control semantics and stable renderer: PASS');
       assert.match(get('subtitle').textContent, /Indicative schedule/i);
       assert.match(get('liveChip').textContent, /Schedule/i);
       assert.ok(doc.querySelector('.cardHead a[href="https://www.nyse.com/trade/hours-calendars"]'), 'visible official-calendar link');
-      verify({ row, bar, fields });
+      verify({ row, bar, fields, doc });
     } finally {
       dom.window.close();
     }
@@ -149,6 +149,52 @@ console.log('Market Hours control semantics and stable renderer: PASS');
     is(res, 'CLOSED');
     assert.equal(res.bar, undefined, 'NYSE weekends have no session bar');
     assert.match(res.fields.NEXT, /opens in 45h 30m/);
+  });
+  at('2026-12-23T19:00:00Z', 'America/New_York', res => {
+    is(res, 'OPEN');
+    assert.equal(res.fields.LOCAL, '09:30 → 16:00');
+    assert.match(res.fields.MODE, /regular hours/);
+  });
+  at('2026-12-24T14:29:00Z', 'UTC', res => {
+    is(res, 'CLOSED');
+    assert.equal(res.fields.LOCAL, '14:30 → 18:00');
+    assert.match(res.fields.NEXT, /opens in 0h 1m/);
+  });
+  at('2026-12-24T17:59:59Z', 'America/Boise', res => {
+    is(res, 'OPEN');
+    assert.equal(res.fields.LOCAL, '07:30 → 11:00');
+    assert.equal(res.bar.querySelector('small').textContent, '07:30–11:00');
+    assert.match(res.fields.MODE, /Christmas Eve early close: 13:00 ET/);
+  });
+  at('2026-12-24T18:00:00Z', 'America/New_York', res => {
+    is(res, 'CLOSED');
+    assert.equal(res.fields.LOCAL, '09:30 → 13:00');
+    assert.match(res.fields.NEXT, /opens in 92h 30m/, 'next open skips Christmas Day and the weekend');
+    const other = [...res.doc.querySelectorAll('#list > div')].find(row => row.querySelector('.marketName')?.textContent === 'NASDAQ');
+    assert(other && !/Christmas Eve/.test(other.textContent), 'NYSE exceptions are not applied to another venue');
+    for(const market of ['forex','options','crypto']){
+      res.doc.querySelector(`button[data-market="${market}"]`).click();
+      assert.doesNotMatch(res.doc.getElementById('list').textContent, /Christmas Eve/, 'NYSE exception does not carry over to ' + market);
+    }
+  });
+  at('2026-12-24T16:00:00Z', 'Asia/Tokyo', res => {
+    is(res, 'OPEN', 'still December 24 at the exchange even though it is December 25 in Tokyo');
+    assert.match(res.fields.MODE, /Christmas Eve/);
+    assert.equal(res.fields.LOCAL, '00:00 → 03:00');
+    assert.equal(res.bar.querySelector('small').textContent, '00:00–03:00');
+  });
+  for(const timezone of ['UTC','America/Boise','America/New_York','Asia/Tokyo']){
+    at('2026-12-25T17:00:00Z', timezone, res => {
+      is(res, 'CLOSED');
+      assert.equal(res.fields.LOCAL, '— → —');
+      assert.match(res.fields.MODE, /Christmas Day/);
+      assert.match(res.fields.NEXT, /opens in 69h 30m/);
+      assert.equal(res.bar, undefined);
+    });
+  }
+  at('2026-12-28T14:30:00Z', 'America/New_York', res => {
+    is(res, 'OPEN');
+    assert.equal(res.fields.LOCAL, '09:30 → 16:00');
   });
   console.log('NYSE core schedule: ordinary day, closure, early cutoff, weekend and cross-timezone UI pass');
 }
