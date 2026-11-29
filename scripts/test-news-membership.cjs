@@ -114,17 +114,17 @@ test('paid note budget matches the existing citation limit and preserves the dra
     const budget = h.doc.getElementById('newsMembershipNoteBudget');
     const type = value => { field.value = value; field.dispatchEvent(new h.win.Event('input', { bubbles: true })); };
     assert.equal(field.getAttribute('aria-describedby'), budget.id);
-    assert.match(budget.textContent, new RegExp('^' + limit + ' characters left'));
+    assert.match(budget.textContent, new RegExp('With the source: ' + limit + ' characters left when saving'));
     const units = '🙂'.repeat(Math.floor(limit / 2)) + 'x'.repeat(limit % 2);
     const draft = '  ' + units + 'x  ';
     type(draft);
-    assert.match(budget.textContent, /^1 character over the note limit/);
+    assert.match(budget.textContent, /Saving with the source: shorten by 1 character/);
     h.submit(); await tick();
     assert.equal(h.calls.filter(c => c.action === 'save').length, 0);
     assert.equal(field.value, draft, 'do not cut a pasted or restored note');
     assert.match(h.doc.querySelector('[role="status"]').textContent, new RegExp('Shorten your note to ' + limit));
     type('  ' + units + '  ');
-    assert.match(budget.textContent, /^0 characters left/);
+    assert.match(budget.textContent, /With the source: 0 characters left when saving/);
     h.submit(); await tick();
     const save = h.calls.find(c => c.action === 'save');
     assert.deepEqual(save, { action: 'save', accountUid: 'owner', requestId: save.requestId, product: 'watchlist',
@@ -138,7 +138,7 @@ test('paid note budget respects the existing short-source editor cap and disappe
   const h = harness({ user: true, tier: 'starter' });
   try {
     await h.open();
-    assert.match(h.doc.getElementById('newsMembershipNoteBudget').textContent, /^1000 characters left/);
+    assert.match(h.doc.getElementById('newsMembershipNoteBudget').textContent, /^Editor: 1000 characters left/);
     assert.equal(h.doc.querySelector('[name="notes"]').maxLength, 1000);
     h.changeUser({ uid: 'another' });
     assert.equal(h.doc.getElementById('newsMembershipNoteBudget'), null);
@@ -157,7 +157,7 @@ test('restored notes get the current citation budget only after paid verificatio
       const budget = h.doc.getElementById('newsMembershipNoteBudget');
       if (paid) {
         assert.equal(h.doc.querySelector('[name="notes"]').value, draft.notes);
-        assert.match(budget.textContent, /^991 characters left/);
+        assert.match(budget.textContent, /^Editor: 987 characters left/);
       } else {
         assert.equal(budget, null);
         assert.equal(h.doc.querySelector('[name="notes"]').hasAttribute('aria-describedby'), false);
@@ -166,4 +166,34 @@ test('restored notes get the current citation budget only after paid verificatio
       assert.equal(h.calls.filter(c => c.action === 'save').length, 0);
     } finally { h.close(); }
   }
+});
+
+test('paid note guidance counts raw spaces but preserves a longer restored draft that still fits with its source', async () => {
+  const typed = harness({ user: true, tier: 'starter' });
+  try {
+    await typed.open();
+    const field = typed.doc.querySelector('[name="notes"]');
+    field.value = 'a'.repeat(999) + ' ';
+    field.dispatchEvent(new typed.win.Event('input', { bubbles: true }));
+    const budget = typed.doc.getElementById('newsMembershipNoteBudget');
+    assert.match(budget.textContent, /^Editor: 0 characters left/);
+    assert.match(budget.textContent, /With the source: \d+ characters left when saving/);
+    assert.equal(field.value.length, 1000);
+  } finally { typed.close(); }
+
+  const notes = 'r'.repeat(1001);
+  const draft = { article, notes, labels: 'AAPL', ownerUid: 'owner', createdAt: Date.now(), returnPath: '/news.html' };
+  const recovered = harness({ user: true, tier: 'starter', query: '?resumeResearch=1', draft });
+  try {
+    await tick(); await tick();
+    assert.equal(recovered.doc.querySelector('[name="notes"]').value, notes);
+    const budget = recovered.doc.getElementById('newsMembershipNoteBudget');
+    assert.match(budget.textContent, /^Editor: 1 character over the typing limit\. Existing text is kept\./);
+    assert.match(budget.textContent, /With the source: \d+ characters left when saving/);
+    assert.doesNotMatch(budget.textContent, /shorten/);
+    recovered.submit(); await tick();
+    const saves = recovered.calls.filter(c => c.action === 'save');
+    assert.equal(saves.length, 1);
+    assert.ok(saves[0].input.notes.endsWith('\n\nNote: ' + notes));
+  } finally { recovered.close(); }
 });
