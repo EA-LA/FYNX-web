@@ -167,7 +167,10 @@
         const result=JSON.parse(raw); if(result.kind!=='article')throw new Error('The report could not be verified.');
         return put(o,normalized(result.article,o),true);
       } catch(error) {
-        if(old&&Date.now()-old.at<FRESH) return {...old.article,refreshUnavailable:true};
+        // A verified feed preview can arrive while this request is in flight.
+        // Recover from the newest available cache instead of the initial snapshot.
+        const fallback=records.get(k)||old;
+        if(fallback&&Date.now()-fallback.at<FRESH) return {...fallback.article,refreshUnavailable:true};
         throw error;
       } finally {pending.delete(k);}
     });pending.set(k,task);return task;
