@@ -447,3 +447,42 @@ test('completed checkout with terminal linked subscription permits a legitimate 
   assert.equal(h.data.get(path).checkoutLockUntil,0);
  }
 });
+
+test('recovered open checkout is tracked before redirect and blocks a duplicate after completion',async()=>{
+ const h=harness({customer:true}),path='fynxConsumerLive/owner';
+ h.data.set(path,{customer:'cus_owner',savedCount:7,checkoutAttempt:{tier:'starter',tool:'risk',at:Date.now()-1000,key:'ambiguous'}});
+ h.state.sessions=[openCheckout('cs_recovered','starter')];
+ assert.equal((await h.call({action:'checkout',tier:'starter'})).url,'https://checkout.stripe.com/cs_recovered');
+ assert.equal(h.data.get(path).checkoutAttempt.session,'cs_recovered');
+ assert.equal(h.data.get(path).savedCount,7);
+ h.state.sessions=[];
+ h.state.previousCheckout={status:'complete',subscription:h.sub('starter')};
+ await assert.rejects(h.call({action:'checkout',tier:'plus'}),{code:'already-exists'});
+ assert.equal(h.calls.filter(c=>c[0]==='checkout').length,0);
+ assert.equal(h.data.get(path).checkoutLockUntil,0);
+});
+test('recovered tracked checkout cannot be replaced while Stripe lists disagree',async()=>{
+ const h=harness({customer:true}),path='fynxConsumerLive/owner';
+ h.state.sessions=[openCheckout('cs_recovered','starter')];
+ await h.call({action:'checkout',tier:'starter'});
+ h.state.sessions=[];
+ h.state.previousCheckout={status:'open'};
+ await assert.rejects(h.call({action:'checkout',tier:'plus'}),{code:'unavailable'});
+ assert.equal(h.calls.filter(c=>c[0]==='checkout').length,0);
+ assert.equal(h.data.get(path).checkoutAttempt.session,'cs_recovered');
+ assert.equal(h.data.get(path).checkoutLockUntil,0);
+ h.state.previousCheckout={status:'expired'};
+ await h.call({action:'checkout',tier:'plus'});
+ assert.equal(h.calls.filter(c=>c[0]==='checkout').length,1);
+ assert.equal(h.data.get(path).checkoutAttempt.session,'cs_new');
+});
+test('reusing the same tracked open checkout preserves its original attempt metadata',async()=>{
+ const h=harness({customer:true}),path='fynxConsumerLive/owner';
+ const attempt={tier:'starter',tool:'risk',at:Date.now()-1000,key:'original',session:'cs_existing'};
+ h.data.set(path,{customer:'cus_owner',checkoutAttempt:attempt});
+ h.state.sessions=[openCheckout('cs_existing','starter')];
+ h.state.previousCheckout={status:'open'};
+ assert.equal((await h.call({action:'checkout',tier:'starter'})).url,'https://checkout.stripe.com/cs_existing');
+ assert.deepEqual(h.data.get(path).checkoutAttempt,attempt);
+ assert.equal(h.calls.filter(c=>c[0]==='checkout').length,0);
+});
