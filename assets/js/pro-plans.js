@@ -16,6 +16,10 @@
     if (!now) return;
     if (!s.signedIn) { now.hidden = true; return; }
     now.hidden = false; now.replaceChildren();
+    if (s.verified !== true) {
+      now.append('Membership verification pending. Reload this page to retry.');
+      return;
+    }
     const b = document.createElement('b'); b.textContent = s.name + ' plan';
     const m = P.meter('analysis');
     now.append('Your account: ', b, Number.isFinite(m.limit) ? ` · ${m.left} of ${m.limit} advanced analyses left today` : ' · unlimited analyses');
@@ -37,10 +41,15 @@
     const current = () => accountRevision === revision && (!latest || identity(latest) === uid);
     for (let i = 0; i < 8; i++) {
       if (!current()) return;
+      const before = latest;
       let r;
       try { r = await P.refresh(); } catch (_) { return; }
       if (!current() || identity(r) !== uid) return;
-      if (r.verified === true && ['starter', 'plus', 'pro'].includes(r.tier)) {
+      // A newer same-account event may revoke access or report a different tier.
+      const confirmed = latest !== before ? latest : r;
+      if (r.verified === true && confirmed?.verified === true &&
+          identity(confirmed) === uid && confirmed.tier === r.tier &&
+          ['starter', 'plus', 'pro'].includes(r.tier)) {
         location.replace('/welcome.html?plan=' + r.tier); return;
       }
       await new Promise(res => setTimeout(res, 2500));
