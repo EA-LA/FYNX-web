@@ -12,6 +12,30 @@
   const REFRESH_MS = 60000; // the file changes hourly; checking every minute picks up a new copy quickly
   const CCY = {USD: ['United States', '#3b6fd8'], EUR: ['Euro area', '#2f5fbf'], GBP: ['United Kingdom', '#c8423b'], JPY: ['Japan', '#d0394a'], CNY: ['China', '#d6402f'], AUD: ['Australia', '#1f7a5c'],
     NZD: ['New Zealand', '#2b4f8f'], CAD: ['Canada', '#d23c3c'], CHF: ['Switzerland', '#d43a3a'], INR: ['India', '#e08a2c'], All: ['Global', '#6b7280'], ALL: ['All', '#6b7280']};
+  // Issuer's dated notice lists only the day for this release. Do not infer the rule from the feed's minute.
+  const DE_CPI_DATE = '2026-11-30';
+  const DE_CPI_NOTICE = 'https://www.presseportal.de/pm/32102/6399042';
+  const berlinDayFormat = new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit'});
+  function berlinDay(t) {
+    const d = new Date(t);
+    if (!Number.isFinite(d.getTime())) return '';
+    const p = berlinDayFormat.formatToParts(d), part = k => p.find(x => x.type === k).value;
+    return `${part('year')}-${part('month')}-${part('day')}`;
+  }
+  const officialDay = e => e.currency === 'EUR' && e.title === 'German Prelim CPI m/m' && berlinDay(e.time) === DE_CPI_DATE ? DE_CPI_DATE : null;
+  // Place the literal issuer date in the viewer's day list, without promoting the anchor to an event time.
+  const eventDayAnchor = e => { const day = officialDay(e); return day ? day + 'T00:00:00' : e.time; };
+  const hasPassed = (e, now) => { const day = officialDay(e); return day ? berlinDay(now) > day : Date.parse(e.time) <= now; };
+  function laterThan(other, event) {
+    const otherDay = officialDay(other), eventDay = officialDay(event);
+    // With only a date, do not claim a same-day release comes before or after it.
+    if (otherDay || eventDay) return (otherDay || berlinDay(other.time)) > (eventDay || berlinDay(event.time));
+    return Date.parse(other.time) > Date.parse(event.time);
+  }
+  const canRemind = (e, now) => !isGlobal(e) && !officialDay(e) && Date.parse(e.time) > now;
+  const detailDate = e => officialDay(e)
+    ? new Date(eventDayAnchor(e)).toLocaleDateString(undefined, {year: 'numeric', month: 'long', day: 'numeric'}) + ' · Germany schedule'
+    : `${new Date(e.time).toLocaleString()} · ${Intl.DateTimeFormat().resolvedOptions().timeZone}`;
   const IMPACT = {high: [3, 'High importance'], medium: [2, 'Medium importance'], low: [1, 'Low importance'], holiday: [0, 'Bank holiday'], other: [0, 'Other']};
   let cache = null, cacheAt = 0, inflight = null;
 
@@ -20,7 +44,7 @@
     const checked = Date.parse(data.updatedAt), end = Date.parse(data.to);
     // The current-week coverage end is exclusive. Published next-week rows can extend what is shown,
     // but a saved archive without such rows must not imply the next week is quiet.
-    const hasFutureNextWeek = (Array.isArray(data.nextWeek) ? data.nextWeek : []).some(e => Date.parse(e.time) >= now);
+    const hasFutureNextWeek = (Array.isArray(data.nextWeek) ? data.nextWeek : []).some(e => officialDay(e) ? !hasPassed(e, now) : Date.parse(e.time) >= now);
     if (Number.isFinite(end) && now >= end && !hasFutureNextWeek) return 'expired';
     if (!Number.isFinite(checked) || checked > now || now - checked >= DAY_MS) return 'stale';
     return 'current';
@@ -71,7 +95,12 @@
   // The current source (Forex Factory weekly schedule) supplies forecast and previous values but no actuals.
   const AWAIT_MS = 2 * 3600000;
   let feedActuals = false;
-  const phase = (e, now = Date.now(), withActuals = feedActuals) => Date.parse(e.time) > now ? 'Before release' : supplied(e.actual) !== null && e.estimated !== true ? 'Result reported' : withActuals && now - Date.parse(e.time) < AWAIT_MS ? 'Awaiting reported result' : 'Result not in feed';
+  function phase(e, now = Date.now(), withActuals = feedActuals) {
+    const reported = supplied(e.actual) !== null && e.estimated !== true;
+    if (officialDay(e)) return reported ? 'Result reported' : 'Time unconfirmed';
+    return Date.parse(e.time) > now ? 'Before release' : reported ? 'Result reported'
+      : withActuals && now - Date.parse(e.time) < AWAIT_MS ? 'Awaiting reported result' : 'Result not in feed';
+  }
   const rowStatus = (e, now) => ({'Result reported': 'Released', 'Awaiting reported result': 'Awaiting result', 'Result not in feed': 'Result unavailable'})[phase(e, now)] || '';
   // These exact USD calendar labels map to BEA release series. Do not infer a publisher
   // from a generic term such as GDP or CPI across countries, or use a feed-provided URL.
@@ -101,6 +130,7 @@
   function toICS(events, now = Date.now()) {
     const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FYNX Finance World//Economic Calendar//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:FYNX economic calendar'];
     for (const e of events) {
+      if (officialDay(e)) continue; // Defense in depth: no DTSTART or VALARM for this date-only release.
       const t = Date.parse(e.time); if (!Number.isFinite(t)) continue;
       const allDay = isAllDay(e), country = CCY[e.currency]?.[0] || e.currency, imp = IMPACT[e.impact]?.[1] || '';
       const uid = (e.id ? String(e.id) : `${e.time}-${e.currency}-${e.title}`.replace(/[^A-Za-z0-9-]/g, '')).slice(0, 80) + '@fynxfinanceworld.com';
@@ -139,12 +169,12 @@
         if (!st.imp.has(e.impact === 'other' ? 'low' : e.impact)) return false;
         if (st.ccy.size && !st.ccy.has(e.currency)) return false;
         if (st.q && !`${e.title} ${e.currency} ${CCY[e.currency]?.[0] || ''}`.toLowerCase().includes(st.q)) return false;
-        const t = Date.parse(e.time);
+        const t = Date.parse(eventDayAnchor(e));
         if (st.day === 'today') return dayKey(t) === today;
         if (st.day === 'tomorrow') return dayKey(t) === dayKey(tm);
-        if (st.day === 'upcoming') return t >= now - 30 * 60000;
+        if (st.day === 'upcoming') return officialDay(e) ? !hasPassed(e, now) : t >= now - 30 * 60000;
         return true;
-      });
+      }).sort((a, b) => Date.parse(eventDayAnchor(a)) - Date.parse(eventDayAnchor(b)));
     }
     // The search box is created once per calendar so the 60-second refresh and filter clicks never replace it
     // (replacing it dropped focus and closed the iPhone keyboard mid-typing).
@@ -168,6 +198,7 @@
     // One event (site-qa run 98): a "+ Calendar" button on each upcoming row of the full calendar.
     const eventKey = e => String(e.id || `${e.time}-${e.currency}-${e.title}`);
     function addOne(e) {
+      if (!canRemind(e, Date.now())) return;
       const slug = `${e.currency}-${e.title}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'event';
       saveICS([e], `fynx-${slug}.ics`, `Saved “${e.currency} ${e.title}”. Open the file to add it to your calendar.`);
     }
@@ -205,17 +236,22 @@
       const title = el('h2', 'fc-detail-title', e.title); detail.append(title);
       const region = isGlobal(e) ? 'Global' : `${CCY[e.currency]?.[0] || e.currency} · ${e.currency}`;
       detail.append(el('p', '', `${region} · ${IMPACT[e.impact]?.[1] || 'Importance unavailable'}`));
-      detail.append(el('p', '', `${new Date(e.time).toLocaleString()} · ${Intl.DateTimeFormat().resolvedOptions().timeZone}`), el('strong', 'fc-detail-phase', phase(e)));
+      detail.append(el('p', '', detailDate(e)), el('strong', 'fc-detail-phase', phase(e)));
       const figures = el('div', 'fc-detail-figures'); figures.append(value('Actual', phase(e) === 'Result reported' ? e.actual : null), value('Forecast', e.forecast), value('Previous', e.previous)); detail.append(figures);
       if (e.unit) detail.append(el('p', '', 'Source unit: ' + e.unit));
       if (e.reference) detail.append(el('p', '', 'Reference period: ' + e.reference));
       if (supplied(e.revised)) detail.append(el('p', '', 'Revision supplied: ' + supplied(e.revised)));
       const surprise = comparison(e); if (surprise) detail.append(el('p', 'fc-detail-comparison', surprise));
-      detail.append(el('p', '', phase(e) === 'Before release' ? 'The scheduled release is still ahead. Forecasts are expectations, not results.' : phase(e) === 'Awaiting reported result' ? 'The scheduled time has passed, but the connected source has not supplied an actual yet. It may be delayed. No surprise or market direction is inferred.' : phase(e) === 'Result not in feed' ? 'The scheduled time has passed. This calendar feed supplies the schedule, forecasts and previous values but not actual results, so FYNX shows no actual rather than estimating one. The official figure is published by the statistics agency or central bank named in the release.' : 'Actual, forecast and previous are source-reported fields. A numerical surprise alone does not establish the market reaction.'));
+      if (officialDay(e)) detail.append(el('p', '', 'Destatis listed this release for the day shown but did not specify an exact time.'));
+      detail.append(el('p', '', phase(e) === 'Time unconfirmed' ? 'The feed does not report an actual result.' : phase(e) === 'Before release' ? 'The scheduled release is still ahead. Forecasts are expectations, not results.' : phase(e) === 'Awaiting reported result' ? 'The scheduled time has passed, but the connected source has not supplied an actual yet. It may be delayed. No surprise or market direction is inferred.' : phase(e) === 'Result not in feed' ? 'The scheduled time has passed. This calendar feed supplies the schedule, forecasts and previous values but not actual results, so FYNX shows no actual rather than estimating one. The official figure is published by the statistics agency or central bank named in the release.' : 'Actual, forecast and previous are source-reported fields. A numerical surprise alone does not establish the market reaction.'));
       detail.append(el('p', '', 'Verified comparable history and measured market reactions are not supplied by this calendar feed.'));
       if (isGlobal(e)) detail.append(el('p', '', 'The scheduled time comes from the calendar feed. Confirm the time with the organizer.'));
       const actions = el('div', 'fc-detail-actions'), url = eventURL(e);
-      if (!isGlobal(e) && Date.parse(e.time) > Date.now() && e.estimated !== true) { const remind = el('button', 'fc-chip', 'Add reminder (.ics)'); remind.type = 'button'; remind.addEventListener('click', () => addOne(e)); actions.append(remind); }
+      if (officialDay(e)) {
+        const notice = el('a', 'fc-chip', 'Destatis schedule notice ↗');
+        notice.href = DE_CPI_NOTICE; notice.target = '_blank'; notice.rel = 'noopener noreferrer'; actions.append(notice);
+      }
+      if (canRemind(e, Date.now()) && e.estimated !== true) { const remind = el('button', 'fc-chip', 'Add reminder (.ics)'); remind.type = 'button'; remind.addEventListener('click', () => addOne(e)); actions.append(remind); }
       if (url) { const share = el('button', 'fc-chip', 'Share event'); share.type = 'button'; share.addEventListener('click', async () => { try { if (navigator.share) await navigator.share({title: e.title, url}); else { await navigator.clipboard.writeText(url); expNote.textContent = 'Event link copied.'; } } catch (error) { if (error?.name !== 'AbortError') expNote.textContent = 'Sharing is unavailable. Copy this page’s address to share the event.'; } }); actions.append(share); }
       const releaseSource = phase(e) === 'Result not in feed' ? beaResultSource(e) : null;
       if (releaseSource) {
@@ -225,13 +261,13 @@
         detail.append(el('p', '', 'Match the release date and reporting period before comparing the publisher’s figure with this schedule.'));
       }
       detail.append(actions);
-      const nextEvents = data.list.filter(row => eventKey(row) !== eventKey(e) && row.currency === e.currency && Date.parse(row.time) > Date.parse(e.time)).slice(0, 5);
-      if (nextEvents.length) { detail.append(el('h3', '', 'Following this release')); for (const nextEvent of nextEvents) { const b = el('button', 'fc-detail-related', nextEvent.title + ' · ' + new Date(nextEvent.time).toLocaleString()); b.type = 'button'; b.addEventListener('click', () => selectEvent(nextEvent)); detail.append(b); } }
+      const nextEvents = data.list.filter(row => eventKey(row) !== eventKey(e) && row.currency === e.currency && laterThan(row, e)).slice(0, 5);
+      if (nextEvents.length) { detail.append(el('h3', '', 'Following this release')); for (const nextEvent of nextEvents) { const b = el('button', 'fc-detail-related', nextEvent.title + ' · ' + (officialDay(nextEvent) ? detailDate(nextEvent) + ' · Time unconfirmed' : new Date(nextEvent.time).toLocaleString())); b.type = 'button'; b.addEventListener('click', () => selectEvent(nextEvent)); detail.append(b); } }
       const follow = el('a', '', 'Follow market coverage in the FYNX newsroom ▸'); follow.href = '/news.html'; detail.append(follow);
       detail.append(el('p', 'fc-foot', `Source: ${data.source || 'Forex Factory via FYNX research'} · Checked ${Number.isFinite(Date.parse(data.updatedAt)) ? new Date(data.updatedAt).toLocaleString() : 'time unavailable'}.`));
     }
     function drawExport(rows) {
-      const now = Date.now(); exportable = rows.filter(e => !isGlobal(e) && Date.parse(e.time) > now);
+      const now = Date.now(); exportable = rows.filter(e => canRemind(e, now));
       expBtn.textContent = exportable.length ? `Add ${exportable.length} upcoming to calendar (.ics)` : 'No upcoming events to add';
       expBtn.disabled = !exportable.length; expBtn.title = 'Download the upcoming events shown below, with a 10-minute reminder for each release';
     }
@@ -249,7 +285,7 @@
     }
     function drawNext() {
       next.replaceChildren(); const now = Date.now();
-      const up = data.list.filter(e => Date.parse(e.time) > now && (e.impact === 'high' || e.impact === 'medium') && (!st.ccy.size || st.ccy.has(e.currency)) && !isAllDay(e));
+      const up = data.list.filter(e => !officialDay(e) && Date.parse(e.time) > now && (e.impact === 'high' || e.impact === 'medium') && (!st.ccy.size || st.ccy.has(e.currency)) && !isAllDay(e));
       const n = up.find(e => e.impact === 'high') || up[0]; if (!n) return;
       next.append(el('span', 'fc-next-k', 'NEXT ' + (n.impact === 'high' ? 'HIGH-IMPACT' : 'EVENT')), chip(n.currency), el('b', '', n.title), el('span', 'fc-next-t', `${until(Date.parse(n.time) - now)} · ${timeLabel(n.time)}`));
     }
@@ -261,25 +297,25 @@
       if (!o.compact) drawExport(rows);
       let recap = false;
       if (o.compact && !rows.length && st.day === 'upcoming') { // nothing left this week: show the latest releases instead of an empty box
-        rows = data.list.filter(e => Date.parse(e.time) <= now && st.imp.has(e.impact === 'other' ? 'low' : e.impact) && (!st.ccy.size || st.ccy.has(e.currency)) && !isAllDay(e)).slice(-o.limit); recap = rows.length > 0;
+        rows = data.list.filter(e => hasPassed(e, now) && st.imp.has(e.impact === 'other' ? 'low' : e.impact) && (!st.ccy.size || st.ccy.has(e.currency)) && !isAllDay(e)).slice(-o.limit); recap = rows.length > 0;
       }
       if (o.compact) rows = rows.slice(0, o.limit);
       if (recap) list.append(el('p', 'fc-recap', savedSchedule ? 'Past events from the saved schedule:' : 'No more important releases are scheduled until the next week’s calendar is published. Latest releases:'));
       if (!rows.length) { list.append(el('p', 'fc-status', savedSchedule ? 'No matching events in the saved schedule. Check the calendar source for current releases.' : o.compact ? 'No more high or medium importance releases scheduled this week.' : 'No events match these filters.')); if (focusRow) restoreEventFocus(focusRow, true); return; }
       let last = '', firstUpcoming = null;
       for (const e of rows) {
-        const t = Date.parse(e.time), key = dayKey(t);
+        const dayOnly = officialDay(e), t = Date.parse(eventDayAnchor(e)), key = dayKey(t);
         if (key !== last) { list.append(el('div', 'fc-day', dayLabel(t))); last = key; }
-        const past = t <= now, allDay = isAllDay(e);
+        const past = hasPassed(e, now), allDay = isAllDay(e), timing = dayOnly ? 'Time unconfirmed' : timeLabel(e.time, allDay);
         const r = el('div', 'fc-row' + (past ? ' fc-past' : '') + (e.impact === 'high' ? ' fc-high' : '')); r.setAttribute('role', 'listitem');
-        r.setAttribute('aria-label', `${timeLabel(e.time, allDay)}, ${CCY[e.currency]?.[0] || e.currency}, ${e.title}, ${IMPACT[e.impact]?.[1] || ''}${supplied(e.forecast) !== null ? ', forecast ' + e.forecast : ''}${supplied(e.previous) !== null ? ', previous ' + e.previous : ''}`);
-        const when = el('div', 'fc-when'); when.append(el('time', '', timeLabel(e.time, allDay))); when.lastChild.dateTime = e.time;
-        when.append(el('small', past ? 'fc-done' : 'fc-soon', past ? (allDay ? '' : rowStatus(e, now)) : until(t - now)));
+        r.setAttribute('aria-label', `${timing}, ${CCY[e.currency]?.[0] || e.currency}, ${e.title}, ${IMPACT[e.impact]?.[1] || ''}${supplied(e.forecast) !== null ? ', forecast ' + e.forecast : ''}${supplied(e.previous) !== null ? ', previous ' + e.previous : ''}`);
+        const when = el('div', 'fc-when'); when.append(el('time', '', timing)); when.lastChild.dateTime = dayOnly || e.time;
+        if (!dayOnly) when.append(el('small', past ? 'fc-done' : 'fc-soon', past ? (allDay ? '' : rowStatus(e, now)) : until(t - now)));
         const what = el('div', 'fc-what'); const meta = el('div', 'fc-meta'); meta.append(chip(e.currency), bars(e.impact)); const title = el('button', 'fc-title fc-open-event', e.title); title.type = 'button'; markEvent(title, e, 'title'); title.addEventListener('click', () => selectEvent(e, title)); what.append(meta, title);
         const nums = el('div', 'fc-nums'); nums.append(value('Forecast', e.forecast), value('Previous', e.previous));
         // Results stay in FYNX: show the actual figure when the feed has it, otherwise open the event detail here.
-        if (past && !allDay) { if (phase(e) === 'Result reported') nums.append(value('Actual', e.actual)); else { const a = el('button', 'fc-actual', 'Result details ▸'); a.type = 'button'; a.title = 'Open this release in FYNX'; markEvent(a, e, 'result'); a.addEventListener('click', () => selectEvent(e, a)); nums.append(a); } }
-        if (!o.compact && !past && !isGlobal(e)) { const add = el('button', 'fc-add', '+ Calendar'); add.type = 'button'; markEvent(add, e, 'calendar'); add.setAttribute('aria-label', `Add ${e.currency} ${e.title} to your calendar (.ics)`); add.title = allDay ? 'Download this day as an all-day calendar event' : 'Download this release as a calendar event with a 10-minute reminder'; add.addEventListener('click', () => addOne(e)); nums.append(add); }
+        if ((past || (dayOnly && phase(e) === 'Result reported')) && !allDay) { if (phase(e) === 'Result reported') nums.append(value('Actual', e.actual)); else { const a = el('button', 'fc-actual', 'Result details ▸'); a.type = 'button'; a.title = 'Open this release in FYNX'; markEvent(a, e, 'result'); a.addEventListener('click', () => selectEvent(e, a)); nums.append(a); } }
+        if (!o.compact && canRemind(e, now)) { const add = el('button', 'fc-add', '+ Calendar'); add.type = 'button'; markEvent(add, e, 'calendar'); add.setAttribute('aria-label', `Add ${e.currency} ${e.title} to your calendar (.ics)`); add.title = allDay ? 'Download this day as an all-day calendar event' : 'Download this release as a calendar event with a 10-minute reminder'; add.addEventListener('click', () => addOne(e)); nums.append(add); }
         r.append(when, what, nums); list.append(r);
         if (!past && !firstUpcoming) firstUpcoming = r;
       }
