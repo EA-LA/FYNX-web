@@ -111,3 +111,40 @@ test('a term with multiple topics appears in each subject deck without duplicati
     assert.equal(p.id('next').disabled,expected.length===1);
   }
 });
+
+
+test('shuffle visits each selected term once, hides the answer, and preserves original order when changing topics',t=>{
+  const p=open(t,cards=>{cards[0].ownerDocument.defaultView.Math.random=()=>0;});
+  const expected=p.cards.filter(card=>card.querySelector('.badge').textContent.trim()==='Risk').map(card=>card.querySelector('h3').textContent.trim());
+  assert.ok(expected.length>1);
+  p.change('Risk');
+  p.id('reveal').click();
+  const shuffle=p.id('shuffle');
+  shuffle.focus();
+  shuffle.click();
+  assert.equal(p.doc.activeElement,shuffle);
+  assert.equal(p.id('definition').hidden,true);
+  assert.equal(p.id('reveal').getAttribute('aria-expanded'),'false');
+  assert.equal(p.id('term').textContent,expected[1]);
+  const visited=[];
+  for(let i=0;i<expected.length;i++){
+    visited.push(p.id('term').textContent);
+    p.id('next').click();
+  }
+  assert.deepEqual(visited.slice().sort(),expected.slice().sort());
+  assert.equal(p.id('term').textContent,visited[0]);
+  p.change('');
+  assert.equal(p.id('term').textContent,p.cards[0].querySelector('h3').textContent.trim());
+  p.change('Risk');
+  assert.equal(p.id('term').textContent,expected[0]);
+  const singleton=[...p.id('topic').options].map(option=>option.value).find(topic=>topic && p.cards.filter(card=>{
+    const tag=card.querySelector('.badge').textContent.trim();
+    return tag===topic || tag.split('/').map(part=>part.trim()).includes(topic);
+  }).length===1);
+  if(singleton){
+    p.change(singleton);
+    assert.equal(shuffle.disabled,true);
+    p.change('');
+    assert.equal(shuffle.disabled,false);
+  }
+});
