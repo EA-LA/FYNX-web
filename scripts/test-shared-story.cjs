@@ -74,3 +74,12 @@ test('the deadline covers a stalled response body even if abort is ignored',asyn
  resolveBody(JSON.stringify({story:story({title:'Stale body'})}));await tick();
  assert.equal(h.q('headline').textContent,story().title);
 });
+
+test('related story limit counts valid unique links, not rejected candidates',async t=>{
+ const relatedIDs=['b','c','d','e','f','0'].map(c=>c.repeat(64));
+ const related=[null,{id,title:'Current story'},{id:relatedIDs[0],title:'First valid'},{id:relatedIDs[0],title:'Duplicate'},{id:'bad',title:'Invalid'},...relatedIDs.slice(1).map((id,i)=>({id,title:'Related '+i}))];
+ const h=harness(t,{story:story(),related});await tick();await tick();
+ assert.equal(h.q('story').hidden,false);
+ assert.equal(h.q('related-section').hidden,false);
+ assert.deepEqual(Array.from(h.q('related').children,a=>a.getAttribute('href')),relatedIDs.slice(0,5).map(id=>'/intelligence/story.html?id='+id));
+});
