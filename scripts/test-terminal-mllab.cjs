@@ -119,6 +119,12 @@ let fail = 0; const ok = (c, m) => { if (!c || process.env.VERBOSE) console.log(
   ok(pr.cutDay === pr.A.dates[pr.cut - 2] && pr.sig.every(pair => L.pairSpreadSeries(pair, pr.cut).later.length === pr.A.dates.length),
     'PAIRS: formation end date and every selectable spread align with the chart axis');
   const kp = pr.sig.find(x => x.a === 'KO' || x.b === 'KO'); ok(kp && kp.pTest < 0.05 && kp.half < 30, 'PAIRS: planted pair still cointegrated out of sample, half-life ' + kp?.half.toFixed(1));
+  ok(L.pairValidationStatus(0.0499) === 'confirmed' && L.pairValidationStatus(0.05) === 'not-confirmed' &&
+    L.pairValidationStatus(0) === 'confirmed' && L.pairValidationStatus(1) === 'not-confirmed' &&
+    L.pairLaterP(0.04995) === '< 0.050' && L.pairLaterP(0.05) === '0.050',
+    'PAIRS: later view uses the existing strict 5% threshold');
+  ok([undefined, NaN, Infinity, -.1, 1.1, '0.01'].every(p => L.pairValidationStatus(p) === 'unavailable'),
+    'PAIRS: unavailable later-test observations do not look like failed or passed results');
   const transitions = L.regimeTransitions([0, 0, 1, 0, 1], 3);
   ok(JSON.stringify(transitions.counts.map(x => [...x])) === '[[1,2,0],[1,0,0],[0,0,0]]' &&
     JSON.stringify(transitions.totals) === '[3,1,0]' && transitions.rates[0][1] === 2 / 3,
