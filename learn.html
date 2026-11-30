@@ -143,6 +143,13 @@
     .learn-compare-detail a{width:fit-content;text-decoration:underline;text-underline-offset:.16em}
     @media(max-width:560px){.learn-compare-pair{grid-template-columns:minmax(0,1fr);gap:.7rem}}
     @media (hover:none) and (pointer:coarse){.learn-compare-detail a{display:inline-flex;align-items:center;min-height:44px}} /* [site-qa] run 112: lesson links were 22px tall on iPhone */
+    .learn-compare summary{min-height:44px;line-height:1.5;overflow-wrap:anywhere}
+    .learn-compare-pair > div{min-width:0;overflow-wrap:anywhere}
+    .learn-compare-pair > div + div{border-inline-start:1px solid var(--line);padding-inline-start:1rem}
+    .learn-compare-detail a{max-width:100%;line-height:1.5;overflow-wrap:anywhere}
+    @media(max-width:560px){
+      .learn-compare-pair > div + div{border-inline-start:0;padding-inline-start:0;border-block-start:1px solid var(--line);padding-block-start:.7rem}
+    }
   </style>
   <script type="module" src="assets/js/session-bootstrap.js?v=20261119-guest-1"></script>
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
