@@ -35,6 +35,7 @@
   // Where an entry sits inside the swing, plus a reference stop and targets in R multiples.
   // Stop defaults to the start of the swing (100%); targets are the swing end (0%) and the 127.2% / 161.8% extensions.
   function plan({ high, low, direction = 'up', entry, stop = null, eps = 0 }) {
+    if (!Number.isFinite(entry) || entry <= 0) throw new Error('Enter a positive entry price to create a plan.');
     const base = calculate({ high, low, direction, entry });
     const up = direction === 'up';
     const range = base.range;
@@ -82,6 +83,9 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = { calculate, plan, entryMarks, customPullbackPrice };
   if (typeof document === 'undefined') return;
   const el = id => document.getElementById(id);
+  // A number field can have an empty value while the browser flags unfinished input.
+  // Only a genuinely blank optional field should fall back to null.
+  const optionalPrice = input => input.value.trim() === '' && !input.validity?.badInput ? null : input.valueAsNumber;
   function renderCustom() {
     const input = el('customPullback');
     const output = el('customPullbackResult');
@@ -109,8 +113,8 @@
   function render() {
     renderCustom();
     try {
-      const rawEntry = el('entryPrice').value.trim();
-      const result = calculate({ high: el('swingHigh').valueAsNumber, low: el('swingLow').valueAsNumber, direction: el('trendDirection').value, entry: rawEntry === '' ? null : el('entryPrice').valueAsNumber });
+      const entry = optionalPrice(el('entryPrice'));
+      const result = calculate({ high: el('swingHigh').valueAsNumber, low: el('swingLow').valueAsNumber, direction: el('trendDirection').value, entry });
       const precision = Number(el('pricePrecision').value);
       const price = value => value.toFixed(precision);
       const percent = ratio => `${Number((ratio * 100).toFixed(1))}%`;
@@ -123,8 +127,8 @@
       el('nearestValue').textContent = result.nearest ? `${percent(result.nearest.ratio)} · ${price(result.nearest.price)}` : 'No entry provided';
       el('fibLevels').replaceChildren();
       let marks = new Map();
-      if (rawEntry !== '') {
-        const entry = el('entryPrice').valueAsNumber; const up = el('trendDirection').value === 'up';
+      if (entry !== null) {
+        const up = el('trendDirection').value === 'up';
         // Stand-in stop: only the zone is needed here, so a stop error must not hide the marks.
         try { marks = entryMarks(plan({ high: el('swingHigh').valueAsNumber, low: el('swingLow').valueAsNumber, direction: el('trendDirection').value, entry, stop: up ? entry / 2 : entry * 2, eps: 0.5 * Math.pow(10, -precision) }).zone); } catch (_) { marks = new Map(); }
       }
@@ -143,7 +147,7 @@
           el('fibLevels').append(row);
         }
       }
-      renderPlan(rawEntry, precision, price, percent);
+      renderPlan(entry, precision, price, percent);
     } catch (error) {
       el('fibPlan').hidden = true;
       el('fibError').textContent = error.message; el('fibError').hidden = false;
@@ -153,20 +157,19 @@
       el('fibLevels').replaceChildren();
     }
   }
-  function renderPlan(rawEntry, precision, price, percent) {
+  function renderPlan(entry, precision, price, percent) {
     const box = el('fibPlan');
-    if (rawEntry === '') { box.hidden = true; return; }
+    if (entry === null) { box.hidden = true; return; }
     box.hidden = false;
     const up = el('trendDirection').value === 'up';
-    const rawStop = el('stopPrice').value.trim();
-    const entry = el('entryPrice').valueAsNumber;
+    const stop = optionalPrice(el('stopPrice'));
     const name = level => level.ratio === 0 ? `the swing ${up ? 'high' : 'low'} (0%)`
       : level.ratio === 1 ? `the swing ${up ? 'low' : 'high'} (100%)` : `${percent(level.ratio)} (${price(level.price)})`;
     const pull = d => `${Number((d * 100).toFixed(1))}%`;
     let p = null; let err = '';
     try {
       p = plan({ high: el('swingHigh').valueAsNumber, low: el('swingLow').valueAsNumber, direction: el('trendDirection').value,
-        entry, stop: rawStop === '' ? null : el('stopPrice').valueAsNumber, eps: 0.5 * Math.pow(10, -precision) });
+        entry, stop, eps: 0.5 * Math.pow(10, -precision) });
     } catch (e) { err = e.message; }
     if (!p) {
       // Still describe where the entry sits, using the swing start as a harmless stop stand-in.
