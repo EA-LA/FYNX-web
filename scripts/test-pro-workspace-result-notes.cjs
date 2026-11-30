@@ -28,7 +28,7 @@ async function withPaidResult(tool, exercise, tier = 'starter') {
           if (req.action === 'status') return { data: { tier, plans: PLANS } };
           if (req.action === 'list') return { data: { items: [], limit: 25 } };
           ran = req;
-          return { data: { result: run(req.product, req.input, [{ pl: 120 }, { pl: -40 }]) } };
+          return { data: { result: run(req.product, req.input, [{ pl: 120, currency: 'USD' }, { pl: -40, currency: 'USD' }]) } };
         }
       }
     };
