@@ -561,7 +561,7 @@ test('initial Pro verification failure does not advertise an unknown billing acc
 });
 
 test('paid Journal path inspector explains first loss, recovery and account currency',async()=>{
- const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>d.action==='run'?{result:{curve:[-20,10,5,15]}}:undefined});
+ const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>d.action==='run'?{result:{curve:[-20,10,5,15],journalCurrency:{unit:'USD'}}}:undefined});
  try{
   h.document.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
   const details=h.document.querySelector('.path-inspector');assert.ok(details);assert.equal(details.open,false);
@@ -585,7 +585,7 @@ test('paid simulation inspector includes starting equity and expires with change
 });
 test('empty or invalid paths produce no inspector, and guest analysis remains blocked',async()=>{
  for(const curve of [[],[1,NaN]]){
-  const h=await load({user:true,tier:'starter',handler:d=>d.action==='run'?{result:{curve}}:undefined});
+  const h=await load({user:true,tier:'starter',handler:d=>d.action==='run'?{result:{curve,journalCurrency:{unit:'USD'}}}:undefined});
   try{h.document.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));assert.equal(h.document.querySelector('.path-inspector'),null);assert.equal(h.document.querySelector('#result svg'),null);}finally{h.close();}
  }
  const h=await load();try{h.document.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));assert.equal(h.calls.filter(c=>c.action==='run').length,0);assert.equal(h.document.querySelector('.path-inspector'),null);}finally{h.close();}
@@ -710,7 +710,7 @@ test('paid Journal chart includes zero and the first trade even for a single gai
   [[20],'10,150 590,20','range 0 to 20'],
   [[-20,-10],'10,20 300,150 590,85','range -20 to 0']
  ]){
-  const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>d.action==='run'?{result:{curve}}:undefined});
+  const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>d.action==='run'?{result:{curve,journalCurrency:{unit:'USD'}}}:undefined});
   try{
    h.document.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
    const area=h.document.getElementById('result');
@@ -991,8 +991,8 @@ test('late paid analysis and list responses are discarded before Firebase notifi
 });
 
 test('saved Journal analysis labels its snapshot and explicitly compares without replacing it',async()=>{
- const saved={id:'snapshot',name:'November review',product:'analytics',createdAt:Date.UTC(2026,10,7,16),input:{},result:{trades:1,netPL:100,winRate:100}};
- let current={trades:2,netPL:60,winRate:50},fail=false;
+ const saved={id:'snapshot',name:'November review',product:'analytics',createdAt:Date.UTC(2026,10,7,16),input:{},result:{trades:1,netPL:100,winRate:100,journalCurrency:{unit:'USD'}}};
+ let current={trades:2,netPL:60,winRate:50,journalCurrency:{unit:'USD'}},fail=false;
  const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:data=>{
   if(data.action==='list')return {items:[saved],limit:25};
   if(data.action==='run'){if(fail)throw Error('Journal temporarily unavailable');return {result:current};}
@@ -1007,7 +1007,7 @@ test('saved Journal analysis labels its snapshot and explicitly compares without
   await compare.onclick();
   assert.equal(h.calls.filter(x=>x.action==='run'&&x.product==='analytics').length,1);
   const rows=()=>[...result.querySelectorAll('section table tbody tr')].map(row=>[...row.cells].map(cell=>cell.textContent));
-  assert.deepEqual(rows(),[['Trades','1','2','+1'],['Net P/L','100','60','-40'],['Win rate','100%','50%','-50 pp']]);
+  assert.deepEqual(rows(),[['Trades with valid realized P/L','1','2','+1'],['Net P/L','100 USD','60 USD','-40 USD'],['Win rate','100%','50%','-50 pp']]);
   assert.equal(result.querySelectorAll('section table tbody th[scope=row]').length,3);
   assert.match(result.querySelector(':scope > .metric-grid').textContent,/Net P\/L100/);
   assert.equal(doc.getElementById('workspaceName').value,saved.name);
@@ -1057,7 +1057,7 @@ test('paid result tables are named keyboard-focusable scroll regions',async()=>{
  for(const [tool,tier,labels] of cases){
   const h=await load({user:true,tier,query:'?tool='+tool,handler:d=>{
    if(d.action!=='run')return;
-   const result=run(d.product,d.input,[{pl:120},{pl:-40}]);
+   const result=run(d.product,d.input,[{pl:120,currency:'USD'},{pl:-40,currency:'USD'}]);
    if(tool==='analytics')result.rows=[{session:'London',trades:2,netPL:80}];
    return {result};
   }});
@@ -1101,7 +1101,7 @@ test('saved Journal comparison exposes its own named keyboard-scroll region',asy
 test('paid Journal displays the recorded dates and valid trade numbers for the maximum drawdown period',async()=>{
  const {run}=require('../backend/consumer-core.cjs');
  const history=[{date:'2026-11-02',pl:100},{date:'2026-11-03',pl:'invalid'},{date:'2026-11-08',pl:-60},{date:'2026-11-21',pl:60}];
- const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>d.action==='run'?{result:run('analytics',{},history)}:undefined});
+ const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>d.action==='run'?{result:run('analytics',{},history.map(row=>({...row,currency:'USD'})))}:undefined});
  try{
   h.document.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
   const section=h.document.querySelector('[aria-labelledby="journal-drawdown-period"]');
@@ -1120,7 +1120,7 @@ test('paid Journal drawdown marks the baseline, missing date, no recovery and no
  let history=[{pl:-10,date:'2026-02-30'}];
  const legacy={id:'legacy',name:'Old Journal',product:'analytics',input:{},result:{trades:1,maxDrawdown:5,curve:[-5]}};
  const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>{
-  if(d.action==='run')return {result:run('analytics',{},history)};
+  if(d.action==='run')return {result:run('analytics',{},history.map(row=>({...row,currency:'USD'})))};
   if(d.action==='list')return {items:[legacy],limit:25};
  }});
  try{
@@ -1184,5 +1184,43 @@ test('an unpaid Journal visitor does not see the date controls or send an export
   h.document.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
   assert.equal(h.calls.some(c=>c.action==='run'),false);
   assert.equal(h.document.querySelector('#result a[download]'),null);
+ }finally{h.close();}
+});
+
+test('paid Journal comparison never subtracts unmatched or unverified currencies',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const old={id:'old',product:'analytics',name:'Old snapshot',input:{},result:{trades:2,netPL:60,winRate:50,curve:[100,60],notice:'Based on recorded realized P/L, in account currency.'}};
+ const usd={...old,id:'usd',name:'USD snapshot',result:run('analytics',{},[{pl:100,currency:'USD'},{pl:-40,currency:'USD'}])};
+ let current=run('analytics',{},[{pl:200,currency:'JPY'}]);
+ const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>{
+  if(d.action==='list')return {items:[old,usd],limit:25};
+  if(d.action==='run')return {result:current};
+ }});
+ try{
+  const doc=h.document;
+  const open=[...doc.querySelectorAll('#savedItems article button')].filter(b=>b.textContent==='Open');
+  const area=doc.getElementById('result');
+  const compare=async()=>{await area.querySelector('[aria-labelledby="journal-snapshot-title"] button').onclick();return [...area.querySelectorAll('section table tbody tr')].map(tr=>[...tr.cells].map(c=>c.textContent));};
+  open[0].onclick();
+  assert.match(area.textContent,/Historical result. Its currency was not verified/);
+  assert.ok(area.querySelector('svg'),'original saved path remains readable');
+  assert.deepEqual((await compare())[1],['Net P/L','60 (historical currency unverified)','200 JPY','—']);
+  open[1].onclick();
+  assert.deepEqual((await compare())[1],['Net P/L','60 USD','200 JPY','—']);
+  current=run('analytics',{},[{pl:200,currency:'JPY'},{pl:100,currency:'USD'},{pl:null,currency:'USD'}]);
+  const rows=await compare();
+  assert.deepEqual(rows[1],['Net P/L','60 USD','—','—']);
+  assert.match(area.textContent,/Current Journal: Monetary totals.*Records with invalid realized P\/L were omitted/);
+  doc.getElementById('toolForm').onsubmit({preventDefault(){}});
+  await new Promise(r=>setImmediate(r));
+  assert.equal(area.querySelector('svg'),null);
+  assert.equal(area.querySelector('#journal-drawdown-period'),null);
+  assert.match(area.textContent,/Counts, win rates and streaks/);
+  current=old.result;
+  doc.getElementById('toolForm').onsubmit({preventDefault(){}});
+  await new Promise(r=>setImmediate(r));
+  assert.equal(area.querySelector('svg'),null,'older callable data is not mislabelled in a new analysis');
+  assert.match(area.textContent,/currency for this run could not be verified/);
+  assert.equal(h.calls.some(d=>['save','delete'].includes(d.action)),false);
  }finally{h.close();}
 });
