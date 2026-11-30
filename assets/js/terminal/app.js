@@ -892,9 +892,28 @@
 
   /* --- ECO, EARNINGS, CORR, SESSIONS ---------------------------------------- */
   function ecoEvents() { const ccy = D().ccy; return (S.calendar?.events || []).filter(e => (!S.ecoHigh || e.impact === 'high') && (!ccy || ccy.includes(e.currency))).sort((a, b) => Date.parse(a.time) - Date.parse(b.time)); }
-  function ecoRow(e) {
-    const past = Date.parse(e.time) < Date.now();
-    const r = rowButton('fx-eco' + (past ? ' past' : ''), () => inspect(e.title, h => { kv(h, [['Currency', e.currency], ['Time', new Date(e.time).toLocaleString()], ['Impact', e.impact], ['Forecast', e.forecast || '—'], ['Previous', e.previous || '—'], ['Status', past ? 'Scheduled time has passed — check the source for the actual figure' : 'Upcoming'], ['Source', link('Forex Factory ↗︎', 'https://www.forexfactory.com/calendar')]]); h.append(btn('Full calendar ▸', 'fx-chip fx-chip-link', () => openPage('cal'))); }), e.title);
+  // An HTTP-successful archive can still be out of date. This is a display check only;
+  // keep the source selection and raw event data used by other Terminal consumers unchanged.
+  function calendarView(now = Date.now()) {
+    const data = S.calendar;
+    if (!data) return {message: S.feeds.calendar === false ? 'The economic calendar is unavailable right now. FYNX retries automatically.' : 'Loading calendar…'};
+    const from = Date.parse(data.from), to = Date.parse(data.to);
+    const source = typeof data.source === 'string' && data.source.trim() ? ' · ' + data.source.trim() : '';
+    if (!Number.isFinite(from) || !Number.isFinite(to) || from >= to) {
+      return {message: 'Calendar coverage could not be verified. Current economic schedule unavailable.' + source};
+    }
+    const stamp = t => new Date(t).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+    const window = `${stamp(from)} to before ${stamp(to)}${source}`;
+    const current = now >= from && now < to;
+    if (current) return {current, from, to, message: 'Published calendar window: ' + window};
+    if (now >= to) return {message: 'Archived events only. Current economic schedule unavailable. Archive window: ' + window};
+    return {message: 'Calendar window has not started. Current economic schedule unavailable. Published window: ' + window};
+  }
+  function ecoRow(e, view) {
+    const at = Date.parse(e.time), past = at < Date.now();
+    const status = past ? 'Scheduled time has passed — check the source for the actual figure'
+      : !view || (view.current && at >= view.from && at < view.to) ? 'Upcoming' : 'Listed in the snapshot; not verified as part of the current schedule';
+    const r = rowButton('fx-eco' + (past ? ' past' : ''), () => inspect(e.title, h => { kv(h, [['Currency', e.currency], ['Time', new Date(e.time).toLocaleString()], ['Impact', e.impact], ['Forecast', e.forecast || '—'], ['Previous', e.previous || '—'], ['Status', status], ['Source', link('Forex Factory ↗︎', 'https://www.forexfactory.com/calendar')]]); h.append(btn('Full calendar ▸', 'fx-chip fx-chip-link', () => openPage('cal'))); }), e.title);
     r.append(el('time', '', new Date(e.time).toLocaleString([], {weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'})), el('b', 'cc-' + e.currency, e.currency), el('i', 'imp-' + e.impact, ''), el('span', 'fx-ht', e.title), tk(el('span', 'fx-num', e.forecast || ''), ecoKey(e) + ':f', e.forecast || null), tk(el('span', 'fx-num fx-dim', e.previous || ''), ecoKey(e) + ':p', e.previous || null));
     return r;
   }
@@ -902,10 +921,16 @@
     const ccy = D().ccy;
     setText('t-eco', ccy ? `${ccy.join('/')} calendar` : 'Economic calendar');
     tabs('eco-tabs', [[false, 'All'], [true, 'High']], S.ecoHigh, v => { S.ecoHigh = v; renderEco(); });
-    const host = panel('eco'), ev = ecoEvents();
-    if (!ev.length) return S.calendar ? empty(host, 'No events match.') : pending(host, 'calendar', 'Loading calendar…', 'The economic calendar is unavailable right now. FYNX retries automatically.');
-    const now = Date.now(); let marked = false;
-    for (const e of ev) { if (Date.parse(e.time) >= now && !marked) { host.append(el('div', 'fx-nowline', 'NOW')); marked = true; } host.append(ecoRow(e)); }
+    const now = Date.now(), view = calendarView(now), host = panel('eco'), ev = ecoEvents();
+    if (!S.calendar) return empty(host, view.message);
+    host.append(el('p', 'fx-foot', view.message));
+    if (!ev.length) return empty(host, 'No events match in this snapshot.');
+    let marked = false;
+    for (const e of ev) {
+      const at = Date.parse(e.time);
+      if (view.current && at >= now && at < view.to && !marked) { host.append(el('div', 'fx-nowline', 'NOW')); marked = true; }
+      host.append(ecoRow(e, view));
+    }
     // Scroll only inside the calendar panel; scrollIntoView also moved the whole page on phones.
     const nowLine = host.querySelector('.fx-nowline'); if (nowLine) host.scrollTop += nowLine.getBoundingClientRect().top - host.getBoundingClientRect().top;
   }
@@ -1881,7 +1906,7 @@
 
   const CORE = {S, M, $, el, btn, link, svg, kv, inspect, signed, tone, ago, hhmm, day, fmt, big, count, finite, empty, rowButton, tabs, say,
     CATALOG, EDGE, FX_TO_EDGE, EDGE_TO_FX, NEWS_CATS, DESK_DEFS, DESK_ORDER, SESSIONS, EXCHANGES, FUTSPEC, KEYS, CALC_TITLE,
-    info, nameOf, shortOf, quoteFor, stat, digitsOf, universe, resolve, focusOn, setDesk, setSymbol, clearSymbol, clearFocus, setCompare, addCompare, removeCompare, setMode, modeOf, canon, symCurrencies, openFinder, symHistory, fnMarket, riskStats, compareChart, benchFor, symClass, perfOf, volOf, getSlots, PANELS, PANEL_DESC, EXTRA_GROUPS, LINK_LABEL, RENDER, TABBED, store, TDATA, WDATA, MKQ, report, setText, panel, nextEvents, buildGrid, renderDeskBar, lineChart, curveChart, tenorGrid, finTable, headlineRow, quoteRow, ecoRow, intelItems, intelRow, biasRows, trendPos, optSummary, chainTable, calculator, renderJournal, sessionRows, periodReturn, setCurve,
+    info, nameOf, shortOf, quoteFor, stat, digitsOf, universe, resolve, focusOn, setDesk, setSymbol, clearSymbol, clearFocus, setCompare, addCompare, removeCompare, setMode, modeOf, canon, symCurrencies, openFinder, symHistory, fnMarket, riskStats, compareChart, benchFor, symClass, perfOf, volOf, getSlots, PANELS, PANEL_DESC, EXTRA_GROUPS, LINK_LABEL, RENDER, TABBED, store, TDATA, WDATA, MKQ, report, setText, panel, nextEvents, buildGrid, renderDeskBar, lineChart, curveChart, tenorGrid, finTable, headlineRow, quoteRow, ecoRow, calendarView, intelItems, intelRow, biasRows, trendPos, optSummary, chainTable, calculator, renderJournal, sessionRows, periodReturn, setCurve,
     loadSeries, loadFin, loadDirectory, findCompany, loadNews, loadBriefing, getJSON, D, R, run, renderAll, PAGE_NAMES: PAGES, openPage, tk, commitTicks};
   PG = window.FynxTerminalPages ? window.FynxTerminalPages(CORE) : null;
   CORE.PG = PG;

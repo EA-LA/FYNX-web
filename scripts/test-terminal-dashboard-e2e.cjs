@@ -110,12 +110,16 @@ function harness() {
 let browser;
 test.before(async () => { browser = await chromium.launch({executablePath, args: ['--no-sandbox']}); });
 test.after(async () => { await browser?.close(); });
-async function boot({time = NOW, width = 1600, height = 1100, phone = false, equityData = equities} = {}) {
+async function boot({time = NOW, width = 1600, height = 1100, phone = false, equityData = equities, calendar, omitCalendarViewExport = false} = {}) {
   const ctx = await browser.newContext({viewport: {width, height}, isMobile: phone, hasTouch: phone}), page = await ctx.newPage();
   await page.clock.install({time: new Date(time)});
   const json = (route, body) => route.fulfill({contentType: 'application/json', body: JSON.stringify(body)});
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
+    if (calendar && url.pathname.endsWith('/research/calendar.json')) {
+      const snapshot = url.origin === ORIGIN ? calendar.fallback : calendar.primary;
+      return snapshot ? json(route, snapshot) : route.fulfill({status: 503, body: ''});
+    }
     if (url.origin === ORIGIN && url.pathname === '/fn/market.js') {
       const op = url.searchParams.get('op'), sym = url.searchParams.get('symbol');
       if (op === 'bars' && BARS[sym]) return json(route, BARS[sym]);
@@ -124,6 +128,9 @@ async function boot({time = NOW, width = 1600, height = 1100, phone = false, equ
     }
     if (url.origin === ORIGIN) {
       if (url.pathname === '/terminal.html') return route.fulfill({contentType: 'text/html', body: harness()});
+      if (omitCalendarViewExport && url.pathname === '/assets/js/terminal/app.js') {
+        return route.fulfill({contentType: TYPES['.js'], body: fs.readFileSync(path.join(root, 'assets/js/terminal/app.js'), 'utf8').replace('ecoRow, calendarView, intelItems', 'ecoRow, intelItems')});
+      }
       const file = path.join(root, decodeURIComponent(url.pathname));
       if (file.startsWith(root) && fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({contentType: TYPES[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file)});
       return route.fulfill({status: 404, body: ''});
@@ -351,6 +358,75 @@ for (const width of [1365,390]) test(`INDUSTRIES keeps the active sector and sor
     assert.equal(await all.getAttribute('aria-pressed'), 'true');
     assert.ok((await names()).length >= 17, 'clear the sector without changing sort');
     assert.equal(await value.locator('..').getAttribute('aria-sort'), 'ascending');
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+const calendarFixture = (from, to, title, time) => ({
+  from, to, updatedAt: from + 'T00:00:00Z', source: 'Calendar fixture source',
+  events: [{title, time, currency: 'USD', impact: 'high', forecast: '1.1%', previous: '0.9%'}]
+});
+for (const width of [1365, 390]) test(`Terminal CAL differentiates archived fallback from the published window at ${width}px`, async () => {
+  const time = Date.parse('2026-11-30T13:10:00Z');
+  const fallback = calendarFixture('2026-11-01', '2026-11-08T00:00:00Z', 'Archived release fixture', '2026-11-03T15:00:00Z');
+  const primary = calendarFixture('2026-11-29', '2026-12-06T00:00:00Z', 'Current release fixture', '2026-12-01T15:00:00Z');
+  for (const {calendar, match, title} of [
+    {calendar: {fallback}, match: /Archived events only.*Current economic schedule unavailable.*2026-11-08 00:00 UTC/, title: 'Archived release fixture'},
+    {calendar: {primary, fallback}, match: /Published calendar window:.*2026-12-06 00:00 UTC/, title: 'Current release fixture'},
+  ]) {
+    const {ctx, page, errors} = await boot({width, height: 900, phone: width === 390, time, calendar});
+    try {
+      await command(page, 'CAL');
+      const p = page.locator('#fx-page');
+      const row = p.getByRole('button', {name: title, exact: true});
+      await row.waitFor();
+      assert.match(await p.innerText(), match);
+      assert.match(await p.innerText(), /Calendar fixture source/);
+      assert.equal(await p.getByRole('button', {name: title === primary.events[0].title ? fallback.events[0].title : primary.events[0].title, exact: true}).count(), 0);
+      await (width === 390 ? row.tap() : row.press('Enter'));
+      const inspect = page.locator('#fx-inspect');
+      assert.match(await inspect.innerText(), /1\.1%/);
+      assert.match(await inspect.innerText(), /0\.9%/);
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      const panel = page.locator('#b-eco');
+      assert.match(await panel.innerText(), match);
+      assert.equal(await panel.locator('.fx-nowline').count(), calendar.primary ? 1 : 0);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }
+});
+
+test('Terminal CAL reports missing coverage, rejected requests and the exclusive end without a false current schedule', async () => {
+  const time = Date.parse('2026-11-30T00:00:00Z');
+  const expired = calendarFixture('2026-11-23', '2026-11-30T00:00:00Z', 'Release before the boundary', '2026-11-26T15:00:00Z');
+  const future = calendarFixture('2026-12-01', '2026-12-07T00:00:00Z', 'Next-window fixture', '2026-12-01T15:00:00Z');
+  for (const [snapshot, match] of [
+    [expired, /Archived events only/],
+    [future, /Calendar window has not started.*Current economic schedule unavailable/],
+    [{...expired, to: ''}, /Calendar coverage could not be verified/],
+    [null, /The economic calendar is unavailable right now/]
+  ]) {
+    const {ctx, page} = await boot({time, calendar: {fallback: snapshot}});
+    try {
+      await command(page, 'CAL');
+      assert.match(await page.locator('#fx-page').innerText(), match);
+      assert.match(await page.locator('#b-eco').innerText(), match);
+      assert.equal(await page.locator('#b-eco .fx-nowline').count(), 0, 'no current marker outside a verified window');
+    } finally { await ctx.close(); }
+  }
+});
+
+
+test('Terminal CAL still opens when independently cached app.js lacks the coverage helper', async () => {
+  const time = Date.parse('2026-11-30T13:10:00Z');
+  const calendar = {fallback: calendarFixture('2026-11-01', '2026-11-08T00:00:00Z', 'Archived release fixture', '2026-11-03T15:00:00Z')};
+  const {ctx, page, errors} = await boot({calendar, time, omitCalendarViewExport: true});
+  try {
+    await command(page, 'CAL');
+    const p = page.locator('#fx-page');
+    await p.getByRole('button', {name: 'Archived release fixture', exact: true}).waitFor();
+    assert.match(await p.innerText(), /Calendar coverage could not be verified/);
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });
