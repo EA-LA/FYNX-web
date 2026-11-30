@@ -401,6 +401,7 @@
   }
   // Quote-driven panels redraw when a new quote batch arrives (their cells flash through the shared tick system).
   window.addEventListener('fynx:ticks', () => T.R('usm', 'glob', 'tsy'));
+  let redrawOpenHeatMap = null;
   // Refresh: intraday bars every 2 minutes and member data every 10 while any of these panels is on screen.
   setInterval(async () => {
     if (document.hidden) return;
@@ -408,7 +409,9 @@
   }, 120000);
   setInterval(async () => {
     if (document.hidden || !['dsect', 'big', 'glam', 'ixm'].some(k => $('tp-' + k)) && !document.querySelector('.ov-grid,.xm-box,.ind-table')) return;
-    await loadEq(true); T.R('dsect', 'big', 'glam', 'ixm'); PG?.refresh?.('overview'); PG?.refresh?.('hmap'); PG?.refresh?.('industries');
+    await loadEq(true); T.R('dsect', 'big', 'glam', 'ixm'); PG?.refresh?.('overview');
+    if (!redrawOpenHeatMap?.()) PG?.refresh?.('hmap');
+    PG?.refresh?.('industries');
   }, EQ_TTL);
   if (!PG) return;
 
@@ -478,9 +481,22 @@
     function draw() {
       syncTabs(indexTabs, indexChoices, ix);
       syncTabs(periodTabs, periodChoices, period);
+      const active = document.activeElement, focusedSymbol = box.contains(active) && active.dataset.xmSymbol;
+      let matchingTile;
+      function restoreFocus() {
+        if (!focusedSymbol || document.activeElement !== document.body) return;
+        const visible = matchingTile?.getBoundingClientRect();
+        const target = visible?.width > 0 && visible.height > 0 ? matchingTile : indexTabs.querySelector('[aria-pressed="true"]');
+        target?.focus({preventScroll: true});
+        target?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+      }
       box.replaceChildren();
       const qs = members(ix).map(mq).filter(q => q && finite(q.cap) && q.cap > 0), lim = LIM[period];
-      if (!qs.length) return box.append(el('p', 'fx-empty', 'Market values are not available right now.'));
+      if (!qs.length) {
+        box.append(el('p', 'fx-empty', 'Market values are not available right now.'));
+        restoreFocus();
+        return;
+      }
       const W = box.clientWidth || 1200, H = Math.max(420, Math.min(900, Math.round(W * 0.56)));
       box.style.height = H + 'px';
       const bySec = new Map(); for (const q of qs) { if (!bySec.has(q.sector)) bySec.set(q.sector, []); bySec.get(q.sector).push(q); }
@@ -493,7 +509,10 @@
           const ih = ind.h > 46 && ind.w > 70 ? 11 : 0; if (ih) ig.append(el('span', 'xm-indh', ind.name));
           for (const t of squarify(ind.list.map(q => ({q, v: q.cap})), 0, ih, ind.w, ind.h - ih)) {
             const v = ret(t.q, period), tile = btn('', 'xm-tile', () => T.setSymbol({symbol: t.q.sym, name: t.q.name}), `${t.q.sym} ${t.q.name}: ${pct(v)} · ${cap(t.q.cap)}`);
-            Object.assign(tile.style, {left: t.x + 'px', top: t.y + 'px', width: t.w + 'px', height: t.h + 'px', background: heat(v, lim)});
+            tile.dataset.xmSymbol = t.q.sym;
+            if (focusedSymbol === t.q.sym) matchingTile = tile;
+            // Sector and industry containers clip their children, so keep the keyboard outline inside each tile.
+            Object.assign(tile.style, {left: t.x + 'px', top: t.y + 'px', width: t.w + 'px', height: t.h + 'px', background: heat(v, lim), outlineOffset: '-2px'});
             tile.title = `${t.q.sym} · ${t.q.name}\n${t.q.industry}\n${PERIODS[period]}: ${pct(v)} · $${cap(t.q.cap)}`;
             const fs = Math.max(0, Math.min(40, Math.sqrt(t.w * t.h) / 4.2));
             if (fs >= 7 && t.w > 22) { tile.style.fontSize = fs.toFixed(1) + 'px'; tile.append(el('b', '', t.q.sym)); if (t.h > fs * 2.4) tile.append(tk(el('span', '', pct(v)), period === '1D' ? 'eq:chg:' + t.q.sym : '', period === '1D' ? v : null)); }
@@ -504,10 +523,26 @@
         box.append(sec);
       }
       legend.replaceChildren(...[-lim, -lim * 2 / 3, -lim / 3, 0, lim / 3, lim * 2 / 3, lim].map(v => { const s = el('span', '', signed(v, lim >= 10 ? 0 : 1, '%')); s.style.background = heat(v, lim); return s; }));
+      restoreFocus();
     }
     host.append(bar, box, legend, PG.sourceNote(`Size = market value (Nasdaq screener; Nasdaq-100 list for members it lacks) · colour = ${'performance'} · S&P 500 groups use GICS sectors and sub-industries (Wikipedia list); Nasdaq-100 and Dow members outside the S&P 500 use exchange-reported sectors · delayed · click a tile to load the stock`));
     draw();
-    const ro = new ResizeObserver(() => { if (!box.isConnected) return ro.disconnect(); const w = box.clientWidth; if (Math.abs(w - (box._w || 0)) > 40) { box._w = w; draw(); } }); ro.observe(box); box._w = box.clientWidth;
+    // The scheduled equity refresh can replace tiles without replacing the route, toolbar or scroll context.
+    function redrawHere() {
+      if (!alive() || !box.isConnected) {
+        if (redrawOpenHeatMap === redrawHere) redrawOpenHeatMap = null;
+        return false;
+      }
+      draw();
+      return true;
+    }
+    redrawOpenHeatMap = redrawHere;
+    const ro = new ResizeObserver(() => {
+      if (!box.isConnected) { if (redrawOpenHeatMap === redrawHere) redrawOpenHeatMap = null; return ro.disconnect(); }
+      const w = box.clientWidth;
+      if (Math.abs(w - (box._w || 0)) > 40) { box._w = w; redrawHere(); }
+    });
+    ro.observe(box); box._w = box.clientWidth;
   });
 
   /* ---------- INDUSTRIES ---------- */

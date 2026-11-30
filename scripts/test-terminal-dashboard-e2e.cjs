@@ -110,7 +110,7 @@ function harness() {
 let browser;
 test.before(async () => { browser = await chromium.launch({executablePath, args: ['--no-sandbox']}); });
 test.after(async () => { await browser?.close(); });
-async function boot({time = NOW, width = 1600, height = 1100, phone = false} = {}) {
+async function boot({time = NOW, width = 1600, height = 1100, phone = false, equityData = equities} = {}) {
   const ctx = await browser.newContext({viewport: {width, height}, isMobile: phone, hasTouch: phone}), page = await ctx.newPage();
   await page.clock.install({time: new Date(time)});
   const json = (route, body) => route.fulfill({contentType: 'application/json', body: JSON.stringify(body)});
@@ -128,7 +128,7 @@ async function boot({time = NOW, width = 1600, height = 1100, phone = false} = {
       if (file.startsWith(root) && fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({contentType: TYPES[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file)});
       return route.fulfill({status: 404, body: ''});
     }
-    if (url.pathname.endsWith('/terminal-data/equities.json')) return json(route, equities());
+    if (url.pathname.endsWith('/terminal-data/equities.json')) return json(route, equityData());
     if (url.pathname.endsWith('/terminal-data/scanner.json')) return json(route, scanner());
     if (url.pathname.endsWith('/terminal-data/markets.json')) return json(route, markets());
     return route.fulfill({status: 404, contentType: 'application/json', body: '{}'});
@@ -256,4 +256,57 @@ test('HMAP keeps index and period controls focused through selection and a respo
       assert.deepEqual(errors,[]);
     } finally { await ctx.close(); }
   }
+});
+
+for (const width of [1365,390]) test(`HMAP restores the exact tile after redraw and falls back safely at ${width}px`, async () => {
+  const phone = width === 390;
+  let removeNVDA = false;
+  const {ctx,page,errors} = await boot({width,height:900,phone,equityData: () => {
+    const d=equities();
+    if (removeNVDA) for (const key of Object.keys(d.indices)) d.indices[key]=d.indices[key].filter(s=>s!=='NVDA');
+    return d;
+  }});
+  try {
+    await command(page,'HMAP');
+    const map=page.locator('.xm-box'), tile=map.locator('.xm-tile[aria-label^="NVDA "]');
+    await tile.waitFor();
+    const index=page.locator('.ov-bar').getByRole('button',{name:'NASDAQ 100',exact:true});
+    if(phone) await index.tap(); else await index.press('Enter');
+    const end=page.locator('.ov-bar').getByRole('button',{name:'1Y',exact:true});
+    await end.focus();
+    for(let i=0;i<16&&!await tile.evaluate(t=>document.activeElement===t);i++) await page.keyboard.press('Tab');
+    assert.equal(await tile.evaluate(t=>document.activeElement===t),true,'reach the stock by keyboard before resizing');
+    await tile.evaluate(t=>{t.dataset.oldHmapTile='true';});
+    await page.setViewportSize({width:width+100,height:900});
+    await page.waitForFunction(()=>!document.querySelector('[data-old-hmap-tile]'));
+    assert.equal(await tile.evaluate(t=>document.activeElement===t),true,'responsive redraw retains the same symbol');
+    assert.equal(await tile.evaluate(t=>{
+      const r=t.getBoundingClientRect(), inset=parseFloat(getComputedStyle(t).outlineOffset);
+      return t.matches(':focus-visible') && inset<0 && r.right>0 && r.bottom>0 && r.left<innerWidth && r.top<innerHeight;
+    }),true,'focus is visible in the resized viewport with the ring inside the clipped tile');
+    const next = await tile.evaluate(t=>{const tiles=[...t.closest('.xm-box').querySelectorAll('.xm-tile')];return tiles[tiles.indexOf(t)+1]?.getAttribute('aria-label');});
+    assert.ok(next,'NVDA is not the last tile in this fixture');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')),next,'Tab follows the new tile order');
+
+    const outside=page.locator('#fx-command');
+    await outside.focus();
+    await tile.evaluate(t=>{t.dataset.oldHmapTile='true';});
+    await page.setViewportSize({width,height:900});
+    await page.waitForFunction(()=>!document.querySelector('[data-old-hmap-tile]'));
+    assert.equal(await outside.evaluate(t=>document.activeElement===t),true,'resizing does not steal focus from the command box');
+
+    await tile.evaluate(t=>{t.dataset.oldHmapTile='true';});
+    await page.clock.fastForward(601000);
+    await page.waitForFunction(()=>!document.querySelector('[data-old-hmap-tile]'));
+    assert.equal(await outside.evaluate(t=>document.activeElement===t),true,'the scheduled refresh does not steal outside focus');
+
+    await tile.focus();
+    removeNVDA=true;
+    await page.clock.fastForward(601000);
+    await tile.waitFor({state:'detached'});
+    assert.equal(await index.evaluate(t=>document.activeElement===t),true,'missing symbol falls back to the selected index, not another stock');
+    assert.equal(await index.getAttribute('aria-pressed'),'true');
+    assert.deepEqual(errors,[]);
+  } finally { await ctx.close(); }
 });
