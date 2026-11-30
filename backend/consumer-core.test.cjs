@@ -589,3 +589,46 @@ test('paid Journal CSV appends recorded currency without changing prior columns 
 test('empty paid Journal CSV retains its currency header',()=>{
  assert.deepEqual(run('export',{},[]),{csv:'Date,Symbol,Session,Realized P/L,Notes,Currency\r\n',rows:0});
 });
+
+test('Professional simulation counts exact 10% drawdown breaches and does not fabricate recovery',()=>{
+ const args={balance:10000,riskPct:10,winRate:0,rewardRisk:2,trades:1};
+ const one=run('simulation',args);
+ assert.equal(one.pathsReachingTenPercentDrawdown,'100%');
+ assert.equal(one.firstTenPercentDrawdownRecovery,'0% (0 of 500)');
+ for(const control of [{...args,riskPct:9.9999},{...args,winRate:100}]){
+  const result=run('simulation',control);
+  assert.equal(result.pathsReachingTenPercentDrawdown,'0%');
+  assert.equal(result.firstTenPercentDrawdownRecovery,'Not applicable (no paths reached 10%)');
+ }
+});
+
+test('Professional simulation measures first-crossing recovery before the horizon, even if the path falls again',()=>{
+ const args={balance:10000,riskPct:10,winRate:50,rewardRisk:10/9,trades:12};
+ let seed=123456789n,crossed=0,recovered=0,recoveredThenFell=0,recoveredAtEquality=0;
+ for(let n=0;n<500;n++){
+  const equity=[args.balance];
+  for(let t=0;t<args.trades;t++){
+   seed=(seed*1664525n+1013904223n)&0xffffffffn;
+   equity.push(equity.at(-1)*(1+(seed<2147483648n?args.rewardRisk:-1)*args.riskPct/100));
+  }
+  const peaks=equity.map((_,i)=>Math.max(...equity.slice(0,i+1)));
+  const crossing=equity.findIndex((v,i)=>(peaks[i]-v)/peaks[i]*100>=10-1e-9);
+  if(crossing===-1)continue;
+  crossed++;
+  const target=peaks[crossing];
+  const next=equity.findIndex((v,i)=>i>crossing&&v/target>=1-1e-12);
+  if(next===-1)continue;
+  recovered++;
+  if(Math.abs(equity[next]/target-1)<=1e-12)recoveredAtEquality++;
+  if(equity.at(-1)<target&&equity.some((v,i)=>i>next&&(peaks[i]-v)/peaks[i]*100>=10-1e-9))recoveredThenFell++;
+ }
+ assert.ok(recoveredAtEquality>0,'fixture includes exactly regained peaks');
+ assert.ok(recoveredThenFell>0,'fixture distinguishes recovery from finishing recovered');
+ assert.deepEqual([recovered,crossed],[374,500]);
+ const r=run('simulation',args);
+ assert.equal(r.firstTenPercentDrawdownRecovery,'74.8% (374 of 500)');
+ assert.match(r.notice,/only paths that reached 10% drawdown.*first crossing within the selected trades per path/);
+ const partial=run('simulation',{balance:10000,riskPct:1,winRate:45,rewardRisk:2,trades:100});
+ assert.equal(partial.pathsReachingTenPercentDrawdown,'19.4%');
+ assert.equal(partial.firstTenPercentDrawdownRecovery,'61.9% (60 of 97)','denominator excludes paths that never crossed');
+});
