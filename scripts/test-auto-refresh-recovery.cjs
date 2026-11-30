@@ -267,3 +267,46 @@ test('closed native disclosures suppress hidden refreshes while preserving visib
     assert.deepEqual(calls, [3, 2, 2, 1]);
   } finally { app.close(); }
 });
+
+test('a text-discovered refresh control cannot auto-activate a different action after reuse', async () => {
+  const app = await setup();
+  try {
+    const button = app.document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Refresh';
+    app.document.querySelector('main').append(button);
+    await new Promise(resolve => app.window.setTimeout(resolve, 0));
+    const chip = button.nextElementSibling;
+    assert.equal(button.dataset.fxAuto, '1');
+    let calls = 0;
+    button.addEventListener('click', () => calls++);
+    button.textContent = 'Cancel';
+    app.advance(1000);
+    assert.equal(chip.hidden, true, 'no refresh countdown beside a different action');
+    assert.equal(app.window.getComputedStyle(chip).display, 'none');
+    app.advance(10 * 60 * 1000);
+    assert.equal(calls, 0, 'never automatically click Cancel');
+    button.click();
+    assert.equal(calls, 1, 'manual action still works');
+    button.textContent = 'Refresh';
+    app.advance(1000);
+    assert.equal(chip.hidden, false, 'countdown resumes when the refresh action returns');
+    app.advance(10 * 60 * 1000);
+    assert.equal(calls, 2, 'automatic refresh resumes');
+  } finally { app.close(); }
+});
+
+test('a registered refresh control hides its countdown during a manual-only opt-out', async () => {
+  const app = await setup();
+  try {
+    const button = app.document.getElementById('refreshBtn');
+    const chip = button.nextElementSibling;
+    button.setAttribute('data-no-auto-refresh', '');
+    app.advance(1000);
+    assert.equal(chip.hidden, true);
+    assert.equal(app.window.getComputedStyle(chip).display, 'none');
+    button.removeAttribute('data-no-auto-refresh');
+    app.advance(1000);
+    assert.equal(chip.hidden, false);
+  } finally { app.close(); }
+});

@@ -22,6 +22,7 @@
     if (document.getElementById('fx-auto-style')) return;
     const st = document.createElement('style'); st.id = 'fx-auto-style';
     st.textContent = '.fx-auto{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;border:1px solid rgba(31,90,63,.25);background:rgba(31,90,63,.06);color:#1f5a3f;font:600 11px/1.2 "IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em;white-space:nowrap;vertical-align:middle;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;flex-shrink:1}'
+      + '.fx-auto[hidden]{display:none}'
       + '.fx-auto i{width:7px;height:7px;border-radius:50%;background:#1f8a5a;flex:0 0 auto;animation:fx-auto-pulse 2s infinite}'
       + '.fx-auto.is-updating i{background:#d08a00}'
       + '@keyframes fx-auto-pulse{0%{box-shadow:0 0 0 0 rgba(31,138,90,.5)}70%{box-shadow:0 0 0 7px rgba(31,138,90,0)}100%{box-shadow:0 0 0 0 rgba(31,138,90,0)}}'
@@ -36,7 +37,9 @@
     const left = next - Date.now();
     chips.forEach((chip, button) => {
       if (!button.isConnected || !chip.isConnected || button.nextElementSibling !== chip) return;
-      if (chip.classList.contains('is-updating')) return;
+      // A reused toolbar button can temporarily cease to be a refresh action.
+      chip.hidden = excluded(button) || !matchesRefresh(button);
+      if (chip.hidden || chip.classList.contains('is-updating')) return;
       chip.lastChild.textContent = 'Next check ' + mmss(left);
     });
   }
@@ -46,10 +49,12 @@
     if (button.form && button.type === 'submit') return true;
     return Boolean(button.closest(SKIP) || button.closest('.fp-menu, [data-company-products], nav, dialog'));
   }
+  function matchesRefresh(button) {
+    return button.matches(SELECT) || (button.tagName === 'BUTTON' && TEXT.test(button.textContent || ''));
+  }
   function eligible(button) {
     if (!(button instanceof HTMLElement) || button.dataset.fxAuto) return false;
-    if (excluded(button)) return false;
-    return button.matches(SELECT) || (button.tagName === 'BUTTON' && TEXT.test(button.textContent || ''));
+    return !excluded(button) && matchesRefresh(button);
   }
   function adopt(button) {
     // Automatic updates must not remove the user's immediate Refresh/Retry action.
@@ -84,7 +89,7 @@
   // They may contain loaded-but-hidden widgets whose refresh handlers have side effects.
   // Check at click time so a panel becoming visible can refresh on the next cycle.
   function canAutoRefresh(button) {
-    if (!button.isConnected || excluded(button) || button.matches(':disabled') || button.getAttribute('aria-disabled') === 'true') return false;
+    if (!button.isConnected || excluded(button) || !matchesRefresh(button) || button.matches(':disabled') || button.getAttribute('aria-disabled') === 'true') return false;
     for (let element = button; element; element = element.parentElement) {
       if (element.hasAttribute('hidden') || element.hasAttribute('inert') || element.getAttribute('aria-hidden') === 'true') return false;
       // A closed native disclosure hides all but its first direct summary, even
