@@ -119,6 +119,13 @@ let fail = 0; const ok = (c, m) => { if (!c || process.env.VERBOSE) console.log(
   ok(pr.cutDay === pr.A.dates[pr.cut - 2] && pr.sig.every(pair => L.pairSpreadSeries(pair, pr.cut).later.length === pr.A.dates.length),
     'PAIRS: formation end date and every selectable spread align with the chart axis');
   const kp = pr.sig.find(x => x.a === 'KO' || x.b === 'KO'); ok(kp && kp.pTest < 0.05 && kp.half < 30, 'PAIRS: planted pair still cointegrated out of sample, half-life ' + kp?.half.toFixed(1));
+  const transitions = L.regimeTransitions([0, 0, 1, 0, 1], 3);
+  ok(JSON.stringify(transitions.counts.map(x => [...x])) === '[[1,2,0],[1,0,0],[0,0,0]]' &&
+    JSON.stringify(transitions.totals) === '[3,1,0]' && transitions.rates[0][1] === 2 / 3,
+    'REGIME: directional counts and rates use the appropriate prior-observation denominator');
+  const noPairs = L.regimeTransitions([2], 3);
+  ok(noPairs.totals.every(n => n === 0) && noPairs.counts.every(row => [...row].every(n => n === 0)),
+    'REGIME: a single labeled observation does not invent a transition');
   const an = await L.anomalyRun('CRASH', 1);
   ok(an.list[0] && Math.abs(an.list.findIndex(a => an.B.day[a.i] === days[2400])) < 3, 'ANOMALY: injected crash is among the top 3 (' + an.list.slice(0, 3).map(a => an.B.day[a.i] + ' ' + a.why).join('; ') + ')');
   const moves = [Math.log(0.9), 0, Math.log(1.01), Math.log(1.2), NaN, Infinity];
