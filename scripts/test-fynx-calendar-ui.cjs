@@ -8,17 +8,17 @@ const {JSDOM} = require('jsdom');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'assets/js/fynx-calendar.js'), 'utf8');
 const page = fs.readFileSync(path.join(__dirname, '..', 'tools/economic-calendar.html'), 'utf8');
-assert.match(page, /fynx-calendar\.js\?v=20261129-calendar-global-1/, 'page loads the updated calendar script');
+assert.match(page, /fynx-calendar\.js\?v=20261130-calendar-time-confidence-1/, 'page loads the updated calendar script');
 assert.match(page, /verify the actual figure at the source/, 'page does not promise verified release data');
 const home = fs.readFileSync(path.join(__dirname, '..', 'home.html'), 'utf8');
 assert.match(home, /fynx-calendar\.js\?v=[a-z0-9-]+/, 'homepage preview is versioned before packaging');
 const releaseAssets = require('./build-release-assets.cjs');
-assert.equal(releaseAssets.ASSET_VERSIONS['assets/js/fynx-calendar.js'], '20261129-calendar-global-1',
+assert.equal(releaseAssets.ASSET_VERSIONS['assets/js/fynx-calendar.js'], '20261130-calendar-time-confidence-1',
   'release asset builder must not undo calendar cache invalidation');
 const rewritten = releaseAssets.rewriteReferences(
   home, 'home.html', new Set(['assets/js/fynx-calendar.js'])
 );
-assert.match(rewritten, /fynx-calendar\.js\?v=20261129-calendar-global-1/,
+assert.match(rewritten, /fynx-calendar\.js\?v=20261130-calendar-time-confidence-1/,
   'a website build upgrades stale economic calendar script versions');
 
 const base = Date.now();
@@ -287,6 +287,53 @@ const fixture = {updatedAt: new Date(base).toISOString(), all: [
   assert.equal(preview.querySelector('.fc-next').textContent,'','no next lead leaked into Home');
   assert.match(preview.textContent,/Current calendar coverage is unavailable.*No matching events in the saved schedule/);
   stopGlobal(); stopPreview(); g.close();
+
+  const timingDom = new JSDOM('<!doctype html><div id="cal"></div><div id="home"></div>', {
+    url:'https://www.fynxfinanceworld.com/tools/economic-calendar.html', runScripts:'outside-only', pretendToBeVisual:true
+  });
+  const tw = timingDom.window;
+  const cpi = {id:'cpi',title:'German Prelim CPI m/m',currency:'EUR',time:'2026-11-30T07:29:00.000Z',impact:'medium',forecast:'-0.3%',previous:'-0.2%'};
+  const jolts = {id:'jolts',title:'JOLTS Job Openings',currency:'USD',time:'2026-12-01T15:00:00.000Z',impact:'medium'};
+  const jobs = {id:'jobs',title:'Non-Farm Employment Change',currency:'USD',time:'2026-12-04T13:30:00.000Z',impact:'high'};
+  const globalControl = {id:'global',title:'Global control',currency:'All',time:'2026-11-30T16:00:00Z',impact:'medium'};
+  const dayOfControl = {id:'eur-control-later',title:'EUR same-day release',currency:'EUR',time:'2026-11-30T16:00:00Z',impact:'low'};
+  const RealDate = Date; let timeNow=Date.parse('2026-11-30T00:45:00Z');
+  tw.Date=class extends RealDate { constructor(...args) { super(...(args.length ? args : [timeNow])); } static now() { return timeNow; } };
+  tw.TextEncoder=TextEncoder;
+  tw.fetch=async()=>({ok:true,json:async()=>({all:[cpi,jolts,jobs,globalControl,dayOfControl],updatedAt:'2026-11-29T19:30:57.842Z',to:'2026-12-06T00:00:00Z',source:'Fixture FYNX schedule'})});
+  tw.eval(source);
+  const fullTiming=tw.document.getElementById('cal'), compactTiming=tw.document.getElementById('home');
+  const stopTiming=tw.FynxCalendar.mount(fullTiming), stopHome=tw.FynxCalendar.mount(compactTiming,{compact:true,currencies:['EUR']});
+  await tick();
+  const cpiRow=()=>[...fullTiming.querySelectorAll('.fc-row')].find(r=>r.textContent.includes(cpi.title));
+  assert.equal(cpiRow().querySelector('time').dateTime,'2026-11-30');
+  assert.equal(cpiRow().querySelector('.fc-when').textContent,'Time unconfirmed');
+  assert.equal(cpiRow().querySelector('.fc-add'),null);
+  assert.equal(fullTiming.querySelector('.fc-ics').textContent,'Add 3 upcoming to calendar (.ics)');
+  cpiRow().querySelector('.fc-open-event').click();
+  const details=fullTiming.querySelector('.fc-detail');
+  assert.match(details.textContent,/November 30, 2026.*Destatis.*did not specify an exact time.*Fixture FYNX schedule/);
+  assert.equal(details.querySelector('a[href*="6399042"]').textContent,'Destatis schedule notice ↗');
+  assert.equal([...details.querySelectorAll('button')].some(b=>b.textContent==='Add reminder (.ics)'),false);
+  assert.doesNotMatch(details.textContent,/EUR same-day release/,'no implied same-day order');
+  assert.equal(compactTiming.querySelector('.fc-next').textContent,'');
+  assert.match(compactTiming.querySelector('.fc-title').textContent,/German Prelim CPI/);
+  assert.match(compactTiming.querySelector('.fc-when').textContent,/Time unconfirmed/);
+  const plain = {id:'same-minute',title:'EUR control on same minute',currency:'EUR',time:cpi.time,impact:'medium'};
+  const nextCpi = {...cpi,id:'other-day',time:'2026-12-07T07:29:00.000Z'};
+  const exports = tw.FynxCalendar.toICS([cpi,jolts,jobs,plain,nextCpi],timeNow).replace(/\r\n /g,'');
+  assert.doesNotMatch(exports,/UID:cpi@/,'direct export rejects exact date-only release');
+  assert.match(exports,/UID:same-minute@.*DTSTART:20261130T072900Z/s,'matching minute alone does not withhold exports');
+  assert.match(exports,/UID:other-day@.*DTSTART:20261207T072900Z/s,'same series on another date is unaffected');
+  assert.match(exports,/DTSTART:20261201T150000Z/);
+  assert.match(exports,/DTSTART:20261204T133000Z/);
+  timeNow=Date.parse('2026-11-30T16:00:00Z');
+  tw.document.dispatchEvent(new tw.Event('visibilitychange'));
+  await tick();
+  assert.match(cpiRow().querySelector('.fc-when').textContent,/Time unconfirmed/);
+  assert.equal(cpiRow().classList.contains('fc-past'),false,'vendor minute passing does not establish that the event passed');
+  assert.equal(tw.FynxCalendar.phase({...cpi,actual:0}), 'Result reported','retain an actual if one is supplied');
+  stopTiming();stopHome();tw.close();
 
   stop();
   assert.ok(fetches >= 1);
