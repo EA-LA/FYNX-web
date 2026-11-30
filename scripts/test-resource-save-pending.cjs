@@ -9,7 +9,7 @@ const key = 'fynx.saved-resources.v1';
 const resource = '/tools/position-size.html';
 const secondResource = '/tools/debt-payoff.html';
 
-function setup({ secondURL=resource } = {}) {
+function setup({ secondURL=resource, savedPaths=[] } = {}) {
   const html = `<!doctype html><html><head><link rel="canonical" href="https://www.fynxfinanceworld.com${resource}"></head>
     <body><button id="one" data-save-resource>Save resource</button>
     <button id="two" data-save-resource="${secondURL}">Save resource</button></body></html>`;
@@ -17,6 +17,7 @@ function setup({ secondURL=resource } = {}) {
     url: 'https://www.fynxfinanceworld.com/explore.html',
     runScripts: 'outside-only'
   });
+  if(savedPaths.length) dom.window.localStorage.setItem(key, JSON.stringify(savedPaths));
   const requests = [];
   dom.window.fetch = url => new Promise(resolve => requests.push({ url, resolve }));
   dom.window.eval(source);
@@ -327,5 +328,39 @@ test('cross-tab recent changes and storage clear refresh both home lists', async
     assert.match(saved.textContent, /Save tools and lessons/);
     assert.match(recent.textContent, /recently opened resources will appear/);
     assert.equal(requests.length, 1);
+  } finally { dom.window.close(); }
+});
+
+
+test('saved resources can be removed without fetching the current publisher index', async () => {
+  const {dom, requests, one, two} = setup({savedPaths:[resource]});
+  try {
+    assert.equal(one.getAttribute('aria-pressed'), 'true');
+    one.click();
+    await flush();
+    assert.equal(requests.length, 0, 'removal must not depend on network or index membership');
+    assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), []);
+    assert.equal(one.getAttribute('aria-pressed'), 'false');
+    assert.equal(two.getAttribute('aria-pressed'), 'false');
+    assert.match(dom.window.document.querySelector('.discovery-toast').textContent, /Removed from saved/);
+    one.click();
+    assert.equal(requests.length, 1, 'new saves must still verify index membership');
+    requests[0].resolve({ok:true,json:async()=>[{url:secondResource}]});
+    await flush();
+    assert.equal(one.getAttribute('aria-pressed'), 'false');
+    assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), []);
+  } finally { dom.window.close(); }
+});
+
+test('removing with unavailable storage reports a temporary removal rather than a save', async () => {
+  const {dom, requests, one} = setup({savedPaths:[resource]});
+  try {
+    Object.defineProperty(dom.window.Storage.prototype,'setItem',{value(){throw new Error('Storage unavailable');}});
+    one.click();
+    await flush();
+    assert.equal(requests.length, 0);
+    assert.equal(one.getAttribute('aria-pressed'), 'false');
+    assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [resource]);
+    assert.match(dom.window.document.querySelector('.discovery-toast').textContent, /Removed for this visit/);
   } finally { dom.window.close(); }
 });
