@@ -63,6 +63,14 @@ const blk = [[1, .9, .9, 0], [.9, 1, .9, 0], [.9, .9, 1, 0], [0, 0, 0, 1]]; cons
 let s = 9; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, gs = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
 const X = Array.from({length: 10}, () => Array.from({length: 60}, () => 0.01 * gs()));
 const lw = S.covEstimate(X, 'lw'); ok(lw.delta > 0 && lw.delta <= 1, 'Ledoit-Wolf shrinkage in (0,1]: ' + lw.delta.toFixed(3));
+const contributions = S.optimizerRiskShares([[.04,0],[0,.01]], [.5,.5]);
+ok(Math.abs(contributions[0] - .8) < 1e-12 && Math.abs(contributions[1] - .2) < 1e-12,
+  'equal allocations can carry unequally modeled risk (80% and 20%)');
+const hedged = S.optimizerRiskShares([[.04,-.016],[-.016,.01]], [.5,.5]);
+ok(hedged[0] > 1 && hedged[1] < 0 && Math.abs(hedged.reduce((a,b)=>a+b,0) - 1) < 1e-12,
+  'negative variance contribution stays signed and revised shares reconcile to one');
+ok(S.optimizerRiskShares([[1,-1],[-1,1]], [.5,.5]) === null &&
+  S.optimizerRiskShares([[1,NaN],[0,1]], [.5,.5]) === null, 'zero variance and invalid covariance cannot imply zero contributions');
 const symbols = ['A', 'B', 'C', 'D'];
 const balanced = S.optimizerConcentration([.25, .25, .25, .25], symbols, 'minvar', .2);
 ok(balanced.effective === 4 && balanced.largest === .25 && balanced.leaders.length === 4 &&

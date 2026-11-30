@@ -595,6 +595,52 @@
       note('Effective holdings show how many equally weighted assets would give the same weight concentration. Equal weights score the actual holding count; a more concentrated portfolio scores lower. This is not a measure of correlation or risk.'),
       note('Only minimum variance, maximum Sharpe and maximum diversification use the selected weight cap. A fully invested portfolio cannot put less than 1 divided by its usable asset count in its largest position.'));
   }
+  function optimizerRiskShares(covariance, weights) {
+    if (!weights.length || covariance.length !== weights.length || !weights.every(finite) ||
+        !covariance.every(r => r.length === weights.length && r.every(finite))) return null;
+    const marginal = mv(covariance, weights), variance = dot(weights, marginal);
+    if (!(variance > 0) || !finite(variance)) return null;
+    return weights.map((w, i) => (w * marginal[i]) / variance);
+  }
+  function optimizerRiskComparison(r) {
+    const title = 'Compare allocation and risk', controls = el('div', 'fx-ql-row'), out = el('div');
+    const picks = [['First method', 'ew'], ['Second method', 'erc']].map(([name, initial]) => {
+      const label = el('label', '', name), select = el('select');
+      select.style.minHeight = '44px';
+      for (const [key, text] of METHODS) {
+        const option = el('option', '', text); option.value = key; option.selected = key === initial;
+        select.append(option);
+      }
+      select.addEventListener('change', render); label.append(select); controls.append(label);
+      return select;
+    });
+    out.style.cssText = 'min-width:0;max-width:100%;overflow-x:auto';
+    out.tabIndex = 0; out.setAttribute('role', 'region'); out.setAttribute('aria-label', title);
+    function render() {
+      const methods = picks.map(s => s.value), weights = methods.map(key => r.now[key]), risks = weights.map(w => optimizerRiskShares(r.S, w));
+      const t = el('table', 'fx-ql-tbl'), head = el('thead'), hr = el('tr'), body = el('tbody');
+      t.setAttribute('aria-label', title);
+      const th = el('th', '', 'Asset'); th.scope = 'col'; hr.append(th);
+      for (const key of methods) {
+        const name = METHODS.find(m => m[0] === key)[1];
+        for (const metric of ['weight', 'risk share']) {
+          const cell = el('th', '', name + ' ' + metric); cell.style.whiteSpace = 'normal'; cell.scope = 'col'; hr.append(cell);
+        }
+      }
+      head.append(hr);
+      for (const [i, sym] of r.syms.entries()) {
+        const tr = el('tr'), asset = el('th', '', sym); asset.scope = 'row'; tr.append(asset);
+        for (let j = 0; j < methods.length; j++) {
+          tr.append(el('td', '', pct(weights[j][i], 2)), el('td', '', pct(risks[j]?.[i], 2)));
+        }
+        body.append(tr);
+      }
+      t.append(head, body); out.replaceChildren(t);
+    }
+    render();
+    return card(title, controls, out,
+      note(`Latest modeled window ending ${r.A.dates.at(-1)}. Weight is the allocation; risk share is the contribution to total modeled variance. A negative share offsets some variance; a dash means the share cannot be estimated. Not realized performance.`));
+  }
   function weightBars(box, syms, w, colors) {
     const t = el('table', 'fx-qr-mini fx-sl-wt'); syms.forEach((s, i) => { const tr = el('tr'), bar = el('td'), b = el('span', 'fx-qr-bar'), f = el('i'); b.style.width = '120px'; f.style.left = '0'; f.style.width = Math.min(100, w[i] * 100 / Math.max(...w, 0.0001)) + '%'; f.style.background = colors || '#ffb000'; b.append(f); bar.append(b); tr.append(el('td', '', s), bar, el('td', '', pct(w[i], 1))); t.append(tr); }); box.replaceChildren(t);
   }
@@ -646,7 +692,7 @@
     out.append(grid2);
     const wt = el('table', 'fx-ql-tbl'), wh = el('tr'); wh.append(el('th', '', 'ASSET')); METHODS.forEach(m => wh.append(el('th', '', m[0].toUpperCase()))); wt.append(wh);
     r.syms.forEach((s, i) => { const tr = el('tr'); tr.append(el('td', '', s)); METHODS.forEach(([k]) => { const v2 = r.now[k][i], c = el('td'), sp = el('span', 'fx-sl-cell', pct(v2, 0)); sp.style.background = `rgba(255,176,0,${Math.min(0.75, v2 * 1.6)})`; sp.style.color = v2 > 0.3 ? '#000' : 'var(--tx)'; c.append(sp); tr.append(c); }); wt.append(tr); });
-    const wtc = card('ALL METHODS · TODAY’S WEIGHTS', wt); wtc.style.overflowX = 'auto'; out.append(wtc, optimizerConcentrationCard(r));
+    const wtc = card('ALL METHODS · TODAY’S WEIGHTS', wt); wtc.style.overflowX = 'auto'; out.append(wtc, optimizerConcentrationCard(r), optimizerRiskComparison(r));
     out.append(card('METHODS', ...['Equal weight and inverse volatility need no optimiser. Minimum variance and maximum Sharpe solve the long-only mean–variance problem with a weight cap (projected gradient). Maximum diversification maximises weighted volatility over portfolio volatility. Risk parity (ERC) gives each asset the same risk contribution. HRP (López de Prado, 2016) clusters assets by correlation and splits weight top-down along the cluster tree by cluster variance, which avoids inverting the covariance matrix.', 'Ledoit–Wolf (2004) shrinks the sample covariance toward a scaled identity by the amount that minimises expected estimation error. Expected returns are the trailing sample means, which are noisy; this is why maximum Sharpe often disappoints out of sample.', 'Daily adjusted closes from Yahoo Finance. Walk-forward: every 21 trading days each method is re-optimised on the previous window only, weights drift with prices between rebalances, and turnover pays the cost you selected. Inspired by the open-source skfolio library.'].map(note)));
     requestAnimationFrame(() => {
       lineChart(ec, {series: METHODS.map(([k, nm, col]) => ({v: [1, ...r.curves[k]], color: col, width: k === OV.sel ? 2.4 : 1.2, name: nm})), xs: [r.oosDates[0], ...r.oosDates], log: true, yfmt: v => v.toFixed(2) + '×', aria: 'Out-of-sample growth of each method'});
@@ -831,5 +877,5 @@
       grid: {cols: '1fr 1fr 1fr 1fr 1fr 1fr', areas: ['s1 s1 s1 s2 s2 s2', 's1 s1 s1 s2 s2 s2', 's3 s3 s3 s4 s4 s4']}};
     const qi = T.DESK_ORDER.indexOf('quant'); T.DESK_ORDER.splice(qi >= 0 ? qi + 1 : 1, 0, 'strategy');
   }
-  T.StrategyLab = {optimizerConcentration, tradeCsv, worstDrawdownEpisode, significance, parseRules, normalizeText, backtest, perf, covEstimate, hrp, erc, minVarLambda, projCapped, weightsFor, features, forecastAt, fcastAnalogRows, smaArr, emaArr, rsiArr, atrArr, candleChart};
+  T.StrategyLab = {optimizerConcentration, optimizerRiskShares, tradeCsv, worstDrawdownEpisode, significance, parseRules, normalizeText, backtest, perf, covEstimate, hrp, erc, minVarLambda, projCapped, weightsFor, features, forecastAt, fcastAnalogRows, smaArr, emaArr, rsiArr, atrArr, candleChart};
 });
