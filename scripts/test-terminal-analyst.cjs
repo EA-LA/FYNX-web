@@ -27,6 +27,15 @@ for (const bad of [{wacc: ''}, {g0: 'Infinity'}, {margin: '101'}, {tg: '10'}, {t
 }
 ok(Number.isFinite(A.customDcf(filed, {...valid, wacc: '2.6', tg: '2.5'}).result.perShare), 'accepts the stated 0.1-point discount spread');
 ok(A.customDcf(filed, {...valid, g0: '-5.5', margin: '-10', tg: '-1'}).result.perShare < 0, 'allows negative growth and cash-flow margins without concealing negative modeled value');
+const projection = A.customDcf(filed, valid).result;
+ok(projection.path.length === 10 && projection.path.every((row, i) => row.t === i + 1 &&
+  Math.abs(row.pv - 100 / (1.1 ** (i + 1))) < 1e-10), 'all ten custom projection rows match discounted cash flow at the entered WACC');
+ok(Math.abs(projection.path.reduce((a, b) => a + b.pv, 0) - projection.pvForecast) < 1e-10 &&
+  projection.pvForecast + projection.pvTv === projection.ev && projection.equity === projection.ev - filed.netDebt,
+  'present value of forecast and terminal cash flows reconcile to enterprise and equity values');
+const neg = A.customDcf(filed, {...valid, margin: '-10'}).result;
+ok(neg.path.every(row => row.fcf < 0 && row.pv < 0) && neg.pvForecast < 0 && neg.pvTv < 0,
+  'negative cash flows remain negative in the annual and terminal contributions');
 // reverse DCF recovers the growth used to make a price
 const base = {rev0: 5e9, g0: 0.12, margin: 0.2, wacc: 0.085, tg: 0.025, netDebt: 1e9, shares: 1e8}, price = A.dcf(base).perShare;
 ok(Math.abs(A.impliedGrowth(base, price) - 0.12) < 1e-6, 'reverse DCF recovers 12% growth');
