@@ -235,6 +235,31 @@ function response(body = nonmatchingMarkup) {
   shortcut.focus();
   shortcut.dispatchEvent(new g.dom.window.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
   assert.equal(g.dom.window.document.activeElement, shortcut);
+  // Modified topic links must keep the current tab's search intact and leave
+  // new-tab/new-window navigation to the browser.
+  g.input.value = 'drawdown';
+  const currentTopic = g.dom.window.document.getElementById('glossaryTopic').value;
+  const currentUrl = g.dom.window.location.href;
+  let intercepted;
+  shortcut.addEventListener('click', event => {
+    intercepted = event.defaultPrevented;
+    event.preventDefault(); // JSDOM cannot perform native new-tab navigation.
+  });
+  for (const modifiers of [{ctrlKey:true}, {metaKey:true}, {shiftKey:true}, {altKey:true}, {button:1}]) {
+    intercepted = undefined;
+    shortcut.dispatchEvent(new g.dom.window.MouseEvent('click', {
+      bubbles:true, cancelable:true, detail:1, ...modifiers
+    }));
+    assert.equal(intercepted, false, 'modified click leaves browser navigation untouched');
+    assert.equal(g.input.value, 'drawdown', 'modified click preserves current search');
+    assert.equal(g.dom.window.document.getElementById('glossaryTopic').value, currentTopic);
+    assert.equal(g.dom.window.location.href, currentUrl);
+    assert.equal(g.dom.window.document.activeElement, shortcut);
+  }
+  // Ordinary activation is still enhanced in the current tab.
+  shortcut.dispatchEvent(new g.dom.window.MouseEvent('click', {bubbles:true, cancelable:true, detail:1}));
+  assert.equal(intercepted, true);
+  assert.equal(g.input.value, '');
   g.dom.window.close();
 
   console.log('Glosssary market-search recovery: pending, success, outage/retry, partial failure, timeout and partial-timeout checks passed');

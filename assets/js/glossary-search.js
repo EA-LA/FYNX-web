@@ -209,6 +209,8 @@
   finder.addEventListener('submit', event => { event.preventDefault(); input.blur(); });
   for (const link of document.querySelectorAll('[data-glossary-topic]')) {
     link.addEventListener('click', event => {
+      // Preserve native link activation (new tabs/windows and cancelled events).
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const name = topicFrom(link.getAttribute('data-glossary-topic'));
       if (!name) return;
       event.preventDefault();
