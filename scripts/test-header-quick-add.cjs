@@ -6,11 +6,17 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const source = fs.readFileSync(path.join(__dirname, '../assets/js/terminal-header.js'), 'utf8');
 
-async function setup() {
+async function setup(withNews = false) {
   const dom = new JSDOM('<!doctype html><body data-fynx-terminal><div class="dashboard-container"><div class="nav-logo"><h1>FYNX</h1></div><div class="top-bar"><div class="top-bar-left"></div><div class="top-bar-right"></div></div><button id="quickAddBtn" type="button">Quick Add</button><section id="view-entry"></section></div></body>', {url:'https://www.fynxfinanceworld.com/journal.html',runScripts:'outside-only'});
   const w = dom.window, d = w.document;
   await new Promise(resolve => w.addEventListener('load', resolve, {once:true}));
   const timers = new Map(); let next = 0, clicks = 0, ready = false;
+  if (withNews) {
+    const nav = d.createElement('nav'); nav.className = 'nav-menu';
+    d.querySelector('.dashboard-container').append(nav);
+    w.matchMedia = () => ({matches:false});
+    w.FynxEdition = {editions:[{id:'global',label:'Global'}],get:()=>'global',sections:Array.from({length:7},(_,i)=>({label:`Section ${i}`,href:`/news/section-${i}.html`}))};
+  }
   w.setInterval = () => 1;
   w.setTimeout = callback => { timers.set(++next, callback); return next; };
   w.clearTimeout = id => timers.delete(id);
@@ -82,5 +88,31 @@ test('leaving the Quick Add fragment cancels a pending retry', async () => {
     assert.equal(f.timers.size, 0);
     assert.equal(f.advance(), false);
     assert.equal(f.clicks(), 1);
+  } finally { f.close(); }
+});
+
+test('Escape closes the expanded news sections and restores focus to its summary', async () => {
+  const f = await setup(true);
+  try {
+    const more = f.d.querySelector('.terminal-topic-more');
+    assert.ok(more);
+    const summary = more.querySelector('summary');
+    const item = more.querySelector('a');
+    more.open = true;
+    item.focus();
+    assert.equal(f.d.activeElement, item);
+    const escape = new f.w.KeyboardEvent('keydown', {key:'Escape',bubbles:true,cancelable:true});
+    item.dispatchEvent(escape);
+    assert.equal(more.open, false);
+    assert.equal(f.d.activeElement, summary);
+    assert.equal(escape.defaultPrevented, true);
+    const closedEscape = new f.w.KeyboardEvent('keydown', {key:'Escape',bubbles:true,cancelable:true});
+    summary.dispatchEvent(closedEscape);
+    assert.equal(closedEscape.defaultPrevented, false);
+    more.open = true;
+    const otherKey = new f.w.KeyboardEvent('keydown', {key:'ArrowDown',bubbles:true,cancelable:true});
+    item.dispatchEvent(otherKey);
+    assert.equal(more.open, true);
+    assert.equal(otherKey.defaultPrevented, false);
   } finally { f.close(); }
 });

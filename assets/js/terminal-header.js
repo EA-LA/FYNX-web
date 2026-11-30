@@ -158,6 +158,15 @@
     more.addEventListener('toggle',function(){if(!more.open||!window.matchMedia('(max-width:600px)').matches){menu.style.top='';return;}const r=more.querySelector('summary').getBoundingClientRect();menu.style.top=Math.round(r.bottom)+'px';});
     window.addEventListener('scroll',function(){if(more.open&&window.matchMedia('(max-width:600px)').matches)more.open=false;},{passive:true});
     document.addEventListener('click',function(e){if(more.open&&!more.contains(e.target))more.open=false;});
+    // Escape dismisses the expanded news sections without leaving focus inside
+    // a hidden disclosure. Keep the handler scoped to this menu.
+    more.addEventListener('keydown', function (event) {
+      if (event.defaultPrevented || event.key !== 'Escape' || !more.open) return;
+      event.preventDefault();
+      event.stopPropagation();
+      more.open = false;
+      more.querySelector('summary').focus();
+    });
   }
 
   function updateClock() {
