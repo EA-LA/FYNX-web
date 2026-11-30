@@ -65,6 +65,13 @@ function setup(initial = sample(), options = {}) {
   const exportStatus = new Element('p');
   const downloads = [];
   const body = new Element('body');
+  const thresholdPanel = new Element('section');
+  const thresholdInput = new Element('input');
+  const thresholdResult = new Element('p');
+  const thresholdNodes = {vixThresholdPanel:thresholdPanel,vixThreshold:thresholdInput,vixThresholdResult:thresholdResult};
+  if (options.missingThresholdNode) delete thresholdNodes[options.missingThresholdNode];
+  thresholdPanel.hidden = true;
+  thresholdInput.value = '';
   const comparison = new Element('section');
   const reference = new Element('select');
   const comparisonResult = new Element('p');
@@ -74,7 +81,7 @@ function setup(initial = sample(), options = {}) {
   const calls = [];
   const document = {
     body,
-    getElementById: id => ({vixExport:exportButton,vixExportStatus:exportStatus,volWidget:root,retryVix:button,vixRange:range,vixRangeControl:rangeControl,vixObservationTable:table,vixObservationRows:tableBody,vixObservationCaption:tableCaption,vixComparison:comparison,vixReferenceDate:reference,vixComparisonResult:comparisonResult})[id] ?? null,
+    getElementById: id => ({...thresholdNodes,vixExport:exportButton,vixExportStatus:exportStatus,volWidget:root,retryVix:button,vixRange:range,vixRangeControl:rangeControl,vixObservationTable:table,vixObservationRows:tableBody,vixObservationCaption:tableCaption,vixComparison:comparison,vixReferenceDate:reference,vixComparisonResult:comparisonResult})[id] ?? null,
     createElement: tag => {
       const node = new Element(tag);
       if (tag === 'a') node.click = () => { downloads[downloads.length - 1].filename = node.download; };
@@ -102,7 +109,7 @@ function setup(initial = sample(), options = {}) {
     }
   };
   vm.runInNewContext(source, sandbox);
-  return {root, button, range, rangeControl, table, tableBody, tableCaption, exportButton, exportStatus, downloads, body, comparison, reference, comparisonResult, calls, setData(next) { data = next; }, get requests() { return requestCount; }};
+  return {root, button, range, rangeControl, table, tableBody, tableCaption, exportButton, exportStatus, downloads, body, comparison, reference, comparisonResult, thresholdPanel, thresholdInput, thresholdResult, calls, setData(next) { data = next; }, get requests() { return requestCount; }};
 }
 
 test('renders sorted, source-verified Cboe dates and a monochrome chart', async () => {
@@ -346,7 +353,7 @@ test('public page provides a native disclosure and labeled table outside the cha
   assert.match(html,/<caption id="vixObservationCaption">/);
   assert.match(html,/<th scope="col">Date \(UTC\)<\/th><th scope="col">VIX close<\/th>/);
   assert.match(html,/<tbody id="vixObservationRows"><\/tbody>/);
-  assert.match(html,/vix-chart\.js\?v=20261129-verified-csv/);
+  assert.match(html,/vix-chart\.js\?v=20261130-threshold/);
 });
 
 test('reference comparison uses an actual earlier close, no new request, and no default claim', async () => {
@@ -450,4 +457,96 @@ test('CSV browser failure has a recoverable message and the native control start
   const html=fs.readFileSync(require('node:path').join(__dirname,'../markets/volatility.html'),'utf8');
   assert.match(html,/<button type="button"[^>]+id="vixExport" disabled/);
   assert.match(html,/<p id="vixExportStatus"[^>]+role="status"/);
+});
+
+function thresholdFixture() {
+  const today = Date.now();
+  const rows = Array.from({length: 24}, (_, i) => ({
+    date: new Date(today - (24 - i) * 86400000).toISOString().slice(0, 10),
+    close: i < 4 ? 30 : i < 12 ? 10 : i < 16 ? 20.25 : 25
+  })).reverse();
+  return {rows, observationDate:rows[0].date, fetchedAt:new Date(today).toISOString()};
+}
+function enterThreshold(app, value) {
+  app.thresholdInput.value = value;
+  app.thresholdInput.listeners.input();
+}
+
+test('threshold uses only verified rows in the selected window, including exact ties', async () => {
+  const app = setup(thresholdFixture());
+  assert.equal(app.thresholdPanel.hidden, true);
+  await settle();
+  assert.equal(app.thresholdPanel.hidden, false);
+  enterThreshold(app, '20.25');
+  assert.equal(app.thresholdResult.textContent, '16 of 24 closes (66.7%) were at or above 20.25. 4 exactly at that level; 8 below.');
+  app.range.value = '20';
+  app.range.listeners.change();
+  assert.equal(app.thresholdResult.textContent, '12 of 20 closes (60%) were at or above 20.25. 4 exactly at that level; 8 below.');
+  assert.equal(app.tableBody.children.length, 20);
+  enterThreshold(app, '5');
+  assert.match(app.thresholdResult.textContent, /^20 of 20 closes \(100%\)/);
+  enterThreshold(app, '100');
+  assert.match(app.thresholdResult.textContent, /^0 of 20 closes \(0%\)/);
+  assert.equal(app.requests, 1);
+});
+
+test('decimal comma works and blank or invalid levels clear results without extra requests', async () => {
+  const app = setup(thresholdFixture());
+  await settle();
+  enterThreshold(app, '20,25');
+  assert.match(app.thresholdResult.textContent, /were at or above 20\.25/);
+  assert.equal(app.thresholdInput.getAttribute('aria-invalid'), 'false');
+  for (const invalid of ['20,250', '2e1', '0', '-1', '1 000', '20.25.3', '9999999999']) {
+    enterThreshold(app, invalid);
+    assert.equal(app.thresholdInput.getAttribute('aria-invalid'), 'true');
+    assert.match(app.thresholdResult.textContent, /^Enter a level/);
+    assert.doesNotMatch(app.thresholdResult.textContent, /\d+ of \d+/);
+  }
+  enterThreshold(app, '');
+  assert.equal(app.thresholdResult.textContent, 'Enter a VIX level to check this window.');
+  assert.equal(app.thresholdInput.getAttribute('aria-invalid'), 'false');
+  assert.equal(app.requests, 1);
+});
+
+test('verified threshold survives a failed refresh with warnings, then recomputes on recovery', async () => {
+  const fixture = thresholdFixture();
+  const app = setup({...fixture, stale:true});
+  await settle();
+  enterThreshold(app, '30');
+  assert.match(app.thresholdResult.textContent, /^4 of 24 closes .* Source is stale\.$/);
+  app.setData(new Error('Offline'));
+  app.button.click();
+  await settle();
+  assert.match(app.thresholdResult.textContent, /Source is stale\. Showing last sourced closes; refresh failed\./);
+  app.range.value = '20';
+  app.range.listeners.change();
+  assert.match(app.thresholdResult.textContent, /^0 of 20 closes .*refresh failed/);
+  app.setData({...fixture, rows: fixture.rows.map(row => ({...row, close:35}))});
+  app.button.click();
+  await settle();
+  assert.match(app.thresholdResult.textContent, /^20 of 20 closes \(100%\)/);
+  assert.doesNotMatch(app.thresholdResult.textContent, /stale|failed/);
+  assert.equal(app.thresholdInput.value, '30');
+});
+
+test('a first-load failure hides threshold and mixed older markup preserves the verified chart', async () => {
+  const failed = setup(new Error('Offline'));
+  await settle();
+  assert.equal(failed.thresholdPanel.hidden, true);
+  for (const missingThresholdNode of ['vixThresholdPanel', 'vixThreshold', 'vixThresholdResult']) {
+    const app = setup(thresholdFixture(), {missingThresholdNode});
+    await settle();
+    assert.ok(app.root.find('svg'));
+    assert.equal(app.thresholdPanel.hidden, true);
+    assert.equal(app.tableBody.children.length, 24);
+    assert.equal(app.exportButton.disabled, false);
+  }
+});
+
+test('threshold has a labeled decimal input, live status and initially hidden markup', () => {
+  const html = fs.readFileSync(require('node:path').join(__dirname, '../markets/volatility.html'), 'utf8');
+  assert.match(html, /id="vixThresholdPanel" aria-labelledby="vixThresholdTitle" hidden/);
+  assert.match(html, /<label for="vixThreshold">VIX level<\/label>/);
+  assert.match(html, /id="vixThreshold" inputmode="decimal"[^>]*aria-describedby="vixThresholdHelp"/);
+  assert.match(html, /id="vixThresholdResult" role="status"/);
 });
