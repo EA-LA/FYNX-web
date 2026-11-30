@@ -125,6 +125,7 @@
       if (!current()) return;
       // ready() is a cached promise; a newer auth event takes precedence on retry.
       const s = latest || initial;
+      if (!latest) latest = s;
       if (!s?.signedIn) { finish('wlGuest'); return; }
       const uid = identity(s);
       if (!uid) { finish('wlPending'); return; }
@@ -143,8 +144,8 @@
         if (r.verified === true && confirmed?.verified === true &&
             identity(confirmed) === uid && confirmed.tier === r.tier &&
             ['starter', 'plus', 'pro'].includes(r.tier)) {
-          verification = null;
           welcome(r);
+          verification = null;
           return;
         }
         await new Promise(res => setTimeout(res, 2500));
