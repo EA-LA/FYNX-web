@@ -578,6 +578,13 @@
           <p class="sizeNote">1R is the distance from entry to the ATR stop. Contract sizes assume 100,000 units per Forex lot, 100 oz per gold lot and 1 coin per BTC; check your broker's specification. Account in USD; USD/JPY uses your entry price to convert yen to dollars.</p>
         </div>
 
+        <section class="card" id="stopFillCard" aria-labelledby="stopFillTitle" hidden>
+          <h3 id="stopFillTitle">What if the stop fills worse?</h3>
+          <p class="sizeNote" id="stopFillHelp">Model extra pips beyond the suggested stop. This uses the selected market’s pip size and an unchanged position size. It does not predict a fill, include fees, or change the stop or position-size outputs above.</p>
+          <label for="stopFillPips">Extra pips beyond the stop (optional)</label>
+          <input id="stopFillPips" class="field" type="text" inputmode="decimal" autocomplete="off" maxlength="24" placeholder="e.g. 15" aria-describedby="stopFillHelp">
+          <p class="sizeNote" id="stopFillResult" role="status" aria-atomic="true">Enter extra pips to test a hypothetical worse fill.</p>
+        </section>
         <!-- [site-qa] run 117: compare ATR multiples side by side. -->
         <div class="card" id="multCard">
           <h3>Same ATR, Other Multiples</h3>
@@ -600,6 +607,8 @@
 
   <script src="/assets/vendor/decimal.js"></script>
   <script src="/assets/js/atr-multiples.js?v=20261127-site-qa-117"></script>
+  <script src="/assets/js/calculator-decimal-input.js?v=20261129-1"></script>
+  <script src="/assets/js/atr-stop-fill.js?v=20261130-fill-1"></script>
 <script>
     const THEME_KEY = "fynx_theme";
     (function applyThemeFromStorage(){
@@ -707,6 +716,39 @@
       return Number(value).toFixed(decimals);
     }
 
+    const fillInput = document.getElementById("stopFillPips");
+    const fillOutput = document.getElementById("stopFillResult");
+    let fillSetup = null;
+    function renderStopFill(calc) {
+      const model = window.FynxATRStopFill;
+      if (!fillInput || !fillOutput || !model) return;
+      const show = message => { if (fillOutput.textContent !== message) fillOutput.textContent = message; };
+      fillInput.removeAttribute("aria-invalid");
+      if (fillInput.value.trim() === "") {
+        show("Enter extra pips to test a hypothetical worse fill.");
+        return;
+      }
+      if (!calc) {
+        show("Enter valid trade inputs to compare a worse fill.");
+        return;
+      }
+      const {meta, entryVal, atrDistance} = calc;
+      const pips = model.readPips(fillInput.value);
+      if (pips === null) {
+        fillInput.setAttribute("aria-invalid", "true");
+        show("Enter extra pips from 0 to 1,000,000.");
+        return;
+      }
+      const result = model.calculate({entry:entryVal, distance:atrDistance, pip:meta.pip, side:currentSide, pips});
+      if (!result) {
+        show("This scenario does not produce a positive, finite fill price. Try fewer extra pips.");
+        return;
+      }
+      const roundedFill = formatPrice(result.fill, meta.decimals);
+      const priceText = Number(roundedFill) === 0 ? "below the displayed price precision" : roundedFill;
+      show(`${meta.name} modeled fill: ${priceText}. Total distance: ${result.totalPips.toFixed(2)} pips (planned stop: ${result.plannedPips.toFixed(2)} pips). At the same size, modeled price loss is ${result.riskMultiple.toFixed(2)}× the loss at the stop, before fees.`);
+    }
+
     function updateCalc(){
       const meta = getSelectedPairMeta();
       const entryVal = Number(entry.value);
@@ -736,6 +778,8 @@
         multOut.textContent = `${currentMultiple.toFixed(1)}x`;
         periodOut.textContent = "—";
         updateSize(null);
+        fillSetup = null;
+        renderStopFill(fillSetup);
         renderMultiples();
         return;
       }
@@ -753,6 +797,8 @@
       multOut.textContent = `${currentMultiple.toFixed(1)}x`;
       periodOut.textContent = String(periodVal);
       updateSize({meta, entryVal, atrDistance});
+      fillSetup = {meta, entryVal, atrDistance};
+      renderStopFill(fillSetup);
       renderMultiples();
     }
 
@@ -874,6 +920,11 @@
       el.addEventListener("change", updateCalc);
     });
 
+    const fillCard = document.getElementById("stopFillCard");
+    if (fillCard && fillInput && fillOutput && window.FynxATRStopFill && window.FynxDecimalInput?.normalize) {
+      for (const event of ["input", "change"]) fillInput.addEventListener(event, () => renderStopFill(fillSetup));
+      fillCard.hidden = false;
+    }
     buildMultipleChips();
     updateCalc();
 
