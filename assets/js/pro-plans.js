@@ -20,13 +20,29 @@
     const m = P.meter('analysis');
     now.append('Your account: ', b, Number.isFinite(m.limit) ? ` · ${m.left} of ${m.limit} advanced analyses left today` : ' · unlimited analyses');
   };
-  P.onChange(show);
-  P.ready().then(async s => {
+  let latest = null, accountRevision = 0;
+  const identity = s => s?.signedIn ? s.uid || null : null;
+  P.onChange(s => {
+    if (identity(s) !== identity(latest)) accountRevision++;
+    latest = s;
     show(s);
-    if (q.get('checkout') !== 'complete' || !s.signedIn) return;
+  });
+  P.ready().then(async initial => {
+    // ready() can resolve to an earlier snapshot after an auth change was already emitted.
+    const s = latest || initial;
+    latest = s;
+    show(s);
+    const uid = identity(s), revision = accountRevision;
+    if (q.get('checkout') !== 'complete' || !uid || identity(initial) !== uid) return;
+    const current = () => accountRevision === revision && (!latest || identity(latest) === uid);
     for (let i = 0; i < 8; i++) {
-      const r = await P.refresh();
-      if (['starter', 'plus', 'pro'].includes(r.tier)) { location.replace('/welcome.html?plan=' + r.tier); return; }
+      if (!current()) return;
+      let r;
+      try { r = await P.refresh(); } catch (_) { return; }
+      if (!current() || identity(r) !== uid) return;
+      if (r.verified === true && ['starter', 'plus', 'pro'].includes(r.tier)) {
+        location.replace('/welcome.html?plan=' + r.tier); return;
+      }
       await new Promise(res => setTimeout(res, 2500));
     }
   });
