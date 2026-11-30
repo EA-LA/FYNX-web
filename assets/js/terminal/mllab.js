@@ -489,8 +489,9 @@
       const eg = ML.engleGranger(lp[i].slice(0, cut), lp[j].slice(0, cut)), p = ML.pFromNull(eg.tau, nul);
       pairs.push({a: S[i], b: S[j], i, j, tau: eg.tau, p, beta: eg.b, alpha: eg.a, sdE: eg.sd, half: eg.halfLife});
     }
-    const m = pairs.length, sig = pairs.filter(x => x.p < 0.05), bonf = pairs.filter(x => x.p < 0.05 / m), bhPass = ML.bh(pairs.map(x => x.p), 0.1);
-    pairs.forEach((x, k) => { x.bh = bhPass[k]; });
+    const tested = pairs.filter(x => finite(x.p)), m = tested.length, untested = pairs.length - m;
+    const sig = tested.filter(x => x.p < 0.05), bonf = tested.filter(x => x.p < 0.05 / m), bhPass = ML.bh(tested.map(x => x.p), 0.1);
+    tested.forEach((x, k) => { x.bh = bhPass[k]; });
     // out of sample: does the relationship hold, and does a simple z-score trade make money?
     for (const x of sig) {
       const egT = ML.engleGranger(lp[x.i].slice(cut), lp[x.j].slice(cut)); x.pTest = ML.pFromNull(egT.tau, nulTest);
@@ -505,20 +506,27 @@
       x.trades = trades; x.ret = pnl.reduce((s, v) => s + v, 0); x.pnl = pnl; x.sharpe = ML.sharpe(pnl);
     }
     sig.sort((a, b) => a.p - b.p);
-    const expected = m * 0.05, pChance = ML.binomTail(sig.length, m, 0.05), held = sig.filter(x => x.pTest < 0.05).length;
-    return {A, S, T, cut, pairs, m, sig, bonf, bhN: pairs.filter(x => x.bh).length, expected, pChance, held, cutDay: A.dates[cut - 2]};
+    const expected = m * 0.05, pChance = m ? ML.binomTail(sig.length, m, 0.05) : NaN;
+    const laterTested = sig.filter(x => finite(x.pTest)).length, held = sig.filter(x => x.pTest < 0.05).length;
+    return {A, S, T, cut, pairs, tested, m, untested, sig, bonf, bhN: tested.filter(x => x.bh).length, expected, pChance, held, laterTested, cutDay: A.dates[cut - 2]};
   }
   const pairsGet = () => { const u = pairUniverse(); return cached('pairs|' + u.join(','), () => pairsRun(u)); };
   async function renderPairsPanel() {
     const host = panel('pairs'); empty(host, 'Testing every pair…');
     let r; try { r = await pairsGet(); } catch (e) { report('pairs', e); return empty(host, e.message); }
-    if (!$('tp-pairs')) return; host.replaceChildren(); setText('n-pairs', `${r.m} pairs`);
+    if (!$('tp-pairs')) return; host.replaceChildren(); setText('n-pairs', `${r.m} pairs tested`);
+    if (!r.m) return empty(host, 'No testable pairs. The selected histories do not support an independent spread test.');
     const w = el('div', 'fx-ql'); host.append(w);
-    kpis(w, [['“COINTEGRATED” AT 5%', `${r.sig.length} / ${r.m}`, `chance alone: ${r.expected.toFixed(1)}`, r.sig.length > r.expected * 1.5 ? GREEN : AMBER], ['AFTER CORRECTION', String(r.bonf.length), 'Bonferroni survivors'], ['STILL HELD LATER', `${r.held} / ${r.sig.length}`, 'out of sample', r.held ? GREEN : RED]]);
+    kpis(w, [['“COINTEGRATED” AT 5%', `${r.sig.length} / ${r.m}`, `chance alone: ${r.expected.toFixed(1)}`, r.sig.length > r.expected * 1.5 ? GREEN : AMBER], ['AFTER CORRECTION', String(r.bonf.length), 'Bonferroni survivors'], ['STILL HELD LATER', laterRatio(r), 'of testable later samples', r.laterTested ? r.held ? GREEN : RED : null]]);
+    if (r.untested) w.append(note(formationUnavailable(r)));
+    if (r.laterTested < r.sig.length) w.append(note(laterUnavailable(r)));
     const cb = el('div', 'fx-ql-chart'), hist = pHist(r); w.append(cb);
     requestAnimationFrame(() => bars(cb, {labels: hist.map((_, i) => `p ${i / 10}`), values: hist, colors: hist.map((_, i) => i === 0 ? AMBER : GREY), fmt: v => v.toFixed(0), hline: r.m / 10, hlabel: 'chance', aria: 'Histogram of pair p-values'}));
   }
-  const pHist = r => { const h = new Array(10).fill(0); r.pairs.forEach(x => h[Math.min(9, Math.floor(x.p * 10))]++); return h; };
+  const laterRatio = r => r.laterTested ? `${r.held} / ${r.laterTested}` : '—';
+  const formationUnavailable = r => `${r.untested} of ${r.pairs.length} pairs were not testable and are excluded.`;
+  const laterUnavailable = r => `Later test unavailable for ${r.sig.length - r.laterTested} of ${r.sig.length} formation survivors.`;
+  const pHist = r => { const h = new Array(10).fill(0); r.tested.forEach(x => h[Math.min(9, Math.floor(x.p * 10))]++); return h; };
   function pairSpreadSeries(pair, cut) {
     // Aligned returns have one fewer date than the closes used to make the spread.
     const z = pair.z.slice(1).map(v => finite(v) ? Math.max(-6, Math.min(6, v)) : NaN);
@@ -596,14 +604,24 @@
     out.append(note('Loading 5 years of prices and testing every pair…'));
     let r; try { r = await pairsGet(); } catch (e) { report('pairs', e); return failBox(out, e); }
     if (!out.isConnected) return; out.replaceChildren();
+    if (!r.m) {
+      headline(out, 'NO TESTABLE PAIRS', AMBER, formationUnavailable(r));
+      out.append(note('The selected histories do not support an independent spread test. Try symbols with nonconstant, distinct price histories.'));
+      return;
+    }
     const k = r.sig.length, luck = r.pChance > 0.05;
-    headline(out, `${k} OF ${r.m} PAIRS “COINTEGRATED”`, luck ? AMBER : GREEN, `Tested on ${r.cut} days to ${r.cutDay}. With ${r.m} tests at the 5% level, chance alone produces about ${r.expected.toFixed(1)} false positives.`);
-    kpis(out, [['SIGNIFICANT AT 5%', `${k} / ${r.m}`, `expected by chance ${r.expected.toFixed(1)}`, luck ? AMBER : GREEN], ['P(THIS MANY BY CHANCE)', pv(r.pChance), 'binomial, if pairs were independent'], ['BONFERRONI (p < ' + (0.05 / r.m).toPrecision(2) + ')', String(r.bonf.length), 'family-wise 5%'], ['BENJAMINI–HOCHBERG 10%', String(r.bhN), 'false-discovery control'], ['HELD OUT OF SAMPLE', `${r.held} / ${k}`, `re-tested after ${r.cutDay}`, r.held ? GREEN : RED]]);
-    out.append(verdict(`${luck ? `Finding ${k} “cointegrated” pairs out of ${r.m} is about what luck produces (${r.expected.toFixed(1)} expected). ` : `${k} significant pairs is more than luck would produce (${r.expected.toFixed(1)} expected), so some relationships may be real. `}${r.bonf.length ? `${r.bonf.length} survive the strict Bonferroni correction. ` : 'None survive the strict Bonferroni correction. '}Out of sample, ${r.held} of ${k} still tested as cointegrated${k ? ', and the z-score trades below show what happened when the relationship ' + (r.held < k ? 'broke' : 'held') : ''}. This is why most pairs found by scanning fail live.`, !luck && r.held > 0));
+    headline(out, `${k} OF ${r.m} PAIRS “COINTEGRATED”`, luck ? AMBER : GREEN, `Tested on ${r.cut} days to ${r.cutDay}. With ${r.m} tests at the 5% level, chance alone produces about ${r.expected.toFixed(1)} false positives.${r.untested ? ' ' + formationUnavailable(r) : ''}`);
+    kpis(out, [['SIGNIFICANT AT 5%', `${k} / ${r.m}`, `expected by chance ${r.expected.toFixed(1)}`, luck ? AMBER : GREEN], ['P(THIS MANY BY CHANCE)', pv(r.pChance), 'binomial, if pairs were independent'], ['BONFERRONI (p < ' + (0.05 / r.m).toPrecision(2) + ')', String(r.bonf.length), 'family-wise 5%'], ['BENJAMINI–HOCHBERG 10%', String(r.bhN), 'false-discovery control'], ['HELD OUT OF SAMPLE', laterRatio(r), `of testable samples after ${r.cutDay}`, r.laterTested ? r.held ? GREEN : RED : null]]);
+    const laterSummary = [
+      r.laterTested ? `Out of sample, ${r.held} of ${r.laterTested} testable pairs still tested as cointegrated.` : '',
+      r.laterTested < k ? laterUnavailable(r) : '',
+      k ? 'The z-score trades below use the original formation fit and are separate from the later significance test.' : ''
+    ].filter(Boolean).join(' ');
+    out.append(verdict(`${luck ? `Finding ${k} “cointegrated” pairs out of ${r.m} is about what luck produces (${r.expected.toFixed(1)} expected).` : `${k} significant pairs is more than luck would produce (${r.expected.toFixed(1)} expected), so some relationships may be real.`} ${r.bonf.length ? `${r.bonf.length} survive the strict Bonferroni correction.` : 'None survive the strict Bonferroni correction.'} ${laterSummary}`, !luck && r.held > 0));
     const two = el('div', 'fx-ml-grid fx-ml-pairs-grid'), hc = chartBox(240); out.append(two);
     const hist = pHist(r);
     const spread = k ? pairSpreadCard(r) : null;
-    two.append(card('P-VALUES OF ALL PAIRS · UNDER PURE CHANCE THE BARS ARE FLAT', hc, note(`If no pair were truly cointegrated, the ${r.m} p-values would spread evenly (dashed line). A tall first bar means real structure.`)),
+    two.append(card('P-VALUES OF TESTABLE PAIRS · UNDER PURE CHANCE THE BARS ARE FLAT', hc, note(`If no pair were truly cointegrated, the ${r.m} p-values would spread evenly (dashed line). A tall first bar means real structure.`)),
       spread ? pairValidationCard(r, spread) : card('Significant pairs: formation vs later history', note('No pair passed at 5%.')));
     if (spread) out.append(spread.node);
     out.append(card('HOW IT WORKS', ...['Engle–Granger: regress one log price on the other over the formation period (first 60% of 5 years), then test the residual for a unit root (ADF with one lag). A strongly negative statistic means the spread mean-reverts.', 'P-values come from 1,000 simulations of two independent random walks of the same length, so they are exact for this test rather than read from a table.', 'Multiple testing: run enough tests and some pass by luck. Bonferroni divides 5% by the number of tests; Benjamini–Hochberg controls the share of false discoveries. Pairs that pass are then re-tested and traded on the later 40% they never saw. Delayed Yahoo Finance data. Not advice.'].map(note)));

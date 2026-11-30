@@ -40,6 +40,16 @@ const nul = M.egNull(750, 2000, 7), q5 = nul[Math.floor(0.05 * nul.length)];
 ok(q5 < -3.2 && q5 > -3.5, '5% critical value ' + q5.toFixed(2) + ' (MacKinnon ≈ −3.34)');
 const x = [0], y = [], u = [0]; for (let t = 1; t < 750; t++) { x.push(x[t - 1] + g()); u.push(0.9 * u[t - 1] + g()); } for (let t = 0; t < 750; t++) y.push(2 + 0.8 * x[t] + u[t]);
 const eg = M.engleGranger(y, x); ok(M.pFromNull(eg.tau, nul) < 0.01 && Math.abs(eg.b - 0.8) < 0.05 && eg.halfLife > 3 && eg.halfLife < 12, `cointegrated: p ${M.pFromNull(eg.tau, nul).toFixed(4)}, beta ${eg.b.toFixed(3)}, half-life ${eg.halfLife.toFixed(1)}`);
+const flatPair = Array(x.length).fill(4);
+const notEstimable = [[flatPair, x], [y, flatPair], [flatPair, flatPair], [x, x], [x.map(v => 2 + 0.8 * v), x],
+  [y.map((v, i) => i === 17 ? NaN : v), x], [y.slice(0, 20), x], [[1, 2, 3, 4], [3, 1, 4, 2]]];
+ok(notEstimable.every(([left, right]) => Number.isNaN(M.pFromNull(M.engleGranger(left, right).tau, nul))),
+  'constant, exact-fit, missing, unequal and insufficient inputs do not acquire p-values');
+ok(Number.isNaN(M.adf([0, 0, 0, 0, 0]).tau) && Number.isNaN(M.adf([1, 2, 3, 4]).tau),
+  'singular ADF and samples without residual degrees of freedom are unavailable');
+ok([NaN, -Infinity, Infinity].every(tau => Number.isNaN(M.pFromNull(tau, nul))) &&
+  Number.isNaN(M.pFromNull(-3, [])) && Number.isFinite(M.pFromNull(0, nul)) && nul.length === 2000,
+  'the empirical null requires a finite estimate and a nonempty sample; finite zero is still a statistic');
 let rej = 0; for (let k = 0; k < 200; k++) { const a = [0], b = [0]; for (let t = 1; t < 750; t++) { a.push(a[t - 1] + g()); b.push(b[t - 1] + g()); } if (M.pFromNull(M.engleGranger(a, b).tau, nul) < 0.05) rej++; }
 ok(rej >= 3 && rej <= 20, `independent walks rejected ${rej}/200 at 5% (≈10 expected)`);
 ok(JSON.stringify(M.bh([0.001, 0.2, 0.012, 0.04, 0.9], 0.1)) === JSON.stringify([true, false, true, true, false]), 'Benjamini–Hochberg');
