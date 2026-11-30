@@ -9,7 +9,7 @@ const code=fs.readFileSync(path.join(__dirname,'..','assets/js/terminal-landing-
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 
-async function setup(){
+async function setup(items=[]){
   const dom=new JSDOM(`<!doctype html><html><body>
     <section id="landingLiveNews"></section>
     <p id="landingNewsStatus"></p>
@@ -23,7 +23,7 @@ async function setup(){
   w.FynxEdition={get:()=> 'us',editions:[{id:'us',label:'US'}]};
   w.FynxTerminalData={
     instruments:[{symbol:'EURUSD=X',shortName:'EUR/USD',name:'Euro / US Dollar'}],
-    loadBriefing:async()=>({items:[],message:'No new stories.'}),
+    loadBriefing:async()=>({items,message:'Verified stories.'}),
     loadQuotes:()=>new Promise((resolve,reject)=>requests.push({resolve,reject}))
   };
   w.eval(code);
@@ -107,4 +107,18 @@ test('an empty verified-source snapshot is an unavailable state and never erases
 
 test('the landing page loads the versioned live quote script',()=>{
   assert.match(html,/src="\/assets\/js\/terminal-landing-live\.js\?v=20261123-quote-recovery-1"/);
+});
+
+test('landing news orders unsorted source stories and retains the newest duplicate within the chosen edition',async()=>{
+  const now=Date.now();
+  const item=(id,h,edition='us',title=id)=>({url:'https://example.com/'+id,title,source:'Example publisher',publishedAt:new Date(now-h*3600000).toISOString(),edition});
+  const items=[item('Older',12),item('duplicate-old',10,'us','Same story'),item('Newest',1),item('duplicate-new',2,'us','Same story'),item('Foreign',0.5,'uk'),item('Yesterday',30)];
+  const a=await setup(items);
+  try{
+    const titles=[...a.w.document.querySelectorAll('#landingHeadlineGrid h3')].map(el=>el.textContent);
+    assert.deepEqual(titles,['Newest','Same story','Older','Yesterday','Foreign']);
+    assert.deepEqual([...a.w.document.querySelectorAll('#landingLiveNews h4')].map(el=>el.textContent),['Newest','Same story']);
+    assert.equal(a.w.document.querySelectorAll('#landingHeadlineGrid time')[1].dateTime,items[3].publishedAt);
+    assert.equal(items[0].title,'Older','The source array must not be reordered in place');
+  }finally{a.dom.window.close();}
 });
