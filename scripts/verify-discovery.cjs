@@ -9,6 +9,25 @@ const library=new JSDOM(fs.readFileSync(path.join(root,'explore.html'),'utf8'),{
 const directory=new JSDOM(fs.readFileSync(path.join(root,'directory.html'),'utf8'),{url:base+'/directory.html'});
 assert.equal(new Set(inventory.map(e=>e.url)).size,inventory.length,'Duplicate resource URL');
 assert.equal(directory.window.document.querySelectorAll('script').length,0,'Light directory must not require scripts');
+// Native category jumps must work without scripts and target focusable headings.
+{
+ const doc=directory.window.document;
+ const nav=doc.querySelector('main nav[aria-label="Resource categories"]');
+ assert(nav,'Missing directory category navigation');
+ assert(doc.querySelector('header nav[aria-label="Site navigation"]'),'Distinguish navigation landmarks');
+ const jumps=[...nav.querySelectorAll('a[href]')];
+ const headings=[...doc.querySelectorAll('main section h2')];
+ assert.equal(jumps.length,6);
+ assert.equal(jumps.length,headings.length);
+ assert.equal(new Set(jumps.map(a=>a.getAttribute('href'))).size,jumps.length);
+ jumps.forEach((a,i)=>{
+  assert.equal(a.getAttribute('href'),'#'+headings[i].id);
+  assert.equal(doc.getElementById(headings[i].id),headings[i]);
+  assert.equal(headings[i].getAttribute('tabindex'),'-1');
+  assert.equal(a.textContent,headings[i].textContent);
+ });
+}
+
 // The not-found page can render for a deep URL, so recovery uses root-relative links.
 {
  const notFound=new JSDOM(fs.readFileSync(path.join(root,'404.html'),'utf8'),{url:base+'/retired/path/'});
