@@ -68,3 +68,67 @@ try {
   // Drain queued DOM mutations before disposing the browser-like document.
   setImmediate(() => window.close());
 }
+
+// Practice Challenges uses two independent sets of native filter buttons,
+// not tabs. The visual selection and accessible state must agree.
+{
+  const challengesHtml = fs.readFileSync(path.join(__dirname, '..', 'news/challenges.html'), 'utf8');
+  const controller = [...challengesHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map(match => match[1]).find(source => source.includes('function setStatusFilter('));
+  assert.ok(controller, 'Challenge filter controller should be present');
+  const { window: challengesWin } = new JSDOM(challengesHtml, {
+    url: 'https://www.fynxfinanceworld.com/news/challenges.html', runScripts: 'outside-only'
+  });
+  const doc = challengesWin.document;
+  const completion = doc.querySelector('#statusFilters[role=group][aria-label="Completion status"]');
+  const market = doc.querySelector('#categoryFilters[role=group][aria-label="Trading market"]');
+  const live = doc.querySelector('#challengeFilterStatus[role=status][aria-atomic=true]');
+  const cardCount = () => doc.querySelectorAll('#challengeGrid article').length;
+  const expectSelection = (group, field, selected) => {
+    assert.ok(group, field + ' filter group must have an accessible name');
+    for (const button of group.querySelectorAll('button')) {
+      assert.equal(button.getAttribute('aria-controls'), 'challengeGrid');
+      const active = button.dataset[field] === selected;
+      assert.equal(button.classList.contains('active'), active);
+      assert.equal(button.getAttribute('aria-pressed'), String(active));
+    }
+  };
+  try {
+    assert.ok(live, 'Provide a live count where filtering updates the results');
+    expectSelection(completion, 'status', 'all');
+    expectSelection(market, 'category', 'all');
+    challengesWin.eval(controller);
+    assert.equal(live.textContent, '8 matching challenges.');
+    assert.equal(cardCount(), 8);
+
+    const forex = market.querySelector('[data-category=forex]');
+    forex.focus();
+    forex.click();
+    expectSelection(completion, 'status', 'all');
+    expectSelection(market, 'category', 'forex');
+    assert.equal(cardCount(), 2);
+    assert.equal(live.textContent, '2 matching challenges.');
+    assert.equal(doc.activeElement, forex);
+
+    const completed = completion.querySelector('[data-status=completed]');
+    completed.focus();
+    completed.click();
+    expectSelection(completion, 'status', 'completed');
+    expectSelection(market, 'category', 'forex');
+    assert.equal(cardCount(), 0);
+    assert.equal(live.textContent, 'No matching challenges.');
+    assert.ok(doc.getElementById('emptyState').classList.contains('show'));
+    assert.equal(doc.activeElement, completed);
+
+    completion.querySelector('[data-status=active]').click();
+    market.querySelector('[data-category=stocks]').click();
+    expectSelection(completion, 'status', 'active');
+    expectSelection(market, 'category', 'stocks');
+    assert.equal(cardCount(), 1);
+    assert.equal(live.textContent, '1 matching challenge.');
+    assert.equal(challengesWin.localStorage.getItem('fynx_challenges_state_v1'), null);
+    console.log('Practice Challenges: accessible filter state, result totals, keyboard focus and read-only filtering passed');
+  } finally {
+    setImmediate(() => challengesWin.close());
+  }
+}

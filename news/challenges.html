@@ -481,6 +481,15 @@
       gap: 1.25rem;
       align-items: start;
     }
+    .challenge-filter-status {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
     .cards-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -953,25 +962,26 @@
     </section>
 
     <div class="controls">
-      <div class="segment" id="statusFilters">
-        <button class="segment-btn active" data-status="all">All</button>
-        <button class="segment-btn" data-status="active">Active</button>
-        <button class="segment-btn" data-status="completed">Completed</button>
+      <div class="segment" id="statusFilters" role="group" aria-label="Completion status">
+        <button type="button" class="segment-btn active" data-status="all" aria-controls="challengeGrid" aria-pressed="true">All</button>
+        <button type="button" class="segment-btn" data-status="active" aria-controls="challengeGrid" aria-pressed="false">Active</button>
+        <button type="button" class="segment-btn" data-status="completed" aria-controls="challengeGrid" aria-pressed="false">Completed</button>
       </div>
 
-      <div class="categories" id="categoryFilters">
-        <button class="category-pill active" data-category="all">All Markets</button>
-        <button class="category-pill" data-category="forex">Forex</button>
-        <button class="category-pill" data-category="crypto">Crypto</button>
-        <button class="category-pill" data-category="stocks">Stocks</button>
-        <button class="category-pill" data-category="futures">Futures</button>
-        <button class="category-pill" data-category="options">Options</button>
+      <div class="categories" id="categoryFilters" role="group" aria-label="Trading market">
+        <button type="button" class="category-pill active" data-category="all" aria-controls="challengeGrid" aria-pressed="true">All Markets</button>
+        <button type="button" class="category-pill" data-category="forex" aria-controls="challengeGrid" aria-pressed="false">Forex</button>
+        <button type="button" class="category-pill" data-category="crypto" aria-controls="challengeGrid" aria-pressed="false">Crypto</button>
+        <button type="button" class="category-pill" data-category="stocks" aria-controls="challengeGrid" aria-pressed="false">Stocks</button>
+        <button type="button" class="category-pill" data-category="futures" aria-controls="challengeGrid" aria-pressed="false">Futures</button>
+        <button type="button" class="category-pill" data-category="options" aria-controls="challengeGrid" aria-pressed="false">Options</button>
       </div>
     </div>
 
     <div class="layout">
       <div>
         <h2 class="section-title">Challenge Board</h2>
+        <p class="challenge-filter-status" id="challengeFilterStatus" role="status" aria-atomic="true"></p>
 
         <div class="cards-grid" id="challengeGrid">
           <!-- Cards injected by JS -->
@@ -1309,6 +1319,11 @@
       });
 
       updateStats();
+      const status = document.getElementById('challengeFilterStatus');
+      const count = filtered.length;
+      const message = count === 0 ? 'No matching challenges.'
+        : count === 1 ? '1 matching challenge.' : `${count} matching challenges.`;
+      if (status.textContent !== message) status.textContent = message;
     }
 
     function updateStats() {
@@ -1334,7 +1349,9 @@
     function setStatusFilter(status) {
       currentStatus = status;
       document.querySelectorAll('#statusFilters .segment-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.status === status);
+        const selected = btn.dataset.status === status;
+        btn.classList.toggle('active', selected);
+        btn.setAttribute('aria-pressed', String(selected));
       });
       renderChallenges();
     }
@@ -1342,7 +1359,9 @@
     function setCategoryFilter(category) {
       currentCategory = category;
       document.querySelectorAll('#categoryFilters .category-pill').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.category === category);
+        const selected = btn.dataset.category === category;
+        btn.classList.toggle('active', selected);
+        btn.setAttribute('aria-pressed', String(selected));
       });
       renderChallenges();
     }
