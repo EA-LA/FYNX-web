@@ -988,6 +988,24 @@
 <link rel="stylesheet" href="/assets/css/fynx-toolkit.css?v=20261120-toolkit-1">
 <script src="/assets/js/fynx-plan.js?v=20261127-audit-1" defer></script>
 <script src="/assets/js/fynx-toolkit.js?v=20261121-toolkit-2" defer></script>
+  <style>
+    /* Keep market overview in reading order on tablets; avoid an empty grid cell below quotes. */
+    @media (min-width: 701px) and (max-width: 1100px) {
+      #fynx-home-content .nr-side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+      #fynx-home-content .nr-side > section:first-child { grid-column: 1; grid-row: 1 / span 2; }
+      #fynx-home-content .nr-side > .nr-chart { grid-column: 2; grid-row: 1; }
+      #fynx-home-content .nr-side > .nr-sessions { grid-column: 2; grid-row: 2; }
+    }
+    /* Free-tool shortcuts and journal figures must fit narrow dashboard cards. */
+    #fynx-home-content .nr-journal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #fynx-home-content .nr-journal-grid strong { overflow-wrap: anywhere; }
+    #fynx-home-content .nr-quick-links a { min-width: 0; overflow-wrap: anywhere; }
+    #fynx-home-content .nr-quick-links a > span { flex-shrink: 0; }
+    @media (max-width: 700px) {
+      #fynx-home-content .nr-quick-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #fynx-home-content .nr-quick-links a { min-height: 44px; }
+    }
+  </style>
 </head>
 
 <body data-protected-page="false" data-fynx-layout="workspace" data-fynx-section="FINANCE WORLD" data-fynx-terminal>
