@@ -190,8 +190,34 @@ function renderSimulationComparison(area,result,input){
  }
  draw();
 }
+function renderJournalDrawdown(area,result){
+ if(selected!=='analytics'||!Object.hasOwn(result,'maxDrawdownPeriod')||!Number.isFinite(result.maxDrawdown))return;
+ const section=node('section'),heading=node('h3','Maximum realized drawdown period');
+ heading.id='journal-drawdown-period';section.setAttribute('aria-labelledby',heading.id);section.append(heading);
+ const period=result.maxDrawdownPeriod;
+ if(!period?.trough){
+  section.append(node('p',result.trades?'No drawdown in the included trades.':'No valid realized trades to measure.'));
+  area.append(section);return;
+ }
+ const list=node('ul');
+ for(const [label,point] of [['Peak',period.peak],['Trough',period.trough],['First recovery',period.recovery]]){
+  const row=node('li'),prefix=node('strong',label+': ');row.append(prefix);
+  if(!point)row.append('Not recovered in the included trades');
+  else if(point.ordinal===0)row.append('Starting P/L of zero, before the first included trade');
+  else{
+   row.append('Trade '+fmt(point.ordinal)+' · ');
+   if(point.date){
+    const time=node('time',point.date);time.dateTime=point.date;row.append(time);
+   }else row.append('Recorded date unavailable');
+  }
+  list.append(row);
+ }
+ section.append(list,node('p','Recovery is the first included trade that brought cumulative realized P/L back to the prior peak. Trade numbers follow the analysis order; the recorded day is not an execution time.'));
+ area.append(section);
+}
 function render(result,simulationInput=null){clearExportUrl();hasCurrentResult=true;const area=$('result');area.replaceChildren();if(result.csv!==undefined){const a=node('a',`Download ${result.rows} journal entries (.csv)`,'primary');const url=URL.createObjectURL(new Blob([result.csv],{type:'text/csv;charset=utf-8'}));exportUrl=url;a.href=url;a.download='fynx-journal.csv';a.addEventListener('click',()=>setTimeout(()=>{expireExport(url);},60000),{once:true});area.append(a);return;}
  const metrics=node('div',undefined,'metric-grid');for(const [key,value] of Object.entries(result)){if(['notice','notes','curve'].includes(key)||(value!==null&&typeof value==='object'))continue;const card=node('div',undefined,'metric');card.append(node('small',title(key)),node('strong',fmt(value,key)));metrics.append(card);}if(metrics.children.length)area.append(metrics);
+ renderJournalDrawdown(area,result);
  if(simulationInput)renderSimulationComparison(area,result,simulationInput);
  const values=chartValues(selected,result.curve);
  if(values.length){const min=Math.min(...values),max=Math.max(...values),span=max-min||1;const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 600 170');svg.setAttribute('role','img');svg.setAttribute('aria-label',selected==='simulation'?'One illustrative simulated equity path':'Cumulative realized Journal profit and loss, starting at zero');const line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',values.map((v,i)=>`${10+i/Math.max(1,values.length-1)*580},${150-(v-min)/span*130}`).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','2');svg.append(line);area.append(svg);area.append(node('p',`${selected==='simulation'?'One illustrative path':'Cumulative P/L from zero'} · range ${fmt(min)} to ${fmt(max)} · account currency`));}

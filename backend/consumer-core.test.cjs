@@ -479,3 +479,32 @@ test('paid Portfolio Stress distinguishes balanced, single-sided, tiny and empty
  assert.equal(calc(-100).grossShortExposure,100);
  assert.equal(calc(-100).grossLongExposure,0);
 });
+
+test('Journal locates the largest realized drawdown in valid recorded trade order and returns its first recovery',()=>{
+ const history=[
+  {date:'2026-11-02',pl:100},{date:'2026-11-03',pl:'invalid'},{date:'2026-11-08',pl:-60},
+  {date:'2026-11-14',pl:10},{date:'2026-11-21',pl:50},{date:'2026-11-22',pl:20}
+ ];
+ const r=run('analytics',{},history);
+ assert.equal(r.maxDrawdown,60);
+ assert.deepEqual(r.curve,[100,40,50,100,120]);
+ assert.deepEqual(r.maxDrawdownPeriod,{
+  peak:{ordinal:1,date:'2026-11-02'},trough:{ordinal:2,date:'2026-11-08'},recovery:{ordinal:4,date:'2026-11-21'}
+ });
+});
+
+test('Journal drawdown keeps the last equal peak, the earliest equal trough and same-day ordinals',()=>{
+ const result=run('analytics',{},[10,0,-5,0,5,-5,6].map(pl=>({date:'2026-11-01',pl})));
+ assert.equal(result.maxDrawdown,5);
+ assert.deepEqual(result.maxDrawdownPeriod,{
+  peak:{ordinal:2,date:'2026-11-01'},trough:{ordinal:3,date:'2026-11-01'},recovery:{ordinal:5,date:'2026-11-01'}
+ });
+});
+
+test('Journal drawdown distinguishes a starting baseline, missing date and unresolved episode without guessing',()=>{
+ const r=run('analytics',{},[{pl:-20,dateTs:1000},{pl:-10,date:'2026-02-30'},{pl:12,date:'2026-03-01'}]);
+ assert.equal(r.maxDrawdown,30);
+ assert.deepEqual(r.maxDrawdownPeriod,{peak:{ordinal:0,date:null},trough:{ordinal:2,date:null},recovery:null});
+ assert.deepEqual(run('analytics',{},[{pl:0},{pl:10}]).maxDrawdownPeriod,{});
+ assert.deepEqual(run('analytics',{},[]).maxDrawdownPeriod,{});
+});
