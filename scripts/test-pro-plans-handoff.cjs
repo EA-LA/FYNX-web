@@ -42,3 +42,15 @@ test('temporary refresh failure leaves customer on Pro page',async()=>{
 test('newer account event updates banner but cannot inherit an old checkout return',async()=>{
  const h=start();h.emit(paid('b','pro'));await tick();assert.equal(h.now.children[1].textContent,'Professional plan');assert.equal(h.calls(),0);assert.deepEqual(h.redirects,[]);
 });
+
+test('a newer same-account unverified event prevents stale paid handoff',async()=>{
+ const h=start({refresh:(n,emit)=>{emit({...paid(),verified:false});return paid();}});await tick();assert.deepEqual(h.redirects,[]);assert.equal(h.calls(),8);
+});
+test('a newer same-account tier change prevents a stale tier handoff',async()=>{
+ const h=start({refresh:(n,emit)=>{emit(paid('a','pro'));return paid();}});await tick();assert.deepEqual(h.redirects,[]);assert.equal(h.calls(),8);
+});
+test('unverified membership shows a pending message, not a plan or allowance',async()=>{
+ const h=start({initial:{...paid(),tier:'free',name:'Free',verified:false},search:''});await tick();assert.equal(h.now.hidden,false);assert.deepEqual(h.now.children,['Membership verification pending. Reload this page to retry.']);
+ h.emit(paid());assert.equal(h.now.children[1].textContent,'Plus plan');assert.match(h.now.children[2],/20 of 60/);
+ h.emit({...paid(),verified:false});assert.deepEqual(h.now.children,['Membership verification pending. Reload this page to retry.']);
+});
