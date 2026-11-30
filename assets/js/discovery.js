@@ -86,11 +86,16 @@
     if(pendingSaves.has(url))return;
     pendingSaves.add(url);setSavePending(url,true);
     try{
-      const rows=await index();
-      if(!rows.some(row=>row.url===url)){announce('This resource cannot be saved right now. Please try again.');return;}
-      const active=saved.has(url);if(active)saved.delete(url);else saved.add(url);
+      const active=saved.has(url);
+      // Removing a local bookmark must not depend on the current publisher index.
+      // Only new bookmarks need to be verified; retired resources can still be removed.
+      if(!active){
+        const rows=await index();
+        if(!rows.some(row=>row.url===url)){announce('This resource cannot be saved right now. Please try again.');return;}
+      }
+      if(active)saved.delete(url);else saved.add(url);
       const persisted=write(savedKey,[...saved]);updateSaves();filterLibrary();renderWorkspace();
-      announce(persisted?(active?'Removed from saved resources.':'Saved. Find it in your workspace or the Saved filter.'):'Saved for this visit. Browser storage is unavailable.');
+      announce(persisted?(active?'Removed from saved resources.':'Saved. Find it in your workspace or the Saved filter.'):(active?'Removed for this visit. Browser storage is unavailable.':'Saved for this visit. Browser storage is unavailable.'));
     }finally{
       pendingSaves.delete(url);setSavePending(url,false);
     }
