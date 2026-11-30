@@ -34,10 +34,13 @@ assert.equal(directory.window.document.querySelectorAll('script').length,0,'Ligh
  const doc=notFound.window.document;
  const recovery=doc.querySelector('main nav[aria-label="Find your way"]');
  assert(recovery,'The not-found page must have recovery navigation');
- for(const target of ['/explore.html','/directory.html','/','/home.html','/calculator.html','/learn.html']){
+ for(const target of ['/explore.html','/directory.html','/','/home.html','/calculator.html','/learn.html','/accessibility.html','/contact.html']){
   const link=recovery.querySelector(`a[href="${target}"]`);
   assert(link&&link.href===base+target,'Missing root-relative recovery link: '+target);
  }
+ assert.equal(doc.querySelector('meta[name="robots"]').content,'noindex,follow');
+ assert.equal(recovery.querySelector('a[href="/accessibility.html"]').textContent,'Connection help');
+ assert.equal(recovery.querySelector('a[href="/contact.html"]').textContent,'Contact support');
  notFound.window.close();
 }
 
