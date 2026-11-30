@@ -94,6 +94,7 @@ function historicalHarness(initialAsset = 'EUR/USD', initialPeriod = '1 Week', s
     els.histShareURL=node({hidden:true,focus(){this.focused=true;},select(){this.selected=true;}});
   }
   Object.defineProperty(els.histWidget, 'innerHTML', { set() { frame = null; } });
+  let activeElement = els.histShareBtn, documentFocused = true;
   const source = historical.match(/<script data-historical-chart>([\s\S]*?)<\/script>/);
   assert.ok(source, 'historical chart script is present');
   vm.runInNewContext(source[1], {
@@ -101,7 +102,8 @@ function historicalHarness(initialAsset = 'EUR/USD', initialPeriod = '1 Week', s
     URL, URLSearchParams,
     setTimeout(callback, delay) { assert.equal(delay, 15000); const id = ++nextTimer; timers.set(id, callback); return id; },
     clearTimeout(id) { timers.delete(id); },
-    document: { getElementById(id) { return els[id]; }, createElement() { return {}; }, body: { classList: { toggle() {} } } },
+    document: { getElementById(id) { return els[id]; }, createElement() { return {}; }, body: { classList: { toggle() {} } },
+      get activeElement() { return activeElement; }, hasFocus() { return documentFocused; } },
     window: { location:share?.location,navigator:{clipboard:share?.clipboard},
       FynxPreferences: { getItem(key) { return storage[key]; }, setItem(key,value) { storage[key] = value; } },
       addEventListener(type, callback) { windowEvents[type] = callback; } }
@@ -109,7 +111,8 @@ function historicalHarness(initialAsset = 'EUR/USD', initialPeriod = '1 Week', s
   const latest = () => JSON.parse(scripts.at(-1).textContent);
   const expire = () => { for (const [id, callback] of [...timers]) { timers.delete(id); callback(); } };
   const insertFrame = () => { frame = {}; for (const observer of observers) if (observer.active) observer.callback(); };
-  return { els, scripts, latest, storage, windowEvents, timers, observers, expire, insertFrame };
+  return { els, scripts, latest, storage, windowEvents, timers, observers, expire, insertFrame,
+    focusElement(element) { activeElement = element; }, blurDocument() { documentFocused = false; } };
 }
 test('historical chart starts with the restored valid controls and honest request status', () => {
   const { els, latest } = historicalHarness('Gold', '3 Months');
@@ -435,4 +438,29 @@ test('a pending clipboard attempt cannot overwrite feedback after a chart change
   assert.equal(els.histShareURL.hidden,true);
   assert.equal(els.histShareStatus.textContent,'');
   assert.equal(els.histShareBtn.attributes.has('aria-disabled'),false);
+});
+
+test('late clipboard denial leaves a usable fallback without taking focus from another control or an inactive document', async () => {
+  for (const moveFocus of [
+    (h, els) => h.focusElement(els.period),
+    h => h.blurDocument()
+  ]) {
+    let rejectCopy;
+    const h=historicalHarness('BTC/USD','1 Year',true,{
+      location:historyURL(''),
+      clipboard:{writeText(){return new Promise((_,reject)=>{rejectCopy=reject;});}}
+    });
+    const {els}=h;
+    const pending=els.histShareBtn.fire('click');
+    moveFocus(h, els);
+    rejectCopy(Error('late denial'));
+    await pending;
+    assert.equal(els.histShareURL.hidden,false);
+    assert.equal(els.histShareURL.value,historyURL('?market=btcusd&period=1y').href);
+    assert.notEqual(els.histShareURL.focused,true);
+    assert.notEqual(els.histShareURL.selected,true);
+    assert.match(els.histShareStatus.textContent,/Copy the link below manually/);
+    assert.equal(els.histShareBtn.attributes.has('aria-disabled'),false);
+    assert.equal(h.scripts.length,1);
+  }
 });
