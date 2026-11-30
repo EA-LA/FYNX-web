@@ -42,7 +42,7 @@
 .fx-ml-sw{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:2px;vertical-align:-1px}
 .fx-ml-legend{display:flex;flex-wrap:wrap;gap:10px;font:600 11px 'IBM Plex Mono',monospace;color:#c9d2cd}
 .fx-ml-in{background:#0d1312;border:1px solid #26302c;color:var(--tx);font:12px 'IBM Plex Mono',monospace;padding:5px 8px;min-height:30px;width:100%;box-sizing:border-box}
-@media (max-width:900px){.fx-ml-grid{grid-template-columns:1fr}.fx-ml-regime-grid{grid-template-columns:minmax(0,1fr)}}`;
+@media (max-width:900px){.fx-ml-grid{grid-template-columns:1fr}.fx-ml-regime-grid,.fx-ml-pairs-grid{grid-template-columns:minmax(0,1fr)}}`;
   document.head.append(st);
 
   /* ------------------------------------------------ helpers ------------------------------------------------ */
@@ -524,26 +524,70 @@
     const z = pair.z.slice(1).map(v => finite(v) ? Math.max(-6, Math.min(6, v)) : NaN);
     return {formation: z.map((v, i) => i + 1 < cut ? v : NaN), later: z.map((v, i) => i + 1 >= cut - 1 ? v : NaN)};
   }
+  function pairValidationStatus(p) {
+    return !finite(p) || p < 0 || p > 1 ? 'unavailable' : p < 0.05 ? 'confirmed' : 'not-confirmed';
+  }
+  function pairLaterP(p) {
+    const status = pairValidationStatus(p);
+    if (status === 'unavailable') return '—';
+    return status === 'confirmed' && pv(p) === '0.050' ? '< 0.050' : pv(p);
+  }
   function pairSpreadCard(r) {
     const legend = el('label', '', 'Pair to inspect ');
     const picker = el('select'); picker.style.minHeight = '44px'; legend.append(picker);
-    for (const [i, pair] of r.sig.entries()) {
-      const item = el('option', '', `${pair.a} / ${pair.b}`); item.value = String(i); picker.append(item);
-    }
     const details = note(''); details.setAttribute('role', 'status');
     const plot = chartBox(280);
     const update = () => {
       if (!plot.isConnected) return;
-      const pair = r.sig[Number(picker.value)], {formation, later} = pairSpreadSeries(pair, r.cut);
-      details.textContent = `${pair.a} / ${pair.b}: formation p ${pv(pair.p)}; later p ${pv(pair.pTest)}. Spread uses the original fit: log ${pair.a} ${pair.beta < 0 ? '+' : '−'} ${Math.abs(pair.beta).toFixed(2)} × log ${pair.b}, minus its fitted intercept.`;
+      const pair = picker.value === '' ? null : r.sig[Number(picker.value)];
+      if (!pair) { details.textContent = 'No pair to inspect in this group.'; plot.replaceChildren(); return; }
+      const {formation, later} = pairSpreadSeries(pair, r.cut);
+      details.textContent = `${pair.a} / ${pair.b}: formation p ${pv(pair.p)}; later p ${pairLaterP(pair.pTest)}. Spread uses the original fit: log ${pair.a} ${pair.beta < 0 ? '+' : '−'} ${Math.abs(pair.beta).toFixed(2)} × log ${pair.b}, minus its fitted intercept.`;
       lineChart(plot, {series: [{v: formation, color: BLUE, width: 1.2, name: 'Formation'}, {v: later, color: AMBER, width: 1.2, name: 'Out of sample'}],
         xs: r.A.dates, hline: [{v: 2, color: '#4b5953'}, {v: -2, color: '#4b5953'}, {v: 0, color: '#2a3530'}],
         yfmt: v => v.toFixed(1), aria: `${pair.a} / ${pair.b} spread z-score`});
     };
     picker.addEventListener('change', update);
-    requestAnimationFrame(update);
-    return card('PAIR SPREAD · FORMATION VS LATER HISTORY', legend, details, plot,
+    function setPairs(indices) {
+      const previous = picker.value;
+      picker.replaceChildren(...indices.map(i => {
+        const pair = r.sig[i], item = el('option', '', `${pair.a} / ${pair.b}`);
+        item.value = String(i); return item;
+      }));
+      picker.disabled = !indices.length;
+      if (indices.some(i => String(i) === previous)) picker.value = previous;
+      requestAnimationFrame(update);
+    }
+    const node = card('PAIR SPREAD · FORMATION VS LATER HISTORY', legend, details, plot,
       note('Only pairs that passed the initial 5% screen are available here. The spread is scaled by its formation-period standard deviation and clipped to ±6 for display. A later p-value of 5% or higher does not confirm the earlier result. The existing simulation uses ±2 for entries and exits at zero, beyond ±4 or after its holding limit.'));
+    return {node, setPairs};
+  }
+  function pairValidationCard(r, spread) {
+    const title = 'Significant pairs: formation vs later history', controls = el('div', 'fx-ql-row'), status = note(''), out = el('div');
+    status.setAttribute('role', 'status'); out.style.minWidth = '0';
+    const filter = sel('Later test result', 'all', [
+      ['all', 'All formation survivors'], ['confirmed', 'Passed later test (p < 5%)'],
+      ['not-confirmed', 'Did not pass later test'], ['unavailable', 'Later result unavailable']
+    ], update);
+    filter.querySelector('select').style.cssText = 'min-height:44px;max-width:100%';
+    controls.append(filter);
+    function update(mode) {
+      const indices = r.sig.map((pair, i) => mode === 'all' || pairValidationStatus(pair.pTest) === mode ? i : -1).filter(i => i >= 0);
+      status.textContent = `Showing ${indices.length} of ${r.sig.length} formation survivors.`;
+      spread.setPairs(indices);
+      if (!indices.length) { out.replaceChildren(note('No pairs match this later-test result.')); return; }
+      const display = table(['Pair', 'p (formation)', 'Half-life', 'p (later)', 'Trades', 'Return'],
+        indices.map(i => { const x = r.sig[i]; return [`${x.a}/${x.b}`, pv(x.p), finite(x.half) ? x.half.toFixed(0) + 'd' : '∞',
+          pairLaterP(x.pTest), String(x.trades), spct(x.ret)]; }),
+        (i, j) => { const x = r.sig[indices[i]], state = pairValidationStatus(x.pTest);
+          return j === 3 ? (state === 'confirmed' ? GREEN : state === 'not-confirmed' ? RED : null) : j === 5 ? (x.ret >= 0 ? GREEN : RED) : null; });
+      display.style.maxWidth = '100%'; display.tabIndex = 0; display.setAttribute('role', 'region'); display.setAttribute('aria-label', title);
+      display.firstChild.setAttribute('aria-label', title);
+      for (const th of display.firstChild.rows[0].cells) th.scope = 'col';
+      out.replaceChildren(display);
+    }
+    update('all');
+    return card(title, controls, status, out, note('Filters the results already calculated and the spread picker. Passing the historical later test does not predict future behavior.'));
   }
   async function renderPairs(host) {
     const {ic, out, rerun} = shell(host, 'PAIRS', 'Pairs trading and the multiple-testing trap', 'Engle–Granger on every pair, how many “cointegrated” pairs chance alone produces, and whether the survivors still work later');
@@ -556,11 +600,12 @@
     headline(out, `${k} OF ${r.m} PAIRS “COINTEGRATED”`, luck ? AMBER : GREEN, `Tested on ${r.cut} days to ${r.cutDay}. With ${r.m} tests at the 5% level, chance alone produces about ${r.expected.toFixed(1)} false positives.`);
     kpis(out, [['SIGNIFICANT AT 5%', `${k} / ${r.m}`, `expected by chance ${r.expected.toFixed(1)}`, luck ? AMBER : GREEN], ['P(THIS MANY BY CHANCE)', pv(r.pChance), 'binomial, if pairs were independent'], ['BONFERRONI (p < ' + (0.05 / r.m).toPrecision(2) + ')', String(r.bonf.length), 'family-wise 5%'], ['BENJAMINI–HOCHBERG 10%', String(r.bhN), 'false-discovery control'], ['HELD OUT OF SAMPLE', `${r.held} / ${k}`, `re-tested after ${r.cutDay}`, r.held ? GREEN : RED]]);
     out.append(verdict(`${luck ? `Finding ${k} “cointegrated” pairs out of ${r.m} is about what luck produces (${r.expected.toFixed(1)} expected). ` : `${k} significant pairs is more than luck would produce (${r.expected.toFixed(1)} expected), so some relationships may be real. `}${r.bonf.length ? `${r.bonf.length} survive the strict Bonferroni correction. ` : 'None survive the strict Bonferroni correction. '}Out of sample, ${r.held} of ${k} still tested as cointegrated${k ? ', and the z-score trades below show what happened when the relationship ' + (r.held < k ? 'broke' : 'held') : ''}. This is why most pairs found by scanning fail live.`, !luck && r.held > 0));
-    const two = el('div', 'fx-ml-grid'), hc = chartBox(240); out.append(two);
+    const two = el('div', 'fx-ml-grid fx-ml-pairs-grid'), hc = chartBox(240); out.append(two);
     const hist = pHist(r);
+    const spread = k ? pairSpreadCard(r) : null;
     two.append(card('P-VALUES OF ALL PAIRS · UNDER PURE CHANCE THE BARS ARE FLAT', hc, note(`If no pair were truly cointegrated, the ${r.m} p-values would spread evenly (dashed line). A tall first bar means real structure.`)),
-      card('SIGNIFICANT PAIRS (5%) · FORMATION VS OUT OF SAMPLE', k ? table(['Pair', 'p (formation)', 'Half-life', 'p (later)', 'Trades', 'Return'], r.sig.map(x => [`${x.a}/${x.b}`, pv(x.p), finite(x.half) ? x.half.toFixed(0) + 'd' : '∞', pv(x.pTest), String(x.trades), spct(x.ret)]), (i, j) => j === 3 ? (r.sig[i].pTest < 0.05 ? GREEN : RED) : j === 5 ? (r.sig[i].ret >= 0 ? GREEN : RED) : null) : note('No pair passed at 5%.')));
-    if (k) out.append(pairSpreadCard(r));
+      spread ? pairValidationCard(r, spread) : card('Significant pairs: formation vs later history', note('No pair passed at 5%.')));
+    if (spread) out.append(spread.node);
     out.append(card('HOW IT WORKS', ...['Engle–Granger: regress one log price on the other over the formation period (first 60% of 5 years), then test the residual for a unit root (ADF with one lag). A strongly negative statistic means the spread mean-reverts.', 'P-values come from 1,000 simulations of two independent random walks of the same length, so they are exact for this test rather than read from a table.', 'Multiple testing: run enough tests and some pass by luck. Bonferroni divides 5% by the number of tests; Benjamini–Hochberg controls the share of false discoveries. Pairs that pass are then re-tested and traded on the later 40% they never saw. Delayed Yahoo Finance data. Not advice.'].map(note)));
     requestAnimationFrame(() => {
       bars(hc, {labels: hist.map((_, i) => `${i / 10}–${(i + 1) / 10}`), values: hist, colors: hist.map((_, i) => i === 0 ? AMBER : GREY), fmt: v => v.toFixed(0), hline: r.m / 10, hlabel: 'chance', aria: 'Histogram of p-values'});
@@ -735,5 +780,5 @@
       grid: {cols: '1fr 1fr 1fr', areas: ['s1 s2 s3', 's4 s5 s6']}};
     const si = T.DESK_ORDER.indexOf('strategy'), qi = T.DESK_ORDER.indexOf('quant'), at = si >= 0 ? si + 1 : qi >= 0 ? qi + 1 : 1; T.DESK_ORDER.splice(at, 0, 'ailab');
   }
-  T.MLLab = {pairSpreadSeries, regimeForwardStats, regimeHoldout, regimeTransitions, probabilityCalibration, dirFeatures, mlpredRun, gbmHeldoutBias, volmlRun, regimeRun, pcaRun, pairsRun, anomalyRun, anomalyOutcomeStats, rlRun};
+  T.MLLab = {pairSpreadSeries, pairValidationStatus, pairLaterP, regimeForwardStats, regimeHoldout, regimeTransitions, probabilityCalibration, dirFeatures, mlpredRun, gbmHeldoutBias, volmlRun, regimeRun, pcaRun, pairsRun, anomalyRun, anomalyOutcomeStats, rlRun};
 });
