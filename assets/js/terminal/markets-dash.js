@@ -560,25 +560,50 @@
         const today = g.list.filter(q => finite(q.chg)).sort((a, b) => b.chg - a.chg);
         return {...g, cap: capSum, n: g.list.length, up: today.filter(q => q.chg > 0).length, r: Object.fromEntries(cols.map(p => [p, w(p)])), best: today[0], worst: today.at(-1)}; });
     }
+    const all = rows(), sectors = [...new Set(all.map(r => r.sector))].sort();
+    const choices = [['', 'ALL'], ...sectors.map(s => [s, (SHORT_SECTOR[s] || s).toUpperCase()])];
+    const tabs = PG.pageTabs(choices, sector, v => { sector = v; setPref('ind-sec', v); draw(); });
+    const t = el('table', 'fx-table pg-table ind-table'), h = el('tr'), head = el('thead'), body = el('tbody');
+    const sortControls = new Map();
+    for (const [k, label] of [['name', 'INDUSTRY'], ['sector', 'SECTOR'], ['n', 'STOCKS'], ['cap', 'MKT VALUE'], ...cols.map(c => [c, c]), ['breadth', 'UP TODAY'], ['best', 'BEST TODAY'], ['worst', 'WORST TODAY']]) {
+      const th = el('th', '');
+      th.scope = 'col';
+      if (['name', 'cap', ...cols].includes(k)) {
+        const button = btn(label, 'sc-sort', () => {
+          dir = sort === k ? -dir : k === 'name' ? 1 : -1;
+          sort = k; setPref('ind-sort', k); setPref('ind-dir', dir); draw();
+        }, `Sort by ${label}`);
+        sortControls.set(k, {th, label, button});
+        th.append(button);
+      } else th.textContent = label;
+      h.append(th);
+    }
+    const note = el('p', 'pg-note'), sc = el('div', 'pg-scroll');
+    head.append(h); t.append(head, body); sc.append(t); wrap.append(tabs, note, sc);
     function draw() {
-      wrap.replaceChildren();
-      const all = rows(), sectors = [...new Set(all.map(r => r.sector))].sort();
-      wrap.append(PG.pageTabs([['', 'ALL'], ...sectors.map(s => [s, (SHORT_SECTOR[s] || s).toUpperCase()])], sector, v => { sector = v; setPref('ind-sec', v); draw(); }));
-      const list = all.filter(r => !sector || r.sector === sector).sort((a, b) => { const ka = sort === 'name' ? a.industry : sort === 'cap' ? a.cap : a.r[sort] ?? -Infinity, kb = sort === 'name' ? b.industry : sort === 'cap' ? b.cap : b.r[sort] ?? -Infinity; return sort === 'name' ? dir * ka.localeCompare(kb) : dir * (ka - kb); });
-      const t = el('table', 'fx-table pg-table ind-table'), h = el('tr');
-      for (const [k, label] of [['name', 'INDUSTRY'], ['sector', 'SECTOR'], ['n', 'STOCKS'], ['cap', 'MKT VALUE'], ...cols.map(c => [c, c]), ['breadth', 'UP TODAY'], ['best', 'BEST TODAY'], ['worst', 'WORST TODAY']]) {
-        const th = el('th', ''); if (['name', 'cap', ...cols].includes(k)) { th.append(btn(label + (sort === k ? (dir < 0 ? ' ↓' : ' ↑') : ''), 'sc-sort', () => { dir = sort === k ? -dir : k === 'name' ? 1 : -1; sort = k; setPref('ind-sort', k); setPref('ind-dir', dir); draw(); }, `Sort by ${label}`)); } else th.textContent = label; h.append(th);
+      // Keep the activated filter or sort button (and the scroll container) in the DOM.
+      choices.forEach(([key], i) => {
+        const on = key === sector, button = tabs.children[i];
+        button.classList.toggle('on', on); button.setAttribute('aria-pressed', String(on));
+      });
+      for (const [key, {th, label, button}] of sortControls) {
+        const on = sort === key;
+        button.textContent = label + (on ? (dir < 0 ? ' ↓' : ' ↑') : '');
+        if (on) th.setAttribute('aria-sort', dir < 0 ? 'descending' : 'ascending');
+        else th.removeAttribute('aria-sort');
       }
-      t.append(h);
+      const list = all.filter(r => !sector || r.sector === sector).sort((a, b) => { const ka = sort === 'name' ? a.industry : sort === 'cap' ? a.cap : a.r[sort] ?? -Infinity, kb = sort === 'name' ? b.industry : sort === 'cap' ? b.cap : b.r[sort] ?? -Infinity; return sort === 'name' ? dir * ka.localeCompare(kb) : dir * (ka - kb); });
+      const next = document.createDocumentFragment();
       for (const r of list) {
         const tr = el('tr', 'pg-click'); tr.tabIndex = 0; tr.setAttribute('role', 'button'); tr.setAttribute('aria-label', `${r.industry}: open on the overview`);
         const go = () => { setPref('ov-ix', 'sp500'); setPref('ov-sec', r.sector); setPref('ov-ind', r.industry); PG.open('overview'); };
         tr.addEventListener('click', go); tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
         tr.append(el('th', '', r.industry), el('td', 'pg-name', r.sector), el('td', 'fx-num', String(r.n)), el('td', 'fx-num', '$' + cap(r.cap)), ...cols.map(c => { const td = el('td', 'fx-num ' + tone(r.r[c]), pct(r.r[c])); td.style.background = finite(r.r[c]) ? heat(r.r[c], {'1D': 3, '1W': 6, '1M': 10, '3M': 15, YTD: 25, '1Y': 30}[c]).replace('rgb', 'rgba').replace(')', ',.28)') : ''; return td; }),
           el('td', 'fx-num', `${r.up}/${r.n}`), el('td', 'fx-up', r.best ? `${r.best.sym} ${pct(r.best.chg, 1)}` : '—'), el('td', 'fx-down', r.worst && r.worst !== r.best ? `${r.worst.sym} ${pct(r.worst.chg, 1)}` : '—'));
-        t.append(tr);
+        next.append(tr);
       }
-      const sc = el('div', 'pg-scroll'); sc.append(t); wrap.append(el('p', 'pg-note', `${list.length} sub-industries · returns weighted by market value · click a row to see its companies`), sc);
+      body.replaceChildren(next);
+      note.textContent = `${list.length} sub-industries · returns weighted by market value · click a row to see its companies`;
     }
     // Free: the performance table above. FYNX Pro: rotation, relative strength, breadth and dispersion, computed on
     // the server (consumerLiveWorkspace → industries), which checks membership before returning anything.
