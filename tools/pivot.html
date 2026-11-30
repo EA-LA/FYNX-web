@@ -353,6 +353,7 @@
     .px-line strong{color:var(--text-strong);font-variant-numeric:tabular-nums}
     .px-note{color:var(--text-muted);font-size:.86rem;line-height:1.5;margin-top:.55rem}
     .px-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+    .px-wrap:focus-visible{outline:2px solid currentColor;outline-offset:2px}
     .px-table{display:table;max-width:none;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem}
     .px-table th,.px-table td{padding:.42rem .5rem;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border)}
     .px-table th:first-child,.px-table td:first-child{text-align:left;font-weight:800;color:var(--text-muted)}
@@ -816,7 +817,7 @@
         };
         const body = rows.map(r => `<tr${r.k === "PP" ? ' class="px-pp"' : ""}><th scope="row">${r.k}</th>${r.v.map((v, i) => cell(v, i, r.k)).join("")}</tr>`).join("");
         const legend = hasP ? ` Shaded: in each column, the nearest level above and below your current price ${formatValue(p)}, or a level at that price.` : "";
-        return `<div class="px-card" id="pxCompare"><h3>All methods for this candle</h3><div class="px-hint">Swipe the table sideways to see every method.</div><div class="px-wrap"><table class="px-table"><caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Pivot levels by method</caption><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="px-note">Same High/Low/Close in every column; your method is the first column, in bold. Only Camarilla has R4/S4. Where several methods put a level close together, traders often treat that area as more important.${legend}</div></div>`;
+        return `<div class="px-card" id="pxCompare"><h3 id="pxCompareTitle">All methods for this candle</h3><div class="px-hint" id="pxCompareHint">Swipe sideways or use the Left and Right Arrow keys to see every method.</div><div class="px-wrap" role="region" aria-labelledby="pxCompareTitle"><table class="px-table"><caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Pivot levels by method</caption><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="px-note">Same High/Low/Close in every column; your method is the first column, in bold. Only Camarilla has R4/S4. Where several methods put a level close together, traders often treat that area as more important.${legend}</div></div>`;
       }
       // [site-qa] run 108: "Where the methods agree": price areas where at least 3 of the 4 methods put a level
       // within 5% of the candle's range of each other. Levels sorted by price and grouped greedily (a group spans at
@@ -871,17 +872,40 @@
           : `<div class="px-line">No price area where 3 or more methods agree for this candle.</div>`;
         return `<div class="px-card" id="pxAgree"><h3>Where the methods agree</h3>${list}<div class="px-note">An area is listed when at least 3 of the 4 methods have a level within ${formatValue(tol)} of each other (5% of the candle's range). Classic, Fibonacci and Camarilla share the same PP, and Classic R2/S2 equal Fibonacci R3/S3, so part of any agreement comes from the formulas themselves. These are reference levels from the previous period, not a forecast.</div></div>`;
       }
+      function updateComparisonScroll() {
+        const wrap = box.querySelector(".px-wrap");
+        if (!wrap) return;
+        const scrolls = wrap.scrollWidth > wrap.clientWidth + 1;
+        if (wrap.hasAttribute("tabindex") === scrolls) return;
+        wrap.closest(".px-card").classList.toggle("px-scrolls", scrolls);
+        if (scrolls) {
+          wrap.setAttribute("tabindex", "0");
+          wrap.setAttribute("aria-describedby", "pxCompareHint");
+        } else {
+          wrap.removeAttribute("tabindex");
+          wrap.removeAttribute("aria-describedby");
+        }
+      }
+      const compareObserver = typeof ResizeObserver === "function"
+        ? new ResizeObserver(updateComparisonScroll) : null;
+      if (!compareObserver) window.addEventListener("resize", updateComparisonScroll);
+
       function draw() {
         if (!last) return;
+        compareObserver?.disconnect();
         box.innerHTML = positionHtml(last.methodName, last.pp, last.levels) + compareHtml(last.methodName) + agreeHtml();
         box.hidden = false;
+        updateComparisonScroll();
         const wrap = box.querySelector(".px-wrap");
-        if (wrap) wrap.closest(".px-card").classList.toggle("px-scrolls", wrap.scrollWidth > wrap.clientWidth + 1);
+        if (compareObserver && wrap) {
+          compareObserver.observe(wrap);
+          compareObserver.observe(wrap.querySelector("table"));
+        }
         markCards();
       }
       window.FynxPivotExtras = {
         show(methodName, pp, levels) { last = { methodName, pp, levels }; draw(); },
-        hide() { last = null; box.hidden = true; box.innerHTML = ""; }
+        hide() { last = null; compareObserver?.disconnect(); box.hidden = true; box.innerHTML = ""; }
       };
       priceInput.addEventListener("input", draw);
       priceInput.addEventListener("keydown", e => { if (e.key === "Enter") calculatePivots(); });

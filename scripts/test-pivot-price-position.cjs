@@ -170,3 +170,38 @@ test('all methods table keeps full method names and marks every pivot level as a
     dom.window.close();
   }
 });
+
+test('comparison scroll hint and keyboard tab stop follow horizontal overflow on resize', () => {
+  const dom = run({ ...EUR, method: 'classic' });
+  try {
+    const { document: doc, Event } = dom.window;
+    const wrap = doc.querySelector('#pxCompare .px-wrap');
+    const title = doc.getElementById(wrap.getAttribute('aria-labelledby'));
+    assert.equal(wrap.getAttribute('role'), 'region');
+    assert.equal(title.textContent, 'All methods for this candle');
+
+    let viewportWidth = 600;
+    Object.defineProperties(wrap, {
+      scrollWidth: { get: () => 500 },
+      clientWidth: { get: () => viewportWidth }
+    });
+    function expectOverflow(overflows) {
+      dom.window.dispatchEvent(new Event('resize'));
+      assert.equal(doc.getElementById('pxCompare').classList.contains('px-scrolls'), overflows);
+      assert.equal(wrap.getAttribute('tabindex'), overflows ? '0' : null);
+      assert.equal(wrap.getAttribute('aria-describedby'), overflows ? 'pxCompareHint' : null);
+    }
+    expectOverflow(false);
+    viewportWidth = 280;
+    expectOverflow(true);
+    assert.match(doc.getElementById('pxCompareHint').textContent, /Left and Right Arrow keys/);
+    viewportWidth = 600;
+    expectOverflow(false);
+
+    doc.getElementById('clearBtn').click();
+    assert.equal(doc.getElementById('pxCompare'), null);
+    dom.window.dispatchEvent(new Event('resize'));
+  } finally {
+    dom.window.close();
+  }
+});
