@@ -10,6 +10,10 @@
   const tableCaption = document.getElementById('vixObservationCaption');
   const exportButton = document.getElementById('vixExport');
   const exportStatus = document.getElementById('vixExportStatus');
+  const thresholdPanel = document.getElementById('vixThresholdPanel');
+  const thresholdInput = document.getElementById('vixThreshold');
+  const thresholdResult = document.getElementById('vixThresholdResult');
+  const hasThreshold = Boolean(thresholdPanel && thresholdInput && thresholdResult);
   const comparison = document.getElementById('vixComparison');
   const reference = document.getElementById('vixReferenceDate');
   const comparisonResult = document.getElementById('vixComparisonResult');
@@ -113,6 +117,34 @@
     };
   }
 
+  // Use the chart's exact checked slice, never a second fetch or a filled-in date.
+  let thresholdWindow = null;
+  function updateThreshold() {
+    if (!hasThreshold || !thresholdWindow) return;
+    const raw = thresholdInput.value.trim();
+    const level = /^\d{1,9}(?:[.,]\d{1,2})?$/.test(raw) ? Number(raw.replace(',', '.')) : NaN;
+    if (!raw || !(level > 0)) {
+      thresholdInput.setAttribute('aria-invalid', String(Boolean(raw)));
+      thresholdResult.textContent = raw
+        ? 'Enter a level greater than zero with up to two decimal places (for example 20.25).'
+        : 'Enter a VIX level to check this window.';
+      return;
+    }
+    thresholdInput.setAttribute('aria-invalid', 'false');
+    const {rows, stale} = thresholdWindow;
+    const counts = {above: 0, equal: 0};
+    for (const {close} of rows) {
+      if (close > level) counts.above++;
+      else if (close === level) counts.equal++;
+    }
+    const atOrAbove = counts.above + counts.equal;
+    const frequency = (100 * atOrAbove / rows.length).toFixed(1).replace(/\.0$/, '');
+    thresholdResult.textContent = `${atOrAbove} of ${rows.length} closes (${frequency}%) were at or above ${level}. ` +
+      `${counts.equal} exactly at that level; ${rows.length - atOrAbove} below.` +
+      (stale ? ' Source is stale.' : '') +
+      (refreshFailed ? ' Showing last sourced closes; refresh failed.' : '');
+  }
+
   function downloadCSV() {
     if (!exportButton || !exportStatus || busy || !snapshot) return;
     const rows = snapshot.rows.slice(-selectedCount());
@@ -193,6 +225,11 @@
     details.dataset.vixRangeSummary = 'true';
     root.replaceChildren(headline, chart, details, status);
     renderComparison(rows);
+    if (hasThreshold) {
+      thresholdWindow = {rows, stale};
+      thresholdPanel.hidden = false;
+      updateThreshold();
+    }
     // The exact same validated slice backs the chart and the accessible data table.
     // Keep the disclosure outside the live region so refreshes do not announce 90 rows.
     if (table && tableBody && tableCaption) {
@@ -265,6 +302,7 @@
         refreshFailed = true;
         showRefreshWarning();
         updateComparison();
+        updateThreshold();
       } else {
         root.textContent = 'Cboe VIX observations are unavailable. Retry or open the official source below. No values are estimated.';
       }
@@ -280,6 +318,7 @@
   button.addEventListener('click', load);
   exportButton?.addEventListener('click', downloadCSV);
   reference?.addEventListener('change', updateComparison);
+  if (hasThreshold) thresholdInput.addEventListener('input', updateThreshold);
   range?.addEventListener('change', () => {
     if (!snapshot) return;
     if (exportStatus) exportStatus.textContent = '';
