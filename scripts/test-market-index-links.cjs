@@ -464,3 +464,100 @@ test('late clipboard denial leaves a usable fallback without taking focus from a
     assert.equal(h.scripts.length,1);
   }
 });
+
+const cryptoMarket = fs.readFileSync(path.join(root, 'markets/crypto.html'), 'utf8');
+function cryptoWidgetHarness(withObserver = true) {
+  const ids = ['cryptoScreener', 'btcChart', 'ethChart'];
+  const elements = {}, scripts = [], observers = [], timers = new Map();
+  const newStatus = () => ({ textContent: '' });
+  let theme = null, nextTimer = 0;
+  for (const id of ids) {
+    const wrap = {
+      querySelector() { return this.host; },
+      set innerHTML(markup) {
+        if (this.host) this.host.parentElement = null;
+        this.host = {
+          parentElement: this, markup, frame: false,
+          appendChild(script) { scripts.push({ id, script, host: this }); },
+          querySelector() { return this.frame ? {} : null; }
+        };
+      }
+    };
+    elements[id] = wrap;
+    elements[id + 'Status'] = newStatus();
+  }
+  elements.themeLabel = newStatus();
+  const events = {};
+  elements.themeToggle = { addEventListener(type, fn) { events[type] = fn; } };
+  class FakeObserver {
+    constructor(callback) { this.callback = callback; observers.push(this); }
+    observe(host) { this.host = host; this.active = true; }
+    disconnect() { this.active = false; }
+  }
+  const source = [...cryptoMarket.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map(match => match[1]).find(script => script.includes('function renderWidgets()'));
+  assert.ok(source);
+  vm.runInNewContext(source, {
+    document: { body: { classList: { toggle() {} } }, createElement() { return {}; }, getElementById: id => elements[id] },
+    window: { FynxPreferences: { getItem: () => theme, setItem: (_, value) => { theme = value; } }, addEventListener() {} },
+    MutationObserver: withObserver ? FakeObserver : undefined,
+    setTimeout(callback, delay) { assert.equal(delay,15000); const id = ++nextTimer; timers.set(id,callback); return id; },
+    clearTimeout(id) { timers.delete(id); }
+  });
+  const text = id => elements[id + 'Status'].textContent;
+  function addFrame(entry) {
+    entry.host.frame = true;
+    for (const observer of observers) if (observer.active && observer.host === entry.host) observer.callback();
+  }
+  function expire() {
+    for (const [id,callback] of [...timers]) { timers.delete(id); callback(); }
+  }
+  return { ids, scripts, text, timers, observers, addFrame, expire, changeTheme: () => events.click() };
+}
+
+test('Crypto market widgets retain their symbols and report independent accessible loading and failure states', () => {
+  const h = cryptoWidgetHarness();
+  for (const id of h.ids) assert.match(cryptoMarket, new RegExp('id="' + id + 'Status" role="status" aria-atomic="true"'));
+  assert.deepEqual(h.scripts.map(({id}) => id), h.ids);
+  assert.deepEqual(h.scripts.map(({script}) => new URL(script.src).pathname.split('/').at(-1)),
+    ['embed-widget-market-quotes.js', 'embed-widget-advanced-chart.js', 'embed-widget-advanced-chart.js']);
+  assert.equal(JSON.parse(h.scripts[0].script.textContent).symbolsGroups[0].symbols.length, 6);
+  assert.deepEqual(h.scripts.slice(1).map(({script}) => JSON.parse(script.textContent).symbol),
+    ['BINANCE:BTCUSDT', 'BINANCE:ETHUSDT']);
+  assert.match(h.text('ethChart'), /Opening the ETH chart/);
+  h.scripts[0].script.onerror();
+  h.addFrame(h.scripts[1]);
+  h.scripts[2].script.onload(); // Script loaded, but the embed has not opened.
+  assert.match(h.text('cryptoScreener'), /Could not open the crypto quotes/);
+  assert.match(h.text('btcChart'), /frame opened.*may be delayed/);
+  assert.equal(h.timers.size, 1);
+  h.expire();
+  assert.match(h.text('ethChart'), /has not opened/);
+  h.addFrame(h.scripts[2]);
+  assert.match(h.text('ethChart'), /frame opened/);
+  assert.equal(h.scripts.length,3);
+});
+
+test('old Crypto market iframe callbacks cannot alter a newer theme render', () => {
+  const h = cryptoWidgetHarness();
+  const oldError = h.scripts[2].script.onerror;
+  const oldObserve = h.observers[2].callback;
+  const oldExpiry = [...h.timers.values()][2];
+  h.changeTheme();
+  assert.equal(h.scripts.length, 6);
+  assert.equal(h.timers.size, 3, 'old view timers cleared');
+  assert.equal(JSON.parse(h.scripts[5].script.textContent).theme, 'dark');
+  h.addFrame(h.scripts[2]);
+  oldObserve(); oldError(); oldExpiry();
+  assert.match(h.text('ethChart'), /Opening the ETH chart/);
+  h.addFrame(h.scripts[5]);
+  assert.match(h.text('ethChart'), /frame opened/);
+});
+
+test('Crypto market can confirm an iframe at the deadline without MutationObserver', () => {
+  const h = cryptoWidgetHarness(false);
+  h.addFrame(h.scripts[1]);
+  h.expire();
+  assert.match(h.text('btcChart'), /frame opened/);
+  assert.match(h.text('ethChart'), /has not opened/);
+});
