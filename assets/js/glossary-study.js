@@ -21,6 +21,7 @@
   const reveal = byId('glossary-study-reveal');
   const back = byId('glossary-study-back');
   const next = byId('glossary-study-next');
+  const shuffle = byId('glossary-study-shuffle');
 
   for (const topic of [...new Set(core.flatMap(item => topicKeys(item.topic)))].sort()) {
     const option = document.createElement('option');
@@ -48,6 +49,7 @@
     progress.textContent = `${deck[index].topic} · Term ${index + 1} of ${deck.length}`;
     term.textContent = deck[index].term;
     back.disabled = next.disabled = deck.length === 1;
+    if (shuffle) shuffle.disabled = deck.length === 1;
     back.textContent = index === 0 && deck.length > 1 ? 'Go to last term' : 'Previous term';
     next.textContent = index === deck.length - 1 && deck.length > 1 ? 'Start deck over' : 'Next term';
   }
@@ -57,6 +59,17 @@
     if (!deck.length) {
       select.value = '';
       deck = core;
+    }
+    index = 0;
+    render();
+  });
+  // Shuffle a copy so the original core order and topic membership stay intact.
+  shuffle?.addEventListener('click', () => {
+    if (deck.length < 2) return;
+    deck = deck.slice();
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
     }
     index = 0;
     render();
