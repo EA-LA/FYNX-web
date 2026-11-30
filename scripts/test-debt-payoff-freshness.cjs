@@ -10,8 +10,8 @@ const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].
 const controller = scripts.find(code => code.includes('function calculatePayoff()'));
 assert.ok(controller, 'must test the real inline Debt Payoff controller');
 
-function boot() {
-  const nodes = new Map();
+function boot({downloadsSupported=true} = {}) {
+  const nodes = new Map(), files = [], removed = [], revoked = [];
   const inputs = {loanAmount: '10000', interestRate: '10', monthlyPayment: '300'};
   function el(id) {
     if (!nodes.has(id)) {
@@ -34,7 +34,12 @@ function boot() {
   const classes = new Set();
   const document = {
     getElementById: el,
+    createElement(tag) {
+      assert.equal(tag, 'a');
+      return {click() { files.at(-1).name = this.download; }, remove() { removed.push(this.href); }};
+    },
     body: {
+      append() {},
       classList: {
         contains: name => classes.has(name),
         add: name => classes.add(name),
@@ -42,14 +47,21 @@ function boot() {
       }
     }
   };
-  const window = {addEventListener() {}};
+  const window = {
+    addEventListener() {}, setTimeout(fn) { fn(); },
+    Blob: class { constructor(parts, options) { this.body=parts.join(''); this.type=options.type; }},
+    URL: {
+      createObjectURL: downloadsSupported ? blob => { files.push(blob); return 'blob:fixture'; } : undefined,
+      revokeObjectURL(url) { revoked.push(url); },
+    },
+  };
   vm.runInNewContext(controller, {document, window, Intl}, {timeout: 1000});
   function fire(id, name, event) {
     const handlers = el(id).listeners[name] || [];
     assert.ok(handlers.length, id + ' must register ' + name);
     handlers.forEach(fn => fn(event));
   }
-  return {el, fire};
+  return {el, fire, files, removed, revoked};
 }
 
 test('the initial example still calculates its correct 40-month schedule', () => {
@@ -217,4 +229,65 @@ test('Enter in the one-time input prevents a native change from immediately clea
   el('upfrontPayment').value = '500';
   fire('upfrontPayment', 'change');
   assert.match(el('upfrontResult').textContent, /Calculate again/);
+});
+
+
+test('the CSV exports the regular monthly rows in USD, without raw input or currency formatting',()=>{
+  const {el,fire,files,removed,revoked}=boot();
+  assert.equal(el('scheduleExportBtn').disabled,false);
+  fire('scheduleExportBtn','click');
+  const [{name,body,type}]=files;
+  assert.equal(name,'fynx-debt-payoff-schedule.csv');
+  assert.equal(type,'text/csv;charset=utf-8');
+  assert.match(body,/^Month,Starting Balance \(USD\),Interest \(USD\),Payment \(USD\),Principal Paid \(USD\),Ending Balance \(USD\)\r\n/);
+  const csv=body.trimEnd().split('\r\n').slice(1);
+  assert.equal(csv.length,40);
+  assert.equal(csv[0],'1,10000.00,83.33,300.00,216.67,9783.33');
+  assert.match(csv.at(-1),/^40,\d+\.\d{2},\d+\.\d{2},\d+\.\d{2},\d+\.\d{2},0\.00$/);
+  const visibleRows=[...el('scheduleBody').innerHTML.matchAll(/<tr>([\s\S]*?)<\/tr>/g)]
+    .map(row=>[...row[1].matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map(cell=>cell[1].replace(/[$,]/g,'')).join(','));
+  assert.deepEqual(csv,visibleRows);
+  assert.deepEqual(removed,['blob:fixture']);
+  assert.deepEqual(revoked,['blob:fixture']);
+  assert.match(el('scheduleExportStatus').textContent,/40 monthly payments/);
+});
+
+test('base edits and invalid payoff suppress export, while the separate one-time comparison does not change it',()=>{
+  const {el,fire,files}=boot();
+  fire('scheduleExportBtn','click');
+  el('upfrontPayment').value='2000';
+  fire('upfrontPayment','input');
+  fire('calculateBtn','click');
+  fire('scheduleExportBtn','click');
+  assert.equal(files[0].body,files[1].body);
+  el('extraPayment').value='100';
+  fire('extraPayment','input');
+  assert.equal(el('scheduleExportBtn').disabled,true);
+  fire('scheduleExportBtn','click');
+  assert.equal(files.length,2);
+  fire('calculateBtn','click');
+  fire('scheduleExportBtn','click');
+  assert.match(files[2].body,/^1,10000.00,83.33,400.00,316.67,9683.33$/m);
+
+  el('monthlyPayment').value='0';
+  fire('calculateBtn','click');
+  assert.equal(el('scheduleExportBtn').disabled,true);
+  fire('resetBtn','click');
+  assert.equal(el('scheduleExportBtn').disabled,true);
+});
+
+test('export guards against unsignaled changes and gracefully handles missing download support',()=>{
+  const h=boot();
+  h.el('monthlyPayment').value='999';
+  h.fire('scheduleExportBtn','click');
+  assert.equal(h.files.length,0);
+  assert.equal(h.el('scheduleExportBtn').disabled,true);
+  assert.match(h.el('scheduleExportStatus').textContent,/Calculate again/);
+
+  const unsupported=boot({downloadsSupported:false});
+  unsupported.fire('scheduleExportBtn','click');
+  assert.equal(unsupported.files.length,0);
+  assert.match(unsupported.el('scheduleExportStatus').textContent,/couldn’t prepare the CSV/);
+  assert.match(unsupported.el('scheduleBody').innerHTML,/<tr>/);
+  assert.match(html,/id="scheduleExportStatus"[^>]*role="status"/);
 });
