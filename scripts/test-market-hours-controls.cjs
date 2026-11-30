@@ -198,3 +198,59 @@ console.log('Market Hours control semantics and stable renderer: PASS');
   });
   console.log('NYSE core schedule: ordinary day, closure, early cutoff, weekend and cross-timezone UI pass');
 }
+
+
+// The user's display timezone is local to this browser and can be reset to device time.
+{
+  const first = html.indexOf('const DEVICE_TZ =');
+  const last = html.indexOf('\nfunction buildTabs(){', first);
+  const listener = html.match(/tzSelect\.addEventListener\('change', \(\)=>\{[\s\S]*?\n\}\);/);
+  assert.ok(first >= 0 && last > first && listener, 'production timezone controller');
+  function boot(storage, device = 'Asia/Kabul') {
+    const options = [];
+    const select = {
+      set innerHTML(_) { options.length = 0; },
+      appendChild(option) { options.push(option); },
+      addEventListener(_, cb) { this.change = cb; }
+    };
+    let clock = 0, renders = 0;
+    const intl = { DateTimeFormat: function (...args) {
+      return args.length ? new Intl.DateTimeFormat(...args) : { resolvedOptions: () => ({ timeZone: device }) };
+    }};
+    const context = { Intl: intl, localStorage: storage, tzSelect: select,
+      document: { createElement: () => ({}) },
+      tickClock: () => clock++, renderAll: () => renders++ };
+    vm.runInNewContext(html.slice(first, last) + '\n' + listener[0] + '\nbuildTZMenu();', context);
+    return { select, options, get clock() { return clock; }, get renders() { return renders; } };
+  }
+  const values = new Map();
+  const storage = { getItem: k => values.get(k), setItem: (k,v) => values.set(k,v), removeItem: k => values.delete(k) };
+  const key = 'fynx.marketHours.timezone';
+  let page = boot(storage);
+  assert.equal(page.select.value, 'Asia/Kabul');
+  page.select.value = 'Europe/London';
+  page.select.change();
+  assert.equal(values.get(key), 'Europe/London');
+  assert.equal(page.clock, 1);
+  assert.equal(page.renders, 1);
+  page = boot(storage);
+  assert.equal(page.select.value, 'Europe/London');
+  assert.ok(page.options.some(o => o.value === 'Asia/Kabul' && o.textContent.includes('(device)')));
+  page.select.value = 'Asia/Kabul';
+  page.select.change();
+  assert.equal(values.has(key), false);
+  assert.equal(boot(storage, 'Asia/Tokyo').select.value, 'Asia/Tokyo');
+  values.set(key, 'Invalid/Zone');
+  assert.equal(boot(storage).select.value, 'Asia/Kabul');
+  const blocked = { getItem() { throw Error('blocked'); }, setItem() { throw Error('blocked'); }, removeItem() { throw Error('blocked'); } };
+  page = boot(blocked);
+  assert.equal(page.select.value, 'Asia/Kabul');
+  page.select.value = 'UTC';
+  page.select.change();
+  assert.equal(page.renders, 1);
+  assert.equal(page.clock, 1);
+  page.select.value = 'Asia/Kabul';
+  page.select.change();
+  assert.equal(page.renders, 2);
+  console.log('Market Hours timezone preference, reload, device reset and blocked storage: PASS');
+}
