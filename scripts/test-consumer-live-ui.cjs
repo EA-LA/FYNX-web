@@ -1141,3 +1141,48 @@ test('paid Journal drawdown marks the baseline, missing date, no recovery and no
   assert.equal(h.calls.length,before);
  }finally{h.close();}
 });
+
+test('paid Journal export needs confirmed bounds before making a filtered download available',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ let old=true;
+ const rows=[{date:'2026-10-31',symbol:'OUT'},{date:'2026-11-30',symbol:'IN'}];
+ const h=await load({user:true,tier:'starter',query:'?tool=export',handler:req=>req.action==='run'?{result:run('export',old?{}:req.input,rows)}:undefined});
+ try{
+  const doc=h.document, field=id=>doc.getElementById('tool-'+id), state=doc.getElementById('status');
+  const submit=async()=>{doc.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));};
+  const set=(id,value)=>{const i=field(id);i.value=value;i.dispatchEvent(new doc.defaultView.Event('input'));};
+  const link=()=>doc.querySelector('#result a[download]');
+  assert.equal(field('startDate').parentElement.hidden,false);
+  assert.equal(field('startDate').required,false);
+  set('startDate','2026-11-01');set('endDate','2026-11-30');await submit();
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls.find(c=>c.action==='run').input)),{startDate:'2026-11-01',endDate:'2026-11-30'});
+  assert.match(state.textContent,/could not be confirmed/);
+  assert.equal(link(),null);
+  old=false;await submit();
+  assert.match(doc.getElementById('result').textContent,/2026-11-01 through 2026-11-30/);
+  assert.match(link().textContent,/Download 1 journal entries/);
+  set('startDate','2026-12-01');
+  assert.equal(link(),null);
+  const before=h.calls.length;await submit();
+  assert.equal(h.calls.length,before);
+  assert.match(state.textContent,/on or before end date/);
+  set('endDate','');await submit();
+  assert.match(doc.getElementById('result').textContent,/No Journal entries match/);
+  assert.equal(link(),null);
+  set('startDate','');old=true;await submit();
+  assert.deepEqual(Object.keys(h.calls.at(-1).input),[]);
+  assert.match(link().textContent,/Download 2 journal entries/);
+ }finally{h.close();}
+});
+
+test('an unpaid Journal visitor does not see the date controls or send an export request',async()=>{
+ const h=await load({user:true,query:'?tool=export'});
+ try{
+  assert.equal(h.document.getElementById('tool-startDate').parentElement.hidden,true);
+  assert.equal(h.document.getElementById('tool-endDate').parentElement.hidden,true);
+  assert.equal(h.document.getElementById('exportDateHelp').hidden,true);
+  h.document.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+  assert.equal(h.calls.some(c=>c.action==='run'),false);
+  assert.equal(h.document.querySelector('#result a[download]'),null);
+ }finally{h.close();}
+});
