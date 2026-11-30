@@ -13,7 +13,15 @@ async function checkPublicReplay() {
   w.Date = class extends RealDate { constructor(...args) { super(...(args.length ? args : ['2026-11-29T12:00:00Z'])); } };
   let authCallback, pending, sequence = 0;
   w.crypto.randomUUID = () => `synthetic-save-${++sequence}`;
-  const feeds = [];
+  const feeds = [], charts = new Map(), coachInputs = [];
+  w.Chart = class {
+    constructor(el,cfg) { this.data=cfg.data; this.options=cfg.options; charts.set(el.id,this); }
+    update(){}
+  };
+  w.FynxJournalCoach = {render(trades){
+    coachInputs.push(trades);
+    at('coachBox').innerHTML = '<p>Coach fixture</p>';
+  }};
   Object.assign(w, {
     app:{}, auth:{}, getFirestore:()=>null, collection:()=>null, query:()=>null, orderBy:()=>null,
     onAuthStateChanged:(_,fn)=>{authCallback=fn; fn({uid:'synthetic'});},
@@ -102,6 +110,50 @@ async function checkPublicReplay() {
     assert.equal(at('tradeSaveStatus').textContent,'');
     open('replay');
     assert.equal(symbol(),'XAU/USD','do not adopt the prior epoch’s selection');
+    // The free view reads recorded units without rewriting original snapshot rows.
+    const usdUp=['usd1',{...row('EURUSD','2026-11-27','usd1'),currency:' usd ',pl:100}];
+    const usdDown=['usd2',{...row('XAUUSD','2026-11-28','usd2'),currency:'USD',pl:-40}];
+    const jpy=['jpy1',{...row('USDJPY','2026-11-27','jpy1'),currency:'JPY',pl:-100}];
+    const unknown=['unknown1',{...row('BTCUSD','2026-11-29','unknown1'),pl:20}];
+    const data = id => charts.get(id).data.datasets[0];
+    publish(usdUp,usdDown); open('dash');
+    assert.equal(at('kpiPL').textContent,'USD 60');
+    assert.match(at('sessionList').textContent,/USD 60/);
+    assert.deepEqual(Array.from(data('equityChart').data),[100,60]);
+    assert.equal(data('sessionPLChart').label,'Net P/L (USD)');
+    open('coach');
+    assert.match(at('coachBox').textContent,/Amounts in USD/);
+    const callsBeforeMix = coachInputs.length;
+
+    publish(usdUp,jpy,usdDown,unknown);
+    assert.equal(at('kpiPL').textContent,'—');
+    assert.match(at('kpiPLUnit').textContent,/requires one recorded currency/);
+    assert.doesNotMatch(at('sessionList').textContent,/USD 60|JPY -100/);
+    assert.equal(data('equityChart').data.length,0);
+    assert.equal(data('sessionPLChart').data.length,0);
+    assert.equal(data('winTrendChart').data.length,4,'win signs can still be counted');
+    assert.equal(coachInputs.length,callsBeforeMix,'mixed rows never reach the coach calculation');
+    assert.match(at('coachBox').textContent,/requires one recorded currency/);
+    assert.match(at('streakBox').textContent,/JPY.*Maximum drawdownJPY 100/);
+    assert.match(at('streakBox').textContent,/USD.*Maximum drawdownUSD 40/);
+    assert.match(at('streakBox').textContent,/Currency not recorded for 1 trade/);
+    const dayRows=[...at('calendarBox').querySelectorAll('.journal-day')];
+    assert.deepEqual(dayRows.map(el=>el.textContent),[
+      '2026-11-27JPY -100USD 100', '2026-11-28USD -40', '2026-11-29Currency not recorded for 1 trade.'
+    ]);
+    assert.equal(w.FynxJournal.trades()[0].currency,' usd ','display normalization does not alter trade data');
+
+    publish(unknown); open('replay');
+    assert.match(note(),/20 · Currency not recorded/);
+    assert.doesNotMatch(note(),/\$/);
+    assert.equal(at('kpiPL').textContent,'—','legacy-only data is not treated as USD');
+    assert.equal(at('kpiWin').textContent,'100.0%','counts and sign-based win rate stay accurate');
+    assert.equal(at('streakBox').querySelectorAll('.journal-metrics').length,0);
+    publish(['jpy-older',{...jpy[1],date:'2026-09-08'}],usdUp,usdDown);
+    filter('30');
+    assert.equal(at('kpiPL').textContent,'USD 60','changing to a single recorded currency restores numerical charts and totals');
+    assert.deepEqual(Array.from(data('equityChart').data),[100,60]);
+    console.log('journal.html: by-currency P/L, drawdown, daily totals and unknown currency behavior passed');
     console.log('journal.html: Replay identity, snapshot/save order, date filters and stale callbacks passed');
   } finally {
     w.close();

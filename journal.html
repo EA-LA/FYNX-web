@@ -580,6 +580,11 @@
       #winTrendChart{ height:180px !important; }
       #sessionPLChart{ height:220px !important; }
     }
+    #kpiPLUnit:not([hidden]) { display:block; margin-top:4px; }
+    #calendarBox .journal-day { overflow-wrap:anywhere; }
+    @media (max-width:600px) {
+      #calendarBox .journal-days { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
   </style>
   <link rel="stylesheet" href="assets/css/app-shell.css" />
   <link rel="stylesheet" href="assets/css/mobile-fixes.css">
@@ -801,6 +806,7 @@
                         <div class="stat" style="grid-column: span 3;">
                           <small>Total P/L</small>
                           <b id="kpiPL">—</b>
+                          <small id="kpiPLUnit" hidden></small>
                           <div class="row" style="border-bottom:none;padding:8px 0 0 0;">
                             <div class="l"><small>realized</small></div>
                             <div class="r"><span class="badge" id="kpiPLDelta">—</span></div>
@@ -919,6 +925,7 @@
                       <div class="card" style="grid-column: span 4;">
                         <div class="hd"><b>P/L by Session</b><small>Where money is made</small></div>
                         <div class="bd" style="height:260px;">
+                          <p id="sessionCurrencyNote" class="note" hidden></p>
                           <canvas id="sessionPLChart"></canvas>
                         </div>
                       </div>
@@ -1082,7 +1089,7 @@
       if (key === "streaks") refreshStreaks();
       if (key === "calendar") refreshCalendar();
       if (key === "mt5") window.FynxJournalMT5?.render();
-      if (key === "coach") window.FynxJournalCoach?.render(visibleTrades());
+      if (key === "coach") refreshCoach();
     }
     // Shared with the MT5 import and Trading Coach modules (assets/js/journal-mt5.js, journal-coach.js).
     window.FynxJournal = {
@@ -1121,6 +1128,36 @@
 
     function hasRecordedResults(){
       return journalReady && visibleTrades().every(trade => typeof trade.pl === 'number' && Number.isFinite(trade.pl));
+    }
+
+    // Results from different settlement units cannot share a monetary total. Never infer one from a symbol.
+    function resultCurrency(trade) {
+      const code = typeof trade.currency === 'string' ? trade.currency.trim().toUpperCase() : '';
+      return /^[A-Z]{3}$/.test(code) && code !== 'XXX' ? code : null;
+    }
+    function commonCurrency(trades) {
+      const code = trades.length ? resultCurrency(trades[0]) : null;
+      return code && trades.every(t => resultCurrency(t) === code) ? code : null;
+    }
+    const resultAmount = (n, code) => Number.isFinite(n) ? (code ? code + ' ' : '') + n.toLocaleString('en-US', {maximumFractionDigits: 2}) : '—';
+    const unavailableUnits = 'Combined P/L requires one recorded currency for every trade in this range. See Streaks or Calendar for results by currency.';
+    const unknownCurrency = n => `Currency not recorded for ${n} trade${n === 1 ? '' : 's'}.`;
+    function refreshCoach(){
+      const trades = visibleTrades();
+      const code = commonCurrency(trades), box = document.getElementById('coachBox');
+      if (trades.length && (!code || !hasRecordedResults())) {
+        box.textContent = !code ? 'Trading Coach requires one recorded currency for every trade in this range. See Streaks for results by currency.'
+          : 'Complete the missing realized P/L values to view Trading Coach insights.';
+        return;
+      }
+      const coach = window.FynxJournalCoach;
+      if (!coach) return;
+      coach.render(trades);
+      if (code) {
+        const note = document.createElement('p');
+        note.className='note'; note.textContent = `Amounts in ${code}.`;
+        box.prepend(note);
+      }
     }
 
     // Charts
@@ -1217,6 +1254,8 @@
     function updateCharts(){
       if (!equityChart || !winTrendChart || !sessionPLChart) return;
       if (!hasRecordedResults() || !visibleTrades().length) {
+        equityChart.data.datasets[0].label = 'Equity';
+        sessionPLChart.data.datasets[0].label = 'Net P/L';
         [equityChart, winTrendChart, sessionPLChart].forEach(chart => {
           chart.data.labels = [];
           chart.data.datasets[0].data = [];
@@ -1225,15 +1264,16 @@
         return;
       }
       const trades = [...visibleTrades()].sort((a,b) => String(a.date||"").localeCompare(String(b.date||"")));
+      const code = commonCurrency(trades);
       let cum = 0;
-      const labels = [];
-      const data = [];
-      trades.forEach(t => {
+      const labels = [], data = [];
+      if (code) trades.forEach(t => {
         labels.push(String(t.date||"").slice(5) || "—");
-        cum += (t.pl || 0);
+        cum += t.pl;
         data.push(Number(cum.toFixed(2)));
       });
       equityChart.data.labels = labels;
+      equityChart.data.datasets[0].label = code ? `Equity (${code})` : 'Equity';
       equityChart.data.datasets[0].data = data;
       equityChart.update();
 
@@ -1253,14 +1293,15 @@
 
       // session PL
       const sessions = { "London":0, "New York":0, "Asia":0, "Overlap":0 };
-      trades.forEach(t => { sessions[t.session] = (sessions[t.session]||0) + (t.pl||0); });
-      sessionPLChart.data.labels = ["London","New York","Asia","Overlap"];
-      sessionPLChart.data.datasets[0].data = [
+      if (code) trades.forEach(t => { sessions[t.session] = (sessions[t.session]||0) + t.pl; });
+      sessionPLChart.data.labels = code ? ["London","New York","Asia","Overlap"] : [];
+      sessionPLChart.data.datasets[0].label = code ? `Net P/L (${code})` : "Net P/L";
+      sessionPLChart.data.datasets[0].data = code ? [
         sessions["London"]||0,
         sessions["New York"]||0,
         sessions["Asia"]||0,
         sessions["Overlap"]||0
-      ].map(x => Number(x.toFixed(2)));
+      ].map(x => Number(x.toFixed(2))) : [];
       sessionPLChart.update();
     }
 
@@ -1271,25 +1312,34 @@
       return state.trades.filter(t => new Date(String(t.date).slice(0,10) + 'T12:00:00') >= cutoff);
     }
     document.getElementById('journalRange')?.addEventListener('change', () => {
-      refreshDashboard(); refreshAnalytics(); refreshReplay(); refreshStreaks(); refreshCalendar(); updateCharts(); if (views.coach?.classList.contains("active")) window.FynxJournalCoach?.render(visibleTrades());
+      refreshDashboard(); refreshAnalytics(); refreshReplay(); refreshStreaks(); refreshCalendar(); updateCharts(); if (views.coach?.classList.contains("active")) refreshCoach();
     });
-    function dailyTotals(){
+    function dailyTotals(trades = visibleTrades()){
       const days = new Map();
-      visibleTrades().forEach(t => { if(typeof t.pl === 'number' && Number.isFinite(t.pl) && /^\d{4}-\d{2}-\d{2}$/.test(t.date)) days.set(t.date, (days.get(t.date)||0) + t.pl); });
+      for (const t of trades) {
+        if (!Number.isFinite(t.pl) || !/^\d{4}-\d{2}-\d{2}$/.test(t.date)) continue;
+        if (!days.has(t.date)) days.set(t.date, {currencies:new Map(), unknown:0});
+        const day = days.get(t.date), code = resultCurrency(t);
+        if (code) day.currencies.set(code,(day.currencies.get(code) || 0) + t.pl);
+        else day.unknown++;
+      }
       return [...days].sort((a,b)=>a[0].localeCompare(b[0]));
     }
     function refreshDashboard(){
-      const total = visibleTrades().length;
+      const trades = visibleTrades(), total = trades.length, code = commonCurrency(trades);
       document.getElementById("kpiTrades").textContent = String(total);
 
       const wins = visibleTrades().filter(t => (t.pl||0) > 0).length;
       const wr = total ? (wins/total)*100 : 0;
       document.getElementById("kpiWin").textContent = hasRecordedResults() && total ? `${wr.toFixed(1)}%` : '—';
 
-      const totalPL = visibleTrades().reduce((a,t)=>a+(t.pl||0),0);
-      const kpiPL = document.getElementById("kpiPL");
-      kpiPL.textContent = hasRecordedResults() ? `${totalPL>=0?"+":"-"}$${Math.abs(totalPL).toFixed(0)}` : '—';
-      kpiPL.className = !hasRecordedResults() ? '' : totalPL >= 0 ? "good" : "bad";
+      const showTotal = Boolean(code && hasRecordedResults());
+      const totalPL = showTotal ? trades.reduce((sum,t)=>sum+t.pl,0) : null;
+      const kpiPL = document.getElementById("kpiPL"), unitNote = document.getElementById("kpiPLUnit");
+      kpiPL.textContent = showTotal ? resultAmount(totalPL,code) : '—';
+      kpiPL.className = showTotal ? (totalPL >= 0 ? "good" : "bad") : '';
+      unitNote.hidden = !total || Boolean(code);
+      unitNote.textContent = unitNote.hidden ? '' : unavailableUnits;
 
       // streak (simple consecutive days)
       const dates = [...new Set(visibleTrades().map(t => t.date).filter(Boolean))].sort();
@@ -1312,8 +1362,12 @@
         document.getElementById("sessionList").innerHTML = '<p class="note">' + (!currentUid ? 'Sign in to view your recorded session results.' : !journalReady ? 'Your saved session results are not available yet.' : !total ? 'No recorded trades in this period.' : 'Some trades have no recorded realized P/L.') + '</p>';
         return;
       }
+      if (!code) {
+        document.getElementById("sessionList").innerHTML = `<p class="note">${unavailableUnits}</p>`;
+        return;
+      }
       const bySession = {};
-      visibleTrades().forEach(t => bySession[t.session] = (bySession[t.session]||0) + (t.pl||0));
+      trades.forEach(t => bySession[t.session] = (bySession[t.session]||0) + t.pl);
       const order = ["London","New York","Asia","Overlap"];
       document.getElementById("sessionList").innerHTML = order.map(name => {
         const val = bySession[name] || 0;
@@ -1321,13 +1375,16 @@
         return `
           <div class="row">
             <div class="l"><b>${name}</b><small>Net P/L</small></div>
-            <div class="r"><span class="badge ${cls}">${val>=0?"+":"-"}$${Math.abs(val).toFixed(0)}</span></div>
+            <div class="r"><span class="badge ${cls}">${resultAmount(val,code)}</span></div>
           </div>`;
       }).join("");
     }
 
     function refreshAnalytics(){
-      document.getElementById("tradeCountBadge").textContent = `Trades: ${visibleTrades().length}`;
+      const trades = visibleTrades(), note = document.getElementById("sessionCurrencyNote");
+      document.getElementById("tradeCountBadge").textContent = `Trades: ${trades.length}`;
+      note.hidden = !trades.length || Boolean(commonCurrency(trades));
+      note.textContent = note.hidden ? '' : unavailableUnits;
     }
 
     function refreshReplay(){
@@ -1348,12 +1405,12 @@
         return;
       }
       if (replaySelection) replaySelection.awaitingSnapshot = false;
-      const pl = t.pl;
+      const pl = t.pl, code = resultCurrency(t);
       const cls = pl >= 0 ? "good" : "bad";
       box.innerHTML = `
         <div class="row">
           <div class="l"><b>${escapeHTML(t.symbol || "—")}</b><small>${escapeHTML(t.date || "—")} · ${escapeHTML(t.session || "—")}</small></div>
-          <div class="r"><span class="badge ${typeof pl === 'number' ? cls : ''}">${typeof pl === 'number' ? `${pl>=0?"+":"-"}$${Math.abs(pl).toFixed(0)}` : 'Realized P/L unavailable'}</span></div>
+          <div class="r"><span class="badge ${typeof pl === 'number' ? cls : ''}">${Number.isFinite(pl) ? resultAmount(pl,code) + (code ? '' : ' · Currency not recorded') : 'Realized P/L unavailable'}</span></div>
         </div>
         <div class="note">Review the entry, risk and outcome before your next session.</div>
       `;
@@ -1366,16 +1423,32 @@
         document.getElementById('streakBox').innerHTML = '<p class="note">' + (!currentUid ? 'Sign in to review your recorded performance.' : !journalReady ? 'Your saved results are not available yet.' : !visibleTrades().length ? 'Record a trade to see performance metrics.' : 'Complete the missing realized P/L values to view performance metrics.') + '</p>';
         return;
       }
-      const pnl = visibleTrades().map(t=>Number(t.pl)||0);
-      const grossWin=pnl.filter(n=>n>0).reduce((a,b)=>a+b,0), grossLoss=-pnl.filter(n=>n<0).reduce((a,b)=>a+b,0);
-      let peak=0,equity=0,drawdown=0;
-      [...visibleTrades()].sort((a,b)=>String(a.date).localeCompare(String(b.date))).forEach(t=>{equity+=Number(t.pl)||0;peak=Math.max(peak,equity);drawdown=Math.max(drawdown,peak-equity);});
-      const money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2});
-      document.getElementById('streakBox').innerHTML = `<div class="journal-metrics"><div>Profit factor<b>${grossLoss?(grossWin/grossLoss).toFixed(2):grossWin?'No losses':'—'}</b></div><div>Average trade<b>${pnl.length?money((grossWin-grossLoss)/pnl.length):'—'}</b></div><div>Maximum drawdown<b>${money(drawdown)}</b></div><div>Profitable days<b>${days.filter(d=>d[1]>0).length} / ${days.length}</b></div></div><p class="note">Based on recorded realized P/L in the selected period. Review losing sessions and repeat the setups you executed consistently.</p>`;
+      const groups = new Map();
+      let unknown = 0;
+      for (const trade of visibleTrades()) {
+        const code = resultCurrency(trade);
+        if (!code) { unknown++; continue; }
+        if (!groups.has(code)) groups.set(code,[]);
+        groups.get(code).push(trade);
+      }
+      const metrics = [...groups].sort(([a],[b])=>a.localeCompare(b)).map(([code,trades]) => {
+        let grossWin=0,grossLoss=0,peak=0,equity=0,drawdown=0;
+        for (const t of [...trades].sort((a,b)=>String(a.date).localeCompare(String(b.date)))) {
+          if (t.pl > 0) grossWin += t.pl;
+          else grossLoss -= t.pl;
+          equity += t.pl; peak = Math.max(peak,equity); drawdown = Math.max(drawdown,peak-equity);
+        }
+        const amounts = days.flatMap(([,day])=>day.currencies.has(code) ? [day.currencies.get(code)] : []);
+        return `<h3>${code}</h3><div class="journal-metrics"><div>Profit factor<b>${grossLoss?(grossWin/grossLoss).toFixed(2):grossWin?'No losses':'—'}</b></div><div>Average trade<b>${resultAmount(equity/trades.length,code)}</b></div><div>Maximum drawdown<b>${resultAmount(drawdown,code)}</b></div><div>Profitable days<b>${amounts.filter(n=>n>0).length} / ${amounts.length}</b></div></div>`;
+      }).join('');
+      document.getElementById('streakBox').innerHTML = metrics + `<p class="note">${unknown ? unknownCurrency(unknown) + ' These trades are excluded from monetary metrics. ' : ''}${groups.size ? 'Results are shown by recorded currency. No conversion is applied.' : ''}</p>`;
     }
     function refreshCalendar(){
-      const days=dailyTotals();
-      document.getElementById('calendarBox').innerHTML=days.length?`<div class="journal-days">${days.map(([date,pnl])=>`<div class="journal-day"><time>${escapeHTML(date)}</time><strong class="${pnl>=0?'good':'bad'}">${pnl.toLocaleString('en-US',{style:'currency',currency:'USD'})}</strong></div>`).join('')}</div>`:'<p class="note">Log a trade to see your daily realized results here.</p>';
+      const days = dailyTotals();
+      document.getElementById('calendarBox').innerHTML = days.length ? `<div class="journal-days">${days.map(([date,day])=>{
+        const amounts = [...day.currencies].sort(([a],[b])=>a.localeCompare(b)).map(([code,pnl])=>`<div><strong class="${pnl>=0?'good':'bad'}">${resultAmount(pnl,code)}</strong></div>`).join('');
+        return `<div class="journal-day"><time>${escapeHTML(date)}</time><div>${amounts}${day.unknown ? '<small>' + unknownCurrency(day.unknown) + '</small>' : ''}</div></div>`;
+      }).join('')}</div>` : '<p class="note">Log a trade to see your daily realized results here.</p>';
     }
 
     // Entry form helpers
@@ -1542,7 +1615,7 @@
         refreshDashboard(); refreshAnalytics(); refreshReplay(); refreshStreaks(); refreshCalendar();
         updateCharts();
         window.dispatchEvent(new CustomEvent("fynx:journal-trades", {detail: {count: trades.length}}));
-        if (views.coach?.classList.contains("active")) window.FynxJournalCoach?.render(visibleTrades());
+        if (views.coach?.classList.contains("active")) refreshCoach();
       }, (err) => {
         if (request !== journalEpoch || owner !== currentUid) return;
         console.error(err);
