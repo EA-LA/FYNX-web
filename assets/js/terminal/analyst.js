@@ -73,9 +73,9 @@
   function dcf({rev0, g0, margin, wacc, tg, netDebt, shares, years = 10}) {
     if (!(wacc > tg)) return NaN;
     let r = rev0, pv = 0; const path = [];
-    for (let t = 1; t <= years; t++) { const g = g0 + (tg - g0) * (t - 1) / (years - 1); r *= 1 + g; const f = r * margin; pv += f / Math.pow(1 + wacc, t); path.push({t, rev: r, fcf: f, g}); }
+    for (let t = 1; t <= years; t++) { const g = g0 + (tg - g0) * (t - 1) / (years - 1); r *= 1 + g; const f = r * margin, discounted = f / Math.pow(1 + wacc, t); pv += discounted; path.push({t, rev: r, fcf: f, g, pv: discounted}); }
     const tv = path[years - 1].fcf * (1 + tg) / (wacc - tg), pvTv = tv / Math.pow(1 + wacc, years), ev = pv + pvTv;
-    return {ev, equity: ev - netDebt, perShare: (ev - netDebt) / shares, pvTv, tvShare: pvTv / ev, path};
+    return {ev, equity: ev - netDebt, perShare: (ev - netDebt) / shares, pvForecast: pv, pvTv, tvShare: pvTv / ev, path};
   }
   const CUSTOM_FIELDS = [
     ['g0', 'Year-one revenue growth (%)', -99, 300],
@@ -174,11 +174,32 @@
     s.append(svg('line', {x1: X(r.price), x2: X(r.price), y1: padT - 4, y2: h - 14, stroke: AMBER, 'stroke-dasharray': '4 3', 'stroke-width': 1.5})); label(s, X(r.price), h - 3, 'price ' + usd(r.price), {'text-anchor': 'middle', fill: AMBER});
     box.replaceChildren(s);
   }
+  function customProjection(result) {
+    const display = table(['Year', 'Revenue growth', 'Revenue', 'Free cash flow', 'Discounted cash flow'],
+      result.path.map(p => [String(p.t), pct(p.g, 2), big(p.rev), big(p.fcf), big(p.pv)]));
+    display.style.cssText = 'min-width:0;max-width:100%;overflow:auto';
+    display.tabIndex = 0; display.setAttribute('role', 'region');
+    display.setAttribute('aria-label', 'Scroll cash flow projections');
+    const t = display.firstChild;
+    t.setAttribute('aria-label', 'Custom DCF cash flow projections');
+    for (const th of t.rows[0].cells) th.scope = 'col';
+    for (const row of [...t.rows].slice(1)) {
+      const th = el('th', '', row.cells[0].textContent); th.scope = 'row'; row.cells[0].replaceWith(th);
+    }
+    return [display, note(`Present value of projected cash flow: ${big(result.pvForecast)}. Present value of terminal value: ${big(result.pvTv)}. Enterprise value before subtracting net debt: ${big(result.ev)}.`),
+      note('Cash flows and totals are rounded for display. These are model projections, not reported results.')];
+  }
   function customDcfCard(r) {
     const base = r.sc.cases.base;
     const form = el('form', 'fx-an-scenario'), fields = el('div', 'fx-an-scenario-fields');
     const actions = el('div', 'fx-ql-row'), result = note('');
     form.noValidate = true;
+    form.style.minWidth = '0';
+    const details = el('details'), summary = el('summary', '', 'Show projected cash flows'), projection = el('div');
+    summary.style.cssText = 'min-height:44px;align-content:center;cursor:pointer';
+    details.style.minWidth = '0';
+    details.append(summary, projection);
+    const clear = () => { details.hidden = true; projection.replaceChildren(); };
     result.setAttribute('role', 'status');
     result.setAttribute('aria-atomic', 'true');
     const entries = CUSTOM_FIELDS.map(([key, label, min, max]) => {
@@ -190,20 +211,21 @@
     });
     const update = () => {
       const calc = customDcf(base, Object.fromEntries(entries.map(([k, input]) => [k, input.value])));
-      if (calc.error) { result.textContent = calc.error; return; }
+      if (calc.error) { clear(); result.textContent = calc.error; return; }
       const perShare = calc.result.perShare;
       const compared = r.price > 0 && finite(r.price) ? ` · ${spct(perShare / r.price - 1)} vs the reference close (${usd(r.price)})` : '';
       const modeled = perShare < 0 ? '−' + usd(-perShare) : usd(perShare);
       result.textContent = `Modeled value per share: ${modeled}${compared}.`;
+      projection.replaceChildren(...customProjection(calc.result)); details.hidden = false;
     };
     const run = el('button', 'fx-ql-btn pri', 'Calculate scenario'); run.type = 'submit';
     const reset = el('button', 'fx-ql-btn', 'Reset to base case'); reset.type = 'button';
     reset.addEventListener('click', () => {
       entries.forEach(([, input]) => { input.value = input.defaultValue; }); update();
     });
-    form.addEventListener('input', () => { result.textContent = 'Assumptions changed. Calculate to update the modeled value.'; });
+    form.addEventListener('input', () => { clear(); result.textContent = 'Assumptions changed. Calculate to update the modeled value.'; });
     form.addEventListener('submit', e => { e.preventDefault(); update(); });
-    actions.append(run, reset); form.append(fields, actions, result);
+    actions.append(run, reset); form.append(fields, actions, result, details);
     update();
     return card('CUSTOM DCF SCENARIO', note('Starts with this company’s base-case assumptions. Changes apply only here, not to the standard cases, charts or saved data.'), form);
   }
