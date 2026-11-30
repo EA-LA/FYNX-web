@@ -1,0 +1,24 @@
+name: Free ATR stop fill scenario
+on:
+  pull_request:
+    paths:
+      - 'tools/atr-stop.html'
+      - 'assets/js/atr-stop-fill.js'
+      - 'assets/js/calculator-decimal-input.js'
+      - 'scripts/test-atr-stop-fill.cjs'
+      - '.github/workflows/atr-stop-fill.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --check assets/js/atr-stop-fill.js
+      - run: node --test scripts/test-atr-stop-fill.cjs scripts/test-atr-stop-size.cjs scripts/test-atr-multiples.cjs
