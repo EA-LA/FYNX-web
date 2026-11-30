@@ -91,6 +91,10 @@
       : wasRetry ? body.querySelector('[data-movers-retry]') : null;
     (replacement || body).focus({preventScroll:true});
   }
+  function retryMarkup() {
+    return '<button type="button" class="fx-movers-retry" data-movers-retry' +
+      (loading ? ' aria-disabled="true">Retrying…' : '>Retry') + '</button>';
+  }
   function render(host) {
     const meta = TABS.find(t => t[0] === tab), list = (data && Array.isArray(data[tab]) ? data[tab] : []).filter(usableMover).slice(0, 6);
     host.querySelectorAll('.fx-movers-tabs button').forEach(b => { const selected = b.dataset.tab === tab; b.setAttribute('aria-selected', String(selected)); b.tabIndex = selected ? 0 : -1; });
@@ -108,7 +112,7 @@
     if (!data || !verifiedTime(asOf)) {
       const label = !data ? 'Market' : cryptoTab ? 'Crypto' : 'Stock';
       replaceBody(body, (loadFailed || data)
-        ? '<p class="fx-movers-error" role="status">' + label + ' movers are temporarily unavailable. No market prices are estimated. <button type="button" class="fx-movers-retry" data-movers-retry>Retry</button></p>'
+        ? '<p class="fx-movers-error" role="status">' + label + ' movers are temporarily unavailable. No market prices are estimated. ' + retryMarkup() + '</p>'
         : '<div class="fx-mv-skel"></div>'.repeat(5));
       return;
     }
@@ -118,11 +122,16 @@
     replaceBody(body, '<p class="fx-movers-desc">' + esc(meta[2]) + '</p>'
       + (list.length ? list.map(r => row(r, tab)).join('') : '<p class="fx-movers-desc">No verified movers are available for this category. Open the scanner for additional coverage.</p>')
       + '<p class="fx-movers-foot"><span class="fx-movers-quality" role="status">' + esc(quality.label) + '</span> · Source: ' + src + (ago(asOf) ? ' · as of ' + esc(ago(asOf)) : '') + ' · Stock data may be delayed. Not a recommendation.'
-      + (showingPrior ? ' <span role="status">Update failed. Showing the previous snapshot.</span> <button type="button" class="fx-movers-retry" data-movers-retry>Retry</button>' : peerFailure ? ' <span role="status">Update failed for ' + (cryptoTab ? 'stock' : 'crypto') + ' movers. This snapshot remains verified.</span> <button type="button" class="fx-movers-retry" data-movers-retry>Retry</button>' : '') + '</p>');
+      + (showingPrior ? ' <span role="status">Update failed. Showing the previous snapshot.</span> ' + retryMarkup() + '' : peerFailure ? ' <span role="status">Update failed for ' + (cryptoTab ? 'stock' : 'crypto') + ' movers. This snapshot remains verified.</span> ' + retryMarkup() + '' : '') + '</p>');
   }
   async function load(host) {
     if (loading) return;
     loading = true;
+    const retry = host.querySelector('[data-movers-retry]');
+    if (retry) {
+      retry.setAttribute('aria-disabled', 'true');
+      retry.textContent = 'Retrying…';
+    }
     // Keep the widget usable in webviews without AbortController and bound
     // the full request, including response-body parsing, to the same timeout.
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
@@ -161,14 +170,13 @@
       partialFailure = {stocks: !validStocks, crypto: !validCrypto};
       loadFailed = false;
       host.hidden = false;
-      render(host);
     } catch (_) {
       // Keep already sourced rows visible, and always provide recovery from a first-load failure.
       loadFailed = true;
-      render(host);
     } finally {
       clearTimeout(timeout);
       loading = false;
+      render(host);
     }
   }
   function init() {
@@ -197,8 +205,6 @@
     host.addEventListener('click', e => {
       const retry = e.target.closest('[data-movers-retry]');
       if (!retry || loading) return;
-      retry.setAttribute('aria-disabled', 'true');
-      retry.textContent = 'Retrying…';
       load(host);
     });
     render(host); load(host);

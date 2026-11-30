@@ -421,3 +421,42 @@ test('background refresh does not steal focus outside the market movers panel', 
     assert.equal(app.w.document.activeElement, external);
   } finally { app.close(); }
 });
+
+test('pending Market Movers retry remains truthful across category changes and timeout', async () => {
+  const app = setup('fail');
+  try {
+    await flush(); await flush();
+    app.mode('stall');
+    app.host().querySelector('[data-movers-retry]').click();
+    assert.equal(app.requests, 2);
+    app.host().querySelector('[data-tab="crypto"]').click();
+    const retry = app.host().querySelector('[data-movers-retry]');
+    assert.equal(retry.getAttribute('aria-disabled'), 'true');
+    assert.equal(retry.textContent, 'Retrying…');
+    retry.focus(); retry.click();
+    assert.equal(app.requests, 2);
+    [...app.timeouts.values()][0]();
+    await flush(); await flush();
+    const restored = app.host().querySelector('[data-movers-retry]');
+    assert.notEqual(restored.getAttribute('aria-disabled'), 'true');
+    assert.equal(restored.textContent, 'Retry');
+    assert.equal(app.w.document.activeElement, restored);
+  } finally { app.close(); }
+});
+
+test('a scheduled recovery marks the existing retry busy without starting duplicate requests', async () => {
+  const app = setup('fail');
+  try {
+    await flush(); await flush();
+    app.mode('stall');
+    app.intervals[0]();
+    const retry = app.host().querySelector('[data-movers-retry]');
+    assert.equal(retry.getAttribute('aria-disabled'), 'true');
+    assert.equal(retry.textContent, 'Retrying…');
+    retry.click();
+    assert.equal(app.requests, 2);
+    [...app.timeouts.values()][0]();
+    await flush(); await flush();
+    assert.equal(app.host().querySelector('[data-movers-retry]').textContent, 'Retry');
+  } finally { app.close(); }
+});
