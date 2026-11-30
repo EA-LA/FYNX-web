@@ -175,6 +175,7 @@
       if(!url)return;
       clearShare();
       const revision=shareRevision, description=selection.period+" view for "+selection.asset;
+      const startedWithFocus=document.activeElement===shareBtn;
       copying=true;
       shareBtn.setAttribute("aria-disabled","true");
       shareStatus.textContent="Copying "+description+"…";
@@ -186,9 +187,10 @@
         if(revision!==shareRevision)return;
         shareURL.value=url;
         shareURL.hidden=false;
-        shareURL.focus();
-        shareURL.select();
-        shareStatus.textContent="Copy the selected link manually: "+description+".";
+        // Reveal the fallback without interrupting a user who moved on while copying.
+        const selectNow=startedWithFocus&&document.activeElement===shareBtn&&document.hasFocus();
+        if(selectNow){shareURL.focus();shareURL.select();}
+        shareStatus.textContent=(selectNow?"Copy the selected link manually: ":"Copy the link below manually: ")+description+".";
       }finally{
         copying=false;
         shareBtn.removeAttribute("aria-disabled");
