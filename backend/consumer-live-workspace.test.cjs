@@ -177,7 +177,7 @@ test('paid Journal CSV retains dated records whose realized P/L cannot be used i
  for(const [symbol,pl,notes] of rows)h.data.set('users/owner/trades/'+symbol,{date:'2026-11-01',dateTs:1,session:'NY',symbol,notes,currency:'USD',...(pl===undefined?{}:{pl})});
  const {result:csv}=await h.call({action:'run',product:'export'});
  assert.equal(csv.rows,5);
- assert.match(csv.csv,/"LOSS","NY","-4\.25","recorded loss"/);
+ assert.match(csv.csv,/"LOSS","NY","-4\.25","recorded loss","USD"/);
  assert.match(csv.csv,/"ZERO","NY","0","recorded zero"/);
  assert.match(csv.csv,/"INVALID","NY","'not recorded","preserve note"/);
  assert.match(csv.csv,/"MISSING","NY","","no realized outcome"/);
@@ -528,4 +528,19 @@ test('paid Journal callable also withholds session amounts when the overall Jour
  assert.equal(result.netPL,null);
  assert.equal(result.maxDrawdown,null);
  assert.deepEqual(stored(),before,'analytics does not write to stored trades or snapshots');
+});
+
+test('live paid Journal exports recorded mixed currencies and leaves legacy currency blank',async()=>{
+ const h=harness({paid:true});
+ h.data.set('users/owner/trades/usd',{date:'2026-11-01',dateTs:1,symbol:'USDTRADE',pl:100,currency:'usd'});
+ h.data.set('users/owner/trades/jpy',{date:'2026-11-02',dateTs:2,symbol:'JPYTRADE',pl:-100,currency:'JPY'});
+ h.data.set('users/owner/trades/legacy',{date:'2026-11-03',dateTs:3,symbol:'LEGACY',pl:25});
+ const {result}=await h.call({action:'run',product:'export'});
+ assert.equal(result.rows,3);
+ assert.deepEqual(result.csv.split('\r\n'),[
+  'Date,Symbol,Session,Realized P/L,Notes,Currency',
+  '"2026-11-01","USDTRADE","","100","","USD"',
+  '"2026-11-02","JPYTRADE","","-100","","JPY"',
+  '"2026-11-03","LEGACY","","25","",""'
+ ]);
 });
