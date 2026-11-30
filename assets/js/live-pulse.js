@@ -141,7 +141,11 @@
   let pending = null, lastSourceAt = null, lastData = null, lastStrip = null, canonical = null;
   document.addEventListener('fynx:terminal-quotes', e => {
     canonical = e.detail && e.detail.status !== 'unavailable' ? e.detail : null;
-    if (lastData && lastStrip?.isConnected) { try { render(lastStrip, lastData); } catch (_) {} }
+    // A ticker event is not a successful refresh of this snapshot. Keep the
+    // failure notice and Retry available until this strip's own request succeeds.
+    if (lastData && lastStrip?.isConnected && lastStrip.querySelector('.lp-feedback').hidden) {
+      try { render(lastStrip, lastData); } catch (_) {}
+    }
   });
   async function load(strip) {
     // An initial offline request must not permanently remove the pulse.
