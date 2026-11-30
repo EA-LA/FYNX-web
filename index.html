@@ -82,10 +82,9 @@
     background: rgba(255, 255, 255, 0.06);
     border-color: rgba(255, 255, 255, 0.22);
   }
-  .fynx-faq__a{
-    overflow: hidden;
-    max-height: 0;
-    transition: max-height 320ms ease;
+  .fynx-faq__a[hidden]{ display: none; }
+  @media (prefers-reduced-motion: reduce){
+    .fynx-faq__icon{ transition: none; }
   }
   .fynx-faq__a p{
     margin: 0;
@@ -1278,11 +1277,11 @@
       <div class="fynx-faq__right" role="list">
         <!-- Item 1 -->
         <div class="fynx-faq__item" role="listitem">
-          <button class="fynx-faq__q" type="button" aria-expanded="false">
+          <button class="fynx-faq__q" type="button" aria-expanded="false" aria-controls="fynx-faq-answer-1">
             <span>How does FYNX work?</span>
             <span class="fynx-faq__icon" aria-hidden="true">+</span>
           </button>
-          <div class="fynx-faq__a" hidden>
+          <div class="fynx-faq__a" id="fynx-faq-answer-1" hidden>
             <p>
               Create your account and use FYNX as a practical trading workspace: calculators, market resources,
               live finance news, and trader-focused utilities built to improve analysis and risk control.
@@ -1292,11 +1291,11 @@
 
         <!-- Item 2 -->
         <div class="fynx-faq__item" role="listitem">
-          <button class="fynx-faq__q" type="button" aria-expanded="false">
+          <button class="fynx-faq__q" type="button" aria-expanded="false" aria-controls="fynx-faq-answer-2">
             <span>Why use FYNX tools & calculators?</span>
             <span class="fynx-faq__icon" aria-hidden="true">+</span>
           </button>
-          <div class="fynx-faq__a" hidden>
+          <div class="fynx-faq__a" id="fynx-faq-answer-2" hidden>
             <p>
               Our calculators (position size, risk/reward, pip value, etc.) help you manage risk precisely,
               make smarter trades, avoid emotional decisions, and improve overall performance — completely free.
@@ -1306,11 +1305,11 @@
 
         <!-- Item 3 -->
         <div class="fynx-faq__item" role="listitem">
-          <button class="fynx-faq__q" type="button" aria-expanded="false">
+          <button class="fynx-faq__q" type="button" aria-expanded="false" aria-controls="fynx-faq-answer-3">
             <span>Is FYNX suitable for beginners?</span>
             <span class="fynx-faq__icon" aria-hidden="true">+</span>
           </button>
-          <div class="fynx-faq__a" hidden>
+          <div class="fynx-faq__a" id="fynx-faq-answer-3" hidden>
             <p>
               Yes. FYNX is designed for both new and experienced traders with straightforward tools, clean workflows,
               and practical resources that help you make better decisions without unnecessary complexity.
@@ -1320,11 +1319,11 @@
 
         <!-- Item 4 -->
         <div class="fynx-faq__item" role="listitem">
-          <button class="fynx-faq__q" type="button" aria-expanded="false">
+          <button class="fynx-faq__q" type="button" aria-expanded="false" aria-controls="fynx-faq-answer-4">
             <span>Is FYNX free?</span>
             <span class="fynx-faq__icon" aria-hidden="true">+</span>
           </button>
-          <div class="fynx-faq__a" hidden>
+          <div class="fynx-faq__a" id="fynx-faq-answer-4" hidden>
             <p>
               Standard calculators, news and learning are free to explore without an account. Your dashboard needs a free account, which also adds your saved Journal and account sync. Optional Pro tools and plans are described on the <a href="pro.html">Pro page</a>.
             </p>
@@ -1333,11 +1332,11 @@
 
         <!-- Item 5 -->
         <div class="fynx-faq__item" role="listitem">
-          <button class="fynx-faq__q" type="button" aria-expanded="false">
+          <button class="fynx-faq__q" type="button" aria-expanded="false" aria-controls="fynx-faq-answer-5">
             <span>Where does the news come from?</span>
             <span class="fynx-faq__icon" aria-hidden="true">+</span>
           </button>
-          <div class="fynx-faq__a" hidden>
+          <div class="fynx-faq__a" id="fynx-faq-answer-5" hidden>
             <p>
               FYNX links to reporting from named publishers and official sources, and every story shows its source. We do not write or invent market news. See the <a href="news.html">News page</a> for the sources.
             </p>
@@ -1346,11 +1345,11 @@
 
         <!-- Item 6 -->
         <div class="fynx-faq__item" role="listitem">
-          <button class="fynx-faq__q" type="button" aria-expanded="false">
+          <button class="fynx-faq__q" type="button" aria-expanded="false" aria-controls="fynx-faq-answer-6">
             <span>Is FYNX financial advice?</span>
             <span class="fynx-faq__icon" aria-hidden="true">+</span>
           </button>
-          <div class="fynx-faq__a" hidden>
+          <div class="fynx-faq__a" id="fynx-faq-answer-6" hidden>
             <p>
               No. All tools, calculators, news and education are for informational and educational purposes only. Results depend on the numbers you enter. Read the <a href="risk-disclosure.html">Risk Disclosure</a> before trading.
             </p>
@@ -1468,7 +1467,6 @@
       const ans = item.querySelector('.fynx-faq__a');
       item.classList.remove('is-open');
       btn.setAttribute('aria-expanded', 'false');
-      ans.style.maxHeight = '0px';
       ans.hidden = true;
     }
 
@@ -1478,13 +1476,11 @@
       item.classList.add('is-open');
       btn.setAttribute('aria-expanded', 'true');
       ans.hidden = false;
-      ans.style.maxHeight = ans.scrollHeight + 'px';
     }
 
     items.forEach(item => {
       const ans = item.querySelector('.fynx-faq__a');
       ans.hidden = true;
-      ans.style.maxHeight = '0px';
 
       item.querySelector('.fynx-faq__q').addEventListener('click', () => {
         const isOpen = item.classList.contains('is-open');
@@ -1493,12 +1489,6 @@
       });
     });
 
-    window.addEventListener('resize', () => {
-      const openAns = root.querySelector('.fynx-faq__item.is-open .fynx-faq__a');
-      if(openAns && !openAns.hidden){
-        openAns.style.maxHeight = openAns.scrollHeight + 'px';
-      }
-    });
   })();
   </script>
 
