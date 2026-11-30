@@ -464,7 +464,7 @@
             </div>
 
             <div class="field">
-              <label for="eventTime">Event Time</label>
+              <label for="eventTime">Event Time (device time zone)</label>
               <input id="eventTime" type="time" />
             </div>
 
@@ -633,6 +633,32 @@
     function escapeHtml(value){
       return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[ch]);
     }
+    function resolveLocalEvent(date, time){
+      const parts = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(`${date}T${time}`);
+      const local = new Date(`${date}T${time}`);
+      const sameWallTime = d => parts && [
+        d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes()
+      ].every((value, i) => value === Number(parts[i + 1]));
+      if (!sameWallTime(local)) return { error: "This date or time does not exist in your device’s time zone. Check the event’s published time and choose a valid local time." };
+
+      const instant = local.getTime(), currentOffset = local.getTimezoneOffset();
+      for (const day of [-1, 1]) {
+        const nearbyOffset = new Date(instant + day * 86400000).getTimezoneOffset();
+        const alternate = instant + (nearbyOffset - currentOffset) * 60000;
+        if (alternate !== instant && sameWallTime(new Date(alternate))) {
+          return { error: "This local time occurs twice when the clock changes. Use a device time zone where the event time is unambiguous." };
+        }
+      }
+      return { instant };
+    }
+
+    const hasSavedInstant = alert => Object.hasOwn(alert, "eventAt");
+    function eventDateFor(alert){
+      // Legacy records intentionally keep their device-local behavior. A bad
+      // explicit instant is not a legacy record and must not silently shift.
+      if (!hasSavedInstant(alert)) return new Date(`${alert.date}T${alert.time}`);
+      return new Date(Number.isSafeInteger(alert.eventAt) ? alert.eventAt : NaN);
+    }
     // [site-qa] run 68: calendar file (.ics) so the reminder also fires from the phone's Calendar app when this page is closed.
     function icsText(value){
       return String(value || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1").slice(0, 300);
@@ -643,7 +669,7 @@
     function downloadCalendarFile(id){
       const alert = getAlerts().find(a => a.id === id);
       if(!alert) return;
-      const start = new Date(`${alert.date}T${alert.time}`);
+      const start = eventDateFor(alert);
       if(Number.isNaN(start.getTime())) return;
       const end = new Date(start.getTime() + 30 * 60000);
       const offset = Math.max(0, parseInt(alert.reminderOffset, 10) || 0);
@@ -688,7 +714,8 @@
         month:"short",
         day:"numeric",
         hour:"2-digit",
-        minute:"2-digit"
+        minute:"2-digit",
+        timeZoneName:"short"
       });
     }
 
@@ -758,9 +785,9 @@
         return;
       }
 
-      const eventDateTime = new Date(`${eventDate}T${eventTime}`);
-      if(Number.isNaN(eventDateTime.getTime())){
-        setStatus("bad","Invalid event time","The date or time could not be understood.");
+      const {instant, error} = resolveLocalEvent(eventDate, eventTime);
+      if(error){
+        setStatus("bad","Invalid event time",error);
         return;
       }
 
@@ -771,6 +798,7 @@
         impact: eventImpact,
         date: eventDate,
         time: eventTime,
+        eventAt: instant,
         category: eventCategory,
         note: eventNote,
         reminderOffset,
@@ -780,14 +808,14 @@
 
       saveAlerts(alerts);
       renderAlerts();
-      setStatus("good","Alert saved","The calendar alert was added successfully.");
+      setStatus("good","Alert saved",`Event at ${formatDateTime(new Date(instant))}. The saved event time won’t shift if your device changes time zones.`);
     }
 
     function renderAlerts(){
       const alerts = getAlerts()
         .filter(alert => !isRetiredExample(alert))
         .map(alert => {
-          const eventDateTime = new Date(`${alert.date}T${alert.time}`);
+          const eventDateTime = eventDateFor(alert);
           const reminderTime = new Date(eventDateTime.getTime() - alert.reminderOffset * 60000);
           return { ...alert, eventDateTime, reminderTime };
         })
@@ -834,8 +862,10 @@
         const minsToEvent = minutesUntil(alert.eventDateTime);
         const minsToReminder = minutesUntil(alert.reminderTime);
 
+        const knownTime = Number.isFinite(minsToEvent);
         let statusText = "Scheduled";
-        if(minsToEvent < 0) statusText = "Expired";
+        if(!knownTime) statusText = "Time unavailable";
+        else if(minsToEvent < 0) statusText = "Expired";
         else if(minsToReminder <= 0 && minsToEvent > 0) statusText = "Reminder Window";
         else statusText = `${Math.ceil(minsToEvent)} min to event`;
 
@@ -843,7 +873,8 @@
           <div class="alert-row">
             <div class="alert-main">
               <div class="alert-title">${escapeHtml(alert.name)}</div>
-              <div class="alert-sub">${formatDateTime(alert.eventDateTime)} • ${escapeHtml(alert.category)}</div>
+              <div class="alert-sub">${knownTime ? formatDateTime(alert.eventDateTime) : "Saved time unavailable"} • ${escapeHtml(alert.category)}</div>
+              ${hasSavedInstant(alert) ? "" : '<div class="alert-sub">Legacy alert: uses device-local time. Original time zone was not saved.</div>'}
               <div class="alert-sub">${escapeHtml(alert.note || "No extra note.")}</div>
             </div>
 
@@ -873,7 +904,7 @@
 
       const mapped = alerts.map(alert => {
         if (isRetiredExample(alert)) return alert;
-        const eventDateTime = new Date(`${alert.date}T${alert.time}`);
+        const eventDateTime = eventDateFor(alert);
         const reminderTime = new Date(eventDateTime.getTime() - alert.reminderOffset * 60000);
         const now = Date.now();
 
@@ -893,7 +924,7 @@
 
       const futureEvents = mapped
         .filter(alert => !isRetiredExample(alert))
-        .map(alert => ({...alert, eventDateTime:new Date(`${alert.date}T${alert.time}`)}))
+        .map(alert => ({...alert, eventDateTime:eventDateFor(alert)}))
         .filter(alert => alert.eventDateTime.getTime() > Date.now())
         .sort((a,b) => a.eventDateTime - b.eventDateTime);
 
