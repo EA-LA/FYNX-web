@@ -2,14 +2,27 @@ import {auth,app} from '../../auth/firebase.js';
 import {onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
 import {getFirestore,collection,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
 const status=document.getElementById('homeStatsStatus');
+function recordedCurrency(trade){
+ const code=typeof trade.currency==='string'?trade.currency.trim().toUpperCase():'';
+ return /^[A-Z]{3}$/.test(code)&&code!=='XXX'?code:null;
+}
 function render(trades,available=false){
  const values=trades.map(t=>t.pl??t.pnl);
  const complete=available&&values.every(value=>(typeof value==='number'||typeof value==='string'&&value.trim()!=='')&&Number.isFinite(Number(value)));
- const pnl=complete?values.reduce((sum,value)=>sum+Number(value),0):null;
- document.getElementById('homePnl').textContent=pnl===null?'—':pnl.toLocaleString('en-US',{style:'currency',currency:'USD'});
+ const currencies=trades.map(recordedCurrency);
+ const currency=currencies[0];
+ const missingCurrency=currencies.includes(null);
+ const mixedCurrency=new Set(currencies.filter(Boolean)).size>1;
+ // A win is still positive within its own unit, but the amounts cannot be added across units.
+ const pnl=complete&&currency&&!missingCurrency&&!mixedCurrency?values.reduce((sum,value)=>sum+Number(value),0):null;
+ document.getElementById('homePnl').textContent=Number.isFinite(pnl)
+  ?pnl.toLocaleString('en-US',{style:'currency',currency,currencyDisplay:currency==='USD'?'symbol':'code'}):'—';
  document.getElementById('homeTrades').textContent=trades.length;
  document.getElementById('homeWinRate').textContent=complete&&trades.length?(values.filter(value=>Number(value)>0).length/trades.length*100).toFixed(1)+'%':'—';
- return complete;
+ if(!complete)return 'Some trades have no recorded realized P/L. Complete those records in Journal to view your results.';
+ if(missingCurrency)return 'Some trades have no recorded currency. Combined P/L is unavailable. Review your trades in Journal.';
+ if(mixedCurrency)return 'Trades use different currencies. Combined P/L is unavailable. Review your trades in Journal.';
+ return null;
 }
 const retry = document.getElementById('homeJournalRetry');
 let stop, epoch = 0, userForView = null, verifiedUid = null;
@@ -54,11 +67,9 @@ function connect(user, manual = false) {
    collection(getFirestore(app), 'users', user.uid, 'trades'),
    snapshot => {
     if (request !== epoch) return;
-    const complete = render(snapshot.docs.map(d => d.data()), true);
+    const note = render(snapshot.docs.map(d => d.data()), true);
     verifiedUid = user.uid;
-    status.textContent = !complete
-     ? 'Some trades have no recorded realized P/L. Complete those records in Journal to view your results.'
-     : snapshot.empty ? 'Record your first trade in Journal.' : 'Synced with your saved journal';
+    status.textContent = note || (snapshot.empty ? 'Record your first trade in Journal.' : 'Synced with your saved journal');
     showRetry(false);
    },
    failed

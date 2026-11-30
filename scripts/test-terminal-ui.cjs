@@ -215,7 +215,7 @@ test('Home preserves journal selectors and real account updates after its layout
     const stripImports = source => source.replace(/import\s+[\s\S]*?from\s+['"][^'"]+['"];?/g, '').replace(/export /g, '');
     vm.runInNewContext(stripImports(read('assets/js/home-journal.js')), { document: w.document, localStorage: w.localStorage, auth: {}, app: {}, onAuthStateChanged: (_, callback) => { authChange = callback; }, getFirestore: () => ({}), collection: () => ({}), onSnapshot: (_, callback) => { snapshot = callback; return () => {}; } });
     authChange({ uid: 'fixture-user' });
-    snapshot({ docs: [{ data: () => ({ pl: 125 }) }, { data: () => ({ pl: -25 }) }], empty: false });
+    snapshot({ docs: [{ data: () => ({ pl: 125, currency: 'USD' }) }, { data: () => ({ pl: -25, currency: 'USD' }) }], empty: false });
     assert.equal(w.document.getElementById('homeTrades').textContent, '2');
     assert.equal(w.document.getElementById('homePnl').textContent, '$100.00');
     assert.equal(w.document.getElementById('homeWinRate').textContent, '50.0%');
