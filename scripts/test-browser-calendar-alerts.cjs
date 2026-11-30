@@ -7,7 +7,7 @@ const html = fs.readFileSync('tools/calendar-alerts.html', 'utf8');
 const match = html.match(/<script>\s*(const THEME_KEY = "fynx_theme";[\s\S]*?)<\/script>/);
 assert.ok(match, 'Calendar browser-alert source is present');
 const source = match[1];
-function mount(alerts, nowISO) {
+function mount(alerts, nowISO, Notification) {
   const nodes = new Map(), listeners = {};
   const saved = { fynx_calendar_alerts: JSON.stringify(alerts) };
   const classes = { add() {}, remove() {}, contains() { return false; } };
@@ -33,6 +33,10 @@ function mount(alerts, nowISO) {
     crypto: { randomUUID() { return 'new-test-alert'; } },
     Date: FixedDate, setInterval() {}, console
   };
+  if (Notification) {
+    context.Notification = Notification;
+    context.window.Notification = Notification;
+  }
   vm.runInNewContext(source, context, { timeout: 1500 });
   return { get, listeners, saved, context };
 }
@@ -72,4 +76,36 @@ const c = mount({ unexpected: 'data' }, '2026-11-10T01:30:00Z');
 assert.ok(c.get('alertsList').innerHTML.includes('No alerts saved yet'), 'invalid stored shape cannot crash render');
 const d = mount([null, false, 'bad', [], malicious], '2026-11-10T01:30:00Z');
 assert.ok(d.get('alertsList').innerHTML.includes('&lt;img'), 'invalid entries are ignored while valid alerts remain');
-console.log('Calendar alerts: HTML escaping, safe delegated delete, local date/time, invalid storage all passed.');
+// An unavailable or failing browser popup must not consume a reminder.
+const pending = { ...malicious, id: 'pending', name: 'Scheduled release',
+  date: '2026-11-09', time: '18:40', reminderOffset: 15 };
+const now = '2026-11-10T02:30:00Z';
+const wasNotified = fixture => JSON.parse(fixture.saved.fynx_calendar_alerts)[0].notified;
+const unsupported = mount([pending], now);
+assert.equal(wasNotified(unsupported), false, 'unsupported notifications leave the reminder pending');
+assert.match(unsupported.get('statusTitle').textContent, /is close/, 'in-page warning still works');
+
+let attempts = 0, delivered = 0, fail = true;
+function MockNotification() {
+  attempts++;
+  if (fail) throw new TypeError('constructor unsupported');
+  delivered++;
+}
+MockNotification.permission = 'denied';
+const retry = mount([pending], now, MockNotification);
+assert.equal(attempts, 0, 'denied permission does not attempt a popup');
+assert.equal(wasNotified(retry), false, 'denied permission does not consume the reminder');
+MockNotification.permission = 'granted';
+vm.runInNewContext('checkAlerts()', retry.context);
+assert.equal(attempts, 1);
+assert.equal(wasNotified(retry), false, 'constructor failure leaves the reminder pending');
+assert.match(retry.get('statusTitle').textContent, /is close/, 'constructor failure does not prevent the warning');
+fail = false;
+vm.runInNewContext('checkAlerts()', retry.context);
+assert.equal(delivered, 1);
+assert.equal(wasNotified(retry), true, 'successful construction records the reminder');
+vm.runInNewContext('checkAlerts()', retry.context);
+assert.equal(attempts, 2, 'successful reminders are not retried');
+assert.equal(delivered, 1);
+
+console.log('Calendar alerts: HTML escaping, safe delegated delete, local date/time, invalid storage and notification retry all passed.');

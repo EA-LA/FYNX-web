@@ -707,11 +707,18 @@
         await Notification.requestPermission();
       }catch(e){}
       updateNotificationStatus();
+      checkAlerts();
     }
 
     function notifyUser(title, body){
-      if ("Notification" in window && Notification.permission === "granted") {
+      if (!("Notification" in window) || Notification.permission !== "granted") return false;
+      try {
         new Notification(title, { body });
+        return true;
+      } catch {
+        // Some browsers expose Notification but reject its constructor.
+        // Keep the alert pending and let in-page warnings continue.
+        return false;
       }
     }
 
@@ -871,9 +878,10 @@
         const now = Date.now();
 
         if(!alert.notified && now >= reminderTime.getTime() && now < eventDateTime.getTime()){
-          notifyUser(`FYNX Alert: ${alert.name}`, `${alert.reminderOffset} minutes before event. ${alert.note || ""}`.trim());
-          alert.notified = true;
-          changed = true;
+          if (notifyUser(`FYNX Alert: ${alert.name}`, `${alert.reminderOffset} minutes before event. ${alert.note || ""}`.trim())) {
+            alert.notified = true;
+            changed = true;
+          }
         }
         return alert;
       });
