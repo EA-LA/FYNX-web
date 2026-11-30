@@ -161,3 +161,30 @@ test('initial edits do not claim an old result, and Clear resets pending text', 
     dom.window.close();
   }
 });
+
+test('native change after Enter keeps the calculation for unchanged committed values', () => {
+  const dom = calculate({ targetProfit: '50', stopPrice: '95' });
+  try {
+    const { window } = dom;
+    const doc = window.document;
+    const exit = doc.getElementById('exitPrice');
+    const result = doc.getElementById('resultArea');
+    exit.focus();
+    exit.value = '120';
+    exit.dispatchEvent(new window.Event('input', { bubbles: true }));
+    exit.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    assert.match(result.textContent, /Net Profit:\s*\$200\.00/);
+    exit.dispatchEvent(new window.Event('change', { bubbles: true }));
+    assert.match(result.textContent, /Net Profit:\s*\$200\.00/);
+    assert.ok(doc.getElementById('moveTable'));
+    assert.ok(doc.getElementById('planCheck'));
+
+    exit.value = '90';
+    exit.dispatchEvent(new window.Event('change', { bubbles: true }));
+    assert.match(result.textContent, /Inputs changed/);
+    assert.equal(doc.getElementById('moveTable'), null);
+    assert.equal(doc.getElementById('planCheck'), null);
+  } finally {
+    dom.window.close();
+  }
+});
