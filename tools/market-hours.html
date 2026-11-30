@@ -737,7 +737,7 @@
           Time-zone conversion uses <code>IANA time zones</code>. NYSE uses core equity hours, including the Thanksgiving and Christmas 2026 holiday exceptions; this does not cover extended hours, options, or unscheduled closures.
         </div>
         <div>
-          Tip: if you want this to default to <code>America/Boise</code>, keep it selected in the timezone menu.
+          Your selected timezone is remembered in this browser when storage is available. Select the device timezone to follow your device again.
         </div>
       </div>
     </div>
@@ -1052,8 +1052,30 @@ const notesEl = document.getElementById('notes');
 const insightSubEl = document.getElementById('insightSub');
 const refreshBtn = document.getElementById('refreshBtn');
 
+const DEVICE_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+const TZ_STORAGE_KEY = 'fynx.marketHours.timezone';
+
+function initialTimezone(){
+  try {
+    const saved = localStorage.getItem(TZ_STORAGE_KEY);
+    if (saved) {
+      // Validate against the browser's actual timezone support before rendering.
+      new Intl.DateTimeFormat('en', {timeZone: saved});
+      return saved;
+    }
+  } catch (_) { /* Storage may be blocked or the saved zone unsupported. */ }
+  return DEVICE_TZ;
+}
+
+function rememberTimezone(tz){
+  try {
+    if (tz === DEVICE_TZ) localStorage.removeItem(TZ_STORAGE_KEY);
+    else localStorage.setItem(TZ_STORAGE_KEY, tz);
+  } catch (_) { /* The selection still works without storage. */ }
+}
+
 let STATE = {
-  tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+  tz: initialTimezone(),
   active: 'forex'
 };
 
@@ -1068,12 +1090,13 @@ function buildTZMenu(){
   tzSelect.innerHTML = '';
   const set = new Set(COMMON_TZ);
   set.add(STATE.tz);
+  set.add(DEVICE_TZ);
   const items = Array.from(set);
   items.sort((a,b)=> a.localeCompare(b));
   for(const tz of items){
     const opt = document.createElement('option');
     opt.value = tz;
-    opt.textContent = tz;
+    opt.textContent = tz === DEVICE_TZ ? tz + ' (device)' : tz;
     tzSelect.appendChild(opt);
   }
   tzSelect.value = STATE.tz;
@@ -1576,6 +1599,8 @@ renderAll();
 
 tzSelect.addEventListener('change', ()=>{
   STATE.tz = tzSelect.value;
+  rememberTimezone(STATE.tz);
+  tickClock();
   renderAll();
 });
 refreshBtn.addEventListener('click', ()=>{
