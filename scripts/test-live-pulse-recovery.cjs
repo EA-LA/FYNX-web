@@ -369,3 +369,35 @@ test('automatic refresh does not steal focus from outside the market strip', asy
     assert.equal(app.w.document.activeElement, button);
   } finally { app.close(); }
 });
+
+
+test('ticker events cannot dismiss a failed pulse refresh or its retry action', async () => {
+  const app = setup();
+  try {
+    await settle();
+    const strip = app.strip();
+    app.setMode('fail');
+    app.intervals[0]();
+    await settle();
+    const retry = strip.querySelector('.lp-retry');
+    const feedback = strip.querySelector('.lp-feedback');
+    retry.focus();
+    for (const detail of [
+      {status: 'ok', quotes: {'^GSPC': {price: 7520.25, asOf: new Date(Date.now() - 60000).toISOString()}}},
+      {status: 'unavailable'}
+    ]) {
+      app.w.document.dispatchEvent(new app.w.CustomEvent('fynx:terminal-quotes', {detail}));
+      assert.equal(feedback.hidden, false);
+      assert.equal(retry.disabled, false);
+      assert.equal(app.w.document.activeElement, retry);
+      assert.match(feedback.textContent, /Update failed/);
+      assert.match(strip.querySelector('.lp-asof').textContent, /Stale/);
+      assert.match(strip.querySelector('.lp-item').textContent, /7,515/);
+    }
+    app.setMode('ok');
+    retry.click();
+    await settle();
+    assert.equal(feedback.hidden, true);
+    assert.equal(strip.classList.contains('is-stale'), false);
+  } finally { app.close(); }
+});
