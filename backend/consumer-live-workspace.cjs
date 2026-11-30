@@ -59,7 +59,7 @@ async function entitlement(uid,s){const profile=(await root(uid).get()).data()||
  return {tier,hasBillingAccount:true,subscription:sub?{status:sub.status,cancelAtPeriodEnd:sub.cancel_at_period_end,currentPeriodEnd:sub.items.data[0]?.current_period_end||sub.current_period_end||null}:null};}
 async function appleBridge(uid){if(process.env.FYNX_ACCOUNT_MEMBERSHIP_BRIDGE!=='pro-equivalent')return false;return appleValid((await admin.firestore().collection('intelligenceEntitlements').doc(uid).get()).data(),Date.now());}
 // Use the Journal's recorded session label, not a session inferred from the trade time.
-function journalSessionRows(history){
+function journalSessionRows(history,unit){
  const groups=new Map(['Asia','London','New York','Other','Unclassified'].map(session=>[session,[]]));
  const aliases=new Map([['asia','Asia'],['london','London'],['new york','New York'],['ny','New York'],['other','Other']]);
  for(const trade of history){
@@ -71,7 +71,7 @@ function journalSessionRows(history){
   if(!group.length)continue;
   // Reuse the same realized P/L validation and win-rate denominator as the headline result.
   const {trades,winRate,netPL}=run('analytics',{},group);
-  if(trades)rows.push({session,trades,winRatePercent:winRate,netPL});
+  if(trades)rows.push({session,trades,winRatePercent:winRate,netPL:unit?netPL:null});
  }
  return rows;
 }
@@ -199,7 +199,7 @@ async function handler(data,ctx){
    const history=['analytics','export'].includes(product)?await trades(uid):[];
    const result=run(product,input,history);
    if(product!=='analytics'||!result.trades)return result;
-   return {...result,rows:journalSessionRows(history),notice:result.notice+' Session rows use recorded Journal labels, not trade times. Missing or unrecognized labels are Unclassified.'};
+   return {...result,rows:journalSessionRows(history,result.journalCurrency.unit),notice:result.notice+' Session rows use recorded Journal labels, not trade times. Missing or unrecognized labels are Unclassified.'};
   }catch(e){if(e instanceof functions.https.HttpsError)throw e;fail('invalid-argument',e.message);}
  };
  if(data.action==='save'){

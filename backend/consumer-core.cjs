@@ -13,12 +13,24 @@ function recordedJournalDate(value){
  return Number.isFinite(date.valueOf())&&date.toISOString().slice(0,10)===value?value:null;
 }
 function analytics(trades){
- const realized=trades.map(trade=>({pl:decimalValue(trade?.pl),date:trade?.date})).filter(trade=>Number.isFinite(trade.pl));
+ const realized=trades.map(trade=>{
+  const code=typeof trade?.currency==='string'?trade.currency.trim().toUpperCase():'';
+  return {pl:decimalValue(trade?.pl),date:trade?.date,currency:/^[A-Z]{3}$/.test(code)?code:null};
+ }).filter(trade=>Number.isFinite(trade.pl));
+ const recorded=[...new Set(realized.map(trade=>trade.currency).filter(Boolean))].sort();
+ const unlabeled=realized.filter(trade=>!trade.currency).length;
+ const unit=recorded.length===1&&!unlabeled?recorded[0]:null;
+ const journalCurrency={unit,recorded,unlabeled};
+ const moneyAvailable=!!unit||!realized.length;
  const values=realized.map(trade=>trade.pl);
  const milestone=ordinal=>({ordinal,date:ordinal===0?null:recordedJournalDate(realized[ordinal-1].date)});
  let equity=0,peak=0,drawdown=0,winStreak=0,lossStreak=0,longestWinStreak=0,longestLossStreak=0;
  let peakOrdinal=0,peakAtWorst=0,maxDrawdownPeriod=null;
- const curve=values.map((pl,index)=>{
+ const curve=[];
+ values.forEach((pl,index)=>{
+  winStreak=pl>0?winStreak+1:0;lossStreak=pl<0?lossStreak+1:0;
+  longestWinStreak=Math.max(longestWinStreak,winStreak);longestLossStreak=Math.max(longestLossStreak,lossStreak);
+  if(!moneyAvailable)return;
   equity+=pl;
   const ordinal=index+1;
   // On equal peaks, the last touch before the decline starts the period.
@@ -33,19 +45,23 @@ function analytics(trades){
    maxDrawdownPeriod.recovery=milestone(ordinal);
   }
   drawdown=Math.max(drawdown,belowPeak);
-  winStreak=pl>0?winStreak+1:0;lossStreak=pl<0?lossStreak+1:0;
-  longestWinStreak=Math.max(longestWinStreak,winStreak);longestLossStreak=Math.max(longestLossStreak,lossStreak);
-  return equity;
+  curve.push(equity);
  });
- const wins=values.filter(x=>x>0),losses=values.filter(x=>x<0),grossWin=wins.reduce((a,b)=>a+b,0),grossLoss=-losses.reduce((a,b)=>a+b,0);
+ const wins=values.filter(x=>x>0),losses=values.filter(x=>x<0),grossWin=moneyAvailable?wins.reduce((a,b)=>a+b,0):null,grossLoss=moneyAvailable?-losses.reduce((a,b)=>a+b,0):null;
  const averageWin=wins.length&&Number.isFinite(grossWin)?grossWin/wins.length:null;
  const averageLoss=losses.length&&Number.isFinite(grossLoss)?-grossLoss/losses.length:null;
  const payoffRatio=averageWin!==null&&averageLoss<0?averageWin/-averageLoss:null;
  // The callable supplies dated history oldest-first; exclude invalid P/L before taking the recent sample.
  const recent=values.slice(-20),recentTrades=recent.length;
  const recentWinRate=recentTrades?Number((recent.filter(pl=>pl>0).length*100/recentTrades).toFixed(1))+'%':null;
- const recentNetPL=recentTrades?recent.reduce((sum,pl)=>sum+pl,0):null;
- return {trades:values.length,netPL:equity,winRate:values.length?wins.length/values.length*100:0,expectancy:values.length?equity/values.length:0,profitFactor:grossLoss?grossWin/grossLoss:null,averageWin,averageLoss,payoffRatio:Number.isFinite(payoffRatio)?payoffRatio:null,maxDrawdown:drawdown,maxDrawdownPeriod:Number.isFinite(drawdown)&&maxDrawdownPeriod?maxDrawdownPeriod:{},longestWinStreak,longestLossStreak,recentTrades,recentWinRate,recentNetPL,curve,notice:'Based on recorded realized P/L, in account currency. No starting balance or deposits are assumed. A break-even trade ends a streak. Recent metrics cover up to the last 20 dated trades with valid realized P/L. Payoff ratio is the average win divided by the size of the average loss and requires at least one of each.'+(values.length<trades.length?' Records with invalid realized P/L were omitted.':'')};
+ const recentNetPL=moneyAvailable&&recentTrades?recent.reduce((sum,pl)=>sum+pl,0):null;
+ const notice=!values.length?'No trades have valid realized P/L.'
+  :unit?'Based on recorded realized P/L in '+unit+'. No starting balance or deposits are assumed. A break-even trade ends a streak. Recent metrics cover up to the last 20 dated trades with valid realized P/L. Payoff ratio divides average win by the size of average loss and requires at least one of each.'
+  :'Monetary totals, session P/L and drawdown are withheld because the trades do not have one confirmed currency.'
+   +(recorded.length?' Recorded currencies: '+recorded.join(', ')+'.':' No currency is recorded.')
+   +(unlabeled?' Trades without a recorded currency: '+unlabeled+'.':'')
+   +' Counts, win rates and streaks still use all valid realized P/L. No conversion was applied and no Journal entries were changed.';
+ return {trades:values.length,netPL:moneyAvailable?equity:null,winRate:values.length?wins.length/values.length*100:0,expectancy:moneyAvailable?(values.length?equity/values.length:0):null,profitFactor:grossLoss?grossWin/grossLoss:null,averageWin,averageLoss,payoffRatio:Number.isFinite(payoffRatio)?payoffRatio:null,maxDrawdown:moneyAvailable?drawdown:null,maxDrawdownPeriod:moneyAvailable&&Number.isFinite(drawdown)&&maxDrawdownPeriod?maxDrawdownPeriod:{},longestWinStreak,longestLossStreak,recentTrades,recentWinRate,recentNetPL,curve,journalCurrency,notice:notice+(values.length<trades.length?' Records with invalid realized P/L were omitted.':'')};
 }
 const MAX_RISK_PCT=100;
 // Validate the customer's base risk before applying an internal scenario multiplier.

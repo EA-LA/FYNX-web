@@ -1,8 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {run,PLANS,planForSubscription}=require('./consumer-core.cjs');
+const usdAnalytics=trades=>run('analytics',{},trades.map(trade=>({currency:'USD',...trade})));
 const risk={balance:10000,riskPct:1,entry:100,stop:98,target:104,multiplier:1,rate:1};
 test('three monthly USD tiers unlock six, seven, eight products',()=>{assert.deepEqual(Object.values(PLANS).map(p=>[p.cents,p.products.length,p.saved]),[[599,6,25],[1099,7,100],[3099,8,500]]);});
-test('actual journal metrics and drawdown',()=>{const r=run('analytics',{},[{pl:100},{pl:-40},{pl:20}]);assert.equal(r.netPL,80);assert.equal(r.maxDrawdown,40);assert.equal(r.profitFactor,3);assert.deepEqual(r.curve,[100,60,80]);});
+test('actual journal metrics and drawdown',()=>{const r=usdAnalytics([{pl:100},{pl:-40},{pl:20}]);assert.equal(r.netPL,80);assert.equal(r.maxDrawdown,40);assert.equal(r.profitFactor,3);assert.deepEqual(r.curve,[100,60,80]);});
 test('risk sizing and scenario budgets',()=>{const r=run('risk',risk);assert.equal(r.units,50);assert.equal(r.lossAtStop,100);assert.equal(r.profitAtTarget,200);assert.deepEqual(run('scenarios',risk).scenarios.map(x=>x.riskBudget),[50,100,150,200]);assert.throws(()=>run('risk',{...risk,stop:101}));});
 test('paid risk scenarios support the minimum valid base risk without clamping the half-risk case',()=>{
  const input={...risk,riskPct:0.01};
@@ -85,8 +86,8 @@ test('paid financial inputs preserve decimal strings, scientific notation, signe
 test('paid Journal Intelligence excludes coercion-only P/L but counts genuine break-even trades',()=>{
  const valid=[{pl:100},{pl:' -40.5 '},{pl:0},{pl:'0'},{pl:'1e1'}];
  const malformed=[{pl:null},{pl:''},{pl:'  '},{pl:false},{pl:true},{pl:[]},{pl:[50]},{pl:'0x10'},{pl:'0b10'},{pl:{}},{pl:Infinity},{pl:'NaN'},{},null];
- const r=run('analytics',{},[...valid.slice(0,1),...malformed,...valid.slice(1)]);
- const expected=run('analytics',{},valid);
+ const r=usdAnalytics([...valid.slice(0,1),...malformed,...valid.slice(1)]);
+ const expected=usdAnalytics(valid);
  assert.deepEqual({...r,notice:expected.notice},expected);
  assert.equal(r.trades,5);
  assert.equal(r.netPL,69.5);
@@ -98,7 +99,7 @@ test('paid Journal Intelligence excludes coercion-only P/L but counts genuine br
  assert.doesNotMatch(expected.notice,/were omitted/);
 });
 test('paid Journal Intelligence does not fabricate trades from an entirely invalid history',()=>{
- const r=run('analytics',{},[{pl:null},{pl:' '},{pl:[]},{pl:false}]);
+ const r=usdAnalytics([{pl:null},{pl:' '},{pl:[]},{pl:false}]);
  assert.equal(r.trades,0);
  assert.equal(r.netPL,0);
  assert.equal(r.winRate,0);
@@ -112,7 +113,7 @@ test('paid Journal Intelligence does not fabricate trades from an entirely inval
 test('paid Journal CSV uses the same decimal P/L rules as Journal Intelligence',()=>{
  const values=[100,' -40.5 ',0,'0','1e1','0x10','0b10',[50],false,true,null,'','  ','=2+2'];
  const trades=values.map(pl=>({pl}));
- const report=run('analytics',{},trades);
+ const report=usdAnalytics(trades);
  const exported=run('export',{},trades);
  assert.equal(report.trades,5);
  assert.equal(report.netPL,69.5);
@@ -147,7 +148,7 @@ test('Professional simulation median remains unchanged when both central outcome
 });
 
 test('paid Journal Intelligence calculates longest win and loss streaks in realized trade order',()=>{
- const result=run('analytics',{},['+3','2',0,4,-1,'-3',null,'-2',1,2,3,4,-1,0,-1,-1].map(pl=>({pl})));
+ const result=usdAnalytics(['+3','2',0,4,-1,'-3',null,'-2',1,2,3,4,-1,0,-1,-1].map(pl=>({pl})));
  assert.equal(result.longestWinStreak,4);
  assert.equal(result.longestLossStreak,3);
  assert.equal(result.trades,15);
@@ -158,12 +159,12 @@ test('paid Journal Intelligence calculates longest win and loss streaks in reali
 
 test('streaks are zero for missing, invalid, or flat realized history',()=>{
  for(const trades of [[],[{pl:null}],[{pl:0},{pl:'-0'}]]){
-  const result=run('analytics',{},trades);
+  const result=usdAnalytics(trades);
   assert.equal(result.longestWinStreak,0);
   assert.equal(result.longestLossStreak,0);
  }
  for(const [pl,expected] of [[1,[1,0]],[-1,[0,1]]]){
-  const r=run('analytics',{},[{pl}]);assert.deepEqual([r.longestWinStreak,r.longestLossStreak],expected);
+  const r=usdAnalytics([{pl}]);assert.deepEqual([r.longestWinStreak,r.longestLossStreak],expected);
  }
 });
 
@@ -229,7 +230,7 @@ test('paid Trade Review explains the note limit without altering valid content o
 
 test('paid Journal Intelligence compares full history with the last 20 valid realized records',()=>{
  const old=Array(5).fill(100),recent=[...Array(10).fill(5),...Array(10).fill(-2)];
- const result=run('analytics',{},[...old,...recent.slice(0,10),null,...recent.slice(10),''].map(pl=>({pl})));
+ const result=usdAnalytics([...old,...recent.slice(0,10),null,...recent.slice(10),''].map(pl=>({pl})));
  assert.equal(result.trades,25);
  assert.equal(result.netPL,530);
  assert.equal(result.winRate,60);
@@ -240,14 +241,14 @@ test('paid Journal Intelligence compares full history with the last 20 valid rea
 });
 
 test('recent Journal stats use the available sample and do not imply zero win rate with no valid trades',()=>{
- const sparse=run('analytics',{},['4',0,-1,null].map(pl=>({pl})));
+ const sparse=usdAnalytics(['4',0,-1,null].map(pl=>({pl})));
  assert.deepEqual([sparse.recentTrades,sparse.recentWinRate,sparse.recentNetPL],[3,'33.3%',3]);
- const empty=run('analytics',{},[{pl:null}]);
+ const empty=usdAnalytics([{pl:null}]);
  assert.deepEqual([empty.recentTrades,empty.recentWinRate,empty.recentNetPL],[0,null,null]);
 });
 
 test('paid Journal Intelligence distinguishes average payoff from aggregate profit factor',()=>{
- const result=run('analytics',{},[90,'30',-20,-10,-30,0,null,''].map(pl=>({pl})));
+ const result=usdAnalytics([90,'30',-20,-10,-30,0,null,''].map(pl=>({pl})));
  assert.equal(result.averageWin,60);
  assert.equal(result.averageLoss,-20);
  assert.equal(result.payoffRatio,3);
@@ -257,7 +258,7 @@ test('paid Journal Intelligence distinguishes average payoff from aggregate prof
 });
 
 test('paid Journal payoff reports unavailable for a missing side and omits flat or bad records from side averages',()=>{
- const view=pl=>{const r=run('analytics',{},pl.map(pl=>({pl})));return [r.averageWin,r.averageLoss,r.payoffRatio]};
+ const view=pl=>{const r=usdAnalytics(pl.map(pl=>({pl})));return [r.averageWin,r.averageLoss,r.payoffRatio]};
  assert.deepEqual(view([0,null,'  ']),[null,null,null]);
  assert.deepEqual(view([10,'2',0]),[6,null,null]);
  assert.deepEqual(view([-10,'-2',0]),[null,-6,null]);
@@ -485,7 +486,7 @@ test('Journal locates the largest realized drawdown in valid recorded trade orde
   {date:'2026-11-02',pl:100},{date:'2026-11-03',pl:'invalid'},{date:'2026-11-08',pl:-60},
   {date:'2026-11-14',pl:10},{date:'2026-11-21',pl:50},{date:'2026-11-22',pl:20}
  ];
- const r=run('analytics',{},history);
+ const r=usdAnalytics(history);
  assert.equal(r.maxDrawdown,60);
  assert.deepEqual(r.curve,[100,40,50,100,120]);
  assert.deepEqual(r.maxDrawdownPeriod,{
@@ -494,7 +495,7 @@ test('Journal locates the largest realized drawdown in valid recorded trade orde
 });
 
 test('Journal drawdown keeps the last equal peak, the earliest equal trough and same-day ordinals',()=>{
- const result=run('analytics',{},[10,0,-5,0,5,-5,6].map(pl=>({date:'2026-11-01',pl})));
+ const result=usdAnalytics([10,0,-5,0,5,-5,6].map(pl=>({date:'2026-11-01',pl})));
  assert.equal(result.maxDrawdown,5);
  assert.deepEqual(result.maxDrawdownPeriod,{
   peak:{ordinal:2,date:'2026-11-01'},trough:{ordinal:3,date:'2026-11-01'},recovery:{ordinal:5,date:'2026-11-01'}
@@ -502,11 +503,11 @@ test('Journal drawdown keeps the last equal peak, the earliest equal trough and 
 });
 
 test('Journal drawdown distinguishes a starting baseline, missing date and unresolved episode without guessing',()=>{
- const r=run('analytics',{},[{pl:-20,dateTs:1000},{pl:-10,date:'2026-02-30'},{pl:12,date:'2026-03-01'}]);
+ const r=usdAnalytics([{pl:-20,dateTs:1000},{pl:-10,date:'2026-02-30'},{pl:12,date:'2026-03-01'}]);
  assert.equal(r.maxDrawdown,30);
  assert.deepEqual(r.maxDrawdownPeriod,{peak:{ordinal:0,date:null},trough:{ordinal:2,date:null},recovery:null});
- assert.deepEqual(run('analytics',{},[{pl:0},{pl:10}]).maxDrawdownPeriod,{});
- assert.deepEqual(run('analytics',{},[]).maxDrawdownPeriod,{});
+ assert.deepEqual(usdAnalytics([{pl:0},{pl:10}]).maxDrawdownPeriod,{});
+ assert.deepEqual(usdAnalytics([]).maxDrawdownPeriod,{});
 });
 
 test('paid Journal CSV date window is inclusive and uses recorded dates while retaining blank P/L',()=>{
@@ -540,4 +541,24 @@ test('paid Journal CSV rejects impossible or reversed bounds instead of widening
  }
  assert.throws(()=>run('export',{endDate:'2026-02-29'},[]),/End date must be a valid calendar date/);
  assert.throws(()=>run('export',{startDate:'2026-11-30',endDate:'2026-11-01'},[]),/Start date must be on or before end date/);
+});
+
+test('paid Journal uses amounts only with one recorded currency',()=>{
+ const usd={pl:100,currency:' usd '},jpy={pl:-100,currency:'JPY'},unknown={pl:-25};
+ const safe=run('analytics',{},[usd,{pl:-40,currency:'USD'},{pl:null,currency:'JPY'}]);
+ assert.deepEqual(safe.journalCurrency,{unit:'USD',recorded:['USD'],unlabeled:0});
+ assert.deepEqual([safe.trades,safe.netPL,safe.maxDrawdown,safe.curve],[2,60,40,[100,60]]);
+ assert.match(safe.notice,/in USD.*invalid realized P\/L were omitted/);
+ for(const [history,recorded,unlabeled] of [
+  [[usd,jpy],['JPY','USD'],0],[[usd,unknown],['USD'],1],[[unknown,{pl:25,currency:'--'}],[],2]
+ ]){
+  const r=run('analytics',{},history);
+  assert.deepEqual(r.journalCurrency,{unit:null,recorded,unlabeled});
+  assert.deepEqual([r.trades,r.winRate,r.longestWinStreak,r.longestLossStreak,r.recentTrades],[2,50,1,1,2]);
+  for(const key of ['netPL','expectancy','profitFactor','averageWin','averageLoss','payoffRatio','maxDrawdown','recentNetPL'])assert.equal(r[key],null,key);
+  assert.deepEqual(r.curve,[]);
+  assert.deepEqual(r.maxDrawdownPeriod,{});
+  assert.match(r.notice,/Monetary totals, session P\/L and drawdown are withheld/);
+  assert.match(r.notice,/no Journal entries were changed/);
+ }
 });
