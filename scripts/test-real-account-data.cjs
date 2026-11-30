@@ -76,7 +76,7 @@ test('Home uses only saved account results and clears performance during sign-ou
     h.auth(null);
     assert.equal(text('homeTrades'), '0'); assert.equal(text('homeWinRate'), '—'); assert.equal(text('homePnl'), '—');
     assert.match(text('homeStatsStatus'), /Sign in/);
-    h.auth({ uid: 'first-account' }); h.listeners[0].success(snapshot(records));
+    h.auth({ uid: 'first-account' }); h.listeners[0].success(snapshot(records.map(record => ({...record, currency: 'USD'}))));
     assert.equal(text('homeTrades'), '2'); assert.equal(text('homeWinRate'), '50.0%'); assert.equal(text('homePnl'), '$100.00');
     h.auth({ uid: 'second-account' }); h.listeners[0].success(snapshot(records));
     assert.equal(text('homeTrades'), '0'); assert.equal(text('homePnl'), '—');
