@@ -106,6 +106,8 @@
         else { field.rows = 3; field.maxLength = 1000; field.placeholder = 'What matters, what to watch, and what would change your view.'; }
         field.addEventListener('input', () => {
           requestId = win.crypto.randomUUID();
+          // Keep the draft in this tab even if an earlier submission is still in flight.
+          if (pending) remember();
           if (name === 'notes' && budgetMessage?.isConnected) updateNoteBudget(true);
         }); form.append(l, field);
       }
@@ -173,14 +175,21 @@
       if (!entitled(state) || !services?.getUser() || services.getUser().uid !== accountUid) { await refreshStatus(); return; }
       const uid = accountUid, run = version;
       const saveButton = dialog.querySelector('#newsMembershipActions button[type="submit"]');
+      const labelsField = dialog.querySelector('[name="labels"]'), notesField = dialog.querySelector('[name="notes"]');
+      const submittedLabels = labelsField.value, submittedNotes = notesField.value;
       try {
-        const payload = saveRequest(current, dialog.querySelector('[name="labels"]').value, dialog.querySelector('[name="notes"]').value, uid, requestId);
+        const payload = saveRequest(current, submittedLabels, submittedNotes, uid, requestId);
         // Keep the active control in place so keyboard users can retry from it.
         // The pending guard above blocks duplicate submission while it remains focusable.
         pending = true; saveButton?.setAttribute('aria-disabled', 'true'); remember(); status('Saving to your account…');
         const result = await timeout(services.call(payload), 'The save could not be confirmed yet. Check your saved workspace, or retry this unchanged note safely.');
         if (run !== version || services.getUser()?.uid !== uid) return;
         if (!result.saved) throw Error('The server did not confirm this save.');
+        if (labelsField.value !== submittedLabels || notesField.value !== submittedNotes) {
+          remember();
+          status('The submitted version was saved. Your newer edits are still unsaved. Save again to create a separate research entry.');
+          return;
+        }
         clearDraft(); renderActions('checking'); addLink(dialog.querySelector('#newsMembershipActions'), 'View saved research', '/pro.html?tool=watchlist#workbench', 'news-member-primary'); status('Saved to your account. The original source and your note are together in Research watchlists.');
       } catch (error) { if (run === version) { pending = false; if (/permission-denied|unauthenticated/.test(error.code || '')) { state = null; renderActions('error'); } status(error.message || 'Unable to save. Your note is still here.'); } }
       finally { if (run === version) { pending = false; saveButton?.removeAttribute('aria-disabled'); } }
