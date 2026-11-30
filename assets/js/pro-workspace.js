@@ -77,11 +77,11 @@ function selectTool(key,input,{reset=false}={}){if(!Object.hasOwn(catalog,key))r
  saveAttempt=null;clearExportUrl();inputRevision++;hasCurrentResult=false;selected=key;const url=new URL(location.href);url.searchParams.set('tool',key);history.replaceState(null,'',url);$('toolGuide').href=catalog[key][3];for(const b of $('productCards').querySelectorAll('button[data-key]'))b.setAttribute('aria-pressed',String(b.dataset.key===key));$('toolTitle').textContent=catalog[key][0];$('toolTier').textContent=catalog[key][1].toUpperCase();$('toolDescription').textContent=catalog[key][2];$('fields').replaceChildren();for(const [name,label,value,type='number'] of definitions[key]){const wrap=node('div',undefined,type==='textarea'?'wide':'');const l=node('label',label);l.htmlFor='tool-'+name;const e=document.createElement(type==='textarea'?'textarea':'input');e.id='tool-'+name;e.name=name;if(type!=='textarea')e.type=type;if(type==='number'){e.step='any';if(key==='simulation'&&name==='trades'){e.min='1';e.max='500';e.step='1';}}if(type==='checkbox'){wrap.className='check';e.checked=input?.[name]??value;wrap.append(e,l);}else{e.value=input?.[name]??value;e.required=name!=='notes'&&type!=='date';if(key==='export'){wrap.dataset.exportDateControl='';e.setAttribute('aria-describedby','exportDateHelp');}wrap.append(l,e);}e.addEventListener(type==='checkbox'?'change':'input',invalidateResult);$('fields').append(wrap);}if(key==='analytics'||key==='export')$('fields').append(node('p','Uses up to 1,000 of your dated, saved Journal trades. No sample account results are substituted.','wide'));if(key==='export'){const help=node('p','Both endpoints are included. Filtering uses dates recorded in the Journal; records without a valid date are omitted from filtered exports. Leave both blank for the full export.','wide');help.id='exportDateHelp';help.dataset.exportDateControl='';$('fields').append(help);}$('saveTool').hidden=key==='export';$('result').replaceChildren(node('p','Run this tool to see your result.'));status('');updateAccess();}
 function inputs(){const d={};for(const [name,,,type='number'] of definitions[selected]){const e=$('tool-'+name);d[name]=type==='checkbox'?e.checked:e.value;}if(selected==='export'){if(d.startDate&&d.endDate&&d.startDate>d.endDate)throw Error('Start date must be on or before end date.');if(!d.startDate)delete d.startDate;if(!d.endDate)delete d.endDate;}if(selected==='watchlist'){if(d.notes.length>2000)throw Error('Research notes must be 2,000 characters or fewer. Shorten your note before running or saving.');d.symbols=d.symbols.split(',').map(x=>x.trim()).filter(Boolean);}if(selected==='portfolio')d.positions=d.positions.split('\n').filter(x=>x.trim()).map(line=>{const parts=line.split(',');if(parts.length!==2)throw Error('Use one SYMBOL, signed value pair per line.');return {symbol:parts[0].trim(),value:parts[1].trim()};});return d;}
 // Inspect only the returned paid path; never infer deposits or fetch market data.
-function renderPathInspector(area,values){
+function renderPathInspector(area,values,journalUnit){
  if(!['analytics','simulation'].includes(selected)||!Array.isArray(values)||!values.length||!values.every(Number.isFinite))return;
  const simulated=selected==='simulation',details=node('details');details.className='path-inspector';
  details.append(node('summary','Inspect path: trade changes and drawdowns'));
- details.append(node('p',simulated?'One illustrative simulated path, not the distribution across all 500 paths. Amounts are in account currency; not a forecast.':'Recorded Journal trade order. Cumulative realized P/L starts at zero, not account equity. Amounts are in account currency.'));
+ details.append(node('p',simulated?'One illustrative simulated path, not the distribution across all 500 paths. Amounts are in account currency; not a forecast.':'Recorded Journal trade order. Cumulative realized P/L starts at zero, not account equity. '+(journalUnit?'Amounts are in '+journalUnit+'.':'Historical amounts have no verified currency.')));
  const caption=simulated?'Illustrative equity path details':'Realized P/L path details';
  const wrap=resultTableWrap(caption),table=node('table');
  table.append(node('caption',caption));
@@ -215,13 +215,35 @@ function renderJournalDrawdown(area,result){
  section.append(list,node('p','Recovery is the first included trade that brought cumulative realized P/L back to the prior peak. Trade numbers follow the analysis order; the recorded day is not an execution time.'));
  area.append(section);
 }
-function render(result,simulationInput=null){clearExportUrl();hasCurrentResult=true;const area=$('result');area.replaceChildren();if(result.csv!==undefined){if(result.dateRange){const {startDate,endDate}=result.dateRange;const range=startDate&&endDate?startDate+' through '+endDate:startDate?'On or after '+startDate:'On or before '+endDate;area.append(node('p','Recorded dates: '+range+'.'));if(result.rows===0){area.append(node('p','No Journal entries match these recorded dates.'));return;}}const a=node('a',`Download ${result.rows} journal entries (.csv)`,'primary');const url=URL.createObjectURL(new Blob([result.csv],{type:'text/csv;charset=utf-8'}));exportUrl=url;a.href=url;a.download='fynx-journal.csv';a.addEventListener('click',()=>setTimeout(()=>{expireExport(url);},60000),{once:true});area.append(a);return;}
+const journalUnit=result=>/^[A-Z]{3}$/.test(result?.journalCurrency?.unit||'')?result.journalCurrency.unit:null;
+const journalMoneyKeys=['netPL','expectancy','profitFactor','averageWin','averageLoss','payoffRatio','maxDrawdown','recentNetPL'];
+function redactUnverifiedJournalMoney(result){
+ const safe={...result,curve:[],maxDrawdownPeriod:{}};
+ for(const key of journalMoneyKeys)if(Object.hasOwn(safe,key))safe[key]=null;
+ if(Array.isArray(safe.rows))safe.rows=safe.rows.map(row=>Object.hasOwn(row,'netPL')?{...row,netPL:null}:row);
+ return safe;
+}
+function render(result,simulationInput=null,historical=false){clearExportUrl();hasCurrentResult=true;const area=$('result');area.replaceChildren();if(result.csv!==undefined){if(result.dateRange){const {startDate,endDate}=result.dateRange;const range=startDate&&endDate?startDate+' through '+endDate:startDate?'On or after '+startDate:'On or before '+endDate;area.append(node('p','Recorded dates: '+range+'.'));if(result.rows===0){area.append(node('p','No Journal entries match these recorded dates.'));return;}}const a=node('a',`Download ${result.rows} journal entries (.csv)`,'primary');const url=URL.createObjectURL(new Blob([result.csv],{type:'text/csv;charset=utf-8'}));exportUrl=url;a.href=url;a.download='fynx-journal.csv';a.addEventListener('click',()=>setTimeout(()=>{expireExport(url);},60000),{once:true});area.append(a);return;}
+ const unit=selected==='analytics'?journalUnit(result):null;
+ let shownNotice=result.notice;
+ if(selected==='analytics'&&!unit){
+  if(historical&&!result.journalCurrency){
+   area.append(node('p','Historical result. Its currency was not verified and the saved amounts are shown as originally recorded.'));
+   if(typeof shownNotice==='string')shownNotice=shownNotice.replace(', in account currency','');
+  }
+  else if(result.trades!==0||!result.journalCurrency){
+   if(!result.journalCurrency)shownNotice='The currency for this run could not be verified. Monetary totals, session P/L and drawdown are withheld. Your Journal entries are unchanged.';
+   result=redactUnverifiedJournalMoney(result);
+   if(shownNotice)area.append(node('p',shownNotice));
+   shownNotice=null;
+  }
+ }
  const metrics=node('div',undefined,'metric-grid');for(const [key,value] of Object.entries(result)){if(['notice','notes','curve'].includes(key)||(value!==null&&typeof value==='object'))continue;const card=node('div',undefined,'metric');card.append(node('small',title(key)),node('strong',fmt(value,key)));metrics.append(card);}if(metrics.children.length)area.append(metrics);
  renderJournalDrawdown(area,result);
  if(simulationInput)renderSimulationComparison(area,result,simulationInput);
  const values=chartValues(selected,result.curve);
- if(values.length){const min=Math.min(...values),max=Math.max(...values),span=max-min||1;const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 600 170');svg.setAttribute('role','img');svg.setAttribute('aria-label',selected==='simulation'?'One illustrative simulated equity path':'Cumulative realized Journal profit and loss, starting at zero');const line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',values.map((v,i)=>`${10+i/Math.max(1,values.length-1)*580},${150-(v-min)/span*130}`).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','2');svg.append(line);area.append(svg);area.append(node('p',`${selected==='simulation'?'One illustrative path':'Cumulative P/L from zero'} · range ${fmt(min)} to ${fmt(max)} · account currency`));}
- renderPathInspector(area,result.curve);
+ if(values.length){const min=Math.min(...values),max=Math.max(...values),span=max-min||1;const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 600 170');svg.setAttribute('role','img');svg.setAttribute('aria-label',selected==='simulation'?'One illustrative simulated equity path':'Cumulative realized Journal profit and loss, starting at zero');const line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',values.map((v,i)=>`${10+i/Math.max(1,values.length-1)*580},${150-(v-min)/span*130}`).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','2');svg.append(line);area.append(svg);area.append(node('p',`${selected==='simulation'?'One illustrative path':'Cumulative P/L from zero'} · range ${fmt(min)} to ${fmt(max)} · ${selected==='simulation'?'account currency':(unit||'historical currency unverified')}`));}
+ renderPathInspector(area,result.curve,unit);
  for(const key of ['rows','scenarios'])if(result[key]?.length){
   const label=key==='scenarios'?'Scenario comparison results':selected==='portfolio'?'Portfolio stress test results':'Journal analysis results';
   const wrap=resultTableWrap(label),table=node('table');
@@ -236,7 +258,7 @@ function render(result,simulationInput=null){clearExportUrl();hasCurrentResult=t
  }
  renderPortfolioDrivers(area,result.rows);
  if(result.symbols){const list=node('ul');result.symbols.forEach(symbol=>{const li=node('li'),a=node('a',symbol+' — research news ↗︎');a.href='/tools/symbol-news.html?q='+encodeURIComponent(symbol);li.append(a);list.append(li);});area.append(list);}
- for(const key of ['completed','missing'])if(result[key])area.append(node('p',`${title(key)}: ${result[key].join(', ')||'None'}`));if(result.notes)area.append(node('p',result.notes));if(result.notice)area.append(node('p',result.notice));}
+ for(const key of ['completed','missing'])if(result[key])area.append(node('p',`${title(key)}: ${result[key].join(', ')||'None'}`));if(result.notes)area.append(node('p',result.notes));if(shownNotice)area.append(node('p',shownNotice));}
 function journalSnapshotDate(createdAt){
  const date=new Date(Number.isFinite(createdAt)?createdAt:NaN);
  if(!Number.isFinite(date.valueOf()))return node('span','Save date unavailable');
@@ -256,22 +278,28 @@ function renderJournalSnapshot(saved,createdAt){
   output.replaceChildren();
   const {data}=await call({action:'run',product:'analytics',input:{}});
   if(!panel.isConnected||selected!=='analytics'||!entitled())return;
-  const current=data.result;
+  const current=data.result,savedUnit=journalUnit(saved),currentUnit=journalUnit(current);
+  const sharedUnit=savedUnit&&savedUnit===currentUnit?savedUnit:null;
   const wrap=resultTableWrap('Saved vs. current recorded Journal results'),table=node('table'),thead=node('thead'),head=node('tr'),tbody=node('tbody');
   table.append(node('caption','Saved vs. current recorded Journal results'),thead,tbody);thead.append(head);
   for(const label of ['Metric','Saved','Current','Change']){const th=node('th',label);th.scope='col';head.append(th);}
-  for(const [key,label,unit,deltaUnit] of [['trades','Trades','',''],['netPL','Net P/L','',''],['winRate','Win rate','%',' pp']]){
+  for(const [key,label,unit,deltaUnit] of [['trades','Trades with valid realized P/L','',''],['netPL','Net P/L','',''],['winRate','Win rate','%',' pp']]){
    const read=r=>Number.isFinite(r?.[key])&&(key!=='winRate'||r.trades>0)?r[key]:null;
-   const before=read(saved),after=read(current),hasDelta=before!==null&&after!==null;
+   const monetary=key==='netPL';
+   const before=read(saved),after=monetary&&!currentUnit?null:read(current);
+   const hasDelta=before!==null&&after!==null&&(!monetary||!!sharedUnit);
    const digits=key==='winRate'?2:3;
    const format=v=>v.toLocaleString(undefined,{maximumFractionDigits:digits});
    const diff=hasDelta?Number((after-before).toFixed(digits)):null;
    const tr=node('tr'),th=node('th',label);th.scope='row';
-   tr.append(th,node('td',before===null?'—':format(before)+unit),node('td',after===null?'—':format(after)+unit),node('td',diff===null?'—':(diff>0?'+':'')+format(diff)+deltaUnit));
+   const savedSuffix=monetary?(savedUnit?' '+savedUnit:' (historical currency unverified)'):unit;
+   const currentSuffix=monetary&&currentUnit?' '+currentUnit:unit;
+   tr.append(th,node('td',before===null?'—':format(before)+savedSuffix),node('td',after===null?'—':format(after)+currentSuffix),node('td',diff===null?'—':(diff>0?'+':'')+format(diff)+(monetary?' '+sharedUnit:deltaUnit)));
    tbody.append(tr);
   }
   wrap.append(table);
-  output.append(wrap,node('p','Net P/L is in account currency. pp = percentage points. This compares recorded trades, not equal time periods. The saved snapshot is unchanged.'));
+  output.append(wrap,node('p','Net P/L change is shown only when both results have the same recorded currency. pp = percentage points. This compares recorded trades with valid realized P/L, not equal time periods. The saved snapshot is unchanged.'));
+  if(current.journalCurrency&&current.notice)output.append(node('p','Current Journal: '+current.notice));
   status('Journal comparison ready. The saved snapshot was not changed.');
  });
 }
@@ -323,7 +351,7 @@ async function loadSaved(){if(!user||!state.tier){clearSavedView(state.billingUn
   throw Error(message);
  }
  if(epoch!==authEpoch)throw Error('Account changed. Please retry.');
- $('savedSearchControls').hidden=false;$('savedItems').replaceChildren(node('p',`${d.items.length} / ${d.limit} saved`));for(const item of d.items){const el=node('article');el.dataset.product=String(item.product||'');el.dataset.search=(String(item.name||'')+' '+(catalog[item.product]?.[0]||item.product||'')).toLocaleLowerCase();el.append(node('strong',item.name),node('p',catalog[item.product]?.[0]||item.product));const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!accountIsCurrent(uid,epoch)){status('Account changed. Please retry.');return;}if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;render(item.result);if(item.product==='analytics')renderJournalSnapshot(item.result,item.createdAt);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
+ $('savedSearchControls').hidden=false;$('savedItems').replaceChildren(node('p',`${d.items.length} / ${d.limit} saved`));for(const item of d.items){const el=node('article');el.dataset.product=String(item.product||'');el.dataset.search=(String(item.name||'')+' '+(catalog[item.product]?.[0]||item.product||'')).toLocaleLowerCase();el.append(node('strong',item.name),node('p',catalog[item.product]?.[0]||item.product));const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!accountIsCurrent(uid,epoch)){status('Account changed. Please retry.');return;}if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;render(item.result,null,true);if(item.product==='analytics')renderJournalSnapshot(item.result,item.createdAt);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
  remove.onclick=()=>{remove.disabled=true;confirmDelete.hidden=false;cancelDelete.hidden=false;confirmDelete.focus();status('Confirm deletion of "'+(item.name||'Untitled workspace')+'". This cannot be undone.');};
  cancelDelete.onclick=()=>{remove.disabled=false;confirmDelete.hidden=true;cancelDelete.hidden=true;status('Deletion cancelled.');remove.focus();};
  confirmDelete.onclick=()=>perform(async()=>{
