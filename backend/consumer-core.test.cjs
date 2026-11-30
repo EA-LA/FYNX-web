@@ -119,7 +119,7 @@ test('paid Journal CSV uses the same decimal P/L rules as Journal Intelligence',
  assert.equal(report.netPL,69.5);
  assert.equal(exported.rows,values.length);
  const expected=['100','-40.5','0','0','10',"'0x10","'0b10","'50","'false","'true",'','','  ',"'=2+2"];
- assert.deepEqual(exported.csv.split('\r\n').slice(1),expected.map(pl=>'"","","","'+pl+'",""'));
+ assert.deepEqual(exported.csv.split('\r\n').slice(1),expected.map(pl=>'"","","","'+pl+'","",""'));
 });
 test('paid Journal CSV preserves malformed P/L text escaping and formula defenses',()=>{
  const report=run('export',{},[{pl:' -2.5e0',symbol:'=2+2'},{pl:'  \uFEFF=2+2'},{pl:'bad,"value"'},{pl:'-invalid'},{pl:'0o10'}]);
@@ -526,7 +526,7 @@ test('paid Journal CSV date window is inclusive and uses recorded dates while re
  const result=run('export',{startDate:'2026-11-01',endDate:'2026-11-30'},rows);
  const [head,...filtered]=result.csv.split('\r\n');
  assert.equal(head,full.csv.split('\r\n')[0]);
- assert.deepEqual(filtered,['"2026-11-01","IN-START","","",""','"2026-11-30","IN-END","","-5","end, with comma"']);
+ assert.deepEqual(filtered,['"2026-11-01","IN-START","","","",""','"2026-11-30","IN-END","","-5","end, with comma",""']);
  assert.equal(result.rows,2);
  assert.deepEqual(result.dateRange,{startDate:'2026-11-01',endDate:'2026-11-30'});
  assert.equal(run('export',{startDate:'2026-11-01',endDate:'2026-11-01'},rows).rows,1);
@@ -561,4 +561,31 @@ test('paid Journal uses amounts only with one recorded currency',()=>{
   assert.match(r.notice,/Monetary totals, session P\/L and drawdown are withheld/);
   assert.match(r.notice,/no Journal entries were changed/);
  }
+});
+
+test('paid Journal CSV appends recorded currency without changing prior columns or converting amounts',()=>{
+ const rows=[
+  {date:'2026-11-01',symbol:'USDTRADE',session:'NY',pl:100,notes:'keep, note',currency:' usd '},
+  {date:'2026-11-02',symbol:'JPYTRADE',pl:-100,currency:'jpy'},
+  {date:'2026-11-03',symbol:'UNKNOWN',pl:5},
+  {date:'2026-11-04',symbol:'INVALID',pl:0,currency:'=2+2'},
+  {date:'2026-11-05',symbol:'INVALIDTYPE',pl:1,currency:['EUR']},
+ ];
+ const report=run('export',{},rows);
+ assert.equal(report.rows,5);
+ assert.deepEqual(report.csv.split('\r\n'),[
+  'Date,Symbol,Session,Realized P/L,Notes,Currency',
+  '"2026-11-01","USDTRADE","NY","100","keep, note","USD"',
+  '"2026-11-02","JPYTRADE","","-100","","JPY"',
+  '"2026-11-03","UNKNOWN","","5","",""',
+  '"2026-11-04","INVALID","","0","",""',
+  '"2026-11-05","INVALIDTYPE","","1","",""'
+ ]);
+ const filtered=run('export',{startDate:'2026-11-02',endDate:'2026-11-03'},rows);
+ assert.deepEqual(filtered.csv.split('\r\n'),[report.csv.split('\r\n')[0],...report.csv.split('\r\n').slice(2,4)]);
+ assert.equal(filtered.rows,2);
+ assert.equal(run('analytics',{},rows).netPL,null);
+});
+test('empty paid Journal CSV retains its currency header',()=>{
+ assert.deepEqual(run('export',{},[]),{csv:'Date,Symbol,Session,Realized P/L,Notes,Currency\r\n',rows:0});
 });

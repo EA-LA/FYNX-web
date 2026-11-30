@@ -8,7 +8,7 @@ News, calendar, learning, standard calculators and basic Journal remain free wit
 | Plus — $10.99 | Essential plus portfolio stress testing | 100 | `price_1UKRMFKF1DV2t1wMgCkO7SlM` |
 | Professional — $30.99 | Plus plus 500-path drawdown simulation | 500 | `price_1UKRN0KF1DV2t1wM1yPmZJ6L` |
 
-The calculators use customer-entered assumptions. Simulation is hypothetical, not a prediction. Analytics and export use up to 1,000 dated cloud Journal records. Watchlists contain research links and notes, not a proprietary price feed.
+The calculators use customer-entered assumptions. Simulation is hypothetical, not a prediction. Analytics and export use up to 1,000 dated cloud Journal records. Watchlists contain research links and notes, not a proprietary price feed. Paid Journal CSV exports append a Currency column after Notes: recorded three-letter currency labels are normalized to uppercase, and missing or malformed labels remain blank. Realized P/L amounts are not converted; do not sum different currencies without conversion. Existing column order is preserved.
 
 ## Live checkout and delivery
 

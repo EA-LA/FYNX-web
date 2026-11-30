@@ -12,11 +12,13 @@ function recordedJournalDate(value){
  const date=new Date(value+'T00:00:00Z');
  return Number.isFinite(date.valueOf())&&date.toISOString().slice(0,10)===value?value:null;
 }
+// Use the same recorded currency label for analytics and exports; never infer a missing currency.
+function recordedCurrency(value){
+ const code=typeof value==='string'?value.trim().toUpperCase():'';
+ return /^[A-Z]{3}$/.test(code)?code:null;
+}
 function analytics(trades){
- const realized=trades.map(trade=>{
-  const code=typeof trade?.currency==='string'?trade.currency.trim().toUpperCase():'';
-  return {pl:decimalValue(trade?.pl),date:trade?.date,currency:/^[A-Z]{3}$/.test(code)?code:null};
- }).filter(trade=>Number.isFinite(trade.pl));
+ const realized=trades.map(trade=>({pl:decimalValue(trade?.pl),date:trade?.date,currency:recordedCurrency(trade?.currency)})).filter(trade=>Number.isFinite(trade.pl));
  const recorded=[...new Set(realized.map(trade=>trade.currency).filter(Boolean))].sort();
  const unlabeled=realized.filter(trade=>!trade.currency).length;
  const unit=recorded.length===1&&!unlabeled?recorded[0]:null;
@@ -85,7 +87,7 @@ function csv(trades){
   const neutralized=(isRealizedPL&&text.trim()!==''||/^[\s\u0000-\u001f\u007f\u200b\u2060\ufeff]*[=+\-@]/u.test(text))?"'"+text:text;
   return '"'+neutralized.replace(/"/g,'""')+'"';
  };
- return {csv:'Date,Symbol,Session,Realized P/L,Notes\r\n'+trades.map(t=>[t.date,t.symbol,t.session,t.pl,t.notes].map((v,i)=>safe(v,i===3)).join(',')).join('\r\n'),rows:trades.length};
+ return {csv:'Date,Symbol,Session,Realized P/L,Notes,Currency\r\n'+trades.map(t=>[t.date,t.symbol,t.session,t.pl,t.notes,recordedCurrency(t.currency)].map((v,i)=>safe(v,i===3)).join(',')).join('\r\n'),rows:trades.length};
 }
 // Scope CSV by the recorded calendar date, not the timestamp used for ordering.
 function journalExport(input,trades){
