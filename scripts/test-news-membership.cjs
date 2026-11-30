@@ -230,3 +230,39 @@ test('paid note save keeps keyboard focus and blocks duplicates while pending', 
     } finally { h.close(); }
   }
 });
+
+test('paid research save does not mistake edits during a pending request for the saved version', async () => {
+  let confirmFirst;
+  const h = harness({ user: true, tier: 'starter', call: data => {
+    if (data.action === 'save' && !confirmFirst) return new Promise(resolve => { confirmFirst = resolve; });
+  } });
+  try {
+    await h.open();
+    const note = h.doc.querySelector('[name="notes"]'), labels = h.doc.querySelector('[name="labels"]');
+    const save = h.doc.querySelector('button[form="newsMembershipForm"]');
+    const input = (field, value) => { field.value = value; field.dispatchEvent(new h.win.Event('input', { bubbles: true })); };
+    const draft = () => JSON.parse(h.win.sessionStorage.getItem(DRAFT_KEY));
+    const saves = () => h.calls.filter(x => x.action === 'save');
+    input(note, 'Submitted note');
+    h.submit(); await tick();
+    input(note, 'A later edit');
+    input(labels, 'EURUSD');
+    note.focus();
+    assert.equal(draft().notes, 'A later edit');
+    assert.equal(draft().labels, 'EURUSD');
+    confirmFirst({ saved: true, id: 'first' }); await tick();
+    assert.equal(h.doc.querySelector('button[form="newsMembershipForm"]'), save);
+    assert.equal(save.hasAttribute('aria-disabled'), false);
+    assert.equal(h.doc.activeElement, note);
+    assert.match(h.doc.querySelector('[role="status"]').textContent, /submitted version was saved.*newer edits are still unsaved.*separate research entry/);
+    assert.equal(draft().notes, 'A later edit');
+    assert.equal(saves().length, 1);
+    assert.match(saves()[0].input.notes, /Submitted note$/);
+    h.submit(); await tick();
+    assert.equal(saves().length, 2);
+    assert.notEqual(saves()[0].requestId, saves()[1].requestId);
+    assert.match(saves()[1].input.notes, /A later edit$/);
+    assert.deepEqual(saves()[1].input.symbols, ['EURUSD']);
+    assert.equal(draft(), null);
+  } finally { h.close(); }
+});
