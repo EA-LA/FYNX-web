@@ -104,10 +104,10 @@ test('replayed research save is idempotent at the saved quota boundary',async()=
  await assert.rejects(h.call({...request,name:'Different note'}),{code:'already-exists'});
 });
 test('replayed analytics save returns the original snapshot when recorded trades change',async()=>{
- const h=harness({paid:true});h.data.set('users/owner/trades/first',{pl:100,dateTs:1});
+ const h=harness({paid:true});h.data.set('users/owner/trades/first',{pl:100,dateTs:1,currency:'USD'});
  const request={action:'save',accountUid:'owner',requestId:'12345678-1234-4234-8234-123456789abd',product:'analytics',name:'Weekly snapshot',input:{}};
  const first=await h.call(request);assert.equal(first.result.netPL,100);assert.equal(first.result.trades,1);
- h.data.set('users/owner/trades/second',{pl:-40,dateTs:2});
+ h.data.set('users/owner/trades/second',{pl:-40,dateTs:2,currency:'USD'});
  assert.equal((await h.call({action:'run',product:'analytics',input:{}})).result.netPL,60);
  const retry=await h.call(request),stored=(await h.call({action:'list'})).items;
  assert.equal(retry.id,first.id);assert.deepEqual(retry.result,first.result);assert.deepEqual(stored[0].result,first.result);
@@ -174,7 +174,7 @@ test('paid Journal CSV retains dated records whose realized P/L cannot be used i
   ['MISSING',undefined,'no realized outcome'],
   ['HEX','0x10','not decimal'],
  ];
- for(const [symbol,pl,notes] of rows)h.data.set('users/owner/trades/'+symbol,{date:'2026-11-01',dateTs:1,session:'NY',symbol,notes,...(pl===undefined?{}:{pl})});
+ for(const [symbol,pl,notes] of rows)h.data.set('users/owner/trades/'+symbol,{date:'2026-11-01',dateTs:1,session:'NY',symbol,notes,currency:'USD',...(pl===undefined?{}:{pl})});
  const {result:csv}=await h.call({action:'run',product:'export'});
  assert.equal(csv.rows,5);
  assert.match(csv.csv,/"LOSS","NY","-4\.25","recorded loss"/);
@@ -191,7 +191,7 @@ test('paid Journal CSV retains dated records whose realized P/L cannot be used i
 });
 
 test('committed paid Journal saves replay even when the current Journal is unavailable',async()=>{
- const h=harness({paid:true});h.data.set('users/owner/trades/first',{pl:100,dateTs:1});
+ const h=harness({paid:true});h.data.set('users/owner/trades/first',{pl:100,dateTs:1,currency:'USD'});
  const request={action:'save',accountUid:'owner',requestId:'12345678-1234-4234-8234-123456789abe',product:'analytics',name:'Saved snapshot',input:{}};
  const first=await h.call(request);
  assert.equal(first.id,'request-'+request.requestId);
@@ -286,7 +286,7 @@ test('overlong subscription history fails closed at the bounded page limit',asyn
 test('paid Journal Intelligence groups valid realized trades by their recorded session',async()=>{
  const h=harness({paid:true});
  const history=[['Asia',5],[' london ',12],['London',0],['New York','10'],['NY',-5],['Other',4],['',-2],['unrecognized',1],['Asia',null],['London','']];
- history.forEach(([session,pl],i)=>h.data.set('users/owner/trades/session-'+i,{session,pl,dateTs:i+1}));
+ history.forEach(([session,pl],i)=>h.data.set('users/owner/trades/session-'+i,{session,pl,dateTs:i+1,currency:'USD'}));
  const {result}=await h.call({action:'run',product:'analytics'});
  assert.deepEqual(JSON.parse(JSON.stringify(result.rows)),[
   {session:'Asia',trades:1,winRatePercent:100,netPL:5},
@@ -301,7 +301,7 @@ test('paid Journal Intelligence groups valid realized trades by their recorded s
  assert.match(result.notice,/Records with invalid realized P\/L were omitted/);
  const request={action:'save',accountUid:'owner',requestId:'12345678-1234-4234-8234-123456789abc',product:'analytics',name:'Session breakdown',input:{}};
  const saved=await h.call(request);
- h.data.set('users/owner/trades/later',{dateTs:30,session:'London',pl:50});
+ h.data.set('users/owner/trades/later',{dateTs:30,session:'London',pl:50,currency:'USD'});
  assert.equal(JSON.stringify((await h.call(request)).result.rows),JSON.stringify(saved.result.rows));
  assert.equal((await h.call({action:'run',product:'analytics'})).result.rows[1].netPL,62);
 });
@@ -513,4 +513,19 @@ test('unverified recovered checkout on a later page blocks all expiration and re
  assert.equal(h.calls.some(c=>['expire','checkout'].includes(c[0])),false);
  assert.equal(h.data.get('fynxConsumerLive/owner').checkoutAttempt,undefined);
  assert.equal(h.data.get('fynxConsumerLive/owner').checkoutLockUntil,0);
+});
+
+test('paid Journal callable also withholds session amounts when the overall Journal mixes currencies',async()=>{
+ const h=harness({paid:true});
+ const rows=[{session:'London',dateTs:1,pl:100,currency:'USD'},{session:'New York',dateTs:2,pl:-100,currency:'JPY'}];
+ rows.forEach((row,i)=>h.data.set('users/owner/trades/mixed-'+i,row));
+ const stored=()=>[...h.data].filter(([key])=>key.startsWith('users/owner/trades/')||key.startsWith('fynxConsumerLive/owner/saved/'));
+ const before=stored();
+ const {result}=await h.call({action:'run',product:'analytics'});
+ assert.deepEqual(JSON.parse(JSON.stringify(result.rows)),[
+  {session:'London',trades:1,winRatePercent:100,netPL:null},{session:'New York',trades:1,winRatePercent:0,netPL:null}
+ ]);
+ assert.equal(result.netPL,null);
+ assert.equal(result.maxDrawdown,null);
+ assert.deepEqual(stored(),before,'analytics does not write to stored trades or snapshots');
 });
