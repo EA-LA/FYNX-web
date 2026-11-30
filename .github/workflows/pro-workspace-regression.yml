@@ -6,6 +6,8 @@ on:
       - "pro.html"
       - "welcome.html"
       - "assets/js/welcome.js"
+      - "assets/js/pro-plans.js"
+      - "scripts/test-pro-plans-handoff.cjs"
       - "scripts/test-pro-welcome-verification.cjs"
       - "backend/consumer-core.cjs"
       - "backend/consumer-core.test.cjs"
@@ -49,6 +51,6 @@ jobs:
       - run: node --test backend/consumer-core.test.cjs backend/consumer-live-workspace.test.cjs backend/owner-access.test.cjs
       - run: node scripts/test-owner-membership-ui.cjs && node scripts/test-fynx-plan-usage.cjs
       - run: node --test scripts/test-consumer-live-ui.cjs scripts/test-pro-workspace-result-notes.cjs
-      - run: node --test scripts/test-pro-welcome-verification.cjs
+      - run: node --test scripts/test-pro-welcome-verification.cjs scripts/test-pro-plans-handoff.cjs
       - run: node scripts/test-pro-routing.cjs
       - run: npm run build
