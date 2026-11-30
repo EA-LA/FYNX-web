@@ -163,6 +163,15 @@
     }
     q.addEventListener('input', render);
     q.addEventListener('submit', (e) => { e.preventDefault(); render(); });
+    q.querySelectorAll('[data-dur-quick-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [d1, d2, move] = btn.getAttribute('data-dur-quick-preset').split(',');
+        f('durQ1').value = d1;
+        f('durQ2').value = d2;
+        f('durQMove').value = move;
+        render();
+      });
+    });
     render();
   }
 
