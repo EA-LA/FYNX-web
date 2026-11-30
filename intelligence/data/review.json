@@ -1,6 +1,30 @@
 {
- "generatedAt": "2026-11-29T21:48:09.320Z",
+ "generatedAt": "2026-11-30T03:30:04.416Z",
  "items": [
+  {
+   "reason": "sensitive subject",
+   "title": "'Absolute bloodbath' tanks Trump crypto token overnight as billionaire cries fraud",
+   "sources": [
+    "Raw Story"
+   ],
+   "at": "2026-11-30T03:30:04.416Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "US lawmakers seek answers from Nvidia chief over alleged China chip smuggling",
+   "sources": [
+    "Anadolu Ajansı"
+   ],
+   "at": "2026-11-30T03:30:04.416Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "‘FTX Moment’—Donald Trump’s Crypto Empire Is Suddenly Crashing Down As ‘Death Spiral’ Fears Spark Bitcoin Price Crash Panic",
+   "sources": [
+    "Forbes"
+   ],
+   "at": "2026-11-30T03:30:04.416Z"
+  },
   {
    "reason": "sensitive subject",
    "title": "US lawmakers to grill Nvidia chief over alleged China chip smuggling",
@@ -49,30 +73,6 @@
     "파이낸셜뉴스"
    ],
    "at": "2026-11-27T08:44:45.485Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "US Crypto Fraud Crackdown Targets Over 800 Defendants Globally",
-   "sources": [
-    "The Cryptonomist"
-   ],
-   "at": "2026-11-26T23:03:19.352Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "X wins UK High Court ruling over £207,384 Bitcoin fraud",
-   "sources": [
-    "NewsBytes"
-   ],
-   "at": "2026-11-26T23:03:19.352Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "X wins lawsuit in the UK against operators of a fake news network about bitcoin",
-   "sources": [
-    "portalcripto.com.br"
-   ],
-   "at": "2026-11-26T23:03:19.352Z"
   }
  ]
 }
