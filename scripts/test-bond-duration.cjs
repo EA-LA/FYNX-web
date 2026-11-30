@@ -83,3 +83,35 @@ test('page wiring: duration lesson loads both scripts and the boxes', () => {
   assert.ok(a > 0 && b > a, 'bond-price.js before bond-duration.js');
   assert.ok(html.includes('/assets/css/lesson-tool.css'));
 });
+
+test('quick scenario buttons update all fields and recover from invalid input', () => {
+  const vm = require('node:vm');
+  const html = readFileSync(join(__dirname, '../learn/lessons/bonds/duration-for-traders.html'), 'utf8');
+  const source = readFileSync(join(__dirname, '../assets/js/bond-duration.js'), 'utf8');
+  const presets = [...html.matchAll(/<button type="button" data-dur-quick-preset="([^"]+)">/g)].map(m => m[1]);
+  assert.deepEqual(presets, ['2,8,0.5', '2,8,-0.5', '5,5,0.5']);
+  const element = (value = '') => ({ value, hidden: false, textContent: '', events: {}, addEventListener(name, fn) { this.events[name] = fn; } });
+  const ids = Object.fromEntries(['durQuick', 'durQ1', 'durQ2', 'durQMove', 'durQStatus', 'durQResult', 'durQA', 'durQB', 'durQALabel', 'durQBLabel', 'durQNote'].map(id => [id, element()]));
+  Object.assign(ids.durQ1, { value: '2' }); Object.assign(ids.durQ2, { value: '8' }); Object.assign(ids.durQMove, { value: '0.5' });
+  const buttons = presets.map(value => Object.assign(element(), { getAttribute(name) { assert.equal(name, 'data-dur-quick-preset'); return value; } }));
+  ids.durQuick.querySelectorAll = selector => { assert.equal(selector, '[data-dur-quick-preset]'); return buttons; };
+  const document = { readyState: 'complete', getElementById(id) { return ids[id] || null; } };
+  vm.runInNewContext(source, { document, self: { FynxBondPrice: require('../assets/js/bond-price.js') } });
+  assert.equal(ids.durQA.textContent, '−1.00%');
+  assert.equal(ids.durQB.textContent, '−4.00%');
+  ids.durQMove.value = 'bad'; ids.durQuick.events.input();
+  assert.equal(ids.durQResult.hidden, true);
+  buttons[1].events.click();
+  assert.deepEqual([ids.durQ1.value, ids.durQ2.value, ids.durQMove.value], ['2', '8', '-0.5']);
+  assert.equal(ids.durQStatus.hidden, true);
+  assert.equal(ids.durQResult.hidden, false);
+  assert.equal(ids.durQA.textContent, '+1.00%');
+  assert.equal(ids.durQB.textContent, '+4.00%');
+  buttons[2].events.click();
+  assert.equal(ids.durQA.textContent, '−2.50%');
+  assert.equal(ids.durQB.textContent, '−2.50%');
+  buttons[0].events.click();
+  assert.equal(ids.durQB.textContent, '−4.00%');
+  ids.durQ1.value = '3'; ids.durQuick.events.input();
+  assert.equal(ids.durQA.textContent, '−1.50%');
+});
