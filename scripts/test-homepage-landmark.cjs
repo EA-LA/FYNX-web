@@ -51,3 +51,44 @@ try {
 }
 
 console.log('Homepage accessibility: skip link, main landmark, and keyboard focus checks passed.');
+
+// The public FAQ must expose its controlled panels and keep open answers in
+// normal layout flow, including when font sizes change after initialization.
+{
+  const { JSDOM } = require('jsdom');
+  const dom = new JSDOM(html, { runScripts: 'outside-only' });
+  try {
+    const { window } = dom;
+    const faq = window.document.querySelector('.fynx-faq');
+    const buttons = [...faq.querySelectorAll('.fynx-faq__q')];
+    assert.equal(buttons.length, 6);
+    const panels = buttons.map(button => {
+      const id = button.getAttribute('aria-controls');
+      assert.ok(id, 'FAQ button must identify its answer');
+      const panel = window.document.getElementById(id);
+      assert.ok(panel && panel.classList.contains('fynx-faq__a'));
+      assert.equal(panel.parentElement, button.parentElement);
+      return panel;
+    });
+    assert.equal(new Set(panels).size, buttons.length);
+    const script = [...window.document.scripts].find(s =>
+      s.textContent.includes("const root = document.querySelector('.fynx-faq');"));
+    assert.ok(script, 'FAQ behavior must exist');
+    window.eval(script.textContent);
+    assert.ok(panels.every(panel => panel.hidden));
+    buttons[0].click();
+    assert.equal(buttons[0].getAttribute('aria-expanded'), 'true');
+    assert.equal(panels[0].hidden, false);
+    assert.equal(panels[0].style.maxHeight, '', 'Open answer must reflow without a fixed height');
+    buttons[1].click();
+    assert.equal(buttons[0].getAttribute('aria-expanded'), 'false');
+    assert.equal(panels[0].hidden, true);
+    assert.equal(panels[1].hidden, false);
+    buttons[1].click();
+    assert.ok(panels.every(panel => panel.hidden));
+    assert.ok(buttons.every(button => button.getAttribute('aria-expanded') === 'false'));
+    assert.match(html, /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.fynx-faq__icon\{\s*transition: none;/);
+  } finally {
+    dom.window.close();
+  }
+}
