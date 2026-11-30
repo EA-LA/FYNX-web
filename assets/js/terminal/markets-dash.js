@@ -402,6 +402,7 @@
   // Quote-driven panels redraw when a new quote batch arrives (their cells flash through the shared tick system).
   window.addEventListener('fynx:ticks', () => T.R('usm', 'glob', 'tsy'));
   let redrawOpenHeatMap = null;
+  let captureIndustryFocus = null, scheduledIndustryFocus = null;
   // Refresh: intraday bars every 2 minutes and member data every 10 while any of these panels is on screen.
   setInterval(async () => {
     if (document.hidden) return;
@@ -411,7 +412,11 @@
     if (document.hidden || !['dsect', 'big', 'glam', 'ixm'].some(k => $('tp-' + k)) && !document.querySelector('.ov-grid,.xm-box,.ind-table')) return;
     await loadEq(true); T.R('dsect', 'big', 'glam', 'ixm'); PG?.refresh?.('overview');
     if (!redrawOpenHeatMap?.()) PG?.refresh?.('hmap');
-    PG?.refresh?.('industries');
+    // The next renderer starts synchronously, then waits on its data. Do not
+    // carry this focus request into a separate navigation or later redraw.
+    const saved = scheduledIndustryFocus = captureIndustryFocus?.();
+    try { PG?.refresh?.('industries'); } finally { scheduledIndustryFocus = null; }
+    if (saved?.claimed) document.addEventListener('focusin', saved.cancel, {once: true});
   }, EQ_TTL);
   if (!PG) return;
 
@@ -547,9 +552,14 @@
 
   /* ---------- INDUSTRIES ---------- */
   PG.add('industries', 'Industries', async (host, arg, alive) => {
+    const saved = scheduledIndustryFocus;
+    if (saved) saved.claimed = true;
     PG.setHead('IND', 'Industries', 'Every GICS sub-industry in the S&P 500: market-value-weighted performance, breadth and leaders');
     host.append(el('p', 'fx-empty', 'Loading index members…'));
-    await loadEq(); if (!alive()) return; host.replaceChildren();
+    try { await loadEq(); }
+    finally { if (saved) document.removeEventListener('focusin', saved.cancel); }
+    if (!alive()) return;
+    host.replaceChildren();
     if (!D.eq) return host.append(el('p', 'fx-empty', 'Index data is not available right now.'));
     let sector = pref('ind-sec', ''), sort = pref('ind-sort', '1D'), dir = Number(pref('ind-dir', -1));
     const cols = ['1D', '1W', '1M', '3M', 'YTD', '1Y'], wrap = el('div');
@@ -563,6 +573,7 @@
     const all = rows(), sectors = [...new Set(all.map(r => r.sector))].sort();
     const choices = [['', 'ALL'], ...sectors.map(s => [s, (SHORT_SECTOR[s] || s).toUpperCase()])];
     const tabs = PG.pageTabs(choices, sector, v => { sector = v; setPref('ind-sec', v); draw(); });
+    choices.forEach(([key], i) => { tabs.children[i].dataset.indFocus = 'sector:' + key; });
     const t = el('table', 'fx-table pg-table ind-table'), h = el('tr'), head = el('thead'), body = el('tbody');
     const sortControls = new Map();
     for (const [k, label] of [['name', 'INDUSTRY'], ['sector', 'SECTOR'], ['n', 'STOCKS'], ['cap', 'MKT VALUE'], ...cols.map(c => [c, c]), ['breadth', 'UP TODAY'], ['best', 'BEST TODAY'], ['worst', 'WORST TODAY']]) {
@@ -573,6 +584,7 @@
           dir = sort === k ? -dir : k === 'name' ? 1 : -1;
           sort = k; setPref('ind-sort', k); setPref('ind-dir', dir); draw();
         }, `Sort by ${label}`);
+        button.dataset.indFocus = 'sort:' + k;
         sortControls.set(k, {th, label, button});
         th.append(button);
       } else th.textContent = label;
@@ -596,6 +608,7 @@
       const next = document.createDocumentFragment();
       for (const r of list) {
         const tr = el('tr', 'pg-click'); tr.tabIndex = 0; tr.setAttribute('role', 'button'); tr.setAttribute('aria-label', `${r.industry}: open on the overview`);
+        tr.dataset.indFocus = 'industry:' + r.industry;
         const go = () => { setPref('ov-ix', 'sp500'); setPref('ov-sec', r.sector); setPref('ov-ind', r.industry); PG.open('overview'); };
         tr.addEventListener('click', go); tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
         tr.append(el('th', '', r.industry), el('td', 'pg-name', r.sector), el('td', 'fx-num', String(r.n)), el('td', 'fx-num', '$' + cap(r.cap)), ...cols.map(c => { const td = el('td', 'fx-num ' + tone(r.r[c]), pct(r.r[c])); td.style.background = finite(r.r[c]) ? heat(r.r[c], {'1D': 3, '1W': 6, '1M': 10, '3M': 15, YTD: 25, '1Y': 30}[c]).replace('rgb', 'rgba').replace(')', ',.28)') : ''; return td; }),
@@ -610,6 +623,27 @@
     const pro = PG.section('ADVANCED INDUSTRY ANALYTICS · PRO', 'ia-sec');
     host.append(wrap, pro, PG.sourceNote(`GICS sub-industries from Wikipedia's S&P 500 list · market values from the Nasdaq screener · prices from the Nasdaq screener and Yahoo Finance closes (delayed)`));
     draw(); advanced(pro, alive);
+    function capture() {
+      if (!alive() || !wrap.isConnected) {
+        if (captureIndustryFocus === capture) captureIndustryFocus = null;
+        return null;
+      }
+      const active = document.activeElement, key = active?.dataset.indFocus;
+      if (!key || !wrap.contains(active)) return null;
+      const state = {key, top: host.scrollTop, left: sc.scrollLeft, moved: false};
+      state.cancel = () => { state.moved = true; };
+      return state;
+    }
+    captureIndustryFocus = capture;
+    // The route shell places focus on Back before the asynchronous table has
+    // mounted. Restore only the free-table control that owned it at refresh.
+    if (saved && !saved.moved && document.activeElement === $('fx-page-back') && !host.closest('[hidden]')) {
+      const same = [...wrap.querySelectorAll('[data-ind-focus]')].find(n => n.dataset.indFocus === saved.key);
+      const target = same || tabs.querySelector('[aria-pressed="true"]') || tabs.firstElementChild;
+      host.scrollTop = saved.top; sc.scrollLeft = saved.left;
+      target?.focus({preventScroll: true});
+      target?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+    }
   });
   const QUAD = {Leading: '#2fb874', Weakening: '#ffb000', Lagging: '#e5484d', Improving: '#5b8def'};
   function advanced(sec, alive) {

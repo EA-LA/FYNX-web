@@ -114,7 +114,7 @@ async function boot({time = NOW, width = 1600, height = 1100, phone = false, equ
   const ctx = await browser.newContext({viewport: {width, height}, isMobile: phone, hasTouch: phone}), page = await ctx.newPage();
   await page.clock.install({time: new Date(time)});
   const json = (route, body) => route.fulfill({contentType: 'application/json', body: JSON.stringify(body)});
-  await page.route('**/*', route => {
+  await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (calendar && url.pathname.endsWith('/research/calendar.json')) {
       const snapshot = url.origin === ORIGIN ? calendar.fallback : calendar.primary;
@@ -135,7 +135,10 @@ async function boot({time = NOW, width = 1600, height = 1100, phone = false, equ
       if (file.startsWith(root) && fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({contentType: TYPES[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file)});
       return route.fulfill({status: 404, body: ''});
     }
-    if (url.pathname.endsWith('/terminal-data/equities.json')) return json(route, equityData());
+    if (url.pathname.endsWith('/terminal-data/equities.json')) {
+      const data = await equityData();
+      return data ? json(route, data) : route.fulfill({status: 503, body: ''});
+    }
     if (url.pathname.endsWith('/terminal-data/scanner.json')) return json(route, scanner());
     if (url.pathname.endsWith('/terminal-data/markets.json')) return json(route, markets());
     return route.fulfill({status: 404, contentType: 'application/json', body: '{}'});
@@ -429,4 +432,74 @@ test('Terminal CAL still opens when independently cached app.js lacks the covera
     assert.match(await p.innerText(), /Calendar coverage could not be verified/);
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
+});
+
+for (const width of [1365,390]) test(`INDUSTRIES keeps the focused table control through its scheduled refresh at ${width}px`, async () => {
+  const phone = width === 390;
+  let removeMSFT = false;
+  const {ctx, page, errors} = await boot({width, height: 900, phone, equityData: () => {
+    const d = equities();
+    if (removeMSFT) d.indices.sp500 = d.indices.sp500.filter(symbol => symbol !== 'MSFT');
+    return d;
+  }});
+  try {
+    await command(page, 'INDUSTRIES');
+    const p = page.locator('#fx-page'), table = p.locator('.ind-table');
+    const tech = p.locator('.pg-tabs').getByRole('button', {name: 'TECHNOLOGY', exact: true});
+    const value = table.getByRole('button', {name: 'Sort by MKT VALUE', exact: true});
+    const day = table.getByRole('button', {name: 'Sort by 1D', exact: true});
+    const row = table.getByRole('button', {name:'Systems Software: open on the overview', exact:true});
+    const isFocused = ctrl => ctrl.evaluate(el => document.activeElement === el);
+    const activate = async ctrl => { await ctrl.focus(); if (phone) await ctrl.tap(); else await ctrl.press('Enter'); };
+    const refresh = async () => {
+      await table.evaluate(t => {t.dataset.previousTable = 'true';});
+      await page.clock.fastForward(601000);
+      await page.waitForFunction(() => !!document.querySelector('.ind-table:not([data-previous-table])'));
+    };
+    await activate(tech);
+    await activate(value);
+    assert.equal(await isFocused(value), true);
+    await refresh();
+    assert.equal(await isFocused(value), true, 'a real scheduled table rebuild retains the exact focused sort control');
+    assert.equal(await value.locator('..').getAttribute('aria-sort'), 'descending');
+    assert.equal(await tech.getAttribute('aria-pressed'), 'true');
+    await page.keyboard.press('Tab');
+    assert.equal(await isFocused(day), true, 'Tab continues in the refreshed table');
+
+    await row.focus();
+    await refresh();
+    assert.equal(await isFocused(row), true, 'the original industry row retains focus despite replacement');
+    removeMSFT = true;
+    await refresh();
+    assert.equal(await row.count(), 0, 'the refreshed snapshot removed the former row');
+    assert.equal(await isFocused(tech), true, 'a missing row returns focus to the selected sector, not a different company');
+    assert.deepEqual(await table.locator('tr.pg-click th').allTextContents(), ['Semiconductors','Technology Hardware']);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+
+test('INDUSTRIES does not take focus back after a user moves it during a slow scheduled rebuild', async () => {
+  let slow = false, requests = 0, release;
+  const held = new Promise(resolve => { release = resolve; });
+  const {ctx, page, errors} = await boot({width: 390, height: 900, phone: true, equityData: async () => {
+    if (!slow) return equities();
+    if (++requests === 1) return null;
+    return held;
+  }});
+  try {
+    await command(page, 'INDUSTRIES');
+    const value = page.locator('.ind-table').getByRole('button', {name: 'Sort by MKT VALUE', exact: true});
+    const back = page.locator('#fx-page-back');
+    await value.focus();
+    slow = true;
+    await page.clock.fastForward(601000);
+    await page.locator('#fx-page').getByText('Loading index members…', {exact: true}).waitFor();
+    await page.locator('#fx-page-close').focus();
+    await back.focus();
+    release(equities());
+    await value.waitFor();
+    assert.equal(await back.evaluate(el => document.activeElement === el), true, 'the user chose Back after the repaint began');
+    assert.deepEqual(errors, []);
+  } finally { release(equities()); await ctx.close(); }
 });
