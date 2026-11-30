@@ -60,14 +60,15 @@
     }
     if (out.replace('.', '').replace(/^0+/, '').length > 40 || out.length > 44) {
       // Very long results: scientific notation with 15 significant digits.
-      if (!out.includes('.')) {
-        // Large integers: round the exact digits to 15 significant figures (no binary rounding).
-        let m = (BigInt(out.slice(0, 16)) + 5n) / 10n, e = out.length - 1;
-        if (m.toString().length > 15) { m /= 10n; e++; }
-        const md = m.toString().replace(/0+$/, '');
-        return (neg ? '-' : '') + md[0] + (md.length > 1 ? '.' + md.slice(1) : '') + 'e+' + e;
-      }
-      const n = Number(neg ? '-' + out : out); return n.toExponential(14).replace(/\.?0+e/, 'e');
+      // Round decimal digits directly, avoiding binary float underflow and subnormal distortion.
+      const [whole, decimal = ''] = out.split('.');
+      const digits = whole + decimal;
+      const first = digits.search(/[1-9]/);
+      let e = whole.length - first - 1;
+      let m = (BigInt(digits.slice(first, first + 16).padEnd(16, '0')) + 5n) / 10n;
+      if (m.toString().length > 15) { m /= 10n; e++; }
+      const md = m.toString().replace(/0+$/, '');
+      return (neg ? '-' : '') + md[0] + (md.length > 1 ? '.' + md.slice(1) : '') + 'e' + (e >= 0 ? '+' : '') + e;
     }
     return (neg ? '-' : '') + out;
   }
