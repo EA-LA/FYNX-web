@@ -9,6 +9,8 @@ on:
       - "scripts/test-news-tabs-keyboard.cjs"
       - "tools/margin.html"
       - "scripts/test-margin-room.cjs"
+      - "assets/js/basic-calculator.js"
+      - "scripts/test-basic-calculator.cjs"
       - "package.json"
       - ".github/workflows/web-tools-regression.yml"
   workflow_dispatch:
