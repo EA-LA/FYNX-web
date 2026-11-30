@@ -13,11 +13,17 @@
   }
   const links = [...document.querySelectorAll('.profile-sidebar nav a')];
   if (links.length && 'IntersectionObserver' in window) {
+    // Observer callbacks contain changes, not every currently visible section.
+    const intersecting = new Set();
     const observer = new IntersectionObserver(entries => {
-      const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      for (const entry of entries) {
+        if (entry.isIntersecting) intersecting.add(entry.target);
+        else intersecting.delete(entry.target);
+      }
+      const visible = [...intersecting].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
       if (!visible.length) return;
       links.forEach(link => {
-        if (link.hash === '#' + visible[0].target.id) link.setAttribute('aria-current', 'location');
+        if (link.hash === '#' + visible[0].id) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');
       });
     }, { rootMargin: '-8% 0px -55% 0px', threshold: 0 });
