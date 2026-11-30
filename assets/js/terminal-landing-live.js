@@ -12,14 +12,14 @@
   // Newest first: today's reporting, then the latest older stories (3 days, a week, a month, then other
   // editions) so the newsroom is never empty. Each story shows its publication time.
   function recent(want=6) {
-    const seen=new Set(),titles=new Set(),out=[],items=briefing?.items||[];
+    const seen=new Set(),titles=new Set(),out=[],items=[...(briefing?.items||[])].sort((a,b)=>(Date.parse(b.publishedAt)||0)-(Date.parse(a.publishedAt)||0));
     for(const anyEdition of [false,true])for(const span of [day,3*day,7*day,30*day]){
       const batch=items.filter(item=>{
         const at=Date.parse(item.publishedAt), key=String(item.title || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
         if(!url(item.url)||!key||!item.source||!Number.isFinite(at)||at>Date.now()+300000||Date.now()-at>span||(!anyEdition&&item.edition&&item.edition!==activeEdition)||seen.has(item.url)||titles.has(key))return false;
         seen.add(item.url);titles.add(key);return true;
       });
-      out.push(...(out.length?batch.sort((a,b)=>Date.parse(b.publishedAt)-Date.parse(a.publishedAt)):batch));
+      out.push(...batch);
       if(out.length>=want)return out.slice(0,want);
     }
     return out;

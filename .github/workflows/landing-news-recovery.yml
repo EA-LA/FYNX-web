@@ -1,0 +1,26 @@
+name: Landing news and quote recovery
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'assets/js/terminal-landing-live.js'
+      - 'scripts/test-landing-quote-recovery.cjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/landing-news-recovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --check assets/js/terminal-landing-live.js
+      - run: node --test scripts/test-landing-quote-recovery.cjs
