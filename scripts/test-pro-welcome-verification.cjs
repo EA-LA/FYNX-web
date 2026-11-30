@@ -133,6 +133,7 @@ test('welcome retries using the new account instead of the cached initial guest 
   try {
     assert.equal(h.document.getElementById('wlGuest').hidden, false);
     h.emit(paid('paid-b', 'plus'));
+    assert.equal(h.document.getElementById('wlPending').hidden, false);
     h.document.getElementById('wlRetry').click();
     await tick();
     assert.equal(h.document.getElementById('wlWelcome').hidden, false);
