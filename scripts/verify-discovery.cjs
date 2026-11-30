@@ -14,6 +14,18 @@ assert.equal(directory.window.document.querySelectorAll('script').length,0,'Ligh
  const doc=directory.window.document;
  const nav=doc.querySelector('main nav[aria-label="Resource categories"]');
  assert(nav,'Missing directory category navigation');
+ assert.equal(nav.id,'directory-categories');
+ assert.equal(nav.getAttribute('tabindex'),'-1');
+ const sections=[...doc.querySelectorAll('main section')];
+ const returns=[...doc.querySelectorAll('main a.directory-return')];
+ assert.equal(returns.length,sections.length,'Each category must offer a return shortcut');
+ sections.forEach(section=>{
+  const back=section.querySelector('a.directory-return');
+  assert(back && back.getAttribute('href')==='#'+nav.id,'Return must target category navigation');
+  assert.equal(back.textContent,'Back to categories');
+  assert.equal(back.previousElementSibling?.tagName,'UL');
+  assert.equal(doc.getElementById(back.hash.slice(1)),nav);
+ });
  assert(doc.querySelector('header nav[aria-label="Site navigation"]'),'Distinguish navigation landmarks');
  const jumps=[...nav.querySelectorAll('a[href]')];
  const headings=[...doc.querySelectorAll('main section h2')];
