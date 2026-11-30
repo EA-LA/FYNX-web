@@ -1,0 +1,27 @@
+name: Company profile navigation
+on:
+  pull_request:
+    paths:
+      - 'assets/js/company.js'
+      - 'founder.html'
+      - 'scripts/test-company-profile-navigation.cjs'
+      - '.github/workflows/company-profile-navigation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'assets/js/company.js'
+      - 'founder.html'
+      - 'scripts/test-company-profile-navigation.cjs'
+      - '.github/workflows/company-profile-navigation.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check assets/js/company.js
+      - run: node --test scripts/test-company-profile-navigation.cjs
