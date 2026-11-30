@@ -310,3 +310,47 @@ for (const width of [1365,390]) test(`HMAP restores the exact tile after redraw 
     assert.deepEqual(errors,[]);
   } finally { await ctx.close(); }
 });
+
+for (const width of [1365,390]) test(`INDUSTRIES keeps the active sector and sort controls mounted at ${width}px`, async () => {
+  const phone = width === 390;
+  const {ctx, page, errors} = await boot({width, height: 900, phone});
+  try {
+    await command(page, 'INDUSTRIES');
+    const p = page.locator('#fx-page'), table = p.locator('.ind-table'), activate = control => phone ? control.tap() : control.press('Enter');
+    const isFocused = control => control.evaluate(el => document.activeElement === el);
+    const choice = label => p.locator('.pg-tabs').getByRole('button', {name: label, exact: true});
+    const names = () => table.locator('tr.pg-click th').allTextContents();
+    const tech = choice('TECHNOLOGY'), all = choice('ALL'), nextSector = choice('MATERIALS');
+    await tech.focus();
+    await activate(tech);
+    assert.equal(await isFocused(tech), true, 'the chosen sector retains focus');
+    assert.equal(await tech.getAttribute('aria-pressed'), 'true');
+    assert.equal(await all.getAttribute('aria-pressed'), 'false');
+    assert.equal((await names()).length, 3);
+    await page.keyboard.press('Tab');
+    assert.equal(await isFocused(nextSector), true, 'Tab continues to the next sector');
+
+    const value = table.getByRole('button', {name: 'Sort by MKT VALUE', exact: true});
+    const day = table.getByRole('button', {name: 'Sort by 1D', exact: true});
+    await value.focus();
+    await activate(value);
+    assert.equal(await isFocused(value), true, 'sorting descending retains focus');
+    assert.equal(await value.locator('..').getAttribute('aria-sort'), 'descending');
+    assert.equal(await day.locator('..').getAttribute('aria-sort'), null, 'previous column no longer announces sorting');
+    assert.deepEqual(await names(), ['Semiconductors', 'Technology Hardware', 'Systems Software']);
+    await activate(value);
+    assert.equal(await isFocused(value), true, 'sorting ascending retains focus');
+    assert.equal(await value.locator('..').getAttribute('aria-sort'), 'ascending');
+    assert.deepEqual(await names(), ['Systems Software', 'Technology Hardware', 'Semiconductors']);
+    await page.keyboard.press('Tab');
+    assert.equal(await isFocused(day), true, 'Tab continues to the next sort control');
+
+    await all.focus();
+    await activate(all);
+    assert.equal(await isFocused(all), true);
+    assert.equal(await all.getAttribute('aria-pressed'), 'true');
+    assert.ok((await names()).length >= 17, 'clear the sector without changing sort');
+    assert.equal(await value.locator('..').getAttribute('aria-sort'), 'ascending');
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
