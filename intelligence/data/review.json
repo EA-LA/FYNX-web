@@ -1,6 +1,23 @@
 {
- "generatedAt": "2026-11-30T03:30:04.416Z",
+ "generatedAt": "2026-11-30T15:38:45.466Z",
  "items": [
+  {
+   "reason": "sensitive subject",
+   "title": "Cardano's Hoskinson Predicts Sweeping 2027 Crypto Probes as Senate Panel Sets Jan. 4 Records Deadline",
+   "sources": [
+    "BigGo Finance",
+    "24/7 Wall St."
+   ],
+   "at": "2026-11-30T15:38:45.466Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Gold’s Recovery a Dead-Cat Bounce?",
+   "sources": [
+    "Investing.com UK"
+   ],
+   "at": "2026-11-30T15:38:45.466Z"
+  },
   {
    "reason": "sensitive subject",
    "title": "'Absolute bloodbath' tanks Trump crypto token overnight as billionaire cries fraud",
@@ -65,14 +82,6 @@
     "bloomingbit"
    ],
    "at": "2026-11-27T19:30:22.631Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "HUG International Housing and Urban Finance Forum... “AI to Detect Jeonse Fraud and Provide Early Warnings of Guarantee Incidents”",
-   "sources": [
-    "파이낸셜뉴스"
-   ],
-   "at": "2026-11-27T08:44:45.485Z"
   }
  ]
 }
