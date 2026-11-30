@@ -85,29 +85,74 @@
   $('wlPrev').addEventListener('click', () => { if (step > 0) { step--; renderStep(); } });
   $('wlNext').addEventListener('click', () => { if (step < steps.length - 1) { step++; renderStep(); } else location.href = $('wlStart').href; });
   $('wlTourBtn').addEventListener('click', () => $('wlTour').scrollIntoView({behavior: 'smooth', block: 'start'}));
-  // Usage synchronization completes after membership verification. Update the meter without
-  // resetting the tour, and stop displaying an old membership if the account or tier changes.
+  // Usage synchronization completes after membership verification. Track identity
+  // even while checking: an old response must not reopen a tour after an auth change.
+  let latest = null, verification = null;
+  const identity = s => s?.signedIn && typeof s.uid === 'string' && s.uid ? s.uid : null;
+  const membershipView = s => s?.signedIn ? 'wlPending' : 'wlGuest';
   P.onChange(s => {
-    if (!activeMembership) return;
+    const previous = latest;
+    latest = s;
+    if (verification?.bound && identity(s) !== verification.uid) {
+      verification = null;
+      show(membershipView(s));
+      return;
+    }
+    if (!activeMembership) {
+      if (!verification && previous && identity(previous) !== identity(s)) show(membershipView(s));
+      return;
+    }
     if (!s.signedIn || s.verified !== true || s.uid !== activeMembership.uid || s.tier !== activeMembership.tier) {
       activeMembership = null;
-      show(s.signedIn ? 'wlPending' : 'wlGuest');
+      show(membershipView(s));
       return;
     }
     paintAllowance();
   });
   async function check() {
+    const attempt = {bound: false, uid: null};
+    verification = attempt;
     activeMembership = null;
     show('wlChecking');
-    const s = await P.ready();
-    if (!s.signedIn) { show('wlGuest'); return; }
-    for (let i = 0; i < 6; i++) {
-      const r = await P.refresh();
-      if (!r.signedIn) { show('wlGuest'); return; }
-      if (r.verified === true && ['starter', 'plus', 'pro'].includes(r.tier)) { welcome(r); return; }
-      await new Promise(res => setTimeout(res, 2500));
+    const current = () => verification === attempt;
+    const finish = id => {
+      if (!current()) return;
+      verification = null;
+      show(id);
+    };
+    try {
+      const initial = await P.ready();
+      if (!current()) return;
+      // ready() is a cached promise; a newer auth event takes precedence on retry.
+      const s = latest || initial;
+      if (!s?.signedIn) { finish('wlGuest'); return; }
+      const uid = identity(s);
+      if (!uid) { finish('wlPending'); return; }
+      attempt.uid = uid;
+      attempt.bound = true;
+      for (let i = 0; i < 6; i++) {
+        if (!current()) return;
+        const before = latest;
+        const r = await P.refresh();
+        if (!current()) return;
+        if (!r?.signedIn) { finish('wlGuest'); return; }
+        if (identity(r) !== uid) { finish('wlPending'); return; }
+        // If an event arrived during the request, its membership must agree with
+        // the response. Never use a stale paid result after a newer revocation.
+        const confirmed = latest !== before ? latest : r;
+        if (r.verified === true && confirmed?.verified === true &&
+            identity(confirmed) === uid && confirmed.tier === r.tier &&
+            ['starter', 'plus', 'pro'].includes(r.tier)) {
+          verification = null;
+          welcome(r);
+          return;
+        }
+        await new Promise(res => setTimeout(res, 2500));
+      }
+      finish('wlPending');
+    } catch (_) {
+      finish('wlPending');
     }
-    show('wlPending');
   }
   $('wlRetry').addEventListener('click', check);
   check();
