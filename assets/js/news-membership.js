@@ -172,15 +172,18 @@
       if (pending || !dialog.querySelector('form').reportValidity()) return;
       if (!entitled(state) || !services?.getUser() || services.getUser().uid !== accountUid) { await refreshStatus(); return; }
       const uid = accountUid, run = version;
+      const saveButton = dialog.querySelector('#newsMembershipActions button[type="submit"]');
       try {
         const payload = saveRequest(current, dialog.querySelector('[name="labels"]').value, dialog.querySelector('[name="notes"]').value, uid, requestId);
-        pending = true; remember(); renderActions('member'); status('Saving to your account…');
+        // Keep the active control in place so keyboard users can retry from it.
+        // The pending guard above blocks duplicate submission while it remains focusable.
+        pending = true; saveButton?.setAttribute('aria-disabled', 'true'); remember(); status('Saving to your account…');
         const result = await timeout(services.call(payload), 'The save could not be confirmed yet. Check your saved workspace, or retry this unchanged note safely.');
         if (run !== version || services.getUser()?.uid !== uid) return;
         if (!result.saved) throw Error('The server did not confirm this save.');
         clearDraft(); renderActions('checking'); addLink(dialog.querySelector('#newsMembershipActions'), 'View saved research', '/pro.html?tool=watchlist#workbench', 'news-member-primary'); status('Saved to your account. The original source and your note are together in Research watchlists.');
-      } catch (error) { if (run === version) { pending = false; if (/permission-denied|unauthenticated/.test(error.code || '')) { state = null; renderActions('error'); } else renderActions('member'); status(error.message || 'Unable to save. Your note is still here.'); } }
-      finally { if (run === version) pending = false; }
+      } catch (error) { if (run === version) { pending = false; if (/permission-denied|unauthenticated/.test(error.code || '')) { state = null; renderActions('error'); } status(error.message || 'Unable to save. Your note is still here.'); } }
+      finally { if (run === version) { pending = false; saveButton?.removeAttribute('aria-disabled'); } }
     }
     async function saveResearch(input, draft) {
       build(); trigger = doc.activeElement; current = normalizeArticle(input); requestId = draft?.requestId || win.crypto.randomUUID(); state = null; pending = false;
