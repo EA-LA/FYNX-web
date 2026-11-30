@@ -48,9 +48,9 @@ async function checkPublicReplay() {
   const newer = ['newer',row('XAU/USD','2026-11-20','same-legacy-value')];
   const legacy = [undefined,row('USD/CAD','2026-11-01','earliest')];
   const publish = (...rows)=>feeds.at(-1)(rows);
-  const saveForm = async (symbol,date) => {
+  const saveForm = async (symbol,date,currency='') => {
     open('entry');
-    for (const [id,value] of Object.entries({fSymbol:symbol,fDate:date,fEntry:'100',fSL:'90',fTP:'120',fRealizedPL:'15'})) at(id).value=value;
+    for (const [id,value] of Object.entries({fSymbol:symbol,fDate:date,fEntry:'100',fSL:'90',fTP:'120',fRealizedPL:'15',fCurrency:currency})) at(id).value=value;
     pending = null;
     at('saveTradeBtn').click();
     await until(()=>pending !== null);
@@ -153,6 +153,15 @@ async function checkPublicReplay() {
     filter('30');
     assert.equal(at('kpiPL').textContent,'USD 60','changing to a single recorded currency restores numerical charts and totals');
     assert.deepEqual(Array.from(data('equityChart').data),[100,60]);
+    filter('all');
+    const recorded = await saveForm('SYNTH-EURUSD','2026-11-29',' jPy ');
+    assert.equal(recorded.trade.currency,'JPY','use the recorded account currency, not a currency inferred from the symbol');
+    assert.equal(recorded.trade.pl,15);
+    publish([recorded.id,recorded.trade]);
+    recorded.resolve(); await saved();
+    assert.match(note(),/JPY 15/);
+    assert.equal(at('fCurrency').value,'','a successful save clears the optional field for the next trade');
+    assert.equal(at('kpiPL').textContent,'JPY 15');
     console.log('journal.html: by-currency P/L, drawdown, daily totals and unknown currency behavior passed');
     console.log('journal.html: Replay identity, snapshot/save order, date filters and stale callbacks passed');
   } finally {
@@ -165,7 +174,7 @@ async function checkPublicReplay() {
     const start = html.indexOf('    async function saveTradeLive(){');
     const end = html.indexOf('    const saveTradeButton', start);
     assert(start >= 0 && end > start, `${name}: journal save function exists`);
-    const fields = {fSymbol:'EURUSD',fDate:'2026-09-15',fEntry:'1.1',fSL:'1.09',fTP:'1.12',fNotes:'Regression check',fRealizedPL:'-50',fSession:'London'};
+    const fields = {fSymbol:'EURUSD',fDate:'2026-09-15',fEntry:'1.1',fSL:'1.09',fTP:'1.12',fNotes:'Regression check',fRealizedPL:'-50',fSession:'London',fCurrency:''};
     let saved;
     const context = vm.createContext({
       document:{getElementById:id=>({value:fields[id]})},
@@ -174,6 +183,11 @@ async function checkPublicReplay() {
       tradesCol:()=>({}),doc:()=>({}),setDoc:async(ref,value)=>{saved=value;},saveSharedJournal:async(id,value)=>{saved=value;},
       clearForm:()=>{},setActiveView:()=>{}
     });
+    if (name === 'journal.html') {
+      const currencyHelper = html.match(/function resultCurrency\(trade\) \{[\s\S]*?\n    \}/)?.[0];
+      assert.ok(currencyHelper, 'use the exact public Journal currency recognition helper');
+      vm.runInContext(currencyHelper,context);
+    }
     vm.runInContext(html.slice(start,end),context);
     await context.saveTradeLive();
     assert.equal(saved.pl,-50,`${name}: a losing result must remain a loss regardless of target prices`);
@@ -183,6 +197,18 @@ async function checkPublicReplay() {
     await assert.rejects(context.saveTradeLive(),/actual realized P\/L/);
     assert.equal(saved,undefined,'Invalid trades must not reach storage');
     fields.fRealizedPL='0';await context.saveTradeLive();assert.equal(saved.pl,0,'Breakeven is valid');
+    if (name === 'journal.html') {
+      assert.equal(Object.hasOwn(saved,'currency'),false,'a blank field keeps the legacy payload shape');
+      fields.fCurrency='   '; await context.saveTradeLive();
+      assert.equal(Object.hasOwn(saved,'currency'),false);
+      for (const invalid of ['USD1', 'US', 'XXX', '$US', 'USD/EUR']) {
+        fields.fCurrency=invalid; saved=undefined;
+        await assert.rejects(context.saveTradeLive(),/three-letter currency code/);
+        assert.equal(saved,undefined,'an invalid currency does not write a trade');
+      }
+      fields.fCurrency=' jPy '; await context.saveTradeLive();
+      assert.equal(saved.currency,'JPY'); assert.equal(saved.pl,0);
+    }
     console.log(`${name}: realized P/L, session, and validation checks passed`);
   }
   await checkPublicReplay();

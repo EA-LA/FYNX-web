@@ -884,6 +884,9 @@
                       <div style="grid-column: span 12;">
                         <label for="fRealizedPL">Realized P/L (account currency)</label>
                         <input id="fRealizedPL" type="number" step="0.01" placeholder="Enter the actual closed-trade result" />
+                        <label for="fCurrency">Account currency (optional)</label>
+                        <input id="fCurrency" type="text" placeholder="e.g. USD, EUR or JPY" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="fCurrencyHelp" />
+                        <small id="fCurrencyHelp">Use the currency shown on your closed-trade statement. Leave it blank if unknown.</small>
                         <label for="fSession">Session</label>
                         <select id="fSession"><option>London</option><option>New York</option><option>Asia</option><option>Other</option></select>
                         <label>Notes</label>
@@ -1486,6 +1489,7 @@
       fSL.value = "";
       fTP.value = "";
       document.getElementById("fRealizedPL").value = "";
+      document.getElementById("fCurrency").value = "";
       document.getElementById("fNotes").value = "";
       calcStats();
     }
@@ -1523,6 +1527,11 @@
       if (!document.getElementById("fSymbol").value.trim() || !realized || !Number.isFinite(pl)) {
         throw new Error("Enter a symbol and the actual realized P/L before saving.");
       }
+      const currencyInput = document.getElementById("fCurrency").value.trim();
+      const currency = resultCurrency({currency: currencyInput});
+      if (currencyInput && !currency) {
+        throw new Error("Enter a three-letter currency code such as USD, EUR or JPY, or leave it blank if unknown.");
+      }
       if (![entry, sl, tp].every(value => value.trim() && Number.isFinite(Number(value)) && Number(value) > 0)) {
         throw new Error("Enter valid positive entry, stop loss, and take profit prices.");
       }
@@ -1539,6 +1548,7 @@
         notes,
         pl,
         pnlSource: "user-reported",
+        ...(currency ? {currency} : {}),
         dateTs: dateTs.toDate().getTime(),
         createdAt: new Date().toISOString()
       });
