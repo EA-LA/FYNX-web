@@ -5,6 +5,18 @@ for(const expression of ['1/0','0/0','1+','(1+2','2(3)','alert(1)','1e309','1e30
 for(const [expression,text] of [['99999999999999999+1','100000000000000000'],['123456789012345678×1000','123456789012345678000'],['12345678901234567890123×2','24691357802469135780246'],['.1+.2','0.3'],['0.000000000000000001*3','0.000000000000000003'],['1/3','0.33333333333333'],['2/3','0.66666666666667'],['1/7*7','1'],['1e308','1e+308']])assert.equal(evaluateExact(expression),text,expression);
 console.log('Basic calculator: precedence, percent convention (a ± b% of a), exact large numbers, decimals, signs, parentheses and invalid input passed.');
 
+// Scientific notation must not pass through Number, which distorts subnormal values
+// and rounds nonzero results below the binary64 range to zero.
+for (const [expression, expected] of [
+  ['1e-160*1e-160', '1e-320'],
+  ['1e-308*1e-308', '1e-616'],
+  ['-1e-308/1e308', '-1e-616'],
+  ['1e-308/3', '3.3333333333333e-309'],
+  ['1e308', '1e+308'],
+  ['1e-25*1e-25', '1e-50'],
+  ['99999999999999999999999999999999999999999', '1e+41']
+]) assert.equal(evaluateExact(expression), expected, expression);
+
 // The examples served on the public route must match the standalone keypad's actual output.
 {
   const fs = require('node:fs');
