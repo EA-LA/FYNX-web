@@ -508,14 +508,20 @@ window.FynxTerminalPages = T => {
       tabsHost.replaceChildren(pageTabs([['eco', 'Economic'], ['earnings', 'Earnings'], ['cb', 'Central banks']], tab, v => { tab = v; draw(); }));
       box.replaceChildren();
       if (tab === 'eco') {
+        // app.js and pages.js are cached independently; a previous app still needs to render this route.
+        const view = T.calendarView?.() || {message: S.calendar
+          ? 'Calendar coverage could not be verified. Current economic schedule unavailable.'
+          : S.feeds.calendar === false ? 'The economic calendar is unavailable right now.' : 'Loading calendar…'};
+        if (!S.calendar) return box.append(el('p', 'fx-empty', view.message));
+        box.append(sourceNote(view.message));
         const all = [...new Set((S.calendar?.events || []).map(e => e.currency))].sort();
         const f = el('div', 'fx-chips'); f.append(btn(high ? 'High impact only ✓' : 'High impact only', 'fx-chip' + (high ? ' on' : ''), () => { high = !high; draw(); }), btn('All currencies', 'fx-chip' + (!ccy.size ? ' on' : ''), () => { ccy.clear(); draw(); }));
         all.forEach(c => f.append(btn(c, 'fx-chip cc-' + c + (ccy.has(c) ? ' on' : ''), () => { ccy.has(c) ? ccy.delete(c) : ccy.add(c); draw(); }))); box.append(f);
         const ev = (S.calendar?.events || []).filter(e => (!high || e.impact === 'high') && (!ccy.size || ccy.has(e.currency))).sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
-        if (!ev.length) return box.append(el('p', 'fx-empty', S.calendar ? 'No events match.' : 'Loading calendar…'));
+        if (!ev.length) return box.append(el('p', 'fx-empty', 'No events match in this snapshot.'));
         let last = '';
-        for (const e of ev) { const d = new Date(e.time).toLocaleDateString(undefined, {weekday: 'long', month: 'short', day: 'numeric'}); if (d !== last) { box.append(el('h3', 'pg-day', d)); last = d; } box.append(T.ecoRow(e)); }
-        box.append(sourceNote('Forex Factory weekly calendar via the FYNX research snapshot · times in your local time zone · click an event for forecast and previous.'));
+        for (const e of ev) { const d = new Date(e.time).toLocaleDateString(undefined, {weekday: 'long', month: 'short', day: 'numeric'}); if (d !== last) { box.append(el('h3', 'pg-day', d)); last = d; } box.append(T.ecoRow(e, view)); }
+        box.append(sourceNote('Event times are shown in your local time zone. Choose an event for forecast and previous.'));
       } else if (tab === 'earnings') {
         const today = new Date().toISOString().slice(0, 10), ev = (S.earn?.events || []).filter(e => e.date >= today);
         if (!ev.length) return box.append(el('p', 'fx-empty', S.earn ? 'No earnings in the published window.' : 'Loading earnings…'));
