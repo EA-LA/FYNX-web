@@ -6,7 +6,7 @@ const { JSDOM } = require('jsdom');
 const html = fs.readFileSync('welcome.html', 'utf8');
 const source = fs.readFileSync('assets/js/welcome.js', 'utf8');
 
-async function setup({initial = {signedIn: true}, response} = {}) {
+async function setup({initial = {uid: 'paid-a', signedIn: true}, response, refresh} = {}) {
   const dom = new JSDOM(html, {
     url: 'https://www.fynxfinanceworld.com/welcome.html?plan=pro',
     runScripts: 'outside-only'
@@ -16,7 +16,7 @@ async function setup({initial = {signedIn: true}, response} = {}) {
   w.setTimeout = fn => { fn(); return 0; };
   w.FYNXPlan = {
     ready: async () => initial,
-    refresh: async () => { calls++; return response; },
+    refresh: async () => { calls++; return refresh ? refresh(calls, state => listener(state)) : response; },
     NAMES: {starter: 'Essential', plus: 'Plus', pro: 'Professional'},
     PRICES: {starter: '$5.99', plus: '$10.99', pro: '$30.99'},
     PERKS: {starter: ['Six Pro tools'], plus: ['Seven Pro tools'], pro: ['Eight Pro tools']},
@@ -25,11 +25,11 @@ async function setup({initial = {signedIn: true}, response} = {}) {
   };
   w.eval(source);
   await new Promise(resolve => setImmediate(resolve));
-  return {dom, document: w.document, calls, emit: (state, nextMeter = meter) => { meter = nextMeter; listener(state); }};
+  return {dom, document: w.document, get calls() { return calls; }, emit: (state, nextMeter = meter) => { meter = nextMeter; listener(state); }};
 }
 
 test('verified existing membership shows actual tier and published rate, not a new payment receipt', async () => {
-  const h = await setup({response: {signedIn: true, verified: true, tier: 'starter'}});
+  const h = await setup({response: {uid: 'paid-a', signedIn: true, verified: true, tier: 'starter'}});
   try {
     const d = h.document;
     assert.equal(d.getElementById('wlWelcome').hidden, false);
@@ -45,7 +45,7 @@ test('verified existing membership shows actual tier and published rate, not a n
 });
 
 test('unverified paid-tier hint cannot open the welcome tour', async () => {
-  const h = await setup({response: {signedIn: true, verified: false, tier: 'pro'}});
+  const h = await setup({response: {uid: 'paid-a', signedIn: true, verified: false, tier: 'pro'}});
   try {
     const d = h.document;
     assert.equal(d.getElementById('wlWelcome').hidden, true);
@@ -95,4 +95,83 @@ test('paid welcome hides the previous membership after account, tier, or verific
       assert.equal(h.document.getElementById(next.signedIn ? 'wlPending' : 'wlGuest').hidden, false);
     } finally { h.dom.window.close(); }
   }
+});
+
+const paid = (uid = 'paid-a', tier = 'starter') => ({uid, signedIn: true, verified: true, tier});
+const guest = {uid: null, signedIn: false, verified: true, tier: 'guest'};
+const tick = () => new Promise(resolve => setImmediate(resolve));
+
+test('welcome ignores a paid result from before an account switch during verification', async () => {
+  const h = await setup({refresh: (_, emit) => { emit(paid('paid-b', 'pro')); return paid(); }});
+  try {
+    assert.equal(h.document.getElementById('wlWelcome').hidden, true);
+    assert.equal(h.document.getElementById('wlPending').hidden, false);
+    assert.equal(h.calls, 1);
+  } finally { h.dom.window.close(); }
+});
+
+test('welcome ignores a paid result after sign-out and sign-in to the same UID', async () => {
+  const h = await setup({refresh: (_, emit) => { emit(guest); emit(paid()); return paid(); }});
+  try {
+    assert.equal(h.document.getElementById('wlWelcome').hidden, true);
+    assert.equal(h.document.getElementById('wlPending').hidden, false);
+    assert.equal(h.calls, 1);
+  } finally { h.dom.window.close(); }
+});
+
+test('welcome refuses a different returned UID even without an auth event', async () => {
+  const h = await setup({response: paid('paid-b', 'pro')});
+  try {
+    assert.equal(h.document.getElementById('wlWelcome').hidden, true);
+    assert.equal(h.document.getElementById('wlPending').hidden, false);
+    assert.equal(h.calls, 1);
+  } finally { h.dom.window.close(); }
+});
+
+test('welcome retries using the new account instead of the cached initial guest snapshot', async () => {
+  const h = await setup({initial: guest, response: paid('paid-b', 'plus')});
+  try {
+    assert.equal(h.document.getElementById('wlGuest').hidden, false);
+    h.emit(paid('paid-b', 'plus'));
+    assert.equal(h.document.getElementById('wlPending').hidden, false);
+    h.document.getElementById('wlRetry').click();
+    await tick();
+    assert.equal(h.document.getElementById('wlWelcome').hidden, false);
+    assert.equal(h.document.getElementById('wlPlan').textContent, 'Plus');
+    assert.equal(h.calls, 1);
+  } finally { h.dom.window.close(); }
+});
+
+test('welcome offers retry on rejected membership refresh', async () => {
+  const h = await setup({refresh: () => { throw Error('network unavailable'); }});
+  try {
+    assert.equal(h.document.getElementById('wlChecking').hidden, true);
+    assert.equal(h.document.getElementById('wlPending').hidden, false);
+    assert.equal(h.document.getElementById('wlWelcome').hidden, true);
+  } finally { h.dom.window.close(); }
+});
+
+test('welcome rejects a paid response when a newer same-account event revokes verification', async () => {
+  const h = await setup({refresh: (_, emit) => { emit({...paid(), verified: false}); return paid(); }});
+  try {
+    assert.equal(h.document.getElementById('wlWelcome').hidden, true);
+    assert.equal(h.document.getElementById('wlPending').hidden, false);
+    assert.equal(h.calls, 6);
+  } finally { h.dom.window.close(); }
+});
+
+test('welcome ignores a superseded verification after a second retry succeeds', async () => {
+  let resolveOld;
+  const h = await setup({refresh: n => n === 1 ? new Promise(resolve => { resolveOld = resolve; }) : paid('paid-b', 'plus')});
+  try {
+    h.emit(paid('paid-b', 'plus'));
+    h.document.getElementById('wlRetry').click();
+    await tick();
+    assert.equal(h.document.getElementById('wlPlan').textContent, 'Plus');
+    resolveOld(paid());
+    await tick();
+    assert.equal(h.document.getElementById('wlWelcome').hidden, false);
+    assert.equal(h.document.getElementById('wlPlan').textContent, 'Plus');
+    assert.equal(h.calls, 2);
+  } finally { h.dom.window.close(); }
 });
