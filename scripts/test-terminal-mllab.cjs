@@ -23,7 +23,15 @@ const T = {el: () => ({style: {}, append() {}}), btn: () => ({}), svg: () => ({}
     if (q.op === 'bars' && q.symbol === 'SPARSE') { const B = market(1); B.h[780] = 0; return B; }
     if (q.op === 'bars') return q.symbol === 'CRASH' ? market(5, {crash: true}) : market(q.symbol === 'SPY' ? 1 : 3);
     const syms = q.symbols.split(','), last = q.range === '2y' ? 504 : 1260, ds = days.slice(-last);
-    return {dates: ds, names: {}, failed: {}, series: Object.fromEntries(syms.map((s, k) => [s, (s === 'KO' ? coA : s === 'PEP' ? coB : (closes[s] ||= walk([...s].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) >>> 0))).slice(-last)]))};
+    const getCloses = s => {
+      if (/^FLAT/.test(s)) return Array(last).fill(99);
+      if (s === 'FROZENA' || s === 'FROZENB') {
+        const sample = (s === 'FROZENA' ? coA : coB).slice(-last), cut = Math.floor(last * 0.6);
+        return sample.fill(sample[cut - 1], cut);
+      }
+      return (s === 'KO' ? coA : s === 'PEP' ? coB : (closes[s] ||= walk([...s].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) >>> 0))).slice(-last);
+    };
+    return {dates: ds, names: {}, failed: {}, series: Object.fromEntries(syms.map(s => [s, getCloses(s)]))};
   }};
 const pages = {}, premium = {}; T.premium = (n, c) => { premium[n] = c; };
 const PG = {add: (n, l, r) => { pages[n] = r; }, setHead() {}, rerender() {}};
@@ -125,6 +133,17 @@ let fail = 0; const ok = (c, m) => { if (!c || process.env.VERBOSE) console.log(
     'PAIRS: later view uses the existing strict 5% threshold');
   ok([undefined, NaN, Infinity, -.1, 1.1, '0.01'].every(p => L.pairValidationStatus(p) === 'unavailable'),
     'PAIRS: unavailable later-test observations do not look like failed or passed results');
+  const partial = await L.pairsRun(['FROZENA', 'FROZENB', 'XOM', 'FLAT']);
+  const frozen = partial.sig.find(pair => pair.a === 'FROZENA' && pair.b === 'FROZENB');
+  ok(partial.pairs.length === 6 && partial.m === 3 && partial.untested === 3 &&
+    partial.tested.every(pair => ![pair.a, pair.b].includes('FLAT')) && partial.expected === 3 * 0.05,
+    'PAIRS: only estimable formation comparisons enter the significance denominator');
+  ok(frozen?.p < 0.05 && Number.isNaN(frozen.pTest) && L.pairValidationStatus(frozen.pTest) === 'unavailable' &&
+    L.pairLaterP(frozen.pTest) === '—' && partial.laterTested === partial.sig.length - 1,
+    'PAIRS: a valid formation with flat later data is unavailable, not a rejected later test');
+  const noTests = await L.pairsRun(['FLATA', 'FLATB', 'FLATC', 'FLATD']);
+  ok(noTests.m === 0 && noTests.untested === 6 && noTests.sig.length === 0 && Number.isNaN(noTests.pChance),
+    'PAIRS: flat-only histories do not invent test results or a chance statistic');
   const transitions = L.regimeTransitions([0, 0, 1, 0, 1], 3);
   ok(JSON.stringify(transitions.counts.map(x => [...x])) === '[[1,2,0],[1,0,0],[0,0,0]]' &&
     JSON.stringify(transitions.totals) === '[3,1,0]' && transitions.rates[0][1] === 2 / 3,

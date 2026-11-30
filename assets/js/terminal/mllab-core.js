@@ -213,28 +213,51 @@
   /* ------------------------------------------- cointegration ------------------------------------------- */
   // Engle–Granger: y = a + b x + e, then ADF(1 lag, no constant) on e. Returns tau, beta, residuals and half-life.
   function engleGranger(y, x) {
-    const n = y.length, mx = mean(x), my = mean(y); let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += (x[i] - mx) ** 2; }
-    const b = sxx ? sxy / sxx : 0, a = my - b * mx, e = new Float64Array(n); for (let i = 0; i < n; i++) e[i] = y[i] - a - b * x[i];
+    const n = y.length;
+    const invalid = () => ({a: NaN, b: NaN, e: new Float64Array(0), tau: NaN, rho: NaN, halfLife: Infinity, sd: NaN});
+    const varies = a => a.some(v => v !== a[0]);
+    if (n !== x.length || n < 5 || !x.every(Number.isFinite) || !y.every(Number.isFinite) || !varies(x) || !varies(y)) return invalid();
+    const mx = mean(x), my = mean(y); let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += (x[i] - mx) ** 2; }
+    const b = sxy / sxx, a = my - b * mx, e = new Float64Array(n);
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return invalid();
+    let scale = 1;
+    for (let i = 0; i < n; i++) {
+      const fitted = b * x[i];
+      e[i] = y[i] - a - fitted;
+      scale = Math.max(scale, Math.abs(y[i]), Math.abs(a), Math.abs(fitted));
+    }
+    const deviation = sd(e);
+    // A spread at floating-point roundoff is not an estimable residual, even
+    // when distinct instruments have perfectly proportional prices.
+    if (!Number.isFinite(deviation) || deviation <= 8 * Number.EPSILON * scale) return invalid();
     const r = adf(e);
-    return {a, b, e, tau: r.tau, rho: r.rho, halfLife: r.rho < 0 && r.rho > -1 ? -Math.log(2) / Math.log(1 + r.rho) : Infinity, sd: sd(e)};
+    return {a, b, e, tau: r.tau, rho: r.rho, halfLife: r.rho < 0 && r.rho > -1 ? -Math.log(2) / Math.log(1 + r.rho) : Infinity, sd: deviation};
   }
   // Δe_t = ρ e_{t-1} + φ Δe_{t-1} + u ; t-statistic of ρ.
   function adf(e) {
+    const invalid = {tau: NaN, rho: NaN};
     const n = e.length; let s11 = 0, s12 = 0, s22 = 0, s1y = 0, s2y = 0, m = 0;
     for (let t = 2; t < n; t++) { const y = e[t] - e[t - 1], x1 = e[t - 1], x2 = e[t - 1] - e[t - 2]; s11 += x1 * x1; s12 += x1 * x2; s22 += x2 * x2; s1y += x1 * y; s2y += x2 * y; m++; }
-    const det = s11 * s22 - s12 * s12; if (!(det > 0)) return {tau: 0, rho: 0};
+    const scale = s11 * s22, det = scale - s12 * s12;
+    if (m <= 2 || !Number.isFinite(det) || !(det > Number.EPSILON * scale)) return invalid;
     const rho = (s22 * s1y - s12 * s2y) / det, phi = (s11 * s2y - s12 * s1y) / det; let sse = 0;
     for (let t = 2; t < n; t++) { const u = (e[t] - e[t - 1]) - rho * e[t - 1] - phi * (e[t - 1] - e[t - 2]); sse += u * u; }
-    const s2 = sse / Math.max(1, m - 2), se = Math.sqrt(s2 * s22 / det);
-    return {tau: rho / (se || 1e-12), rho};
+    const se = Math.sqrt((sse / (m - 2)) * s22 / det), tau = rho / se;
+    return se > 0 && Number.isFinite(se) && Number.isFinite(tau) ? {tau, rho} : invalid;
   }
   // Null distribution of the Engle–Granger statistic for two independent random walks of length n (simulated).
   function egNull(n, sims = 1000, seed = 11) {
+    if (n < 5) return new Float64Array(0);
     const rand = rng(seed), out = new Float64Array(sims), x = new Float64Array(n), y = new Float64Array(n);
     for (let s = 0; s < sims; s++) { x[0] = y[0] = 0; for (let t = 1; t < n; t++) { x[t] = x[t - 1] + gauss(rand); y[t] = y[t - 1] + gauss(rand); } out[s] = engleGranger(y, x).tau; }
-    return out.sort();
+    return out.filter(Number.isFinite).sort();
   }
-  const pFromNull = (tau, nul) => { let lo = 0, hi = nul.length; while (lo < hi) { const m = (lo + hi) >> 1; if (nul[m] <= tau) lo = m + 1; else hi = m; } return (lo + 1) / (nul.length + 1); };
+  const pFromNull = (tau, nul) => {
+    if (!Number.isFinite(tau) || !nul?.length || !Number.isFinite(nul[0]) || !Number.isFinite(nul[nul.length - 1])) return NaN;
+    let lo = 0, hi = nul.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (nul[m] <= tau) lo = m + 1; else hi = m; }
+    return (lo + 1) / (nul.length + 1);
+  };
   // Benjamini–Hochberg: which p-values pass at false-discovery rate q.
   function bh(ps, q) { const ord = ps.map((p, i) => [p, i]).sort((a, b) => a[0] - b[0]), m = ps.length; let k = 0; ord.forEach(([p], r) => { if (p <= q * (r + 1) / m) k = r + 1; }); const pass = new Array(m).fill(false); for (let r = 0; r < k; r++) pass[ord[r][1]] = true; return pass; }
 
