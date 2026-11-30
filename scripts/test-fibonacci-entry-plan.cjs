@@ -61,3 +61,52 @@ assert.deepEqual(marksOf(plan({ high: 120, low: 100, entry: 120, eps: 0.005 })),
 assert.deepEqual(marksOf(plan({ high: 120, low: 100, entry: 125 })), []);
 assert.equal(entryMarks(null).size, 0);
 console.log('fibonacci entry marks: ok');
+
+    
+// A blank optional field is not the same as a browser number field with badInput.
+// Exercise the production controller using a small DOM double that models the
+// native number-input state (value="", valueAsNumber=NaN, validity.badInput=true).
+{
+  for (const entry of [undefined, null, NaN, 0, -1]) {
+    assert.throws(() => plan({ high: 120, low: 100, direction: 'down', entry }), /positive entry price/);
+  }
+  const nodes = new Map();
+  function node() {
+    return {
+      value: '', valueAsNumber: NaN, validity: { badInput: false }, hidden: false,
+      textContent: '', children: [], listeners: {},
+      addEventListener(event, cb) { this.listeners[event] = cb; },
+      append(...items) { this.children.push(...items); },
+      replaceChildren(...items) { this.children = items; }
+    };
+  }
+  const get = id => { if (!nodes.has(id)) nodes.set(id, node()); return nodes.get(id); };
+  function set(id, value, badInput = false) {
+    Object.assign(get(id), { value, valueAsNumber: value === '' ? NaN : Number(value), validity: { badInput } });
+  }
+  set('swingHigh', '120'); set('swingLow', '100');
+  set('trendDirection', 'up'); set('pricePrecision', '4'); set('entryPrice', '110');
+  const document = { getElementById: id => id === 'customPullback' || id === 'customPullbackResult' ? null : get(id), createElement: node };
+  const source = fs.readFileSync(path.join(__dirname, '../assets/js/fibonacci-calculator.js'), 'utf8');
+  require('node:vm').runInNewContext(source, { document });
+  const change = (id, value, badInput = false) => { set(id, value, badInput); get(id).listeners.input(); };
+  assert.equal(get('fibPlanTable').hidden, false, 'blank stop uses swing start');
+  change('stopPrice', '', true);
+  assert.equal(get('fibPlanTable').hidden, true, 'invalid stop must not silently use swing start');
+  assert.match(get('fibPlanError').textContent, /positive stop price/);
+  change('stopPrice', '105');
+  assert.equal(get('fibPlanTable').hidden, false, 'valid stop recovers');
+  assert.equal(get('fibPlanError').hidden, true);
+  change('entryPrice', '', true);
+  assert.equal(get('fibError').hidden, false, 'invalid entry must not be treated as omitted');
+  assert.equal(get('fibPlan').hidden, true);
+  assert.equal(get('fibLevels').children.length, 0);
+  change('entryPrice', '');
+  assert.equal(get('fibError').hidden, true, 'genuinely blank entry is allowed');
+  assert.equal(get('fibPlan').hidden, true);
+  assert.equal(get('fibLevels').children.length, 8);
+  change('entryPrice', '110');
+  assert.equal(get('fibPlan').hidden, false);
+  assert.equal(get('fibPlanTable').hidden, false);
+}
+console.log('Fibonacci optional number input and entry plan validation: ok');
