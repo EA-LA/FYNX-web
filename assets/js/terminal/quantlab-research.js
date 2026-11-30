@@ -260,6 +260,51 @@
     }
     return n ? {n, above, below, inside: n - above - below} : null;
   }
+  function fittedBandMisses(returns, dailyVol, dates, center, span, side = 'both') {
+    if (!finite(center) || !Number.isInteger(span) || span < 1) return [];
+    const rows = [];
+    for (let i = Math.max(0, returns.length - span); i < returns.length; i++) {
+      const ret = returns[i], vol = dailyVol[i];
+      if (!finite(ret) || !finite(vol) || vol <= 0 || !dates[i]) continue;
+      const above = ret > center + 2 * vol, below = ret < center - 2 * vol;
+      if (!(above && side !== 'below' || below && side !== 'above')) continue;
+      const z = (ret - center) / vol;
+      if (finite(z)) rows.push({date: dates[i], ret, bound: center + (above ? 2 : -2) * vol, z});
+    }
+    rows.sort((a, b) => Math.abs(b.z) - Math.abs(a.z) || b.date.localeCompare(a.date));
+    return rows.slice(0, 5);
+  }
+  function fittedBandMissCard(a) {
+    const title = 'Largest returns outside the fitted band', controls = el('div', 'fx-ql-row');
+    const label = el('label', '', 'Band side'), side = el('select'), out = el('div'), status = note('');
+    side.style.minHeight = '44px'; status.setAttribute('role', 'status');
+    for (const [value, text] of [['both', 'Both sides'], ['above', 'Above the band'], ['below', 'Below the band']]) {
+      const option = el('option', '', text); option.value = value; side.append(option);
+    }
+    side.addEventListener('change', update); label.append(side); controls.append(label);
+    out.style.cssText = 'min-width:0;max-width:100%;overflow-x:auto';
+    out.setAttribute('role', 'region'); out.setAttribute('aria-label', 'Band breach observations');
+    function update() {
+      const rows = fittedBandMisses(a.r, a.condVol, a.dates, a.g.mean, 756, side.value);
+      status.textContent = rows.length ? `Showing ${rows.length} of the largest measured breaches on this side.` : 'No measured breaches for this selection.';
+      if (!rows.length) { out.removeAttribute('tabindex'); out.replaceChildren(); return; }
+      out.tabIndex = 0;
+      const t = el('table', 'fx-ql-tbl'), head = el('thead'), hr = el('tr'), body = el('tbody');
+      t.setAttribute('aria-label', title);
+      for (const value of ['Date', 'Log return', 'Band edge', 'Move in σ']) {
+        const th = el('th', '', value); th.scope = 'col'; th.style.whiteSpace = 'normal'; hr.append(th);
+      }
+      head.append(hr);
+      for (const item of rows) {
+        const row = el('tr'), th = el('th', '', item.date); th.scope = 'row';
+        row.append(th, el('td', '', pct(item.ret, 2)), el('td', '', pct(item.bound, 2)), el('td', '', num(item.z, 2)));
+        body.append(row);
+      }
+      t.append(head, body); out.replaceChildren(t);
+    }
+    update();
+    return card(title, controls, status, out, note('Uses the same up-to-756 observations as the chart. The ranking uses the absolute distance from the fitted mean in daily standard deviations (σ). A move exactly on the edge is inside the band. These are fitted-history observations, not out-of-sample forecast errors.'));
+  }
   function fittedBandCard(a) {
     const scroll = el('div'); scroll.style.overflowX = 'auto';
     const table = el('table', 'fx-ql-tbl'), head = el('thead'), h = el('tr'), body = el('tbody');
@@ -305,7 +350,7 @@
       : `No significant clustering in this sample: the autocorrelation of |returns| is ${num(a.rhoAbs[1], 3)} at lag 1 with Ljung–Box p = ${pFmt(a.lbA.p)}.`;
     out.append(verdict);
     const c1 = chartBox(260); out.append(card('DAILY RETURNS AND THE GARCH ±2σ ENVELOPE (LAST 3 YEARS)', c1, note('Grey bars are daily returns. The amber band is ±2 conditional standard deviations from the fitted GARCH(1,1): it widens after big moves and narrows in calm spells, which is what clustering looks like.')));
-    out.append(fittedBandCard(a));
+    out.append(fittedBandCard(a), fittedBandMissCard(a));
     const two = el('div', 'fx-qr-two'), c2 = chartBox(240), c3 = chartBox(240);
     two.append(card('AUTOCORRELATION: RETURNS VS |RETURNS|', c2, note(`Lag in trading days. Returns (grey) sit inside the noise band, so direction is hard to predict. |Returns| (amber) stay positive for months: size is predictable.`)),
       card('VOLATILITY FORECAST (NEXT 63 DAYS)', c3, note(`From today’s ${pct(a.vNow)} toward the long-run ${pct(a.vLong)} at the speed set by α+β = ${a.g.pers.toFixed(3)}.`)));
@@ -820,5 +865,5 @@
     T.PAGE_NAMES.push('VCLUST', 'GARCH', 'ISEAS', 'SEASONALITY', 'FACTOR', 'RMOM', 'MOMENTUM');
   }
   if (T.DESK_DEFS?.quant) Object.assign(T.DESK_DEFS.quant, {slots: ['oflow', 'panic', 'mcvar', 'vclust', 'iseas', 'factor', 'rmom'], grid: {cols: '1fr 1fr 1fr 1fr 1fr 1fr', areas: ['s1 s1 s1 s2 s2 s2', 's1 s1 s1 s2 s2 s2', 's3 s3 s4 s4 s5 s5', 's6 s6 s6 s7 s7 s7']}});
-  T.QuantResearch = {acf, garch, rmomPauseSummary, rmomPauseReturnText, rollingBetaSummary, weekdayHourRows, fittedBandCoverage, ols, ljungBox, chi2p, intradayReturns, loadBars, mean, sd, ui: {frame, label, lineChart, heatmap, heatColor, legendScale, card, chartBox, note, chips, symbolBox, pill, betaBar}};
+  T.QuantResearch = {acf, garch, rmomPauseSummary, rmomPauseReturnText, rollingBetaSummary, weekdayHourRows, fittedBandCoverage, fittedBandMisses, ols, ljungBox, chi2p, intradayReturns, loadBars, mean, sd, ui: {frame, label, lineChart, heatmap, heatColor, legendScale, card, chartBox, note, chips, symbolBox, pill, betaBar}};
 });
