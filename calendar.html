@@ -66,7 +66,10 @@
       border-radius:999px;
       background:var(--chip);
       margin-bottom:14px;
-      overflow-x:auto;
+      /* Wrap module tabs instead of clipping labels or keyboard focus. */
+      flex-wrap:wrap;
+      overflow:visible;
+      min-width:0;
       max-width:100%;
     }
     .calendar-mode-btn{
@@ -80,7 +83,11 @@
       cursor:pointer;
       transition:.18s ease;
       font-family:inherit;
-      white-space:nowrap;
+      min-width:0;
+      max-width:100%;
+      min-height:44px;
+      white-space:normal;
+      overflow-wrap:anywhere;
     }
     .calendar-mode-btn.active{
       background:color-mix(in oklab, var(--surface) 96%, transparent);
@@ -89,7 +96,7 @@
     }
     .calendar-mode-btn:focus-visible{
       outline:3px solid var(--text);
-      outline-offset:3px;
+      outline-offset:-3px;
     }
     .mode-content{ display:none; }
     .mode-content.active{ display:block; }
