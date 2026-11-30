@@ -197,3 +197,36 @@ test('paid note guidance counts raw spaces but preserves a longer restored draft
     assert.ok(saves[0].input.notes.endsWith('\n\nNote: ' + notes));
   } finally { recovered.close(); }
 });
+
+test('paid note save keeps keyboard focus and blocks duplicates while pending', async () => {
+  for (const moveFocus of [false, true]) {
+    let failSave;
+    const h = harness({ user: true, tier: 'starter', call: data => {
+      if (data.action === 'save' && !failSave) return new Promise((_, reject) => { failSave = reject; });
+    } });
+    try {
+      await h.open();
+      const note = h.doc.querySelector('[name="notes"]');
+      note.value = 'Synthetic thesis';
+      const save = h.doc.querySelector('button[form="newsMembershipForm"]');
+      save.focus();
+      h.submit(); await tick();
+      assert.equal(h.doc.activeElement, save);
+      assert.equal(save.getAttribute('aria-disabled'), 'true');
+      h.submit(); await tick();
+      assert.equal(h.calls.filter(x => x.action === 'save').length, 1);
+      if (moveFocus) note.focus();
+      failSave(Error('Temporary interruption')); await tick();
+      assert.equal(h.doc.querySelector('button[form="newsMembershipForm"]'), save);
+      assert.equal(h.doc.activeElement, moveFocus ? note : save);
+      assert.equal(save.hasAttribute('aria-disabled'), false);
+      assert.equal(note.value, 'Synthetic thesis');
+      assert.match(h.doc.querySelector('[role="status"]').textContent, /Temporary interruption/);
+      h.submit(); await tick();
+      const saves = h.calls.filter(x => x.action === 'save');
+      assert.equal(saves.length, 2);
+      assert.equal(saves[0].requestId, saves[1].requestId);
+      assert.deepEqual(saves[0].input, saves[1].input);
+    } finally { h.close(); }
+  }
+});
