@@ -71,9 +71,28 @@ function csv(trades){
  };
  return {csv:'Date,Symbol,Session,Realized P/L,Notes\r\n'+trades.map(t=>[t.date,t.symbol,t.session,t.pl,t.notes].map((v,i)=>safe(v,i===3)).join(',')).join('\r\n'),rows:trades.length};
 }
+// Scope CSV by the recorded calendar date, not the timestamp used for ordering.
+function journalExport(input,trades){
+ const bound=(value,label)=>{
+  if(value===undefined||value==='')return null;
+  const date=recordedJournalDate(value);
+  if(!date)throw Error(label+' must be a valid calendar date.');
+  return date;
+ };
+ const startDate=bound(input.startDate,'Start date'),endDate=bound(input.endDate,'End date');
+ if(!startDate&&!endDate)return csv(trades);
+ if(startDate&&endDate&&startDate>endDate)throw Error('Start date must be on or before end date.');
+ const filtered=trades.filter(trade=>{
+  const date=recordedJournalDate(trade?.date);
+  return date&&(!startDate||date>=startDate)&&(!endDate||date<=endDate);
+ });
+ // Echo applied bounds so the client will not offer an unfiltered download
+ // during a staggered release with an older callable.
+ return {...csv(filtered),dateRange:{startDate,endDate}};
+}
 function run(product,d={},trades=[]){
  if(product==='analytics')return analytics(trades);
- if(product==='export')return csv(trades);
+ if(product==='export')return journalExport(d,trades);
  if(product==='risk'){
   const result=risk(d);
   // The risk calculation above validates these exact inputs and their orientation.

@@ -508,3 +508,36 @@ test('Journal drawdown distinguishes a starting baseline, missing date and unres
  assert.deepEqual(run('analytics',{},[{pl:0},{pl:10}]).maxDrawdownPeriod,{});
  assert.deepEqual(run('analytics',{},[]).maxDrawdownPeriod,{});
 });
+
+test('paid Journal CSV date window is inclusive and uses recorded dates while retaining blank P/L',()=>{
+ const rows=[
+  {date:'2026-10-31',dateTs:Date.parse('2026-11-01T01:00:00Z'),symbol:'BEFORE',pl:1},
+  {date:'2026-11-01',dateTs:Date.parse('2026-10-31T23:00:00Z'),symbol:'IN-START'},
+  {date:'2026-11-30',symbol:'IN-END',pl:-5,notes:'end, with comma'},
+  {date:'2026-12-01',symbol:'AFTER'},
+  {date:'2026-11-31',symbol:'BAD-DATE'},
+  {dateTs:Date.parse('2026-11-15T00:00:00Z'),symbol:'NO-DATE'}
+ ];
+ const full=run('export',{},rows);
+ assert.equal(full.rows,6);
+ assert.deepEqual(run('export',{startDate:'',endDate:''},rows),full);
+ assert.deepEqual(Object.keys(full),['csv','rows']);
+ const result=run('export',{startDate:'2026-11-01',endDate:'2026-11-30'},rows);
+ const [head,...filtered]=result.csv.split('\r\n');
+ assert.equal(head,full.csv.split('\r\n')[0]);
+ assert.deepEqual(filtered,['"2026-11-01","IN-START","","",""','"2026-11-30","IN-END","","-5","end, with comma"']);
+ assert.equal(result.rows,2);
+ assert.deepEqual(result.dateRange,{startDate:'2026-11-01',endDate:'2026-11-30'});
+ assert.equal(run('export',{startDate:'2026-11-01',endDate:'2026-11-01'},rows).rows,1);
+ assert.equal(run('export',{startDate:'2026-11-30'},rows).rows,2);
+ assert.equal(run('export',{endDate:'2026-11-01'},rows).rows,2);
+ assert.equal(run('export',{startDate:'2026-12-02'},rows).rows,0);
+});
+
+test('paid Journal CSV rejects impossible or reversed bounds instead of widening the export',()=>{
+ for(const startDate of [null,0,{},'2026-11-31','11/01/2026','2026-11-01T07:00:00Z']){
+  assert.throws(()=>run('export',{startDate},[]),/Start date must be a valid calendar date/);
+ }
+ assert.throws(()=>run('export',{endDate:'2026-02-29'},[]),/End date must be a valid calendar date/);
+ assert.throws(()=>run('export',{startDate:'2026-11-30',endDate:'2026-11-01'},[]),/Start date must be on or before end date/);
+});
