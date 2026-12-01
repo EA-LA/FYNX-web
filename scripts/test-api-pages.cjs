@@ -74,6 +74,28 @@ for (const file of files) {
  console.log(`${files.length} API pages: local links, fragments, metadata, mobile-menu state, language switching, copy control and JS example passed.`);
 })();
 
+// Public access and catalog copy must not promise plan-independent quotas
+// or advertise documented preview products as available in the test environment.
+const accessPage = new JSDOM(fs.readFileSync(path.join(root, 'api/access.html'), 'utf8'));
+const accessSection = accessPage.window.document.querySelector('.section');
+assert.match(accessSection.textContent, /available plans, included live calls per UTC calendar month, and requests per second/);
+assert.doesNotMatch(accessSection.textContent, /50,000 live calls|30 requests per second/);
+assert.equal(accessSection.querySelector('a[href="/api/workspace.html#billing"]')?.textContent, 'Billing in your verified workspace');
+assert(accessSection.querySelector('a[href="/api/pricing.html"]'), 'Public plan comparison remains reachable');
+accessPage.window.close();
+
+const overviewPage = new JSDOM(fs.readFileSync(path.join(root, 'api/index.html'), 'utf8'));
+const overview = overviewPage.window.document;
+const heroCopy = overview.querySelector('.hero .lead').textContent;
+assert.match(heroCopy, /five API products with free test access/);
+assert.match(heroCopy, /Finance Tools and Options are documented in preview and await activation/);
+const catalogCards = [...overview.querySelectorAll('.catalog-card')];
+const status = card => card.querySelector('.card-number').textContent.split(' / ')[1];
+assert.equal(catalogCards.filter(card => status(card) === 'AVAILABLE').length, 5);
+assert.deepEqual(catalogCards.filter(card => status(card) === 'PREVIEW').map(card => card.getAttribute('href')),
+  ['/api/finance.html', '/api/options.html']);
+overviewPage.window.close();
+
 // Execute the copyable product example, so missing contract metadata cannot
 // silently make a public first request fail while the docs example still works.
 const riskPage = new JSDOM(fs.readFileSync(path.join(root, 'api/risk.html'), 'utf8'));
