@@ -44,6 +44,17 @@
  const compareRows=new Map();
  let compareSelectionLost=false,compareRefreshFailed=false;
 
+ // These are directional report columns, not total open interest or numbers of traders.
+ const compositionPercent=new Intl.NumberFormat(undefined,{style:'percent',maximumFractionDigits:2});
+ function directionalComposition(row,group){
+  const long=Number(row[group+'_positions_long_all']),short=Number(row[group+'_positions_short_all']);
+  const counts=long.toLocaleString()+' long / '+short.toLocaleString()+' short';
+  if(!long&&!short)return counts+' · Long share not available (no directional positions)';
+  const share=long/(long+short);
+  const display=long&&share<0.0001?'<0.01%':short&&share>0.9999?'>99.99%':compositionPercent.format(share);
+  return counts+' · '+display+' long share';
+ }
+
  function showComparison(){
   if(!canCompare||!reportDate)return;
   const first=compareRows.get(compareFirst.value),second=compareRows.get(compareSecond.value);
@@ -69,7 +80,9 @@
    for(const [label,value] of [
     ['Non-commercial net',position('noncomm')],
     ['Commercial net',position('comm')],
-    ['Open interest',interest.toLocaleString()+' contracts']
+    ['Open interest',interest.toLocaleString()+' contracts'],
+    ['Non-commercial directional mix (long/short contracts, excluding spreads)',directionalComposition(row,'noncomm')],
+    ['Commercial directional mix (long/short contracts)',directionalComposition(row,'comm')]
    ]){
     const term=document.createElement('dt'),definition=document.createElement('dd');
     term.textContent=label;definition.textContent=value;metrics.append(term,definition);
