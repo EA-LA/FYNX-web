@@ -110,3 +110,75 @@ console.log('fibonacci entry marks: ok');
   assert.equal(get('fibPlanTable').hidden, false);
 }
 console.log('Fibonacci optional number input and entry plan validation: ok');
+
+
+// Custom pullback is a preview until the user explicitly applies the displayed price.
+{
+  const nodes = new Map();
+  function node() {
+    return {
+      value: '', get valueAsNumber() { return this.value === '' ? NaN : Number(this.value); },
+      validity: { badInput: false }, disabled: false, hidden: false, textContent: '', children: [], listeners: {}, attrs: {},
+      setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; },
+      addEventListener(event, cb) { this.listeners[event] = cb; },
+      append(...items) { this.children.push(...items); }, replaceChildren(...items) { this.children = items; }
+    };
+  }
+  const get = id => { if (!nodes.has(id)) nodes.set(id, node()); return nodes.get(id); };
+  const set = (id, value) => { get(id).value = value; };
+  for (const [id, value] of Object.entries({ swingHigh: '120', swingLow: '100', trendDirection: 'up', pricePrecision: '2', entryPrice: '110', stopPrice: '101' })) set(id, value);
+  const document = { getElementById: get, createElement: node };
+  const source = fs.readFileSync(path.join(__dirname, '../assets/js/fibonacci-calculator.js'), 'utf8');
+  require('node:vm').runInNewContext(source, { document });
+  const button = get('useCustomEntry');
+  const change = (id, value, event = 'input') => { set(id, value); get(id).listeners[event](); };
+  const click = () => button.listeners.click();
+  assert.equal(button.disabled, true);
+  change('customPullback', '70.5');
+  assert.equal(button.disabled, false);
+  assert.equal(get('entryPrice').value, '110', 'preview must not replace an existing entry');
+  click();
+  assert.equal(get('entryPrice').value, '105.90');
+  assert.equal(get('stopPrice').value, '101');
+  assert.equal(get('fibPlanTable').hidden, false);
+  assert.match(get('customPullbackResult').textContent, /Entry price updated/);
+  change('trendDirection', 'down', 'change');
+  assert.equal(get('entryPrice').value, '105.90', 'direction change must not reapply entry');
+  change('stopPrice', '119');
+  click();
+  assert.equal(get('entryPrice').value, '114.10');
+  assert.equal(get('stopPrice').value, '119');
+  assert.equal(get('fibPlanTable').hidden, false);
+  change('pricePrecision', '3', 'change');
+  click();
+  assert.equal(get('entryPrice').value, '114.100');
+  for (const value of ['', '101', '-1', '70.1234']) {
+    change('customPullback', value);
+    assert.equal(button.disabled, true);
+    click(); // even a synthetic click must not apply invalid or empty input
+    assert.equal(get('entryPrice').value, '114.100');
+  }
+  get('customPullback').validity.badInput = true;
+  change('customPullback', '');
+  assert.equal(button.disabled, true);
+  get('customPullback').validity.badInput = false;
+  change('customPullback', '50');
+  change('swingHigh', '90');
+  assert.equal(button.disabled, true);
+  change('swingLow', '0.0001');
+  change('swingHigh', '0.0002');
+  change('pricePrecision', '2', 'change');
+  assert.equal(button.disabled, true, 'do not apply a displayed zero');
+  assert.match(get('customPullbackResult').textContent, /Increase price precision/);
+  change('pricePrecision', '5', 'change');
+  assert.equal(button.disabled, false);
+  click();
+  assert.equal(get('entryPrice').value, '0.00015');
+  get('resetBtn').listeners.click();
+  assert.equal(button.disabled, true);
+  assert.equal(get('customPullback').value, '');
+  assert.equal(get('entryPrice').value, '1.1124');
+  assert.match(html, /<button\b[^>]*id="useCustomEntry"[^>]*type="button"[^>]*disabled>/);
+  assert.match(html, /#useCustomEntry:focus-visible/);
+}
+console.log('Fibonacci custom pullback to entry: preview, explicit application, precision, validation and reset passed.');
