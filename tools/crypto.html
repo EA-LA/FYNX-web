@@ -550,7 +550,7 @@
       const feePercent = parseFloat(feePercentInput.value || "0");
       const tradeType = tradeTypeInput.value;
 
-      if (![capital, entryPrice, exitPrice, feePercent].every(Number.isFinite)) {
+      if (hasBadInput(feePercentInput) || ![capital, entryPrice, exitPrice, feePercent].every(Number.isFinite)) {
         resultArea.className = "result-box";
         resultArea.innerHTML = `<div class="result-line"><strong>Error:</strong> Please fill in all numeric fields with valid values.</div>`;
         return;
@@ -656,15 +656,17 @@
     function cryptoPlanCheck({ capital, entryPrice, feeRate, tradeType, netPnL, price }) {
       const targetText = targetProfitInput.value.trim();
       const stopText = stopPriceInput.value.trim();
-      if (!targetText && !stopText) return "";
+      const badTarget = hasBadInput(targetProfitInput);
+      const badStop = hasBadInput(stopPriceInput);
+      if (!targetText && !stopText && !badTarget && !badStop) return "";
       const quantity = capital / entryPrice;
       const long = tradeType === "long";
       const netAt = exit => (long ? 1 : -1) * (exit - entryPrice) * quantity - capital * feeRate - exit * quantity * feeRate;
       const move = exit => signedPct((exit / entryPrice - 1) * 100) + " from entry";
       const rows = [], notes = [];
-      if (targetText) {
+      if (targetText || badTarget) {
         const target = parseFloat(targetText);
-        if (!Number.isFinite(target) || target <= 0) {
+        if (badTarget || !Number.isFinite(target) || target <= 0) {
           notes.push("Target profit must be a number above 0.");
         } else {
           const exit = long ? entryPrice * (1 + feeRate + target / capital) / (1 - feeRate) : entryPrice * (1 - feeRate - target / capital) / (1 + feeRate);
@@ -672,9 +674,9 @@
           else notes.push("A short of " + money(capital) + " cannot make " + money(target) + ": even if the price fell to 0 the most it could make after fees is " + money(capital * (1 - feeRate)) + ".");
         }
       }
-      if (stopText) {
+      if (stopText || badStop) {
         const stop = parseFloat(stopText);
-        if (!Number.isFinite(stop) || stop <= 0) {
+        if (badStop || !Number.isFinite(stop) || stop <= 0) {
           notes.push("Stop price must be a number above 0.");
         } else if (long ? stop >= entryPrice : stop <= entryPrice) {
           notes.push("For a " + (long ? "long the stop goes below" : "short the stop goes above") + " the entry price of " + price(entryPrice) + ".");
