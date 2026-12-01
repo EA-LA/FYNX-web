@@ -545,15 +545,23 @@
     box.replaceChildren(s);
   }
   function backtestChart(box, r, key2) {
-    const w = Math.max(240, box.clientWidth || 600), h = Math.max(140, box.clientHeight || 220), padL = 46, padR = 8, padT = 8, padB = 18, iw = w - padL - padR, ih = h - padT - padB, N = r.bt.length;
-    const lo = Math.min(...r.bt.map(b => Math.min(b.r, -b[key2]))), hi = Math.max(...r.bt.map(b => b.r));
-    const X = i => padL + i / (N - 1) * iw, Y = v => padT + (hi - v) / (hi - lo || 1) * ih;
+    const N = r.bt.length;
+    box.hidden = !N;
+    if (!N) { box.replaceChildren(); return; }
+    const w = Math.max(240, box.clientWidth || 600), h = Math.max(140, box.clientHeight || 220), padL = 46, padR = 8, padT = 8, padB = 18, iw = w - padL - padR, ih = h - padT - padB;
+    const lo = Math.min(0, ...r.bt.map(b => Math.min(b.r, -b[key2]))), hi = Math.max(0, ...r.bt.map(b => Math.max(b.r, -b[key2])));
+    // Center each observation in its slot so the first and last bars cannot be clipped.
+    const X = i => padL + (i + 0.5) / N * iw, Y = v => padT + (hi - v) / (hi - lo || 1) * ih;
     const s = svg('svg', {viewBox: `0 0 ${w} ${h}`, role: 'img', 'aria-label': 'Daily portfolio returns against the model VaR line; red marks show days worse than VaR'});
-    const bw = Math.max(0.6, iw / N - 0.3);
+    const bw = N === 1 ? 12 : Math.min(iw / N, Math.max(0.6, iw / N - 0.3));
     r.bt.forEach((b, i) => { const bad = b.r < -b[key2]; s.append(svg('rect', {x: X(i) - bw / 2, y: Math.min(Y(0), Y(b.r)), width: bw, height: Math.abs(Y(b.r) - Y(0)), fill: bad ? '#ff3b30' : b.r >= 0 ? '#3ecf8e' : '#7d8a83', 'fill-opacity': bad ? 1 : 0.55})); });
-    let d = ''; r.bt.forEach((b, i) => d += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(-b[key2]).toFixed(1)); s.append(svg('path', {d, fill: 'none', stroke: '#ffb000', 'stroke-width': 1.3}));
-    for (const v of [lo, 0, hi]) { const tx = svg('text', {x: padL - 4, y: Y(v) + 3, 'text-anchor': 'end', fill: '#6f7c75', 'font-size': 9.5, 'font-family': 'IBM Plex Mono, monospace'}); tx.textContent = (v * 100).toFixed(1) + '%'; s.append(tx); }
-    [0, Math.floor(N / 2), N - 1].forEach((i, k) => { const tx = svg('text', {x: X(i), y: h - 4, 'text-anchor': k === 0 ? 'start' : k === 2 ? 'end' : 'middle', fill: '#6f7c75', 'font-size': 9.5, 'font-family': 'IBM Plex Mono, monospace'}); tx.textContent = r.bt[i].date; s.append(tx); });
+    if (N === 1) s.append(svg('circle', {cx: X(0), cy: Y(-r.bt[0][key2]), r: 3, fill: '#ffb000'}));
+    else {
+      const d = r.bt.map((b, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(-b[key2]).toFixed(1)).join('');
+      s.append(svg('path', {d, fill: 'none', stroke: '#ffb000', 'stroke-width': 1.3}));
+    }
+    for (const v of new Set([lo, 0, hi])) { const tx = svg('text', {x: padL - 4, y: Y(v) + 3, 'text-anchor': 'end', fill: '#6f7c75', 'font-size': 9.5, 'font-family': 'IBM Plex Mono, monospace'}); tx.textContent = (v * 100).toFixed(1) + '%'; s.append(tx); }
+    for (const i of new Set([0, Math.floor(N / 2), N - 1])) { const tx = svg('text', {x: X(i), y: h - 4, 'text-anchor': N === 1 ? 'middle' : i === 0 ? 'start' : i === N - 1 ? 'end' : 'middle', fill: '#6f7c75', 'font-size': 9.5, 'font-family': 'IBM Plex Mono, monospace'}); tx.textContent = r.bt[i].date; s.append(tx); }
     box.replaceChildren(s);
   }
   function verdict(t, label) {

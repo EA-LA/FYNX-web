@@ -1494,3 +1494,80 @@ test('text you may want to copy (headlines, prices, tables) stays selectable', a
   for (const [sel, v] of r) assert.notEqual(v, 'none', `${sel} is still selectable`);
   assert.deepEqual(errors, []); await ctx.close();
 });
+
+/* ---------- MCVAR: synthetic aligned daily closes at the 250-day warm-up boundary ---------- */
+function mcvarCloses(returns) {
+  const dates = [];
+  for (let t = Date.UTC(2025, 0, 1); dates.length <= returns; t += 86400000) {
+    const day = new Date(t);
+    if (day.getUTCDay() % 6) dates.push(day.toISOString().slice(0, 10));
+  }
+  const prices = (initial, phase) => dates.map((_, i) => initial * Math.exp(i / 2000 + Math.sin(i / phase) / 10));
+  return {dates, series: {SPY: prices(100, 7), TLT: prices(110, 11)}};
+}
+for (const width of [1365, 390]) {
+  for (const count of [250, 251, 252, 285]) {
+    test(`MCVAR shows the backtest for ${count} returns at ${width}px`, async () => {
+      const payload = mcvarCloses(count);
+      const {ctx, page, errors} = await boot({width, phone: width === 390, plan: {tier: 'free'}, intercept(url, route, json) {
+        if (url.pathname === '/fn/market.js' && url.searchParams.get('op') === 'closes' &&
+            url.searchParams.get('symbols')?.split(',').every(s => s === 'SPY' || s === 'TLT')) return json(route, payload);
+      }});
+      try {
+        await command(page, 'MCVAR');
+        const card = page.locator('.fx-ql-card').filter({has: page.getByRole('heading', {name: 'DID REALITY BEAT THE MODEL? (1-DAY VAR BACKTEST)'})});
+        await card.waitFor();
+        await page.clock.runFor(100);
+        assert.equal((await usageCharges(page)).filter(c => c.key.startsWith('Portfolio risk simulator|')).length, 1);
+        assert.equal(await page.getByRole('img', {name: /Distribution of 10,000/}).count(), 1, 'simulation still renders');
+        for (const label of ['Historical simulation', 'Normal (parametric)']) {
+          const tab = card.getByRole('button', {name: label, exact: true});
+          await (width === 390 ? tab.tap() : tab.click());
+          const chart = card.getByRole('img', {name: /Daily portfolio returns/});
+          if (count === 250) {
+            assert.equal(await chart.count(), 0);
+            assert.equal(await card.locator('.fx-ql-chart').isVisible(), false);
+            assert.equal(await card.getByText('Not enough history for a backtest.', {exact: true}).isVisible(), true);
+            continue;
+          }
+          assert.match(await card.locator('.fx-ql-verdict').innerText(), new RegExp(`of ${count - 250} days`));
+          const plot = await chart.evaluate(svg => ({
+            size: svg.viewBox.baseVal.width,
+            rectangles: [...svg.querySelectorAll('rect')].map(rect => [rect.x.baseVal.value, rect.width.baseVal.value]),
+            dates: [...svg.querySelectorAll('text')].map(n => n.textContent).filter(s => /^\d{4}-\d{2}-\d{2}$/.test(s)),
+            point: svg.querySelector('circle')?.outerHTML,
+            markup: svg.innerHTML,
+          }));
+          assert.doesNotMatch(plot.markup, /NaN|Infinity/);
+          assert.equal(plot.rectangles.length, count - 250);
+          assert.ok(plot.rectangles.every(([x, w]) => x >= 0 && x + w <= plot.size + 0.01), 'bars stay inside the chart');
+          const actualDates = payload.dates.slice(251), middle = Math.floor(actualDates.length / 2);
+          const expectedDates = [...new Set([actualDates[0], actualDates[middle], actualDates.at(-1)])];
+          assert.deepEqual(plot.dates, expectedDates);
+          if (count === 251) {
+            const [x, w] = plot.rectangles[0];
+            assert.ok(Math.abs(x + w / 2 - (46 + (plot.size - 46 - 8) / 2)) < 0.01, 'the single return is centered');
+            assert.ok(plot.point, 'a lone VaR value has a visible marker, not a path with only a move command');
+          }
+        }
+        assert.deepEqual(errors, []);
+      } finally {
+        await ctx.close();
+      }
+    });
+  }
+}
+
+test('MCVAR with an exhausted analysis allowance remains locked before requesting closes', async () => {
+  const {ctx, page, seen} = await boot({plan: {tier: 'free', used: 5}});
+  try {
+    await command(page, 'MCVAR');
+    const body = page.locator('#fx-page-body');
+    await body.locator('.fxp-lock').waitFor();
+    assert.match(await body.locator('.fxp-lock').innerText(), /Portfolio risk simulator is ready/);
+    assert.equal(await body.locator('.fx-ql-page').count(), 0);
+    assert.equal(seen.some(url => new URL(url).searchParams.get('op') === 'closes'), false);
+  } finally {
+    await ctx.close();
+  }
+});
