@@ -70,6 +70,17 @@
     return hi;
   }
 
+  // Avoid multiplying variances before taking their square roots. Reject
+  // unrepresentable intermediate values rather than returning a false r.
+  function safePearson(sxy, sxx, syy) {
+    if (!Number.isFinite(sxy) || !Number.isFinite(sxx) || !Number.isFinite(syy)
+      || !(sxx > 0) || !(syy > 0)) return null;
+    const denominator = Math.sqrt(sxx) * Math.sqrt(syy);
+    const r = sxy / denominator;
+    return denominator > 0 && Number.isFinite(denominator) && Number.isFinite(r)
+      ? Math.max(-1, Math.min(1, r)) : null;
+  }
+
   function describe(x, y) {
     const n = Array.isArray(x) ? x.length : 0;
     if (n < 3 || !Array.isArray(y) || y.length !== n || !x.every(Number.isFinite) || !y.every(Number.isFinite)) return null;
@@ -80,9 +91,8 @@
       const dx = x[i] - meanX, dy = y[i] - meanY;
       sxy += dx * dy; sxx += dx * dx; syy += dy * dy;
     }
-    if (!(sxx > 0) || !(syy > 0)) return null;
-    let r = sxy / Math.sqrt(sxx * syy);
-    r = Math.max(-1, Math.min(1, r));
+    const r = safePearson(sxy, sxx, syy);
+    if (r === null) return null;
     const df = n - 2;
     const perfect = Math.abs(r) > 1 - 1e-12;
     const t = perfect ? (r > 0 ? Infinity : -Infinity) : r * Math.sqrt(df / (1 - r * r));
@@ -113,8 +123,7 @@
       const dx = x[i] - mx, dy = y[i] - my;
       sxy += dx * dy; sxx += dx * dx; syy += dy * dy;
     }
-    if (!(sxx > 0) || !(syy > 0)) return null;
-    return Math.max(-1, Math.min(1, sxy / Math.sqrt(sxx * syy)));
+    return safePearson(sxy, sxx, syy);
   }
 
   // Default rolling window: 20 pairs from 40, 10 from 20, 5 from 10 (at least two windows' worth of data).
@@ -130,7 +139,7 @@
     return [5, 10, 20, 30, 60, 120].filter(w => w * 2 <= n);
   }
 
-  // Correlation of every run of `w` consecutive pairs, in list order. Windows where a series is flat get r = null.
+  // Correlation of every run of `w` consecutive pairs, in list order. Flat or numerically unrepresentable windows get r = null.
   function rolling(x, y, w) {
     const n = Array.isArray(x) ? x.length : 0;
     if (!Number.isInteger(w) || w < 3 || n < w + 1 || !Array.isArray(y) || y.length !== n
