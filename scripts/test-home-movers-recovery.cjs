@@ -460,3 +460,26 @@ test('a scheduled recovery marks the existing retry busy without starting duplic
     assert.equal(app.host().querySelector('[data-movers-retry]').textContent, 'Retry');
   } finally { app.close(); }
 });
+
+
+test('initial movers loading is announced and decorative skeletons are hidden from assistive technology', async () => {
+  const app = setup('stall');
+  try {
+    const host = app.host();
+    const panel = host.querySelector('[role="tabpanel"]');
+    assert.equal(panel.querySelector('[role="status"]').textContent, 'Loading market movers…');
+    assert.equal(panel.querySelectorAll('.fx-mv-skel[aria-hidden="true"]').length, 5);
+    host.querySelector('[data-tab="crypto"]').click();
+    assert.equal(panel.querySelector('[role="status"]').textContent, 'Loading market movers…');
+    [...app.timeouts.values()][0]();
+    await flush(); await flush();
+    assert.equal(panel.querySelectorAll('.fx-mv-skel').length, 0);
+    assert.match(panel.textContent, /temporarily unavailable/);
+    const styles = host.ownerDocument.getElementById('fx-movers-style').textContent;
+    assert.match(styles, /\.fx-movers-retry\{[^}]*min-height:44px/);
+    app.mode('ok'); panel.querySelector('[data-movers-retry]').click();
+    await flush(); await flush();
+    assert.doesNotMatch(panel.textContent, /Loading market movers/);
+    assert.equal(panel.querySelector('[data-movers-retry]'), null);
+  } finally { app.close(); }
+});
