@@ -20,17 +20,21 @@
     if (!nums.every(Number.isFinite) || entry <= 0 || lot <= 0 || pipSize <= 0 || pipValue <= 0 || commission < 0 || spread < 0) return [];
     const dir = type === 'sell' ? -1 : 1;
     const perPip = pipValue * lot;
+    if (!Number.isFinite(perPip) || perPip <= 0) return [];
     const yours = Math.round(spread * 1e6) / 1e6;
+    if (!Number.isFinite(yours)) return [];
     const list = PRESETS.filter((s) => Math.abs(s - yours) > 1e-9).map((s) => ({ spread: s, yours: false }));
     list.push({ spread: yours, yours: true });
     list.sort((a, b) => a.spread - b.spread);
     const own = (yours * perPip) + commission;
-    return list.map((r) => {
+    if (!Number.isFinite(own)) return [];
+    const rows = list.map((r) => {
       const cost = r.spread * perPip + commission;
       const pips = cost / perPip;
       const be = entry + dir * pips * pipSize;
-      return { spread: r.spread, yours: r.yours, cost, pips, breakEven: be > 0 ? be : null, extra: cost - own };
+      return { spread: r.spread, yours: r.yours, cost, pips, breakEven: Number.isFinite(be) && be > 0 ? be : null, extra: cost - own, valid: [cost, pips, be, cost - own].every(Number.isFinite) };
     });
+    return rows.every(r => r.valid) ? rows.map(({ valid, ...row }) => row) : [];
   }
 
   function money(v) {
