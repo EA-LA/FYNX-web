@@ -1321,3 +1321,38 @@ test('paid saved Journal comparison preserves tiny currency amounts and signed c
   assert.equal(h.calls.some(d=>['save','delete'].includes(d.action)),false);
  }finally{h.close();}
 });
+
+test('paid workspace duplicate action names keep stable ordinals through filtering and confirmation',async()=>{
+ const items=[
+  {id:'a',name:'Monday plan',product:'review',input:{notes:'First review'},result:{}},
+  {id:'b',name:'Monday plan',product:'review',input:{notes:'Second review'},result:{}},
+  {id:'c',name:'Monday plan',product:'simulation',locked:true,input:{},result:{}}
+ ];
+ const h=await load({user:true,tier:'starter',query:'?tool=review',handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const doc=h.document,rows=[...doc.querySelectorAll('#savedItems article')];
+  const buttons=rows.map(row=>[...row.querySelectorAll('button')]);
+  for(const [i,btns] of buttons.entries()){
+   assert.deepEqual(btns.map(b=>b.textContent),['Open','Delete','Confirm delete','Cancel']);
+   const context=i===2?'Monday plan (Drawdown simulator)':'Monday plan (Trading process review) ('+(i+1)+' of 2)';
+   assert.deepEqual(btns.map(b=>b.getAttribute('aria-label')),['Open ','Delete ','Confirm delete ','Cancel deletion of '].map(action=>action+context));
+  }
+  const filter=doc.getElementById('savedToolFilter');
+  filter.value='review';filter.dispatchEvent(new doc.defaultView.Event('change',{bubbles:true}));
+  const search=doc.getElementById('savedSearch');
+  search.value='Monday';search.dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));
+  assert.deepEqual(rows.map(row=>row.hidden),[false,false,true]);
+  const [open,remove,confirm,cancel]=buttons[1];
+  assert.match(open.getAttribute('aria-label'),/\(2 of 2\)$/);
+  remove.click();
+  assert.equal(doc.activeElement,confirm);
+  assert.match(doc.activeElement.getAttribute('aria-label'),/^Confirm delete .*\(2 of 2\)$/);
+  assert.equal(buttons[0][2].hidden,true);
+  cancel.click();
+  assert.equal(doc.activeElement,remove);
+  open.click();
+  assert.equal(doc.getElementById('tool-notes').value,'Second review');
+  assert.equal(doc.activeElement.id,'toolTitle');
+  assert.deepEqual(h.calls.map(d=>d.action),['status','list']);
+ }finally{h.close();}
+});
