@@ -1407,3 +1407,28 @@ test('sign-out releases an old paid operation without publishing its error',asyn
   assert.doesNotMatch(doc.getElementById('accessMessage').textContent,/Included/);
  }finally{if(fail)fail(Error('cleanup'));h.close();}
 });
+
+test('explicit checkout return tool takes precedence over an older remembered tool',async()=>{
+ for(const outcome of ['cancelled','complete']){
+  const h=await load({user:true,tier:'starter',query:'?checkout='+outcome+'&tool=simulation',rememberedTool:'risk'});
+  try{
+   assert.equal(h.location.searchParams.get('tool'),'simulation');
+   assert.equal(h.document.querySelector('#productCards button[data-key="simulation"]').getAttribute('aria-pressed'),'true');
+   assert.doesNotMatch(h.document.getElementById('accessMessage').textContent,/Included/);
+   assert.equal(h.calls.filter(c=>c.action==='checkout').length,0);
+  }finally{h.close();}
+ }
+});
+test('legacy checkout fallback does not override a later explicit tool on history navigation',async()=>{
+ const h=await load({user:true,tier:'starter',query:'?checkout=cancelled',rememberedTool:'simulation'});
+ try{
+  assert.equal(h.location.searchParams.get('tool'),'simulation');
+  h.document.querySelector('#productCards button[data-key="risk"]').click();
+  assert.equal(h.location.searchParams.get('tool'),'risk');
+  h.document.defaultView.dispatchEvent(new h.document.defaultView.Event('popstate'));
+  assert.equal(h.location.searchParams.get('tool'),'risk');
+  assert.equal(h.document.querySelector('#productCards button[data-key="risk"]').getAttribute('aria-pressed'),'true');
+  assert.match(h.document.getElementById('accessMessage').textContent,/Included/);
+  assert.equal(h.calls.filter(c=>c.action==='checkout').length,0);
+ }finally{h.close();}
+});

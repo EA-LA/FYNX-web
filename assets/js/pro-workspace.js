@@ -11,7 +11,8 @@ const checkoutToolKey='fynxProCheckoutTool';
 const toolDrafts=new Map();
 const checkoutOutcome=()=>new URLSearchParams(location.search).get('checkout');
 function rememberTool(tool){try{sessionStorage.setItem(checkoutToolKey,tool);}catch{}}
-const requestedTool=()=>{let key=new URLSearchParams(location.search).get('tool');if(['complete','cancelled'].includes(checkoutOutcome())){try{const saved=sessionStorage.getItem(checkoutToolKey);if(Object.hasOwn(catalog,saved))key=saved;}catch{}}return Object.hasOwn(catalog,key)?key:'analytics';};
+// Prefer the explicit server return route (or a later tool selection); storage is only a legacy fallback.
+const requestedTool=()=>{let key=new URLSearchParams(location.search).get('tool');if(!Object.hasOwn(catalog,key)&&['complete','cancelled'].includes(checkoutOutcome())){try{const saved=sessionStorage.getItem(checkoutToolKey);if(Object.hasOwn(catalog,saved))key=saved;}catch{}}return Object.hasOwn(catalog,key)?key:'analytics';};
 const returnPath=()=>'/pro.html?tool='+selected+'#workbench';
 const signInPath=()=>'/auth/login.html?returnTo='+encodeURIComponent(returnPath());
 const title=k=>k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase()).replace(/PL/g,'P/L');
