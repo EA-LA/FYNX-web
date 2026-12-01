@@ -17,12 +17,14 @@
  function summary(){return `${Date.now()-Date.parse(reportDate)>10*86400000?'Older report (over 10 days) — ':''}Positions as of ${reportDate.slice(0,10)} · ${rows.length} contracts · Retrieved ${new Date(retrievedAt).toLocaleString()} · Weekly CFTC Legacy Futures Only. Net positions = long minus short contracts.`;}
  const number=new Intl.NumberFormat(undefined,{signDisplay:'exceptZero'});
  const percent=new Intl.NumberFormat(undefined,{style:'percent',signDisplay:'exceptZero',maximumFractionDigits:2});
- function formatNet(net,openInterest){
-  if(!netPercent?.checked)return number.format(net);
+ function formatShare(net,openInterest){
   if(!openInterest)return 'Not available';
   const fraction=net/openInterest;
   if(fraction!==0&&Math.abs(fraction)<0.0001)return fraction>0?'Net long <0.01%':'Net short <0.01%';
   return percent.format(fraction);
+ }
+ function formatNet(net,openInterest){
+  return netPercent?.checked ? formatShare(net,openInterest) : number.format(net);
  }
  function updateNetDisplay(){
   const suffix=netPercent?.checked?' (% of open interest)':'';
@@ -35,6 +37,74 @@
  const MAX_SAVED=100;
  const validCode=code=>typeof code==='string'&&/^[a-zA-Z0-9_-]{1,24}$/.test(code);
  const codeOf=row=>typeof row.cftc_contract_market_code==='string'?row.cftc_contract_market_code:'';
+ const comparePanel=document.getElementById('cotCompare');
+ const compareFirst=document.getElementById('cotCompareFirst'),compareSecond=document.getElementById('cotCompareSecond');
+ const compareStatus=document.getElementById('cotCompareStatus'),compareResults=document.getElementById('cotCompareResults');
+ const canCompare=Boolean(comparePanel&&compareFirst&&compareSecond&&compareStatus&&compareResults);
+ const compareRows=new Map();
+ let compareSelectionLost=false,compareRefreshFailed=false;
+
+ function showComparison(){
+  if(!canCompare||!reportDate)return;
+  const first=compareRows.get(compareFirst.value),second=compareRows.get(compareSecond.value);
+  const qualify=(Date.now()-Date.parse(reportDate)>10*86400000?' Older report (over 10 days).':'')+
+    (compareRefreshFailed?' Refresh failed. Showing the previous verified report.':'');
+  const dateLabel='Report date: '+reportDate.slice(0,10)+'.';
+  compareResults.replaceChildren();
+  if(!first||!second||first===second){
+   const hint=compareRows.size<2?'This report does not contain two unambiguous contract codes.'
+     :compareSelectionLost?'A selected contract is missing or ambiguous in this report. Choose another contract.'
+     :first&&first===second?'Choose two different contracts.':'Choose two contracts from this report.';
+   compareStatus.textContent=hint+' '+dateLabel+qualify;
+   return;
+  }
+  for(const row of [first,second]){
+   const card=document.createElement('article'),heading=document.createElement('h3'),metrics=document.createElement('dl');
+   heading.textContent=row.market_and_exchange_names+' ('+codeOf(row)+')';
+   const interest=Number(row.open_interest_all);
+   const position=(group)=>{
+    const net=Number(row[group+'_positions_long_all'])-Number(row[group+'_positions_short_all']);
+    return number.format(net)+' contracts · '+(interest?formatShare(net,interest)+' of open interest':'Share not available (zero open interest)');
+   };
+   for(const [label,value] of [
+    ['Non-commercial net',position('noncomm')],
+    ['Commercial net',position('comm')],
+    ['Open interest',interest.toLocaleString()+' contracts']
+   ]){
+    const term=document.createElement('dt'),definition=document.createElement('dd');
+    term.textContent=label;definition.textContent=value;metrics.append(term,definition);
+   }
+   card.append(heading,metrics);compareResults.append(card);
+  }
+  compareStatus.textContent='Comparing '+first.market_and_exchange_names+' and '+second.market_and_exchange_names+'. '+dateLabel+qualify;
+ }
+ function updateComparisonReport(){
+  if(!canCompare)return;
+  compareRows.clear();
+  const seen=new Set();
+  for(const row of rows){
+   const code=codeOf(row);
+   if(!validCode(code))continue;
+   if(seen.has(code))compareRows.delete(code);
+   else { seen.add(code);compareRows.set(code,row); }
+  }
+  compareSelectionLost=false;compareRefreshFailed=false;
+  for(const picker of [compareFirst,compareSecond]){
+   const previous=picker.value;
+   const blank=document.createElement('option');blank.value='';blank.textContent='Choose a contract';
+   const options=document.createDocumentFragment();
+   for(const [code,row] of compareRows){
+    const option=document.createElement('option');
+    option.value=code;option.textContent=row.market_and_exchange_names+' ('+code+')';options.append(option);
+   }
+   picker.replaceChildren(blank,options);
+   if(compareRows.has(previous))picker.value=previous;
+   else if(previous)compareSelectionLost=true;
+   picker.disabled=compareRows.size<2;
+  }
+  comparePanel.hidden=false;
+  showComparison();
+ }
  let savedCodes=new Set(),savedIssue='';
  function parseSaved(raw){
   if(raw===null)return new Set();
@@ -207,8 +277,8 @@
    result.push(...page);if(page.length<1000)break;if(offset===9000)throw Error('Report exceeds supported size');
   }
   if(!result.length||result.some(r=>typeof r.market_and_exchange_names!=='string'||!r.market_and_exchange_names.trim()||r.report_date_as_yyyy_mm_dd!==date||fields.some(k=>typeof r[k]!=='string'||!/^\d+$/.test(r[k])||!Number.isSafeInteger(Number(r[k])))))throw Error('Invalid positions');
-  rows=result;reportDate=date;retrievedAt=new Date().toISOString();render();status.textContent=summary();exportStatus.textContent='';
- }catch(e){window.FynxMonitor?.report('feed','feed-load',e);status.textContent=rows.length?summary()+' Refresh failed — previous observations retained; check the official report.':'CFTC data is unavailable right now. Open the official report below or retry. No estimated positions are shown.';}finally{busy=false;refresh.disabled=false;updateExportAvailability();}}
+  rows=result;reportDate=date;retrievedAt=new Date().toISOString();render();updateComparisonReport();status.textContent=summary();exportStatus.textContent='';
+ }catch(e){if(rows.length&&canCompare){compareRefreshFailed=true;showComparison();}window.FynxMonitor?.report('feed','feed-load',e);status.textContent=rows.length?summary()+' Refresh failed — previous observations retained; check the official report.':'CFTC data is unavailable right now. Open the official report below or retry. No estimated positions are shown.';}finally{busy=false;refresh.disabled=false;updateExportAvailability();}}
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
  window.addEventListener('pageshow',event=>{if(event.persisted)load();});
  if(sortMenu){
@@ -228,5 +298,8 @@
   catch{savedIssue='Saved contracts changed in another tab but could not be read. Existing data was left unchanged.';}
   render();updateSavedStatus();
  });
+ if(canCompare)for(const picker of [compareFirst,compareSecond]){
+  picker.addEventListener('change',()=>{compareSelectionLost=false;showComparison();});
+ }
  refresh.addEventListener('click',load);exportButton.addEventListener('click',downloadCSV);updateExportAvailability();load();
 })();
