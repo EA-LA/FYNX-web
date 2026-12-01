@@ -996,6 +996,14 @@
       #fynx-home-content .nr-side > .nr-chart { grid-column: 2; grid-row: 1; }
       #fynx-home-content .nr-side > .nr-sessions { grid-column: 2; grid-row: 2; }
     }
+    /* Keep dashboard section titles and navigation readable in narrow cards and at larger text sizes. */
+    #fynx-home-content .nr-section-head { flex-wrap: wrap; row-gap: 4px; }
+    #fynx-home-content .nr-section-head > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+    #fynx-home-content .nr-section-head > a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    @media (max-width: 700px) {
+      #fynx-home-content .nr-section-head { align-items: center; }
+      #fynx-home-content .nr-section-head > a { display: inline-flex; align-items: center; min-height: 44px; }
+    }
     /* Free-tool shortcuts and journal figures must fit narrow dashboard cards. */
     #fynx-home-content .nr-journal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #fynx-home-content .nr-journal-grid strong { overflow-wrap: anywhere; }
