@@ -129,6 +129,10 @@ write('accessibility.html',page({title:'Connection Help & Lightweight Browsing |
 // Related links are generated from the same canonical inventory as search and sitemap.
 for(const e of entries){
  const file=e.url.endsWith('/')?e.url.slice(1)+'index.html':e.url.slice(1);if(companyFiles.has(file))continue;let html=fs.readFileSync(path.join(root,file),'utf8');
+ // Contact needs stable support links, not unrelated rolling market headlines.
+ if(file==='contact.html'){
+  html=replaceBlock(html,'discovery-related',`<section class="resource-related" aria-label="Support resources"><div><span class="discovery-kicker">FYNX SUPPORT</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/accessibility.html"><strong>Connection help</strong><span>Troubleshoot sign-in, charts and network access.</span></a><a href="/directory.html"><strong>Lightweight directory</strong><span>Browse public resources without JavaScript or sign-in.</span></a><a href="/partners.html"><strong>Partnership information</strong><span>Explore FYNX partnership opportunities.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section>`);write(file,html);continue;
+ }
  const guide=guides[path.basename(file,'.html')];
  let related=(publicProducts[e.url]?publicProducts[e.url].related.map(s=>entries.find(x=>x.url==='/'+(aliases[`tools/${s}.html`]||`tools/${s}.html`))).filter(Boolean):file.startsWith('tools/')&&guide?guide[5].map(s=>entries.find(x=>x.url==='/'+(aliases[`tools/${s}.html`]||`tools/${s}.html`))).filter(Boolean):entries.filter(x=>x.url!==e.url&&x.category===e.category&&(!e.topic||x.topic===e.topic)).slice(0,3));
  related=related.filter((item,index,list)=>item.url!==e.url&&list.findIndex(other=>other.url===item.url)===index);
