@@ -1248,3 +1248,35 @@ test('paid Journal comparison never subtracts unmatched or unverified currencies
   assert.equal(h.calls.some(d=>['save','delete'].includes(d.action)),false);
  }finally{h.close();}
 });
+
+test('paid saved workspace actions identify their own record for assistive technology',async()=>{
+ const items=[
+  {id:'a',name:'London setup',product:'risk',input:{},result:{}},
+  {id:'b',name:'Weekly stress',product:'portfolio',locked:true},
+  {id:'c',name:'',product:'legacy'}
+ ];
+ const h=await load({user:true,tier:'starter',handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const rows=[...h.document.querySelectorAll('#savedItems article')];
+  assert.equal(rows.length,3);
+  const contexts=['London setup (Position risk planner)','Weekly stress (Portfolio stress test)','Untitled workspace (legacy)'];
+  for(let i=0;i<rows.length;i++){
+   const buttons=[...rows[i].querySelectorAll('button')];
+   assert.deepEqual(buttons.map(b=>b.textContent),['Open','Delete','Confirm delete','Cancel']);
+   assert.deepEqual(buttons.map(b=>b.getAttribute('aria-label')),['Open ','Delete ','Confirm delete ','Cancel deletion of '].map(a=>a+contexts[i]));
+   assert.equal(buttons[0].disabled,i!==0);
+   assert.equal(buttons[2].hidden,true);
+   assert.equal(buttons[3].hidden,true);
+  }
+  const [,remove,confirm,cancel]=rows[0].querySelectorAll('button');
+  remove.click();
+  assert.equal(h.document.activeElement,confirm);
+  assert.equal(confirm.hidden,false);
+  assert.equal(cancel.hidden,false);
+  cancel.click();
+  assert.equal(h.document.activeElement,remove);
+  assert.equal(confirm.hidden,true);
+  assert.equal(cancel.hidden,true);
+  assert.equal(h.calls.filter(d=>d.action==='delete').length,0);
+ }finally{h.close();}
+});
