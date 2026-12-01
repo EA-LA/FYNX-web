@@ -5,6 +5,8 @@ on:
       - 'assets/js/fibonacci-calculator.js'
       - 'scripts/test-fibonacci.cjs'
       - 'scripts/test-fibonacci-live-input.cjs'
+      - 'scripts/test-fibonacci-entry-plan.cjs'
+      - 'tools/fibonacci.html'
       - '.github/workflows/fibonacci-live-input.yml'
   workflow_dispatch:
 
@@ -23,7 +25,9 @@ jobs:
           node --check assets/js/fibonacci-calculator.js
           node --check scripts/test-fibonacci.cjs
           node --check scripts/test-fibonacci-live-input.cjs
+          node --check scripts/test-fibonacci-entry-plan.cjs
       - name: Validate Fibonacci math and live input behavior
         run: |
           node scripts/test-fibonacci.cjs
           node scripts/test-fibonacci-live-input.cjs
+          node scripts/test-fibonacci-entry-plan.cjs
