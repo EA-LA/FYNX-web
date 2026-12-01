@@ -64,7 +64,7 @@ for (const [expression, expected] of [
     key('Enter');
     assert.equal(copy.disabled, false);
     copy.click();
-    await Promise.resolve();
+    await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(copied, ['100000000000000000']);
     assert.equal(status.textContent, 'Result copied.');
     key('Escape');
@@ -76,14 +76,19 @@ for (const [expression, expected] of [
     key('0'); key('Enter');
     window.navigator.clipboard.writeText = async () => { throw Error('denied'); };
     copy.click();
-    await Promise.resolve();
+    await new Promise(resolve => setImmediate(resolve));
     assert.match(status.textContent, /Could not copy/);
+    Object.defineProperty(window.navigator, 'clipboard', { configurable: true, value: undefined });
+    copy.click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(status.textContent, /Could not copy/, 'unavailable clipboard gives manual fallback');
+    Object.defineProperty(window.navigator, 'clipboard', { configurable: true, value: {} });
     let resolveCopy;
     window.navigator.clipboard.writeText = () => new Promise(resolve => { resolveCopy = resolve; });
     copy.click();
     key('Escape');
     resolveCopy();
-    await Promise.resolve();
+    await new Promise(resolve => setImmediate(resolve));
     assert.equal(status.textContent, '', 'late clipboard response cannot describe a new expression');
     assert.equal(copy.disabled, true);
   } finally {
