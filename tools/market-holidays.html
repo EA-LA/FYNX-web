@@ -196,6 +196,10 @@
       border-color:#0b0b0b!important;
       color:#f3f3f3!important;
     }
+    .holiday-filter-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+    #clearHolidayFilters{min-height:44px;max-width:100%;white-space:normal}
+    #clearHolidayFilters:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+    #clearHolidayFilters[aria-disabled="true"]{opacity:.55;cursor:default}
     #downloadHolidays{min-height:44px}
     #downloadHolidays:focus-visible{outline:2px solid currentColor;outline-offset:3px}
     #downloadHolidays:disabled{opacity:.42;cursor:not-allowed}
@@ -499,7 +503,10 @@
 
         <div class="group">
           <label>Filter</label>
-          <button id="impactBtn" type="button" aria-pressed="false">High Impact Only</button>
+          <div class="holiday-filter-actions">
+            <button id="impactBtn" type="button" aria-pressed="false">High Impact Only</button>
+            <button id="clearHolidayFilters" type="button" aria-disabled="true" title="Keep the selected year and view">Clear market filters</button>
+          </div>
         </div>
 
 
@@ -522,7 +529,7 @@
       </div>
 
       <div class="statline">
-        <span>Showing <span id="count" style="opacity:.92">0</span> events for <span id="yearTxt" style="opacity:.92">2026</span></span>
+        <span role="status">Showing <span id="count" style="opacity:.92">0</span> events for <span id="yearTxt" style="opacity:.92">2026</span></span>
         <span class="dotSep">•</span>
         <span>Dates use the exchange calendar; closing times use the named exchange timezone.</span>
       </div>
@@ -926,6 +933,7 @@
     const marketSel = document.getElementById("marketSel");
     const yearSel = document.getElementById("yearSel");
     const impactBtn = document.getElementById("impactBtn");
+    const clearFilters = document.getElementById("clearHolidayFilters");
     const downloadHolidays = document.getElementById("downloadHolidays");
     const calendarExportStatus = document.getElementById("calendarExportStatus");
     const lookupDate = document.getElementById("holidayDateLookup");
@@ -1180,8 +1188,13 @@
     }
 
     /* ------------------------------ Render all ------------------------------ */
+    function hasMarketFilters() {
+      return state.region !== "all" || state.market !== "all" || state.highImpactOnly;
+    }
+
     function render() {
       const items = filtered();
+      clearFilters.setAttribute("aria-disabled", String(!hasMarketFilters()));
       countEl.textContent = String(items.length);
       calendarExportStatus.textContent = '';
       downloadHolidays.disabled = items.length === 0;
@@ -1211,6 +1224,15 @@
       render();
     });
 
+
+    clearFilters.addEventListener("click", () => {
+      if (!hasMarketFilters()) return;
+      state.region = regionSel.value = "all";
+      state.market = marketSel.value = "all";
+      state.highImpactOnly = false;
+      setPressed(impactBtn, false);
+      render();
+    });
 
     viewList.addEventListener("click", () => { setView("list"); render(); });
     viewTimeline.addEventListener("click", () => { setView("timeline"); render(); });
