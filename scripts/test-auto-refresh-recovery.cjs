@@ -310,3 +310,47 @@ test('a registered refresh control hides its countdown during a manual-only opt-
     assert.equal(chip.hidden, false);
   } finally { app.close(); }
 });
+
+test('a reused toolbar button registers when a text-only replacement makes it a refresh', async () => {
+  const app = await setup();
+  try {
+    const button = app.document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Loading…';
+    app.document.querySelector('main').append(button);
+    await new Promise(resolve => app.window.setTimeout(resolve, 0));
+    assert.equal(button.dataset.fxAuto, undefined);
+    button.textContent = 'Refresh';
+    await new Promise(resolve => app.window.setTimeout(resolve, 0));
+    assert.equal(button.dataset.fxAuto, '1');
+    assert.equal(button.nextElementSibling.classList.contains('fx-auto'), true);
+    let calls = 0;
+    button.addEventListener('click', () => calls++);
+    app.advance(10 * 60 * 1000 + 1);
+    assert.equal(calls, 1);
+  } finally { app.close(); }
+});
+
+test('a direct label text-node edit registers exactly one refresh countdown', async () => {
+  const app = await setup();
+  try {
+    const button = app.document.createElement('button');
+    button.type = 'button';
+    button.innerHTML = '<span>Loading…</span>';
+    const toolbar = app.document.createElement('div');
+    toolbar.append(button);
+    app.document.querySelector('main').append(toolbar);
+    await new Promise(resolve => app.window.setTimeout(resolve, 0));
+    assert.equal(button.dataset.fxAuto, undefined);
+    button.firstChild.firstChild.data = 'Refresh';
+    await new Promise(resolve => app.window.setTimeout(resolve, 0));
+    assert.equal(button.dataset.fxAuto, '1');
+    button.firstChild.firstChild.data = 'Refresh now';
+    await new Promise(resolve => app.window.setTimeout(resolve, 0));
+    assert.equal(toolbar.querySelectorAll('.fx-auto').length, 1);
+    let calls = 0;
+    button.addEventListener('click', () => calls++);
+    app.advance(10 * 60 * 1000 + 1);
+    assert.equal(calls, 1);
+  } finally { app.close(); }
+});
