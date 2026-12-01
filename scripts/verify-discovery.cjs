@@ -56,6 +56,19 @@ assert.equal(directory.window.document.querySelectorAll('script').length,0,'Ligh
  notFound.window.close();
 }
 
+// Contact recovery links must remain relevant when the article inventory changes.
+{
+ const contact=new JSDOM(fs.readFileSync(path.join(root,'contact.html'),'utf8'),{url:base+'/contact.html'});
+ const doc=contact.window.document;
+ const section=doc.querySelector('main section.resource-related[aria-label="Support resources"]');
+ assert(section,'Contact must offer support resources');
+ const targets=['/accessibility.html','/directory.html','/partners.html','/explore.html'];
+ assert.deepEqual([...section.querySelectorAll('a[href]')].map(a=>a.getAttribute('href')),targets);
+ for(const target of targets)assert(fs.existsSync(path.join(root,target.slice(1))),'Missing support page: '+target);
+ assert.equal(doc.querySelectorAll('main a[href^="mailto:"]').length,2,'Preserve both contact methods');
+ contact.window.close();
+}
+
 const links=new Set([...library.window.document.querySelectorAll('a[href]')].map(a=>a.pathname));
 const plainLinks=new Set([...directory.window.document.querySelectorAll('a[href]')].map(a=>a.pathname));
 // The no-script directory must outlive the rolling article inventory.
