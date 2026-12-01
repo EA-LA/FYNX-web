@@ -132,7 +132,12 @@ function run(product,d={},trades=[]){
    if(!rounded)return '<0.001% '+(percent<0?'down':'up');
    return (rounded>0?'+':'')+rounded+'%';
   };
-  return {...result,tradeDirection:target>entry?'Long':'Short',stopMoveFromEntry:move(stop),targetMoveFromEntry:move(target),breakEvenWinRate:breakEvenWinRate(result.rewardRisk),notice:result.notice+' '+breakEvenNotice+' Stop and target moves are signed price changes from entry, not changes in account equity.'};
+  // Gross exposure is based on sized units at entry, not the risk budget or a margin quote.
+  const notional=result.units*entry*Number(d.multiplier??1)*Number(d.rate??1);
+  const notionalMultiple=notional/Number(d.balance);
+  const entryNotional=Number.isFinite(notional)?notional:null;
+  const entryNotionalToEquity=Number.isFinite(notionalMultiple)?notionalMultiple:null;
+  return {...result,tradeDirection:target>entry?'Long':'Short',stopMoveFromEntry:move(stop),targetMoveFromEntry:move(target),breakEvenWinRate:breakEvenWinRate(result.rewardRisk),entryNotional,entryNotionalToEquity,notice:result.notice+' '+breakEvenNotice+' Stop and target moves are signed price changes from entry, not changes in account equity. Entry notional is gross modeled exposure in account currency using the sized units. Entry notional to equity divides it by starting equity and is a multiple. These are not the risk budget, margin required, buying power or a liquidation threshold.'};
  }
  if(product==='scenarios'){
   const base=risk(d),multipliers=[0.5,1,1.5,2];
