@@ -73,3 +73,58 @@ test('page: table appears with the result and hides when inputs change', async (
   await tick();
   assert.equal(doc.querySelector('#beSpreadsBody .be-row th').textContent, '2 (yours)');
 });
+
+test('comparison rejects derived overflow and underflow instead of emitting nonfinite rows', () => {
+  const base = { type: 'buy', entry: 1.1, lot: 1, pipSize: 0.0001, pipValue: 10, commission: 7, spread: 1 };
+  for (const changes of [
+    { lot: 1e308 },
+    { lot: 1e-300, pipValue: 1e-300 },
+    { lot: 1e307, spread: 0, commission: 0 }
+  ]) assert.deepEqual(spreadRows({ ...base, ...changes }), []);
+});
+
+test('page rejects nonfinite results and does not quote P&L for impossible exits', async () => {
+  const { JSDOM } = require('jsdom');
+  const html = readFileSync(join(__dirname, '..', 'tools', 'breakeven.html'), 'utf8');
+  const inline = html.match(/<script>\s*(function clearResults\([\s\S]*?)<\/script>/)[1];
+  const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), { runScripts: 'outside-only' });
+  try {
+    const { window } = dom;
+    const doc = window.document;
+    window.eval(inline);
+    window.eval(readFileSync(join(__dirname, '..', 'assets', 'js', 'breakeven-spreads.js'), 'utf8'));
+    const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+    const set = changes => {
+      window.resetCalc();
+      for (const [id, value] of Object.entries(changes)) doc.getElementById(id).value = value;
+    };
+    for (const changes of [
+      { lot: '1e308' },
+      { lot: '1e-300', pipValue: '1e-300' },
+      { spread: '1e308' },
+      { lot: '1e-300', pipValue: '1', commission: '1e300' }
+    ]) {
+      window.resetCalc();
+      window.calc();
+      await tick();
+      assert.equal(doc.getElementById('beSpreads').hidden, false);
+      set(changes);
+      window.calc();
+      await tick();
+      assert.match(doc.getElementById('calculationStatus').textContent, /outside the supported calculation range/);
+      assert.equal(doc.getElementById('be').textContent, '—');
+      assert.equal(doc.getElementById('beMoves').hidden, true);
+      assert.equal(doc.getElementById('beSpreads').hidden, true);
+      assert.equal(doc.getElementById('beSpreadsBody').children.length, 0);
+    }
+    set({ entry: '0.001' });
+    window.calc();
+    const row = [...doc.querySelectorAll('#beMovesBody tr')].find(tr => tr.cells[0].textContent === '−20 pips');
+    assert.ok(row);
+    assert.equal(row.cells[1].textContent, 'below 0');
+    assert.equal(row.cells[2].textContent, '—');
+    assert.equal(row.cells[2].className, '');
+  } finally {
+    dom.window.close();
+  }
+});
