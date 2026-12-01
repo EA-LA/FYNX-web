@@ -447,7 +447,7 @@
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="stylesheet" href="/assets/css/api-calculator-pilot.css">
 <style>.scenario-link-status{margin:10px 0 0;font-size:13px;line-height:1.5;color:inherit;opacity:.85}.scenario-link-status:empty{display:none}.scenario-link-box{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:16px;padding:10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit}</style>
-<script src="/assets/js/scenario-link.js?v=20261111-scenario-privacy-4" defer></script>
+<script src="/assets/js/scenario-link.js?v=20261201-margin-blank-zero-1" defer></script>
 <link rel="canonical" href="https://www.fynxfinanceworld.com/tools/margin.html">
 <meta property="og:title" content="Forex Margin &amp; Leverage Calculator | FYNX">
 <meta property="og:description" content="Estimate required margin, notional position size, free margin and margin level for a leveraged forex trade.">
@@ -562,7 +562,7 @@
             <button class="btn secondary" id="resetBtn" type="button">
               <i class="fas fa-rotate-left"></i> Reset
             </button>
-            <button class="btn secondary" id="shareScenarioBtn" type="button" data-scenario-fields="pairType,accountBalance,lotSize,contractSize,entryPrice,leverage,conversionRate,pipSize,usedMarginExisting" data-scenario-run="calculateBtn"><i class="fas fa-link"></i> Copy scenario link</button>
+            <button class="btn secondary" id="shareScenarioBtn" type="button" data-scenario-fields="pairType,accountBalance,lotSize,contractSize,entryPrice,leverage,conversionRate,pipSize,usedMarginExisting" data-scenario-run="calculateBtn" data-scenario-blank-zero="usedMarginExisting"><i class="fas fa-link"></i> Copy scenario link</button>
           </div>
 
           <div class="hint">
@@ -845,6 +845,8 @@
       renderLeverage(null);
     }
 
+    const existingMarginInput = document.getElementById("usedMarginExisting");
+    const existingMarginError = "Enter a valid existing used margin, or leave it blank for zero.";
     function calculateMargin(){
       const pairType = document.getElementById("pairType").value;
       const balance = parseFloat(document.getElementById("accountBalance").value) || 0;
@@ -854,12 +856,14 @@
       const leverage = parseFloat(document.getElementById("leverage").value) || 0;
       const conversionRate = parseFloat(document.getElementById("conversionRate").value) || 0;
       const pipSize = parseFloat(document.getElementById("pipSize").value) || 0.0001;
-      const existingUsedMargin = parseFloat(document.getElementById("usedMarginExisting").value) || 0;
+      // An incomplete expression such as "1e" also exposes an empty value, but is not a blank field.
+      const badExistingMargin = existingMarginInput.validity.badInput;
+      const existingUsedMargin = parseFloat(existingMarginInput.value) || 0;
 
-      if(balance <= 0 || lotSize <= 0 || contractSize <= 0 || entryPrice <= 0 || leverage <= 0 || conversionRate <= 0 || existingUsedMargin < 0){
+      if(badExistingMargin || balance <= 0 || lotSize <= 0 || contractSize <= 0 || entryPrice <= 0 || leverage <= 0 || conversionRate <= 0 || existingUsedMargin < 0){
         resetOutput();
         resultShown = false;
-        setStatus("bad","Invalid inputs","All required values must be valid positive numbers.");
+        setStatus("bad","Invalid inputs",badExistingMargin ? existingMarginError : "All required values must be valid positive numbers.");
         return;
       }
 
@@ -988,6 +992,15 @@
       calculateMargin();
     });
 
+    document.getElementById("shareScenarioBtn").addEventListener("click", event => {
+      if (!existingMarginInput.validity.badInput) return;
+      event.stopImmediatePropagation();
+      calculateMargin();
+      const shareStatus = existingMarginInput.form.querySelector(".scenario-link-status");
+      if (shareStatus) shareStatus.textContent = existingMarginError;
+      existingMarginInput.reportValidity();
+    }, true);
+
     document.getElementById("resetBtn").addEventListener("click", () => {
       document.getElementById("pairType").value = "usdQuoted";
       document.getElementById("accountBalance").value = "5000";
@@ -1010,7 +1023,7 @@ window.fynxRiskPilot=async()=>{
  const meta={instrument_type:'forex',symbol:'FOREX.MODEL',account_currency:'USD',contract_size:'100000',quote_to_account_rate:'1'};
 calculateMargin();
  const type=value('pairType'),price=value('entryPrice');
- if(['lotSize','contractSize','entryPrice','leverage','conversionRate','accountBalance'].some(id=>!(Number(value(id))>0))||Number(value('usedMarginExisting'))<0)throw new Error('Correct the margin inputs first.');
+ if(existingMarginInput.validity.badInput||['lotSize','contractSize','entryPrice','leverage','conversionRate','accountBalance'].some(id=>!(Number(value(id))>0))||Number(value('usedMarginExisting'))<0)throw new Error('Correct the margin inputs first.');
  const rate=type==='usdQuoted'?'1':type==='usdBase'?new Decimal(1).div(price).toFixed(12):value('conversionRate');
  return {endpoint:'margin',input:{...meta,contract_size:value('contractSize'),entry_price:price,leverage:value('leverage'),lot_size:value('lotSize'),quote_to_account_rate:rate},resultKey:'required_margin',precision:2,local:number(document.getElementById('requiredMarginValue').textContent,2)};
 };

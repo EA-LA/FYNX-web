@@ -187,3 +187,75 @@ test('out-of-range derived margin results clear the summary and both comparison 
     } finally { dom.window.close(); }
   }
 });
+
+const scenarioSource = readFileSync(join(__dirname, '..', 'assets/js/scenario-link.js'), 'utf8');
+async function openMargin(query = '') {
+  const dom = new JSDOM(page, {url: 'https://www.fynxfinanceworld.com/tools/margin.html' + query, runScripts: 'outside-only'});
+  const {window} = dom, get = id => window.document.getElementById(id), copied = [];
+  Object.defineProperty(window.navigator, 'clipboard', {value: {writeText: async link => copied.push(link)}});
+  window.eval(inline);
+  window.eval(scenarioSource);
+  if (window.document.readyState === 'loading') {
+    await new Promise(resolve => window.document.addEventListener('DOMContentLoaded', resolve, {once: true}));
+  }
+  return {dom, window, get, copied};
+}
+
+test('an incomplete existing margin is not zero, shareable, or eligible for the API comparison', async () => {
+  const {dom, window, get, copied} = await openMargin();
+  try {
+    const field = get('usedMarginExisting');
+    // JSDOM does not implement native editing buffers. Chromium exposes this state after typing "1e".
+    field.value = '';
+    Object.defineProperty(field, 'validity', {configurable: true, value: {badInput: true}});
+    get('marginInputs').requestSubmit(get('calculateBtn'));
+    assert.equal(get('statusTitle').textContent, 'Invalid inputs');
+    assert.match(get('statusDesc').textContent, /valid existing used margin/);
+    for (const id of ['freeMarginValue', 'marginLevelValue', 'requiredMarginValue']) assert.equal(get(id).textContent, '—');
+    assert.ok(get('roomCard').hidden && get('levCard').hidden);
+    get('shareScenarioBtn').click();
+    assert.deepEqual(copied, []);
+    assert.match(window.document.querySelector('.scenario-link-status').textContent, /valid existing used margin/);
+    await assert.rejects(window.fynxRiskPilot(), /Correct the margin inputs first/);
+  } finally { dom.window.close(); }
+});
+
+test('shared Margin blanks roundtrip as explicit zero without changing old omitted links or initial defaults', async () => {
+  const from = await openMargin();
+  try {
+    assert.equal(from.get('usedMarginExisting').value, '500', 'fresh form still opens with sample amount');
+    from.get('usedMarginExisting').value = '';
+    from.get('calculateBtn').click();
+    assert.equal(from.get('freeMarginValue').textContent, '$1,333.33');
+    assert.equal(from.get('marginLevelValue').textContent, '136.36%');
+    from.get('shareScenarioBtn').click();
+    assert.equal(from.get('usedMarginExisting').value, '', 'copy never changes the visible value');
+    assert.equal(from.window.location.search, '', 'copy never exposes the inputs through navigation');
+    const blank = new URL(from.copied[0]);
+    assert.equal(blank.searchParams.get('usedMarginExisting'), '0');
+
+    for (const existing of ['0', undefined, '1500']) {
+      const url = new URL(blank);
+      if (existing === undefined) url.searchParams.delete('usedMarginExisting');
+      else url.searchParams.set('usedMarginExisting', existing);
+      const to = await openMargin(url.search);
+      try {
+        const expect = existing === '1500' ? ['1500', '-$166.67', '96.77%'] : existing === '0'
+          ? ['0', '$1,333.33', '136.36%'] : ['500', '$833.33', '120.00%'];
+        assert.deepEqual([to.get('usedMarginExisting').value, to.get('freeMarginValue').textContent, to.get('marginLevelValue').textContent], expect);
+      } finally { to.dom.window.close(); }
+    }
+
+    // The serializer's new normalization is opt-in; another page's blank still stays omitted.
+    const other = new JSDOM('<form><input id="optional" type="number"><span><button type="button" data-scenario-fields="optional">Copy</button></span></form>',
+      {url: 'https://www.fynxfinanceworld.com/tools/another.html', runScripts: 'outside-only'});
+    const copied = [];
+    try {
+      Object.defineProperty(other.window.navigator, 'clipboard', {value: {writeText: async link => copied.push(link)}});
+      other.window.eval(scenarioSource);
+      if (other.window.document.readyState === 'loading') await new Promise(resolve => other.window.document.addEventListener('DOMContentLoaded', resolve, {once: true}));
+      other.window.document.querySelector('button').click();
+      assert.equal(new URL(copied[0]).searchParams.has('optional'), false);
+    } finally { other.window.close(); }
+  } finally { from.dom.window.close(); }
+});
