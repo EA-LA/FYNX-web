@@ -298,6 +298,25 @@ test('older browsers can detect a mounted frame without MutationObserver', () =>
 });
 
 const currencies = fs.readFileSync(path.join(root, 'markets/currencies.html'), 'utf8');
+
+test('Currencies market-pair snapshot associates all five rows with their four column headings', () => {
+  assert.match(currencies, /<h2 [^>]*id="major-pairs-title">Major Pairs Snapshot<\/h2>/);
+  const table = currencies.match(/<table class="fx-pairs" aria-labelledby="major-pairs-title">([\s\S]*?)<\/table>/)?.[1];
+  assert.ok(table, 'Use a native data table with an accessible name');
+  const headers = [...table.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(([, value]) => value);
+  assert.deepEqual(headers, ['Pair', 'Type', 'Session', 'Status']);
+  const rows = [...table.matchAll(/<tr><th scope="row">([^<]+)<\/th>((?:<td>.*?<\/td>){3})<\/tr>/g)];
+  assert.deepEqual(rows.map(([,pair,cells]) =>
+    [pair,...[...cells.matchAll(/<td>(.*?)<\/td>/g)].map(([,cell]) => cell.replace(/<[^>]+>/g, ''))]), [
+    ['EUR/USD', 'Major', 'London / NY', 'Most traded'],
+    ['GBP/USD', 'Major', 'London / NY', 'Volatile'],
+    ['USD/JPY', 'Major', 'Tokyo / NY', 'Fast session flow'],
+    ['AUD/USD', 'Major', 'Sydney / NY', 'Commodity linked'],
+    ['USD/CHF', 'Major', 'London / NY', 'Risk-off flow'],
+  ]);
+});
+
+
 function conversionHarness({amount = '12.34', rate = 1.09} = {}) {
   function control(value) {
     const listeners = {};

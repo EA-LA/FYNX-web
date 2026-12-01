@@ -116,15 +116,20 @@
     .grid-2{display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-top:1rem}
     .section-title{font-size:1.15rem; margin-bottom:.9rem}
     .widget{min-height:330px; border:1px solid var(--border); border-radius:20px; overflow:hidden; background:var(--panel-2)}
-    .table{display:grid; gap:.7rem}
-    .row{
-      display:grid; grid-template-columns:1.1fr .9fr .8fr .8fr; gap:.75rem;
-      padding:.95rem 1rem; border:1px solid var(--border); border-radius:18px; background:var(--panel-2);
-      align-items:center;
+    .fx-pairs{
+      display:table; width:100%; table-layout:fixed; border-collapse:collapse; text-align:left;
     }
-    .row.head{font-weight:800; color:var(--muted)}
-    .pill{
-      display:inline-flex; align-items:center; justify-content:center; padding:.3rem .65rem;
+    .fx-pairs th,.fx-pairs td{
+      padding:.7rem .45rem; border-bottom:1px solid var(--border); overflow-wrap:anywhere;
+    }
+    .fx-pairs thead{color:var(--muted)}
+    .fx-pairs thead th:nth-child(1){width:23%}
+    .fx-pairs thead th:nth-child(2){width:17%}
+    .fx-pairs thead th:nth-child(3){width:26%}
+    .fx-pairs thead th:nth-child(4){width:34%}
+    .fx-pairs tbody tr{background:var(--panel-2)}
+    .fx-pairs .pill{
+      display:inline-block; padding:.3rem .65rem;
       border-radius:999px; border:1px solid var(--border); background:var(--panel); font-size:.78rem; font-weight:800;
     }
     .tool{
@@ -140,7 +145,11 @@
     @media (max-width:1050px){
       .hero,.grid-2{grid-template-columns:1fr}
       .stats{grid-template-columns:1fr}
-      .row{grid-template-columns:1fr 1fr}
+    }
+    @media (max-width:600px){
+      .fx-pairs{font-size:.86rem}
+      .fx-pairs th,.fx-pairs td{padding:.55rem .28rem}
+      .fx-pairs .pill{padding:.22rem .34rem}
     }
   .grid,.grid-2{align-items:start}
 </style>
@@ -237,15 +246,17 @@
 
     <section class="grid-2">
       <div class="card">
-        <div class="section-title">Major Pairs Snapshot</div>
-        <div class="table">
-          <div class="row head"><div>Pair</div><div>Type</div><div>Session</div><div>Status</div></div>
-          <div class="row"><div>EUR/USD</div><div>Major</div><div>London / NY</div><div><span class="pill">Most traded</span></div></div>
-          <div class="row"><div>GBP/USD</div><div>Major</div><div>London / NY</div><div><span class="pill">Volatile</span></div></div>
-          <div class="row"><div>USD/JPY</div><div>Major</div><div>Tokyo / NY</div><div><span class="pill">Fast session flow</span></div></div>
-          <div class="row"><div>AUD/USD</div><div>Major</div><div>Sydney / NY</div><div><span class="pill">Commodity linked</span></div></div>
-          <div class="row"><div>USD/CHF</div><div>Major</div><div>London / NY</div><div><span class="pill">Risk-off flow</span></div></div>
-        </div>
+        <h2 class="section-title" id="major-pairs-title">Major Pairs Snapshot</h2>
+        <table class="fx-pairs" aria-labelledby="major-pairs-title">
+          <thead><tr><th scope="col">Pair</th><th scope="col">Type</th><th scope="col">Session</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">EUR/USD</th><td>Major</td><td>London / NY</td><td><span class="pill">Most traded</span></td></tr>
+            <tr><th scope="row">GBP/USD</th><td>Major</td><td>London / NY</td><td><span class="pill">Volatile</span></td></tr>
+            <tr><th scope="row">USD/JPY</th><td>Major</td><td>Tokyo / NY</td><td><span class="pill">Fast session flow</span></td></tr>
+            <tr><th scope="row">AUD/USD</th><td>Major</td><td>Sydney / NY</td><td><span class="pill">Commodity linked</span></td></tr>
+            <tr><th scope="row">USD/CHF</th><td>Major</td><td>London / NY</td><td><span class="pill">Risk-off flow</span></td></tr>
+          </tbody>
+        </table>
       </div>
 
       <div class="card">
