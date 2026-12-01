@@ -164,3 +164,26 @@ test('editing any input clears the old result until Calculate is pressed', () =>
     assert.equal(doc.getElementById('requiredMarginValue').textContent, '—');
   } finally { dom.window.close(); }
 });
+
+test('out-of-range derived margin results clear the summary and both comparison cards', () => {
+  const cases = [
+    { lotSize: '1e308' }, // position units overflow
+    { accountBalance: '1e308', leverage: '1e308', usedMarginExisting: '0' }, // margin level overflow
+    { lotSize: '1e-300', contractSize: '1e-100' }, // position units underflow
+  ];
+  for (const values of cases) {
+    const { dom, doc } = runLev(values);
+    try {
+      assert.equal(doc.getElementById('statusTitle').textContent, 'Calculation out of range');
+      for (const id of ['requiredMarginValue', 'notionalValue', 'pipValueValue', 'totalUsedMarginValue', 'freeMarginValue', 'marginLevelValue']) {
+        assert.equal(doc.getElementById(id).textContent, '—', id);
+      }
+      assert.equal(doc.getElementById('roomCard').hidden, true);
+      assert.equal(doc.getElementById('levCard').hidden, true);
+      doc.getElementById('resetBtn').click();
+      assert.equal(doc.getElementById('requiredMarginValue').textContent, '$3,666.67');
+      assert.equal(doc.getElementById('roomCard').hidden, false);
+      assert.equal(doc.getElementById('levCard').hidden, false);
+    } finally { dom.window.close(); }
+  }
+});
