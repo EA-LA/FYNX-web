@@ -1280,3 +1280,44 @@ test('paid saved workspace actions identify their own record for assistive techn
   assert.equal(h.calls.filter(d=>d.action==='delete').length,0);
  }finally{h.close();}
 });
+
+test('paid simulation comparison preserves small signed changes instead of displaying zero',async()=>{
+ const tiny=0.0001220703125;
+ let result={endingEquityMedian:tiny,drawdownP90:2*tiny,lossFrequency:0};
+ const h=await load({user:true,tier:'pro',query:'?tool=simulation',handler:d=>d.action==='run'?{result}:undefined});
+ try{
+  const doc=h.document;
+  const submit=async()=>{doc.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));};
+  await submit();
+  doc.querySelector('.simulation-compare button').click();
+  result={endingEquityMedian:2*tiny,drawdownP90:tiny,lossFrequency:0};
+  await submit();
+  const changes=[...doc.querySelectorAll('.simulation-compare tbody tr')].map(row=>row.cells[3].textContent);
+  assert.deepEqual(changes,['+0.000122','-0.000122 pp','0 pp']);
+ }finally{h.close();}
+});
+
+test('paid saved Journal comparison preserves tiny currency amounts and signed changes',async()=>{
+ const tiny=0.0001220703125;
+ const saved={id:'tiny-snapshot',name:'Small result',product:'analytics',input:{},result:{trades:1,netPL:tiny,winRate:100,journalCurrency:{unit:'USD'}}};
+ let current={...saved.result,netPL:2*tiny};
+ const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>{
+  if(d.action==='list')return {items:[saved],limit:25};
+  if(d.action==='run')return {result:current};
+ }});
+ try{
+  const doc=h.document;
+  doc.querySelector('#savedItems article button').click();
+  const compare=doc.querySelector('[aria-labelledby="journal-snapshot-title"] button');
+  const row=()=>[...doc.querySelectorAll('#result section tbody tr')[1].cells].map(c=>c.textContent);
+  await compare.onclick();
+  assert.deepEqual(row(),['Net P/L','0.000122 USD','0.000244 USD','+0.000122 USD']);
+  current={...current,netPL:0};
+  await compare.onclick();
+  assert.deepEqual(row(),['Net P/L','0.000122 USD','0 USD','-0.000122 USD']);
+  current={...current,journalCurrency:{unit:'JPY'}};
+  await compare.onclick();
+  assert.equal(row()[3],'—');
+  assert.equal(h.calls.some(d=>['save','delete'].includes(d.action)),false);
+ }finally{h.close();}
+});
