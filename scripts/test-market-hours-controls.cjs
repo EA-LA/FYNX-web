@@ -11,6 +11,9 @@ assert.match(html, /<button\b[^>]*\bid="refreshBtn"[^>]*>/);
 assert.match(html, /<button\b[^>]*\bid="refreshBtn"[^>]*\btype="button"/);
 assert.match(html, /<div\b[^>]*\bid="tabs"[^>]*\brole="group"[^>]*\baria-label="Market type"/);
 assert.match(html, /\.btn:focus-visible,\s*\.tab:focus-visible/);
+assert.match(html, /\.axis \.tick:first-child\s*\{\s*transform:none;/);
+assert.match(html, /\.axis \.tick:last-child\s*\{\s*transform:translateX\(-100%\);/);
+assert.match(html, /left:clamp\(0px, calc\(var\(--now-position, 0%\) - 3em\), max\(0px, calc\(100% - 6em\)\)\);/);
 
 const start = html.indexOf('function buildTabs(){');
 const end = html.indexOf('\nfunction renderAxis(){', start);
@@ -86,6 +89,9 @@ console.log('Market Hours control semantics and stable renderer: PASS');
       const doc = window.document;
       window.eval(inline);
       const get = id => doc.getElementById(id);
+      // The clock label clamps independently of the true timeline marker.
+      assert.equal(get('nowTag').style.left, '', 'label must not bypass CSS clamping');
+      assert.equal(get('nowTag').style.getPropertyValue('--now-position'), get('nowLine').style.left);
       const tz = get('tz');
       tz.value = timezone;
       tz.dispatchEvent(new window.Event('change', { bubbles: true }));
