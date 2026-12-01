@@ -124,6 +124,10 @@
     @media(max-width:430px){#beSpreads th:nth-child(5),#beSpreads td:nth-child(5){display:none}}
     @media(max-width:360px){#beSpreads th,#beSpreads td{padding-left:.18rem;padding-right:.18rem}}
     .be-note{margin-top:.5rem;font-size:.8rem;line-height:1.45;color:var(--muted)}
+    .be-custom-exit{margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--panel-border);min-width:0}
+    .be-custom-exit label{display:block;font-weight:600}
+    .be-custom-exit input{min-width:0;min-height:44px;font:inherit}
+    #customExitResult{margin-top:.5rem;line-height:1.5;overflow-wrap:anywhere;color:var(--text)}
     @media(max-width:800px){
       .panel-grid{grid-template-columns:1fr}
     }
@@ -241,6 +245,12 @@
             </table>
           </div>
           <div class="be-note">Example moves from your entry, not forecasts. Net = pips moved × pip value × lots − spread − commission. Swaps and slippage are not included.</div>
+          <div class="be-custom-exit">
+            <label for="customExit">Test your own exit price</label>
+            <input id="customExit" type="number" inputmode="decimal" min="0" step="any" autocomplete="off" placeholder="e.g. 1.10200" aria-describedby="customExitHelp">
+            <p class="be-note" id="customExitHelp">Optional hypothetical exit, using the calculated trade and the same spread and commission. Not a live quote or part of the shared scenario link.</p>
+            <p id="customExitResult" role="status" aria-live="polite" aria-atomic="true">Enter an exit price to estimate your net result.</p>
+          </div>
         </div>
         <div id="beSpreads" class="be-moves" hidden>
           <h4>Same trade, other spreads</h4>
@@ -266,6 +276,8 @@
 <script src="/assets/js/breakeven-spreads.js?v=20261127-site-qa-115" defer></script>
 <script>
 function clearResults(message = "Inputs changed. Calculate again."){
+  customExitPlan = null;
+  document.getElementById("customExitResult").textContent = "Enter an exit price to estimate your net result.";
   for(const id of ["be", "cost", "pips"]){
     document.getElementById(id).textContent = "—";
   }
@@ -280,6 +292,35 @@ function moneyText(v){
   const d = Math.abs(v) >= 1000 ? 0 : 2; // whole dollars from $1,000 so the table fits small iPhones
   return sign + "$" + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 }
+
+let customExitPlan = null;
+
+function renderCustomExit(){
+  const field = document.getElementById("customExit");
+  const result = document.getElementById("customExitResult");
+  if(!customExitPlan || (!field.value && !field.validity.badInput)){
+    result.textContent = "Enter an exit price to estimate your net result.";
+    return;
+  }
+  const exit = Number(field.value);
+  if(field.validity.badInput || !Number.isFinite(exit) || exit <= 0){
+    result.textContent = "Enter a positive, finite exit price.";
+    return;
+  }
+  const {type, entry, pipSize, pipValue, totalCost} = customExitPlan;
+  const moved = (exit - entry) / pipSize * (type === "buy" ? 1 : -1);
+  const net = moved * pipValue - totalCost;
+  if(!Number.isFinite(moved) || !Number.isFinite(net)){
+    result.textContent = "This exit is outside the supported calculation range.";
+    return;
+  }
+  const rounded = Math.abs(net) <= Number.MAX_VALUE / 100 ? Math.round(net * 100) / 100 : net;
+  const sign = rounded < 0 ? "−" : rounded > 0 ? "+" : "";
+  const amount = Math.abs(rounded).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+  result.textContent = "Net result after costs: " + sign + "$" + amount + " (" + (rounded > 0 ? "profit" : rounded < 0 ? "loss" : "break-even at cent precision") + ").";
+}
+
+document.getElementById("customExit").addEventListener("input", renderCustomExit);
 
 function renderMoves(type, entry, pipSize, pipValue, totalCost, pipsNeeded, digits){
   const body = document.getElementById("beMovesBody");
@@ -306,6 +347,8 @@ function renderMoves(type, entry, pipSize, pipValue, totalCost, pipsNeeded, digi
     body.appendChild(tr);
   }
   document.getElementById("beMoves").hidden = false;
+  customExitPlan = {type, entry, pipSize, pipValue, totalCost};
+  renderCustomExit();
 }
 
 for(const id of ["type", "entry", "lot", "spread", "commission", "pipSize", "pipValue"]){
@@ -381,6 +424,7 @@ function resetCalc(){
   document.getElementById("pipSize").value = "0.0001";
   document.getElementById("pipValue").value = "10";
 
+  document.getElementById("customExit").value = "";
   clearResults("Inputs reset. Calculate to update results.");
 }
 
