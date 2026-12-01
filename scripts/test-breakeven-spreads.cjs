@@ -128,3 +128,60 @@ test('page rejects nonfinite results and does not quote P&L for impossible exits
     dom.window.close();
   }
 });
+
+
+test('custom exit estimates net profit or loss for the current valid trade only', () => {
+  const { JSDOM } = require('jsdom');
+  const html = readFileSync(join(__dirname, '..', 'tools', 'breakeven.html'), 'utf8');
+  const inline = html.match(/<script>\s*(function clearResults\([\s\S]*?)<\/script>/)[1];
+  const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), { runScripts: 'outside-only' });
+  try {
+    const { window } = dom;
+    const get = id => window.document.getElementById(id);
+    window.eval(inline);
+    const input = get('customExit');
+    const result = get('customExitResult');
+    const enter = value => {
+      input.value = value;
+      input.dispatchEvent(new window.Event('input'));
+      return result.textContent;
+    };
+    assert.equal(get('beMoves').hidden, true);
+    assert.match(enter('1.101'), /Enter an exit price/);
+    window.calc();
+    assert.equal(get('beMoves').hidden, false);
+    assert.match(result.textContent, /\+\$83\.00 \(profit\)/);
+    assert.match(enter('1.099'), /−\$117\.00 \(loss\)/);
+    assert.match(enter('1.10017'), /\$0\.00 \(break-even at cent precision\)/);
+    assert.match(enter('0'), /positive, finite/);
+    assert.match(enter('-1'), /positive, finite/);
+    assert.match(enter(''), /Enter an exit price/);
+    assert.match(enter('1e308'), /outside the supported calculation range/);
+    enter('1.101');
+    get('type').value = 'sell';
+    get('type').dispatchEvent(new window.Event('change'));
+    assert.equal(get('beMoves').hidden, true);
+    assert.match(result.textContent, /Enter an exit price/);
+    window.calc();
+    assert.match(result.textContent, /−\$117\.00 \(loss\)/);
+    assert.match(enter('1.099'), /\+\$83\.00 \(profit\)/);
+    get('pipSize').value = '0.01';
+    get('entry').value = '150';
+    get('pipValue').value = '6.67';
+    window.calc();
+    assert.match(enter('149.9'), /\+\$53\.03 \(profit\)/);
+    get('lot').value = '0';
+    window.calc();
+    assert.equal(get('beMoves').hidden, true);
+    assert.match(result.textContent, /Enter an exit price/);
+    window.resetCalc();
+    assert.equal(input.value, '');
+    assert.equal(get('beMoves').hidden, true);
+    assert.match(result.textContent, /Enter an exit price/);
+    assert.equal(input.getAttribute('aria-describedby'), 'customExitHelp');
+    assert.equal(result.getAttribute('role'), 'status');
+    assert.equal(get('shareScenarioBtn').dataset.scenarioFields.includes('customExit'), false);
+  } finally {
+    dom.window.close();
+  }
+});
