@@ -1004,6 +1004,14 @@
       #fynx-home-content .nr-section-head { align-items: center; }
       #fynx-home-content .nr-section-head > a { display: inline-flex; align-items: center; min-height: 44px; }
     }
+    /* Keep the public resource search usable at narrow widths and enlarged text. */
+    #fynx-home-content .nr-daily-bar > div { min-width: 0; overflow-wrap: anywhere; }
+    #fynx-home-content .nr-search { min-width: 0; flex-wrap: wrap; }
+    #fynx-home-content .nr-search input { flex: 1 1 12em; width: 0; }
+    #fynx-home-content .nr-search button { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+    @media (max-width: 700px) {
+      #fynx-home-content .nr-search input, #fynx-home-content .nr-search button { min-height: 44px; }
+    }
     /* Free-tool shortcuts and journal figures must fit narrow dashboard cards. */
     #fynx-home-content .nr-journal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #fynx-home-content .nr-journal-grid strong { overflow-wrap: anywhere; }
