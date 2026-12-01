@@ -662,3 +662,40 @@ test('paid Portfolio Stress distinguishes an out-of-range shock, no parallel sol
  assert.equal(calc(1,1000000000).shockToZeroEquity,'−<0.001%');
  assert.equal(calc(1,-1000000000).shockToZeroEquity,'+<0.001%');
 });
+
+test('paid Journal measures reliance on one largest win without changing recorded totals',()=>{
+ const entries=[+100,+100,+50,-180,0].map(pl=>({pl,currency:' usd '}));
+ const r=run('analytics',{},entries);
+ assert.equal(r.netPL,70);
+ assert.equal(r.netWithoutLargestWin,-30,'exactly one of the tied wins is omitted');
+ assert.equal(r.largestWinShareOfGrossWins,'40%','divide by the 250 of gross wins, not net P/L or number of trades');
+ assert.equal(r.trades,5);
+ assert.deepEqual(r.curve,[100,200,250,70,70]);
+ assert.match(r.notice,/removes one recorded winning result, even if it is tied/);
+ assert.match(r.notice,/recorded outcomes, not a forecast/);
+ const only=run('analytics',{},[{pl:0.000001,currency:'JPY'}]);
+ assert.equal(only.netWithoutLargestWin,0);
+ assert.equal(only.largestWinShareOfGrossWins,'100%');
+ const tiny=run('analytics',{},[{pl:1e15,currency:'USD'},{pl:-0.00001,currency:'USD'}]);
+ assert.equal(tiny.netPL,1e15);
+ assert.equal(tiny.netWithoutLargestWin,-0.00001,'do not subtract the large trade from an already rounded net');
+});
+
+test('paid Journal does not compute largest-win observations for mixed or unknown currencies or missing wins',()=>{
+ for(const rows of [
+  [],
+  [{currency:'USD',pl:-10},{currency:'USD',pl:0}],
+  [{currency:'USD',pl:20},{currency:'JPY',pl:30}],
+  [{currency:'USD',pl:20},{pl:-5}],
+  [{pl:20},{pl:-5}],
+  [{currency:'USD',pl:Number.MAX_VALUE},{currency:'USD',pl:Number.MAX_VALUE}]
+ ]){
+  const r=run('analytics',{},rows);
+  assert.equal(Object.hasOwn(r,'netWithoutLargestWin'),false);
+  assert.equal(Object.hasOwn(r,'largestWinShareOfGrossWins'),false);
+ }
+ const valid=run('analytics',{},[{currency:'USD',pl:20},{currency:'JPY',pl:'invalid'},{currency:'USD',pl:-5}]);
+ assert.equal(valid.netWithoutLargestWin,-5);
+ assert.equal(valid.largestWinShareOfGrossWins,'100%');
+ assert.match(valid.notice,/invalid realized P\/L were omitted/);
+});
