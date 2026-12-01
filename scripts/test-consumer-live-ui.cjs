@@ -447,6 +447,30 @@ test('Pro scenario tables retain six-decimal units and existing other column pre
 });
 
 
+test('Pro risk results distinguish small nonzero money and ratios from actual zero',async()=>{
+ const h=await load({user:true,tier:'starter',query:'?tool=risk',handler:data=>data.action==='run'?{result:{riskBudget:0.0001,units:0.000125,lossAtStop:0,profitAtTarget:1e-12,rewardRisk:0.00001}}:undefined});
+ try{
+  h.document.getElementById('toolForm').onsubmit({preventDefault(){}});
+  await new Promise(resolve=>setImmediate(resolve));
+  const cards=[...h.document.querySelectorAll('#result .metric')];
+  const valueFor=label=>cards.find(card=>card.querySelector('small').textContent===label)?.querySelector('strong').textContent;
+  assert.equal(valueFor('Risk Budget'),'0.0001');
+  assert.equal(valueFor('Units'),'0.000125');
+  assert.equal(valueFor('Loss At Stop'),'0');
+  assert.equal(valueFor('Profit At Target'),'1E-12');
+  assert.equal(valueFor('Reward Risk'),'0.00001');
+ }finally{h.close();}
+});
+test('Pro portfolio result rows retain the sign of small nonzero losses',async()=>{
+ const h=await load({user:true,tier:'plus',query:'?tool=portfolio',handler:data=>data.action==='run'?{result:{rows:[{symbol:'SMALL',value:0.001,scenarioPL:-0.00001},{symbol:'FLAT',value:0,scenarioPL:0}]}}:undefined});
+ try{
+  h.document.getElementById('toolForm').onsubmit({preventDefault(){}});
+  await new Promise(resolve=>setImmediate(resolve));
+  const rows=[...h.document.querySelectorAll('#result > .table-wrap tbody tr')];
+  assert.deepEqual(rows.map(row=>[...row.cells].map(cell=>cell.textContent)),[['SMALL','0.001','-0.00001'],['FLAT','0','0']]);
+ }finally{h.close();}
+});
+
 test('Pro save retries an uncertain response with the same idempotency request',async()=>{
  let attempts=0;
  const h=await load({user:true,tier:'starter',query:'?tool=risk',handler:data=>{
