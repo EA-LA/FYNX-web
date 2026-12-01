@@ -60,7 +60,7 @@
       + '.fx-mv-skel{height:44px;border-radius:6px;margin:4px 0;background:linear-gradient(100deg,rgba(127,127,127,.10) 30%,rgba(127,127,127,.2) 50%,rgba(127,127,127,.10) 70%);background-size:300% 100%;animation:fynx-photo-wait 1.4s ease-in-out infinite}'
       + '@keyframes fynx-photo-wait{0%{background-position:100% 0}100%{background-position:0 0}}'
       + '.fx-live.is-stale{opacity:.3}'
-      + '.fx-movers-error{font-size:12px;line-height:1.6;opacity:.85;padding:12px 4px}.fx-movers-retry{border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;padding:7px 12px;margin-left:8px;min-height:36px;cursor:pointer;font:inherit}'
+      + '.fx-movers-error{font-size:12px;line-height:1.6;opacity:.85;padding:12px 4px}.fx-movers-retry{border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;padding:7px 12px;margin-left:8px;min-height:44px;cursor:pointer;font:inherit}'
       + '.fx-movers-retry[aria-disabled=true]{opacity:.5;cursor:wait}'
       + '@media (prefers-reduced-motion:reduce){.fx-live,.fx-mv-skel{animation:none}}';
     document.head.append(st);
@@ -113,7 +113,7 @@
       const label = !data ? 'Market' : cryptoTab ? 'Crypto' : 'Stock';
       replaceBody(body, (loadFailed || data)
         ? '<p class="fx-movers-error" role="status">' + label + ' movers are temporarily unavailable. No market prices are estimated. ' + retryMarkup() + '</p>'
-        : '<div class="fx-mv-skel"></div>'.repeat(5));
+        : '<p class="fx-movers-desc" role="status">Loading market movers…</p>' + '<div class="fx-mv-skel" aria-hidden="true"></div>'.repeat(5));
       return;
     }
     const src = cryptoTab ? 'CoinGecko' : 'Nasdaq screener';
