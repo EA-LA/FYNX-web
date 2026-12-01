@@ -32,9 +32,10 @@
   }
 
   function parseLots(text) {
-    const cleaned = String(text == null ? '' : text).replace(/,/g, '').replace(/lots?$/i, '').trim();
-    if (!/^\d*\.?\d+$/.test(cleaned)) return NaN;
-    return Number(cleaned);
+    const cleaned = String(text == null ? '' : text).trim().replace(/lots?$/i, '').trim();
+    // Validate grouping before removing commas; never reinterpret a decimal comma as a larger position.
+    if (!/^(?:\d*\.?\d+|[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?)$/.test(cleaned)) return NaN;
+    return Number(cleaned.replace(/,/g, ''));
   }
 
   function money(value, ccy) {
@@ -62,7 +63,12 @@
         status.textContent = 'Pick two different currencies to see a carry estimate.';
         return;
       }
-      const r = carry({ lots: parseLots(lotsInput.value), direction: dirInput.value, baseRate: last.baseRate, quoteRate: last.quoteRate });
+      const lots = parseLots(lotsInput.value);
+      if (!Number.isFinite(lots)) {
+        status.textContent = 'Enter lots with a decimal point (e.g. 1.5) and correctly grouped thousands (e.g. 1,000).';
+        return;
+      }
+      const r = carry({ lots, direction: dirInput.value, baseRate: last.baseRate, quoteRate: last.quoteRate });
       if (r.error) { status.textContent = r.error; return; }
       const pair = last.base + '/' + last.quote;
       const side = dirInput.value === 'short' ? 'Short' : 'Long';
