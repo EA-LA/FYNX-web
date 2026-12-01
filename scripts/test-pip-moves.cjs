@@ -233,3 +233,41 @@ test('grouped dot and comma amounts stay readable without confusing decimal comm
     assert.equal(read(dom).your, expected, locale + ': ' + typed);
   }
 });
+
+test('reference rates reject malformed numbers, future and impossible dates without stale output', async t => {
+  const f = delayedRates(t);
+  f.dom.window.Date.now = () => Date.UTC(2026, 11, 1, 14);
+  f.get('calcBtn').click();
+  assert.equal(read(f.dom).your, '10.00 USD');
+  const cases = [
+    {date:'2026-12-02', rates:{GBP:0.78}},
+    {date:'2026-11-31', rates:{GBP:0.78}},
+    {date:'2026-11-23', rates:{GBP:0.78}},
+    {date:'2026-12-01', rates:{GBP:Infinity}},
+    {date:'2026-12-01', rates:{GBP:true}},
+    {date:'2026-12-01', rates:{GBP:[0.78]}},
+    {date:'2026-12-01', rates:{GBP:'0.78'}},
+    {date:'2026-12-01', rates:{GBP:0}},
+    {date:'2026-12-01', rates:{GBP:-1}},
+    {date:'2026-12-01', rates:{}},
+    {rates:{GBP:0.78}},
+  ];
+  async function respond(payload) {
+    f.edit('accountCcy', 'GBP', 'change');
+    f.requests.at(-1).resolve({ok:true, json:async () => payload});
+    await new Promise(setImmediate);
+  }
+  for (const payload of cases) {
+    await respond(payload);
+    assert.equal(f.get('price').value, '');
+    assert.equal(read(f.dom).shown, false);
+    assert.match(f.get('rateStatus').textContent, /Enter your broker/);
+  }
+  await respond({date:'2026-11-30', rates:{GBP:0.78}});
+  assert.equal(f.get('price').value, '0.78');
+  assert.equal(read(f.dom).your, '7.80 GBP');
+  assert.match(f.get('rateStatus').textContent, /observed 2026-11-30/);
+  await respond({date:'2026-12-01', rates:{GBP:0.79}});
+  assert.equal(read(f.dom).your, '7.90 GBP');
+  assert.match(f.get('rateStatus').textContent, /observed 2026-12-01/);
+});
