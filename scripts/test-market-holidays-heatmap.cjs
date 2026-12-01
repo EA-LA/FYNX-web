@@ -254,6 +254,52 @@ console.log('Market Holidays heatmap regression checks passed');
     assert.deepEqual(selections.at(-1), { count: unfilteredTotal, year: 2027 });
     console.log('Market Holidays clear market filters: state, focus and export checks passed.');
 
+    // The shortcut uses the device civil date at click time, not a UTC date
+    // or the selected calendar year. It must preserve the user's filters and view.
+    const today = get('holidayDateToday');
+    assert.equal(today.disabled, false);
+    assert.equal(today.type, 'button');
+    const NativeDate = window.Date;
+    let fixedTime = new NativeDate(2026, 10, 26, 23, 30).getTime();
+    try {
+      window.Date = class extends NativeDate {
+        constructor(...args) { super(...(args.length ? args : [fixedTime])); }
+      };
+      publish(get('regionSel'), 'Americas');
+      publish(market, 'Stocks');
+      const scopedCount = get('count').textContent;
+      today.focus();
+      today.click();
+      assert.equal(dayLookup.value, '2026-11-26');
+      assert.match(dayStatus.textContent, /1 matching entry for Nov 26, 2026/);
+      assert.match(dayMatches.textContent, /Thanksgiving Day · Market Closed/);
+      assert.equal(doc.activeElement, today);
+      assert.equal(year.value, '2027');
+      assert.equal(title.textContent, activeMonth);
+      verifyView('Timeline');
+      assert.equal(get('regionSel').value, 'Americas');
+      assert.equal(market.value, 'Stocks');
+      assert.equal(get('count').textContent, scopedCount);
+      get('downloadHolidays').click();
+      assert.deepEqual(selections.at(-1), { count: Number(scopedCount), year: 2027 });
+
+      fixedTime = new NativeDate(2030, 0, 1, 0, 30).getTime();
+      today.click();
+      assert.equal(dayLookup.value, '2030-01-01', 're-read device date at every click');
+      assert.equal(dayLookup.getAttribute('aria-invalid'), 'true');
+      assert.match(dayStatus.textContent, /2025 through 2029/);
+      assert.equal(dayMatches.hidden, true);
+
+      fixedTime = new NativeDate(2026, 10, 25, 12).getTime();
+      today.click();
+      assert.equal(dayLookup.value, '2026-11-25');
+      assert.equal(dayLookup.hasAttribute('aria-invalid'), false);
+      assert.match(dayStatus.textContent, /No matching entries.*under these filters/);
+    } finally {
+      window.Date = NativeDate;
+    }
+    console.log('Market Holidays device-date shortcut: scope, current date and coverage checks passed.');
+
   } finally {
     dom.window.close();
   }

@@ -388,6 +388,10 @@
     .holiday-date-check input{min-width:0;max-width:100%;min-height:44px;margin-bottom:.55rem;padding:.5rem .65rem;font:inherit;color:inherit;background:#151515;border:1px solid currentColor;border-radius:8px;color-scheme:dark}
     body:not(.dark-mode) .holiday-date-check{background:#fff;border-color:rgba(0,0,0,.14)}
     body:not(.dark-mode) .holiday-date-check input{background:#fff;color-scheme:light}
+    .holiday-date-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-bottom:.55rem}
+    .holiday-date-actions input{margin-bottom:0}
+    .holiday-date-actions button{min-height:44px;max-width:100%;font:inherit;font-weight:700;overflow-wrap:anywhere}
+    .holiday-date-actions :focus-visible{outline:2px solid currentColor;outline-offset:2px}
     .holiday-date-check ul{padding-inline-start:1.2rem}
     .holiday-date-check li{margin:.35rem 0;overflow-wrap:anywhere}
   </style>
@@ -542,7 +546,10 @@
       <h2 id="holiday-date-title">Check a specific date</h2>
       <p id="holidayDateHelp">Look up an exchange calendar date using the Region, Market Type and High Impact filters above. The date has its own year and does not change the other views or the calendar download.</p>
       <label for="holidayDateLookup">Exchange calendar date</label>
-      <input type="date" id="holidayDateLookup" aria-describedby="holidayDateHelp holidayDateCoverage" disabled>
+      <div class="holiday-date-actions">
+        <input type="date" id="holidayDateLookup" aria-describedby="holidayDateHelp holidayDateCoverage" disabled>
+        <button type="button" id="holidayDateToday" aria-controls="holidayDateLookup holidayDateStatus" disabled>Use today (device date)</button>
+      </div>
       <p id="holidayDateStatus" role="status" aria-atomic="true">Choose a date to check the published holiday entries.</p>
       <ul id="holidayDateMatches" aria-label="Holiday entries on this date" hidden></ul>
       <p id="holidayDateCoverage">Coverage varies by exchange and year. No matching entry does not mean normal trading hours.</p>
@@ -937,6 +944,7 @@
     const downloadHolidays = document.getElementById("downloadHolidays");
     const calendarExportStatus = document.getElementById("calendarExportStatus");
     const lookupDate = document.getElementById("holidayDateLookup");
+    const lookupToday = document.getElementById("holidayDateToday");
     const lookupStatus = document.getElementById("holidayDateStatus");
     const lookupMatches = document.getElementById("holidayDateMatches");
     const lookupYears = Array.from(yearSel.options, option => Number(option.value));
@@ -975,6 +983,13 @@
         .filter(h => state.market === "all" ? true : h.markets.includes(state.market))
         .filter(h => state.highImpactOnly ? h.impact === "high" : true)
         .sort((a,b) => a.date - b.date);
+    }
+
+    function useTodayForLookup() {
+      const now = new Date();
+      const pad = value => String(value).padStart(2, "0");
+      lookupDate.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      renderDateLookup();
     }
 
     function renderDateLookup() {
@@ -1278,6 +1293,10 @@
         lookupDate.disabled = false;
         lookupDate.addEventListener("input", renderDateLookup);
         lookupDate.addEventListener("change", renderDateLookup);
+        if (lookupToday) {
+          lookupToday.disabled = false;
+          lookupToday.addEventListener("click", useTodayForLookup);
+        }
       }
       setView("list");
       render();
