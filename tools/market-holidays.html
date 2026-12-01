@@ -298,6 +298,11 @@
     }
     body:not(.dark-mode) .card:hover{border-color:rgba(0, 0, 0, .16)}
     .rowTop{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:.8rem}
+    .holiday-card-summary{flex:1 1 16rem;min-width:0;max-width:100%;overflow-wrap:anywhere}
+    .holiday-card-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;border-top:1px solid rgba(255, 255, 255, .10);padding-top:1rem}
+    .holiday-card-details>div,.holiday-card-details .chip,.cards .impactText{min-width:0;max-width:100%;overflow-wrap:anywhere}
+    .holiday-card-summary .badge{max-width:100%;overflow-wrap:anywhere}
+    body:not(.dark-mode) .holiday-card-details{border-top-color:rgba(0, 0, 0, .10)}
     .hName{font-size:1.25rem;font-weight:300;color:#fff}
     .dateLine{color:rgba(255, 255, 255, .55);font-size:.9rem;margin-top:.25rem}
     .mini{color:rgba(255, 255, 255, .45);font-size:.8rem;margin-top:.5rem}
@@ -1074,7 +1079,7 @@
         el.className = "card";
         el.innerHTML = `
           <div class="rowTop">
-            <div style="min-width:260px;flex:1">
+            <div class="holiday-card-summary">
               <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
                 <div class="hName">${escapeHtml(h.name)}</div>
                 <span class="badge">${statusLabel(h.status)}</span>
@@ -1088,7 +1093,7 @@
             </div>
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;flex-wrap:wrap;border-top:1px solid rgba(255, 255, 255, .10);padding-top:1rem">
+          <div class="holiday-card-details">
             <div>
               <div style="opacity:.55;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.5rem">Affected Exchanges</div>
               <div class="chips">${chipsEx}</div>
