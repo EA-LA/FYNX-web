@@ -16,9 +16,8 @@ const returnPath=()=>'/pro.html?tool='+selected+'#workbench';
 const signInPath=()=>'/auth/login.html?returnTo='+encodeURIComponent(returnPath());
 const title=k=>k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase()).replace(/PL/g,'P/L');
 // Position sizing returns values down to 0.000001; rounding units to 3 decimals can falsely show zero.
-const fmt=(v,key)=>{
+const fmt=(v,key,digits=key==='units'?6:3)=>{
  if(typeof v!=='number')return v===null?'—':String(v);
- const digits=key==='units'?6:3;
  // Do not present a nonzero modeled amount or ratio as zero merely because it is small.
  if(Number.isFinite(v)&&v!==0&&Math.abs(v)<0.5*10**(-digits))
   return v.toLocaleString(undefined,{maximumSignificantDigits:3,notation:Math.abs(v)<1e-6?'scientific':'standard'});
@@ -187,7 +186,7 @@ function renderSimulationComparison(area,result,input){
    keys.forEach((key,i)=>{
     const before=baseline.metrics[key],after=latest.metrics[key],delta=after-before;
     const row=node('tr'),header=node('th',labels[i]);header.scope='row';
-    const percent=i>0,difference=Math.abs(delta)<0.0005?0:delta,change=fmt(difference);
+    const percent=i>0,difference=delta,change=fmt(difference);
     row.append(header,node('td',fmt(before)+(percent?'%':'')),node('td',fmt(after)+(percent?'%':'')),node('td',(difference>0?'+':'')+change+(percent?' pp':'')));
     body.append(row);
    });
@@ -296,8 +295,8 @@ function renderJournalSnapshot(saved,createdAt){
    const before=read(saved),after=monetary&&!currentUnit?null:read(current);
    const hasDelta=before!==null&&after!==null&&(!monetary||!!sharedUnit);
    const digits=key==='winRate'?2:3;
-   const format=v=>v.toLocaleString(undefined,{maximumFractionDigits:digits});
-   const diff=hasDelta?Number((after-before).toFixed(digits)):null;
+   const format=v=>fmt(v,key,digits);
+   const diff=hasDelta?after-before:null;
    const tr=node('tr'),th=node('th',label);th.scope='row';
    const savedSuffix=monetary?(savedUnit?' '+savedUnit:' (historical currency unverified)'):unit;
    const currentSuffix=monetary&&currentUnit?' '+currentUnit:unit;
