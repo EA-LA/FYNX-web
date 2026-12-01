@@ -293,11 +293,14 @@ function renderMoves(type, entry, pipSize, pipValue, totalCost, pipsNeeded, digi
     const net = r.be ? 0 : r.pips * pipValue - totalCost;
     const tr = document.createElement("tr");
     if(r.be) tr.className = "be-row";
-    const cells = [r.label, exit > 0 ? exit.toFixed(digits) : "below 0", r.be ? "$0.00" : moneyText(Math.round(net * 100) / 100)];
+    const validExit = Number.isFinite(exit) && exit > 0;
+    const roundedNet = Math.abs(net) <= Number.MAX_VALUE / 100 ? Math.round(net * 100) / 100 : net;
+    const validNet = validExit && Number.isFinite(net);
+    const cells = [r.label, validExit ? exit.toFixed(digits) : Number.isFinite(exit) ? "below 0" : "out of range", validNet ? (r.be ? "$0.00" : moneyText(roundedNet)) : "—"];
     cells.forEach((text, i) => {
       const td = document.createElement("td");
       td.textContent = text;
-      if(i === 2 && !r.be) td.className = net >= 0 ? "good" : "bad";
+      if(i === 2 && !r.be && validNet) td.className = net >= 0 ? "good" : "bad";
       tr.appendChild(td);
     });
     body.appendChild(tr);
@@ -347,6 +350,10 @@ function calc(){
     bePrice = entry - (pipsNeeded * pipSize);
   }
 
+  if(pipValue <= 0 || ![pipValue, totalCost, pipsNeeded, bePrice].every(Number.isFinite)){
+    clearResults("Trade inputs are outside the supported calculation range. Reduce extreme values and try again.");
+    return;
+  }
   if(bePrice <= 0){ clearResults("Calculated break-even price must be positive. Review the short setup costs."); return; }
   document.getElementById("be").innerText = bePrice.toFixed(digits);
   document.getElementById("cost").innerText = "$" + totalCost.toFixed(2);
