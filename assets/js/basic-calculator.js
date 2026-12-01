@@ -120,21 +120,41 @@
   if (!root.document) return;
   for (const host of root.document.querySelectorAll('[data-basic-calculator]')) {
     const display = host.querySelector('[data-calc-display]'), grid = host.querySelector('[data-calc-grid]');
-    let expression = '', completed = false;
+    const copyButton = host.querySelector('[data-calc-copy]'), copyStatus = host.querySelector('[data-calc-copy-status]');
+    let expression = '', completed = false, revision = 0;
+    function updateCopyState() {
+      if (copyButton) copyButton.disabled = !completed;
+      if (copyStatus) copyStatus.textContent = '';
+    }
+    if (copyButton && copyStatus) {
+      copyButton.addEventListener('click', async () => {
+        if (!completed) return;
+        const request = ++revision;
+        try {
+          await root.navigator.clipboard.writeText(expression);
+          if (request === revision) copyStatus.textContent = 'Result copied.';
+        } catch {
+          if (request === revision) copyStatus.textContent = 'Could not copy. Select the displayed result and copy it manually.';
+        }
+      });
+    }
     const keys = ['C', '⌫', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '-', '1', '2', '3', '+', '(', ')', '0', '.', '='];
     function press(key) {
+      revision++;
       if (key === 'C') { expression = ''; completed = false; }
       else if (key === '⌫') { expression = expression.slice(0, -1); completed = false; }
       else if (key === '=') {
         try { expression = evaluateExact(expression || '0'); completed = true; }
-        catch (error) { display.textContent = error.message; expression = ''; completed = false; return; }
+        catch (error) { display.textContent = error.message; expression = ''; completed = false; updateCopyState(); return; }
       } else {
         if (completed && /^[\d.(]$/.test(key)) expression = '';
         completed = false;
         if (expression.length < 200) expression += key;
       }
       display.textContent = expression || '0';
+      updateCopyState();
     }
+    updateCopyState();
     grid.replaceChildren();
     for (const key of keys) {
       const button = root.document.createElement('button');
