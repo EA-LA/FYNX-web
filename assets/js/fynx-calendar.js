@@ -111,7 +111,8 @@
     return null;
   }
   const publicEventID = e => /^[a-f0-9]{64}$/.test(String(e.stableEventID || '')) ? e.stableEventID : e.id;
-  const eventURL = e => /^[a-f0-9]{64}$/.test(String(publicEventID(e) || '')) ? 'https://www.fynxfinanceworld.com/tools/economic-calendar.html?event=' + publicEventID(e) : null;
+  const urlForEventID = id => /^[a-f0-9]{64}$/.test(String(id || '')) ? 'https://www.fynxfinanceworld.com/tools/economic-calendar.html?event=' + id : null;
+  const eventURL = e => urlForEventID(publicEventID(e));
   function comparison(e, now = Date.now()) {
     if (phase(e, now) !== 'Result reported') return null;
     const parse = v => { const m = supplied(v)?.match(/^([+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?)\s*(%|K|M|B|bps)?$/); if (!m) return null; const explicit = supplied(e.unit) === 'percent' ? '%' : supplied(e.unit); if (m[2] && explicit && m[2] !== explicit) return null; return {value: Number(m[1].replace(/,/g, '')), unit: m[2] || explicit || ''}; };
@@ -197,6 +198,17 @@
     });
     // One event (site-qa run 98): a "+ Calendar" button on each upcoming row of the full calendar.
     const eventKey = e => String(e.id || `${e.time}-${e.currency}-${e.title}`);
+    function fullEventID(e) {
+      const stable = publicEventID(e);
+      // Native/shared links use the stable day alias when it identifies one appearance.
+      // For same-title same-day appearances, share the exact feed record instead.
+      return data.list.some(row => row !== e && row.stableEventID === stable) ? eventKey(e) : stable || eventKey(e);
+    }
+    function detailMatches(id) {
+      if (o.compact) return data.list.filter(row => eventKey(row) === id || row.stableEventID === id).slice(0, 1);
+      const records = data.list.filter(row => eventKey(row) === id);
+      return records.length ? records : data.list.filter(row => row.stableEventID === id);
+    }
     function addOne(e) {
       if (!canRemind(e, Date.now())) return;
       const slug = `${e.currency}-${e.title}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'event';
@@ -204,7 +216,7 @@
     }
     const markEvent = (button, e, action) => {
       if (o.compact) return;
-      button.dataset.fcEvent = publicEventID(e) || eventKey(e); button.dataset.fcAction = action;
+      button.dataset.fcEvent = eventKey(e); button.dataset.fcAction = action;
     };
     const eventFocusKey = button => button?.dataset?.fcEvent ? {event: button.dataset.fcEvent, action: button.dataset.fcAction} : null;
     function restoreEventFocus(key, preventScroll) {
@@ -213,8 +225,8 @@
     }
     function selectEvent(e, opener) {
       if (!o.compact && opener) detailOpener = eventFocusKey(opener);
-      selectedID = publicEventID(e) || eventKey(e);
-      const url = eventURL(e);
+      selectedID = o.compact ? publicEventID(e) || eventKey(e) : fullEventID(e);
+      const url = urlForEventID(selectedID);
       if (!o.compact && url) history.pushState(null, '', new URL(url).pathname + new URL(url).search);
       drawDetail(); detail.focus({preventScroll: true}); detail.scrollIntoView?.({block: 'nearest', behavior: 'smooth'});
     }
@@ -231,7 +243,12 @@
       });
       detail.append(el('small', 'fc-detail-kicker', 'FYNX / EVENT INTELLIGENCE'), close);
       if (focusClose) close.focus({preventScroll: true});
-      const e = data.list.find(row => eventKey(row) === selectedID || row.stableEventID === selectedID);
+      const matches = detailMatches(selectedID);
+      if (matches.length > 1) {
+        detail.append(el('h2', '', 'This link matches multiple calendar events'), el('p', '', 'More than one appearance has this date and title. Open the specific appearance from the calendar below to see its scheduled time and reminder options.'));
+        return;
+      }
+      const e = matches[0];
       if (!e) { detail.append(el('h2', '', 'This event is not in the current calendar'), el('p', '', 'Its schedule may have changed or the source week may have expired. No other release has been substituted. Browse the calendar below or check the original source.')); return; }
       const title = el('h2', 'fc-detail-title', e.title); detail.append(title);
       const region = isGlobal(e) ? 'Global' : `${CCY[e.currency]?.[0] || e.currency} · ${e.currency}`;
@@ -246,7 +263,7 @@
       detail.append(el('p', '', phase(e) === 'Time unconfirmed' ? 'The feed does not report an actual result.' : phase(e) === 'Before release' ? 'The scheduled release is still ahead. Forecasts are expectations, not results.' : phase(e) === 'Awaiting reported result' ? 'The scheduled time has passed, but the connected source has not supplied an actual yet. It may be delayed. No surprise or market direction is inferred.' : phase(e) === 'Result not in feed' ? 'The scheduled time has passed. This calendar feed supplies the schedule, forecasts and previous values but not actual results, so FYNX shows no actual rather than estimating one. The official figure is published by the statistics agency or central bank named in the release.' : 'Actual, forecast and previous are source-reported fields. A numerical surprise alone does not establish the market reaction.'));
       detail.append(el('p', '', 'Verified comparable history and measured market reactions are not supplied by this calendar feed.'));
       if (isGlobal(e)) detail.append(el('p', '', 'The scheduled time comes from the calendar feed. Confirm the time with the organizer.'));
-      const actions = el('div', 'fc-detail-actions'), url = eventURL(e);
+      const actions = el('div', 'fc-detail-actions'), url = o.compact ? eventURL(e) : urlForEventID(fullEventID(e));
       if (officialDay(e)) {
         const notice = el('a', 'fc-chip', 'Destatis schedule notice ↗');
         notice.href = DE_CPI_NOTICE; notice.target = '_blank'; notice.rel = 'noopener noreferrer'; actions.append(notice);
