@@ -232,3 +232,23 @@ test('Missing amounts cannot produce a total or a win rate, even with known curr
  assert.equal(e.elements.homeWinRate.textContent,'—');
  assert.match(e.elements.homeStatsStatus.textContent,/no recorded realized P\/L/);
 });
+
+test('Home Journal links to the existing public, hypothetical sample without replacing real Journal actions', () => {
+ const card = html.match(/<section class="nr-journal">[\s\S]*?<\/section>/)?.[0];
+ assert.ok(card);
+ assert.match(card, /href="\/journal\.html">Open journal/);
+ assert.match(card, /class="nr-primary" href="\/journal\.html">Review your journal/);
+ assert.match(card, /href="\/calculator\.html">Plan a position/);
+ assert.match(card, /class="nr-journal-example" href="\/tools\/trading-journal\.html#worked-example">See a sample trade \(no sign-in\)<\/a>/);
+ assert.match(html, /\.nr-journal-example\s*\{[^}]*min-height:\s*44px/);
+ assert.match(html, /\.nr-journal-example:focus-visible/);
+
+ const guide = fs.readFileSync(path.join(root, 'tools/trading-journal.html'), 'utf8');
+ const guideCopy = require('../content/product-guides.cjs').journal;
+ const example = guide.match(/<section id="worked-example"[^>]*>[\s\S]*?<\/section>/)?.[0];
+ assert.match(example, /Hypothetical data, separate from your account/);
+ assert.match(example, /\$75/);
+ assert.match(guideCopy.limitations, /worked example without signing in/);
+ assert.ok(guide.includes(guideCopy.limitations));
+ assert.doesNotMatch(guide, /Guests see an empty journal/);
+});
