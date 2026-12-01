@@ -875,7 +875,7 @@
 </main>
 
   <script src="../assets/js/correlation-export.js"></script>
-  <script src="../assets/js/correlation-stats.js?v=20261126-site-qa-112"></script>
+  <script src="../assets/js/correlation-stats.js?v=20261201-numeric-range"></script>
   <script>
     const THEME_KEY = "fynx_theme";
 
@@ -972,9 +972,14 @@
         denomY += dy * dy;
       }
 
-      const denominator = Math.sqrt(denomX * denomY);
-      if(denominator === 0) return null;
-      return numerator / denominator;
+      // Multiply the square roots, not the variances: their product can
+      // overflow or underflow even when Pearson r is well within range.
+      if(!Number.isFinite(numerator) || !Number.isFinite(denomX) ||
+        !Number.isFinite(denomY) || denomX <= 0 || denomY <= 0) return null;
+      const denominator = Math.sqrt(denomX) * Math.sqrt(denomY);
+      const r = numerator / denominator;
+      return denominator > 0 && Number.isFinite(denominator) && Number.isFinite(r)
+        ? Math.max(-1, Math.min(1, r)) : null;
     }
 
     function getStrengthLabel(corr){
@@ -1100,7 +1105,7 @@
     let rollData = null;
     function hideRolling(){ rollCard.hidden = true; rollData = null; }
     function rollRange(win){ return `pairs\u00a0${win.start}\u2060–\u2060${win.end}`; }
-    function rollR(win){ return win && win.r !== null ? relR(win.r) : "flat"; }
+    function rollR(win){ return win && win.r !== null ? relR(win.r) : "—"; }
     function drawRolling(res){
       const svg = document.getElementById("rollChart");
       const W = 300, H = 96, pad = 4;
@@ -1150,9 +1155,9 @@
       document.getElementById("rollCritLabel").textContent = `r one ${w}-pair window needs to pass the 5% test`;
       document.getElementById("rollCrit").textContent = `±${res.criticalR.toFixed(3)}`;
       const spread = (res.max.r - res.min.r).toFixed(3);
-      const flatNote = res.flat ? ` ${res.flat} window${res.flat === 1 ? "" : "s"} had a series that did not move and ${res.flat === 1 ? "is" : "are"} left out.` : "";
+      const flatNote = res.flat ? ` ${res.flat} window${res.flat === 1 ? "" : "s"} had constant or numerically out-of-range observations and ${res.flat === 1 ? "is" : "are"} left out.` : "";
       let verdict;
-      if(res.pattern === "steady") verdict = `No clear change: every ${w}-pair window lies between ${relR(res.min.r)} and ${relR(res.max.r)}. A spread of ${spread} is within what ${w}-pair windows can show by chance.`;
+      if(res.pattern === "steady") verdict = `No clear change: every valid ${w}-pair window lies between ${relR(res.min.r)} and ${relR(res.max.r)}. A spread of ${spread} is within what ${w}-pair windows can show by chance.`;
       else if(res.pattern === "flipped") verdict = `The link flipped: ${labelA} and ${labelB} moved clearly together in ${rollRange(res.max)} (r = ${relR(res.max.r)}) but clearly opposite in ${rollRange(res.min)} (r = ${relR(res.min.r)}). The single r for all pairs hides this.`;
       else verdict = `The link changed: rolling r ranged from ${relR(res.min.r)} (${rollRange(res.min)}) to ${relR(res.max.r)} (${rollRange(res.max)}), more than ${w}-pair windows usually vary by chance.`;
       document.getElementById("rollVerdict").textContent = verdict + flatNote;
@@ -1233,7 +1238,7 @@
         corrValueEl.className = "metric-value red";
         corrDescEl.textContent = "Could not calculate correlation. Make sure both series vary and are valid numbers.";
         relationshipValueEl.textContent = "Invalid";
-        relationshipDescEl.textContent = "One series may be constant.";
+        relationshipDescEl.textContent = "One series may be constant or the values may exceed the supported numeric range.";
         sampleSizeEl.textContent = seriesA.length;
         tradeReadEl.textContent = "—";
         tradeReadDescEl.textContent = "No valid result.";

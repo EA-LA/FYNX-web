@@ -107,3 +107,19 @@ test('window change, short data, invalid input and edits', () => {
   });
   assert.equal(edited.hidden, true);
 });
+
+test('rolling correlations are scale invariant and skip unrepresentable windows', () => {
+  const x = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const y = x.map(v => 2 * v);
+  for (const scale of [1e100, 1e-100]) {
+    const result = stats.rolling(x.map(v => v * scale), y.map(v => v * scale), 5);
+    assert.equal(result.valid, 6);
+    for (const win of result.windows) close(win.r, 1, 1e-12, 'scaled window');
+    close(result.overall, 1, 1e-12, 'scaled overall');
+  }
+  const mixed = stats.rolling([1e200, ...x], [2, ...y], 5);
+  assert.equal(mixed.first.r, null);
+  assert.equal(mixed.flat, 1);
+  assert.equal(mixed.overall, null);
+  assert.ok(mixed.windows.slice(1).every(win => Number.isFinite(win.r)));
+});
