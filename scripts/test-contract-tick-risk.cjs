@@ -89,6 +89,22 @@ test('bad input gives a message; parser accepts $ and commas, blanks are optiona
   assert.ok(Number.isNaN(C.parseNumber('1e3')));
 });
 
+
+test('malformed numeric formatting never silently changes contract risk inputs', () => {
+  for (const text of ['1,5', '0,5', '1,,000', '10,00', '1 0', '1x2', '1%2', '1$2', '$1%', '1.2,3', '1,000,00', '1,000.2.3', '1e3', '-2', '', ',100', '100,', '$$20', '1\t0']) {
+    assert.ok(Number.isNaN(C.parseNumber(text)), text);
+  }
+  for (const [text, expected] of [['$10,000', 10000], ['  $ 1,234.50  ', 1234.5], ['1,000,000', 1000000], ['1.5', 1.5], ['.25', 0.25], ['0', 0], [' 1 % ', 1], ['20x', 20], ['2 ×', 2], ['1234', 1234], ['0.001', 0.001]]) {
+    assert.equal(C.parseNumber(text), expected, text);
+  }
+  const sized = { ...base, equity: 10000, riskPct: 1 };
+  for (const [field, text] of [['tickSize', '0,5'], ['multiplier', '1,5'], ['contracts', '1 0'], ['stopTicks', '1x2'], ['fees', '1%2'], ['smallMultiplier', '1$2'], ['equity', '10,00'], ['riskPct', '0,5']]) {
+    assert.ok(C.analyse({ ...sized, [field]: C.parseNumber(text) }).error, field);
+  }
+  assert.equal(C.parseOptional(' '), null);
+  assert.ok(Number.isNaN(C.parseOptional('1,5')));
+});
+
 test('lesson page and generator config both carry the widget', () => {
   const root = join(__dirname, '..');
   const route = '/learn/lessons/futures/contract-specs-every-trader-must-know.html';
