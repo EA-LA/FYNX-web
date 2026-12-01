@@ -193,8 +193,8 @@ test('comparison uses same-report signed counts, shares and identities independe
   r.choose(r.first,'000001');r.choose(r.second,'000003');
   assert.deepEqual([...r.results.querySelectorAll('h3')].map(n=>n.textContent),['A SMALL (000001)','C NEGATIVE (000003)']);
   const readMetrics=card=>[...card.querySelectorAll('dd')].map(n=>n.textContent);
-  assert.deepEqual(readMetrics(r.results.children[0]),['+10 contracts · +50% of open interest','-3 contracts · -15% of open interest','20 contracts']);
-  assert.deepEqual(readMetrics(r.results.children[1]),['-30 contracts · -30% of open interest','+30 contracts · +30% of open interest','100 contracts']);
+  assert.deepEqual(readMetrics(r.results.children[0]),['+10 contracts · +50% of open interest','-3 contracts · -15% of open interest','20 contracts','11 long / 1 short · 91.67% long share','1 long / 4 short · 20% long share']);
+  assert.deepEqual(readMetrics(r.results.children[1]),['-30 contracts · -30% of open interest','+30 contracts · +30% of open interest','100 contracts','2 long / 32 short · 5.88% long share','41 long / 11 short · 78.85% long share']);
   assert.match(r.status.textContent,/Report date: 2026-08-04/);
   assert.match(r.status.textContent,/Older report/);
   r.id('cotSavedOnly').click();
@@ -263,4 +263,25 @@ test('fewer than two uniquely coded contracts does not affect the existing repor
   assert.equal(r.first.disabled,true);
   assert.equal(r.second.disabled,true);
   assert.match(r.status.textContent,/does not contain two unambiguous contract codes/);
+});
+
+test('directional composition distinguishes zero, one-sided and nearly one-sided reports without using open interest',async t=>{
+  const rows=[
+    {...rankedFixture[0],noncomm_positions_long_all:'0',noncomm_positions_short_all:'10',comm_positions_long_all:'10',comm_positions_short_all:'0'},
+    {...rankedFixture[1],noncomm_positions_long_all:'1',noncomm_positions_short_all:'100000',comm_positions_long_all:'100000',comm_positions_short_all:'1',open_interest_all:'200000'},
+    rankedFixture[3]
+  ];
+  const r=await comparisonFixture(t,{initial:rows});
+  r.choose(r.first,'000001');r.choose(r.second,'000002');
+  const mix=card=>[...card.querySelectorAll('dd')].slice(3).map(node=>node.textContent);
+  assert.deepEqual(mix(r.results.children[0]),['0 long / 10 short · 0% long share','10 long / 0 short · 100% long share']);
+  assert.deepEqual(mix(r.results.children[1]),['1 long / 100,000 short · <0.01% long share','100,000 long / 1 short · >99.99% long share']);
+  r.choose(r.second,'000004');
+  assert.deepEqual(mix(r.results.children[1]),Array(2).fill('0 long / 0 short · Long share not available (no directional positions)'));
+  assert.match(r.id('cotCompareHelp').textContent,/excludes the separate non-commercial spreading column/);
+  assert.equal(r.calls.length,2,'directional mix requires no additional requests');
+  const before=r.results.textContent;
+  r.fail(true);await r.refresh();
+  assert.equal(r.results.textContent,before);
+  assert.match(r.status.textContent,/previous verified report/);
 });
