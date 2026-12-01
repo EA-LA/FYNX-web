@@ -48,3 +48,14 @@ test('page wiring: widget markup, script order and event hook', () => {
   const src = fs.readFileSync(path.join(root, 'assets/js/macro-data.js'), 'utf8');
   assert.ok(src.includes("'fynx:rate-difference'"));
 });
+
+test('lot parser rejects ambiguous or malformed comma grouping', () => {
+  for (const input of ["1,5","0,5","1,,000","10,00","12,34.5",",5","1,","1.2,3","0,500","01,000","1,000,00","1 000","1e3","-1","abc","",null]) {
+    assert.ok(Number.isNaN(parseLots(input)), String(input));
+  }
+  for (const [input, expected] of [["1",1],["0.5 lots",0.5],[".5",0.5],["1,000",1000],["1,234.56",1234.56],["10,000",10000],[" 2.5 LOTS ",2.5],["1,234,567",1234567],["0001",1]]) {
+    assert.equal(parseLots(input), expected, input);
+  }
+  assert.ok(carry({ lots: parseLots('1,5'), direction: 'long', baseRate: 4, quoteRate: 2 }).error);
+  assert.ok(carry({ lots: parseLots('1,234,567'), direction: 'long', baseRate: 4, quoteRate: 2 }).error);
+});
