@@ -632,3 +632,33 @@ test('Professional simulation measures first-crossing recovery before the horizo
  assert.equal(partial.pathsReachingTenPercentDrawdown,'19.4%');
  assert.equal(partial.firstTenPercentDrawdownRecovery,'61.9% (60 of 97)','denominator excludes paths that never crossed');
 });
+
+test('paid Portfolio Stress solves the zero-equity shock on either net exposure side',()=>{
+ const book=(long,short,shock)=>run('portfolio',{balance:10000,shock,positions:[{symbol:'LONG',value:long},{symbol:'SHORT',value:-short}]});
+ const long=book(30000,10000,-5), short=book(10000,30000,-5);
+ assert.equal(long.shockToZeroEquity,'-50%');
+ assert.equal(short.shockToZeroEquity,'+50%');
+ assert.equal(long.scenarioEquity,9000);
+ assert.equal(short.scenarioEquity,11000);
+ for(const [a,b,shock] of [[30000,10000,-50],[10000,30000,50],[20000,10000,-100],[10000,20000,100]]){
+  const r=book(a,b,shock);
+  assert.equal(r.scenarioEquity,0);
+  assert.equal(r.shockToZeroEquity,(shock>0?'+':'')+shock+'%');
+  assert.match(r.notice,/not a forecast or a liquidation threshold/);
+  assert.match(r.notice,/This shock would exhaust or exceed the entered equity/);
+ }
+ const beyond=book(30000,10000,-60);
+ assert.equal(beyond.scenarioEquity,-2000);
+ assert.equal(beyond.shockToZeroEquity,'-50%','calculated from starting prices, not the selected shocked balance');
+});
+
+test('paid Portfolio Stress distinguishes an out-of-range shock, no parallel solution and a tiny valid shock',()=>{
+ const calc=(balance,...values)=>run('portfolio',{balance,shock:0,positions:values.map((value,i)=>({symbol:'POS'+i,value}))});
+ assert.equal(calc(10000,50000,-50000).shockToZeroEquity,'None (zero net exposure)');
+ assert.equal(calc(10000,0).shockToZeroEquity,'None (zero net exposure)');
+ assert.equal(calc(10000,9999.999).shockToZeroEquity,'Outside ±100%');
+ assert.equal(calc(10000,-9999.999).shockToZeroEquity,'Outside ±100%');
+ assert.equal(calc(10000,1e-310).shockToZeroEquity,'Outside ±100%');
+ assert.equal(calc(1,1000000000).shockToZeroEquity,'−<0.001%');
+ assert.equal(calc(1,-1000000000).shockToZeroEquity,'+<0.001%');
+});
