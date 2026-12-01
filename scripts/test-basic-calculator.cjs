@@ -18,7 +18,7 @@ for (const [expression, expected] of [
 ]) assert.equal(evaluateExact(expression), expected, expression);
 
 // The examples served on the public route must match the standalone keypad's actual output.
-{
+;(async () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const { JSDOM } = require('jsdom');
@@ -51,7 +51,42 @@ for (const [expression, expected] of [
     const limitCopy = page.querySelector('.tool-explainer details').textContent;
     assert.match(limitCopy, /Repeating decimals are rounded to 14 significant digits/);
     assert.match(limitCopy, /Very long results may use rounded scientific notation/);
+    const copy = keypad.querySelector('[data-calc-copy]');
+    const status = keypad.querySelector('[data-calc-copy-status]');
+    let copied = [];
+    Object.defineProperty(window.navigator, 'clipboard', { configurable: true, value: {
+      writeText: async value => { copied.push(value); }
+    } });
+    key('Escape');
+    assert.equal(copy.disabled, true);
+    for (const char of '99999999999999999+1') key(char);
+    assert.equal(copy.disabled, true, 'unfinished expression is not copyable');
+    key('Enter');
+    assert.equal(copy.disabled, false);
+    copy.click();
+    await Promise.resolve();
+    assert.deepEqual(copied, ['100000000000000000']);
+    assert.equal(status.textContent, 'Result copied.');
+    key('Escape');
+    assert.equal(status.textContent, '');
+    for (const char of '1/0') key(char);
+    key('Enter');
+    assert.equal(copy.disabled, true, 'errors cannot be copied');
+    key('Escape');
+    key('0'); key('Enter');
+    window.navigator.clipboard.writeText = async () => { throw Error('denied'); };
+    copy.click();
+    await Promise.resolve();
+    assert.match(status.textContent, /Could not copy/);
+    let resolveCopy;
+    window.navigator.clipboard.writeText = () => new Promise(resolve => { resolveCopy = resolve; });
+    copy.click();
+    key('Escape');
+    resolveCopy();
+    await Promise.resolve();
+    assert.equal(status.textContent, '', 'late clipboard response cannot describe a new expression');
+    assert.equal(copy.disabled, true);
   } finally {
     dom.window.close();
   }
-}
+})().catch(error => { console.error(error); process.exitCode = 1; });
