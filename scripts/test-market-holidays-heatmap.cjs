@@ -78,6 +78,21 @@ console.log('Market Holidays heatmap regression checks passed');
     year.dispatchEvent(new window.Event('change', { bubbles: true }));
     const total = Number(get('count').textContent);
     assert.ok(total > 0);
+    // Rendered holiday cards must allow their summary and detail grid to shrink.
+    // CSS layout itself is checked in a real browser rather than JSDOM.
+    const renderedCards = [...get('cards').querySelectorAll('.card')];
+    assert.equal(renderedCards.length, total);
+    for (const card of renderedCards) {
+      const summary = card.querySelector('.rowTop > .holiday-card-summary');
+      const details = card.querySelector('.holiday-card-details');
+      assert.ok(summary?.querySelector('.hName')?.textContent.trim());
+      assert.ok(summary.querySelector('.dateLine').textContent.trim());
+      assert.equal(summary.style.minWidth, '', 'no fixed inline minimum width');
+      assert.ok(details, 'responsive detail grid is rendered');
+      assert.equal(details.children.length, 2, 'exchange and region groups remain intact');
+      assert.equal(details.style.gridTemplateColumns, '', 'no forced inline two-column layout');
+      assert.ok(card.querySelector('.impactText'), 'trading impact remains visible');
+    }
     const impact = get('impactBtn');
     assert.equal(impact.getAttribute('aria-pressed'), 'false');
     impact.click();
