@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const catalog=window.FynxProCatalog;
 const riskFields=[['balance','Account balance','10000'],['riskPct','Risk per trade (%)','1'],['entry','Entry price','100'],['stop','Stop price','98'],['target','Target price','104'],['multiplier','Contract multiplier','1'],['rate','Quote → account conversion rate','1']];
 const definitions={analytics:[],export:[['startDate','Start date (optional)','','date'],['endDate','End date (optional)','','date']],risk:riskFields,scenarios:riskFields,review:[['notes','Trade thesis and review','','textarea'],['plan','Entry plan defined',false,'checkbox'],['risk','Risk budget checked',false,'checkbox'],['event','Scheduled events checked',false,'checkbox'],['execution','Execution followed the plan',false,'checkbox'],['review','Outcome and lesson recorded',false,'checkbox']],watchlist:[['symbols','Symbols, separated by commas','AAPL, MSFT, BTCUSD','text'],['notes','Research notes (up to 2,000 characters)','','textarea']],portfolio:[['balance','Account equity','10000'],['shock','Price shock (%)','-5'],['positions','Positions: SYMBOL, signed value in account currency (one per line)','AAPL, 6000\nMSFT, 4000\nSPY, -2000','textarea']],simulation:[['balance','Starting equity','10000'],['riskPct','Risk per trade (%)','1'],['winRate','Assumed win rate (%)','45'],['rewardRisk','Assumed reward/risk','2'],['trades','Trades per path (1–500)','100']]};
-let state={tier:null,plans:{}},selected='analytics',busy=false,user=null,authEpoch=0;
+let state={tier:null,plans:{}},selected='analytics',busy=null,user=null,authEpoch=0;
 let inputRevision=0,hasCurrentResult=false,exportUrl=null,saveAttempt=null;
 let simulationBaseline=null;
 const checkoutToolKey='fynxProCheckoutTool';
@@ -309,7 +309,22 @@ function renderJournalSnapshot(saved,createdAt){
   status('Journal comparison ready. The saved snapshot was not changed.');
  });
 }
-async function perform(fn){if(busy)return;const epoch=authEpoch,buttonStates=new Map([...document.querySelectorAll('button')].map(b=>[b,b.disabled]));busy=true;for(const b of buttonStates.keys())b.disabled=true;status('Working…');try{await fn();}catch(e){if(epoch===authEpoch)status(e.message||'Unable to complete the request. Please retry.');}finally{busy=false;for(const [b,wasDisabled] of buttonStates)if(b.isConnected)b.disabled=wasDisabled;}}
+// Only the operation that owns the lock may restore its button states.
+function releaseOperation(operation){
+ if(!operation||busy!==operation)return;
+ busy=null;
+ for(const [button,wasDisabled] of operation.buttonStates)if(button.isConnected)button.disabled=wasDisabled;
+}
+async function perform(fn){
+ if(busy)return;
+ const operation={epoch:authEpoch,buttonStates:new Map([...document.querySelectorAll('button')].map(b=>[b,b.disabled]))};
+ busy=operation;
+ for(const button of operation.buttonStates.keys())button.disabled=true;
+ status('Working…');
+ try{await fn();}
+ catch(e){if(operation.epoch===authEpoch)status(e.message||'Unable to complete the request. Please retry.');}
+ finally{releaseOperation(operation);}
+}
 async function refresh(){
  if(!user){state={tier:null,plans:{}};updateAccess();return;}
  const epoch=authEpoch;
@@ -455,7 +470,7 @@ try {
   };
  billingAuth=config.auth;
  await config.authPersistenceReady;authSDK.onAuthStateChanged(config.auth,async u=>{
-  const epoch=++authEpoch;user=u;state={tier:null,plans:{}};
+  const epoch=++authEpoch;releaseOperation(busy);user=u;state={tier:null,plans:{}};
   saveAttempt=null;$('workspaceName').value='';$('savedSearch').value='';$('savedToolFilter').value='';$('savedSearchControls').hidden=true;$('savedSearchCount').textContent='';$('savedItems').replaceChildren();selectTool(selected,undefined,{reset:true});
   try{
    await refresh();await loadSaved();
