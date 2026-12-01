@@ -64,3 +64,29 @@ test('lesson page and generator both carry the widget', () => {
   const gen = readFileSync(join(root, 'scripts/build-discovery.cjs'), 'utf8');
   assert.match(gen, /lesson-tools\.cjs/);
 });
+
+test('positive maturity must contain at least one full coupon period', () => {
+  for (const freq of [1, 2, 4, 12]) {
+    const invalid = bond(1000, 4, 1e-12, freq, 5);
+    assert.match(validate(invalid), /whole/);
+    assert.ok(analyse(invalid).error);
+    assert.equal(validate(bond(1000, 4, 1 / freq, freq, 5)), '');
+  }
+});
+
+test('tiny positive yields are discounted accurately and the current row matches the price', () => {
+  for (const yieldPct of [0, 0.00000005, 0.0000002, 0.0000011, 0.123456789]) {
+    const b = bond(1e9, 5, 100, 1, yieldPct);
+    const y = yieldPct / 100;
+    // Independent discounted cash-flow sum, rather than the annuity formula.
+    let expected = 0;
+    for (let k = 1; k <= 100; k++) expected += (5e7 + (k === 100 ? 1e9 : 0)) * Math.exp(-k * Math.log1p(y));
+    near(price(b), expected, 0.0001);
+    const r = analyse(b);
+    const own = r.rows.find(row => row.yours);
+    assert.equal(own.yieldPct, yieldPct);
+    assert.equal(own.price, r.price);
+    assert.equal(own.change, 0);
+    assert.equal(own.changePct, 0);
+  }
+});

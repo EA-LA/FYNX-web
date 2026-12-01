@@ -15,7 +15,7 @@
 
   function periodsFor(years, freq) {
     const n = years * freq;
-    return Math.abs(n - Math.round(n)) < EPS ? Math.round(n) : NaN;
+    return Math.round(n) >= 1 && Math.abs(n - Math.round(n)) < EPS ? Math.round(n) : NaN;
   }
 
   // Price per the face value given, for an annual coupon and yield in percent.
@@ -23,9 +23,11 @@
     const n = periodsFor(years, freq);
     const c = (face * couponPct) / 100 / freq;
     const y = yieldPct / 100 / freq;
-    if (Math.abs(y) < EPS) return c * n + face;
-    const v = Math.pow(1 + y, -n);
-    return (c * (1 - v)) / y + face * v;
+    if (y === 0) return c * n + face;
+    // log1p/expm1 preserve the discount and annuity factor near zero yield.
+    const logDiscount = -n * Math.log1p(y);
+    const v = Math.exp(logDiscount);
+    return c * (-Math.expm1(logDiscount) / y) + face * v;
   }
 
   function validate({ face, couponPct, years, freq, yieldPct }) {
@@ -45,7 +47,7 @@
     const annualCoupon = (input.face * input.couponPct) / 100;
     const rows = [];
     for (const s of SHIFTS) {
-      const y = Math.round((input.yieldPct + s) * 1e6) / 1e6;
+      const y = input.yieldPct + s;
       if (y < 0) continue;
       const p = price({ ...input, yieldPct: y });
       rows.push({ shift: s, yieldPct: y, yours: s === 0, price: p, change: p - base, changePct: ((p - base) / base) * 100 });

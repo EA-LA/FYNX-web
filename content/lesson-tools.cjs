@@ -22,12 +22,12 @@ module.exports = {
   '/learn/lessons/bonds/bond-prices-and-yields-explained.html': {
     toc: ['bondBox', 'Try the numbers'],
     html: bondPriceHTML,
-    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261128-site-qa-123"><script src="/assets/js/bond-price.js?v=20261127-site-qa-119" defer></script>',
+    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261128-site-qa-123"><script src="/assets/js/bond-price.js?v=20261201-bond-precision-1" defer></script>',
   },
   '/learn/lessons/bonds/duration-for-traders.html': {
     toc: ['durQuick', 'Try the numbers'],
     html: durationHTML,
-    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261128-site-qa-123"><script src="/assets/js/bond-price.js?v=20261127-site-qa-120" defer></script><script src="/assets/js/bond-duration.js?v=20261127-site-qa-120" defer></script>',
+    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261128-site-qa-123"><script src="/assets/js/bond-price.js?v=20261201-bond-precision-1" defer></script><script src="/assets/js/bond-duration.js?v=20261127-site-qa-120" defer></script>',
   },
   '/learn/lessons/crypto/spot-vs-perpetual-futures.html': {
     toc: ['fundBox', 'Try the numbers'],
