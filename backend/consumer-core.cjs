@@ -53,6 +53,18 @@ function analytics(trades){
  const averageWin=wins.length&&Number.isFinite(grossWin)?grossWin/wins.length:null;
  const averageLoss=losses.length&&Number.isFinite(grossLoss)?-grossLoss/losses.length:null;
  const payoffRatio=averageWin!==null&&averageLoss<0?averageWin/-averageLoss:null;
+ // Only compare realized money with one verified recorded unit. Sum the remaining
+ // trades directly so a large removed win cannot absorb small remaining amounts.
+ let outlierMetrics=null;
+ if(unit&&Number.isFinite(grossWin)&&grossWin>0){
+  const largestWin=wins.reduce((a,b)=>Math.max(a,b),0);
+  const omitted=values.indexOf(largestWin);
+  const remaining=values.reduce((total,pl,index)=>index===omitted?total:total+pl,0);
+  if(Number.isFinite(remaining))outlierMetrics={
+   netWithoutLargestWin:remaining,
+   largestWinShareOfGrossWins:Number((100*(largestWin/grossWin)).toFixed(1))+'%'
+  };
+ }
  // The callable supplies dated history oldest-first; exclude invalid P/L before taking the recent sample.
  const recent=values.slice(-20),recentTrades=recent.length;
  const recentWinRate=recentTrades?Number((recent.filter(pl=>pl>0).length*100/recentTrades).toFixed(1))+'%':null;
@@ -63,7 +75,7 @@ function analytics(trades){
    +(recorded.length?' Recorded currencies: '+recorded.join(', ')+'.':' No currency is recorded.')
    +(unlabeled?' Trades without a recorded currency: '+unlabeled+'.':'')
    +' Counts, win rates and streaks still use all valid realized P/L. No conversion was applied and no Journal entries were changed.';
- return {trades:values.length,netPL:moneyAvailable?equity:null,winRate:values.length?wins.length/values.length*100:0,expectancy:moneyAvailable?(values.length?equity/values.length:0):null,profitFactor:grossLoss?grossWin/grossLoss:null,averageWin,averageLoss,payoffRatio:Number.isFinite(payoffRatio)?payoffRatio:null,maxDrawdown:moneyAvailable?drawdown:null,maxDrawdownPeriod:moneyAvailable&&Number.isFinite(drawdown)&&maxDrawdownPeriod?maxDrawdownPeriod:{},longestWinStreak,longestLossStreak,recentTrades,recentWinRate,recentNetPL,curve,journalCurrency,notice:notice+(values.length<trades.length?' Records with invalid realized P/L were omitted.':'')};
+ return {trades:values.length,netPL:moneyAvailable?equity:null,winRate:values.length?wins.length/values.length*100:0,expectancy:moneyAvailable?(values.length?equity/values.length:0):null,profitFactor:grossLoss?grossWin/grossLoss:null,averageWin,averageLoss,payoffRatio:Number.isFinite(payoffRatio)?payoffRatio:null,maxDrawdown:moneyAvailable?drawdown:null,maxDrawdownPeriod:moneyAvailable&&Number.isFinite(drawdown)&&maxDrawdownPeriod?maxDrawdownPeriod:{},longestWinStreak,longestLossStreak,recentTrades,recentWinRate,recentNetPL,...outlierMetrics,curve,journalCurrency,notice:notice+(outlierMetrics?' Net without largest win removes one recorded winning result, even if it is tied. Its share of gross wins uses the sum of positive realized P/L before losses. This describes recorded outcomes, not a forecast.':'')+(values.length<trades.length?' Records with invalid realized P/L were omitted.':'')};
 }
 const MAX_RISK_PCT=100;
 // Validate the customer's base risk before applying an internal scenario multiplier.
