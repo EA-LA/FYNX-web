@@ -69,6 +69,25 @@ assert.equal(directory.window.document.querySelectorAll('script').length,0,'Ligh
  contact.window.close();
 }
 
+// Disclosure navigation must remain relevant and independent of rolling news articles.
+for(const [file,targets] of [
+ ['risk-disclosure.html',['/risk-management.html','/affiliate-disclosure.html','/contact.html','/explore.html']],
+ ['affiliate-disclosure.html',['/risk-disclosure.html','/partners.html','/contact.html','/explore.html']]
+]){
+ const dom=new JSDOM(fs.readFileSync(path.join(root,file),'utf8'),{url:base+'/'+file});
+ const doc=dom.window.document;
+ const sections=doc.querySelectorAll('main section.resource-related');
+ assert.equal(sections.length,1,'Expected one disclosure resource section: '+file);
+ const links=[...sections[0].querySelectorAll('a[href]')];
+ assert.deepEqual(links.map(a=>a.getAttribute('href')),targets,'Disclosure links must be stable: '+file);
+ for(const link of links){
+  assert(fs.existsSync(path.join(root,link.getAttribute('href').slice(1))),'Missing disclosure resource: '+link.href);
+  assert(link.querySelector('strong')?.textContent.trim(),'Missing resource title: '+link.href);
+  assert(link.querySelector('span')?.textContent.trim(),'Missing resource description: '+link.href);
+ }
+ dom.window.close();
+}
+
 const links=new Set([...library.window.document.querySelectorAll('a[href]')].map(a=>a.pathname));
 const plainLinks=new Set([...directory.window.document.querySelectorAll('a[href]')].map(a=>a.pathname));
 // The no-script directory must outlive the rolling article inventory.
