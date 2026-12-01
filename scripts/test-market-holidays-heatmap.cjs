@@ -216,6 +216,44 @@ console.log('Market Holidays heatmap regression checks passed');
     assert.equal(dayMatches.children.length, 0);
     console.log('Market Holidays date lookup: exact matching, filters, date bounds and independent calendar export passed.');
 
+    // One action clears only market filters; keep the selected year, month,
+    // view, and independent date lookup. Export must use the restored dataset.
+    const clear = get('clearHolidayFilters');
+    publish(get('regionSel'), 'all');
+    publish(market, 'all');
+    const unfilteredTotal = Number(get('count').textContent);
+    assert.equal(clear.getAttribute('aria-disabled'), 'true');
+    get('nextMonth').click();
+    const activeMonth = title.textContent;
+    const unfilteredDay = '2026-11-26';
+    publish(dayLookup, unfilteredDay);
+    const unfilteredDayStatus = dayStatus.textContent;
+    publish(get('regionSel'), 'Americas');
+    publish(market, 'Stocks');
+    impact.click();
+    assert.equal(clear.getAttribute('aria-disabled'), 'false');
+    assert.ok(Number(get('count').textContent) < unfilteredTotal);
+    clear.focus();
+    clear.click();
+    assert.equal(get('regionSel').value, 'all');
+    assert.equal(market.value, 'all');
+    assert.equal(impact.getAttribute('aria-pressed'), 'false');
+    assert.equal(impact.classList.contains('toggleOn'), false);
+    assert.equal(Number(get('count').textContent), unfilteredTotal);
+    assert.equal(year.value, '2027');
+    assert.equal(title.textContent, activeMonth);
+    verifyView('Timeline');
+    assert.equal(dayLookup.value, unfilteredDay);
+    assert.equal(dayStatus.textContent, unfilteredDayStatus);
+    assert.equal(clear.getAttribute('aria-disabled'), 'true');
+    assert.equal(doc.activeElement, clear);
+    const unchanged = get('timelineGrid').firstElementChild;
+    clear.click();
+    assert.equal(get('timelineGrid').firstElementChild, unchanged, 'inactive clear does not redraw');
+    get('downloadHolidays').click();
+    assert.deepEqual(selections.at(-1), { count: unfilteredTotal, year: 2027 });
+    console.log('Market Holidays clear market filters: state, focus and export checks passed.');
+
   } finally {
     dom.window.close();
   }
