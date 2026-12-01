@@ -89,7 +89,9 @@
   function renderCustom() {
     const input = el('customPullback');
     const output = el('customPullbackResult');
-    if (!input || !output) return;
+    if (!input || !output) return null;
+    const button = el('useCustomEntry');
+    let entryValue = null;
     const percent = input.valueAsNumber;
     let text = '';
     let invalid = false;
@@ -100,7 +102,10 @@
       } else {
         try {
           const price = customPullbackPrice({ high: el('swingHigh').valueAsNumber, low: el('swingLow').valueAsNumber, direction: el('trendDirection').value, percent });
-          text = `${percent}% pullback: ${price.toFixed(Number(el('pricePrecision').value))}`;
+          const displayed = price.toFixed(Number(el('pricePrecision').value));
+          text = `${percent}% pullback: ${displayed}`;
+          if (Number(displayed) > 0 && Number.isFinite(Number(displayed))) entryValue = displayed;
+          else text += '. Increase price precision to use this as an entry.';
         } catch (error) {
           text = error.message;
         }
@@ -109,6 +114,8 @@
     if (invalid) input.setAttribute('aria-invalid', 'true');
     else input.removeAttribute('aria-invalid');
     if (output.textContent !== text) output.textContent = text;
+    if (button) button.disabled = entryValue === null;
+    return entryValue;
   }
   function render() {
     renderCustom();
@@ -200,6 +207,13 @@
       addRow([label, price(t.price), signed(t.price - entry), t.reward > 0 ? `${t.r.toFixed(2)}R` : 'passed'], t.reward > 0 ? '' : 'is-passed');
     }
   }
+  el('useCustomEntry')?.addEventListener('click', () => {
+    const entryValue = renderCustom();
+    if (entryValue === null) return;
+    el('entryPrice').value = entryValue;
+    render();
+    el('customPullbackResult').textContent += '. Entry price updated.';
+  });
   el('calculateBtn').addEventListener('click', render);
   el('resetBtn').addEventListener('click', () => {
     for (const [id, value] of Object.entries({ swingHigh: '1.1200', swingLow: '1.1000', entryPrice: '1.1124', stopPrice: '', trendDirection: 'up', pricePrecision: '4' })) el(id).value = value;
