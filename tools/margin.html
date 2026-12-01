@@ -883,6 +883,15 @@
       const freeMargin = balance - totalUsedMargin;
       const marginLevel = totalUsedMargin > 0 ? (balance / totalUsedMargin) * 100 : 0;
 
+      // Finite inputs can still overflow or underflow during multiplication/division.
+      if (![units, notionalUSD, pipValueUSD, requiredMargin, totalUsedMargin].every(v => Number.isFinite(v) && v > 0) ||
+          !Number.isFinite(freeMargin) || !Number.isFinite(marginLevel)) {
+        resetOutput();
+        resultShown = false;
+        setStatus("bad", "Calculation out of range", "Use smaller or less extreme trade inputs to calculate a valid margin estimate.");
+        return;
+      }
+
       document.getElementById("requiredMarginValue").textContent = formatCurrency(requiredMargin);
       document.getElementById("notionalValue").textContent = formatCurrency(notionalUSD);
       document.getElementById("pipValueValue").textContent = formatCurrency(pipValueUSD);
