@@ -116,12 +116,18 @@
   function init() {
     style(); scan(document.body);
     new MutationObserver(list => {
-      // Countdown text updates are not structural mutations.
+      // A toolbar can reuse an existing button, changing its label from a
+      // loading or unrelated action to Refresh without inserting an element.
+      // Inspect only the affected button, ignoring countdown text mutations.
       const structural = list.some(m => [...m.addedNodes, ...m.removedNodes].some(n => n.nodeType === 1));
-      if (!structural) return;
-      reconcile();
-      list.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1 && n.isConnected) scan(n); }));
-    }).observe(document.body, {childList: true, subtree: true});
+      if (structural) reconcile();
+      list.forEach(m => {
+        const target = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+        const button = target && target.closest('button');
+        if (button && button.isConnected && eligible(button)) adopt(button);
+        m.addedNodes.forEach(n => { if (n.nodeType === 1 && n.isConnected) scan(n); });
+      });
+    }).observe(document.body, {childList: true, characterData: true, subtree: true});
     setInterval(() => { if (document.hidden) return; if (Date.now() >= next) run(); else paint(); }, 1000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last >= EVERY) run(); });
   }
