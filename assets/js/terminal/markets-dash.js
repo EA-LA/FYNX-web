@@ -1,6 +1,6 @@
 /* FYNX Terminal plugin: DASHBOARD desk, US market status, Market Overview, S&P 500 heat map and Industries.
  *
- * Header   US MARKET OPEN / PRE-MARKET / AFTER HOURS / CLOSED with a countdown, from NYSE hours (America/New_York)
+ * Header   NYSE-based hours and countdown (regular equities calendar plus modeled pre/post-market windows)
  *          and the NYSE holiday and early-close rules.
  * Panels   IDX   SPY · QQQ · IWM · DIA: last regular price, pre-market or after-hours price, intraday line
  *          NPERF Normalized market performance: SPY, QQQ, DIA, IWM in % (today with extended hours … 5 years)
@@ -74,8 +74,8 @@
     const top = document.querySelector('.fx-top'); if (!top) return;
     let n = $('fx-mstat');
     if (!n) { n = el('span', 'fx-mstat'); n.id = 'fx-mstat'; n.setAttribute('role', 'status'); const clocks = $('fx-clocks'); if (clocks) clocks.before(n); else top.append(n); }
-    const s = marketStatus(); n.dataset.s = s.state; n.replaceChildren(el('span', '', 'US MARKET '), el('b', '', s.label), el('small', '', ' · ' + s.text));
-    n.title = 'NYSE regular session 9:30 AM – 4:00 PM ET; pre-market from 4:00 AM, after hours to 8:00 PM. Holidays and early closes follow the NYSE calendar.';
+    const s = marketStatus(); n.dataset.s = s.state; n.replaceChildren(el('span', '', 'NYSE-BASED HOURS '), el('b', '', s.label), el('small', '', ' · ' + s.text));
+    n.title = 'NYSE regular equities calendar (normally 9:30 AM–4:00 PM ET), with modeled pre-market from 4:00 AM and after hours through 8:00 PM ET. Holidays and early closes follow the NYSE calendar. Does not track overnight or other venues.';
   }
   renderStatus(); setInterval(renderStatus, 30000);
 

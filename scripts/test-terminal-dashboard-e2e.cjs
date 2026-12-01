@@ -152,7 +152,7 @@ async function boot({time = NOW, width = 1600, height = 1100, phone = false, equ
 const command = async (page, text) => { await page.fill('#fx-command', text); await page.press('#fx-command', 'Enter'); await page.clock.runFor(600); };
 const shot = (page, name) => SHOTS ? page.screenshot({path: path.join(SHOTS, name)}) : null;
 
-test('US market status follows NYSE hours, holidays and early closes', async () => {
+test('NYSE-based status follows existing hours, holidays and early closes', async () => {
   const {ctx, page} = await boot();
   const at = iso => page.evaluate(t => window.FynxMarketStatus.status(Date.parse(t)), iso);
   assert.deepEqual(await at('2026-11-26T17:37:00Z').then(s => [s.state, s.text]), ['closed', 'Thanksgiving Day · Opens in 20h 53m'], 'Thanksgiving 12:37 ET (as on QFI)');
@@ -162,7 +162,7 @@ test('US market status follows NYSE hours, holidays and early closes', async () 
   assert.equal((await at('2026-11-28T15:00:00Z')).text, 'Opens in 47h 30m', 'Saturday 10 AM ET: Monday open');
   const cal = await page.evaluate(() => [...window.FynxMarketStatus.nyse(2027).closed.keys()]);
   assert.deepEqual(cal, ['2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24']);
-  assert.match(await page.textContent('#fx-mstat'), /US MARKET AFTER HOURS/);
+  assert.match(await page.textContent('#fx-mstat'), /NYSE-BASED HOURS AFTER HOURS/);
   await ctx.close();
 });
 
@@ -502,4 +502,32 @@ test('INDUSTRIES does not take focus back after a user moves it during a slow sc
     assert.equal(await back.evaluate(el => document.activeElement === el), true, 'the user chose Back after the repaint began');
     assert.deepEqual(errors, []);
   } finally { release(equities()); await ctx.close(); }
+});
+
+for (const width of [1365, 390]) test(`Terminal header names its NYSE-based hours through every session at ${width}px`, async () => {
+  for (const [time, state, label] of [
+    ['2026-12-02T13:00:00Z', 'pre', 'PRE-MARKET'],
+    ['2026-12-02T15:00:00Z', 'open', 'OPEN'],
+    ['2026-12-02T22:00:00Z', 'post', 'AFTER HOURS'],
+    ['2026-12-05T15:00:00Z', 'closed', 'CLOSED'],
+    ['2026-12-07T02:05:00Z', 'closed', 'CLOSED']
+  ]) {
+    const {ctx, page, errors} = await boot({time: Date.parse(time), width, height: 900, phone: width === 390});
+    try {
+      const badge = page.locator('#fx-mstat');
+      assert.ok(await badge.isVisible());
+      assert.equal(await badge.getAttribute('data-s'), state);
+      assert.match((await badge.innerText()).replace(/\s+/g, ' '), new RegExp('^NYSE-BASED HOURS ' + label));
+      assert.doesNotMatch(await badge.innerText(), /US MARKET/);
+      assert.match(await badge.getAttribute('title'), /does not track overnight or other venues/i);
+      assert.ok(await badge.evaluate(el => {
+        const b = el.getBoundingClientRect();
+        return b.left >= 0 && b.right <= innerWidth;
+      }), 'the scoped status remains visible without horizontal clipping');
+      if (time === '2026-12-07T02:05:00Z') {
+        assert.equal(await page.evaluate(t => window.FynxMarketStatus.status(Date.parse(t)).text, time), 'Opens in 12h 25m');
+      }
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }
 });
