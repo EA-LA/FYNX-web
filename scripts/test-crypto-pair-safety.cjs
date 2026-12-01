@@ -13,7 +13,7 @@ const inline = [...page.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
 
 assert.ok(inline, 'The actual crypto calculator script must exist');
 
-function calculate(overrides = {}) {
+function calculate(overrides = {}, badFields = []) {
   const dom = new JSDOM(page, {
     url: 'https://www.fynxfinanceworld.com/tools/crypto.html',
     runScripts: 'outside-only',
@@ -28,6 +28,12 @@ function calculate(overrides = {}) {
   for (const [id, value] of Object.entries(values)) {
     assert.ok(doc.getElementById(id), 'Missing field: ' + id);
     doc.getElementById(id).value = value;
+  }
+  // JSDOM cannot type an incomplete native number (e.g. 1e); model its validity state.
+  for (const id of badFields) {
+    const field = doc.getElementById(id);
+    field.value = '';
+    Object.defineProperty(field, 'validity', { configurable: true, value: { badInput: true } });
   }
   doc.getElementById('calculateBtn').click();
   return dom;
@@ -187,4 +193,49 @@ test('native change after Enter keeps the calculation for unchanged committed va
   } finally {
     dom.window.close();
   }
+});
+
+test('incomplete fee is not silently treated as zero; correction recovers', () => {
+  const dom = calculate({}, ['feePercent']);
+  try {
+    const doc = dom.window.document;
+    assert.match(doc.getElementById('resultArea').textContent, /Please fill in all numeric fields/);
+    assert.equal(doc.getElementById('moveTable'), null);
+    const fee = doc.getElementById('feePercent');
+    delete fee.validity;
+    fee.value = '0.1';
+    doc.getElementById('calculateBtn').click();
+    assert.match(doc.querySelector('.big-result').textContent, /Net Profit:\s*\$97\.90/);
+    fee.value = '';
+    doc.getElementById('calculateBtn').click();
+    assert.match(doc.querySelector('.big-result').textContent, /Net Profit:\s*\$100\.00/);
+  } finally { dom.window.close(); }
+});
+
+test('incomplete optional plan fields show warnings without hiding valid plan rows', () => {
+  for (const [badFields, values, messages, validRow] of [
+    [['targetProfit'], { stopPrice: '95' }, ['Target profit'], 'Loss at stop'],
+    [['stopPrice'], { targetProfit: '50' }, ['Stop price'], 'Exit price for'],
+    [['targetProfit', 'stopPrice'], {}, ['Target profit', 'Stop price'], null],
+  ]) {
+    const dom = calculate(values, badFields);
+    try {
+      const doc = dom.window.document;
+      const plan = doc.getElementById('planCheck');
+      assert.ok(plan);
+      for (const message of messages) {
+        assert.ok([...plan.querySelectorAll('.plan-warn')].some(n => n.textContent.startsWith(message)));
+      }
+      if (validRow) assert.ok([...plan.querySelectorAll('dt')].some(n => n.textContent.startsWith(validRow)));
+      else assert.equal(plan.querySelector('dl'), null);
+      assert.ok(doc.getElementById('moveTable'), 'valid core calculation stays available');
+    } finally { dom.window.close(); }
+  }
+});
+
+test('truly blank optional plan fields still leave the plan hidden', () => {
+  const dom = calculate();
+  try {
+    assert.equal(dom.window.document.getElementById('planCheck'), null);
+  } finally { dom.window.close(); }
 });
