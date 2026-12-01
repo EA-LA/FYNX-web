@@ -699,3 +699,32 @@ test('paid Journal does not compute largest-win observations for mixed or unknow
  assert.equal(valid.largestWinShareOfGrossWins,'100%');
  assert.match(valid.notice,/invalid realized P\/L were omitted/);
 });
+
+test('paid position planner shows magnitude of entry exposure using sized units, multiplier and account conversion',()=>{
+ const primary={balance:10000,riskPct:2,entry:50,stop:48,target:54,multiplier:4,rate:0.5};
+ const long=run('risk',primary),short=run('risk',{...primary,stop:52,target:46});
+ for(const r of [long,short]){
+  assert.equal(r.units,50);assert.equal(r.riskBudget,200);assert.equal(r.lossAtStop,200);
+  assert.equal(r.entryNotional,5000);
+  assert.equal(r.entryNotionalToEquity,0.5);
+  assert.match(r.notice,/gross modeled exposure in account currency.*divides it by starting equity.*not the risk budget, margin required/);
+ }
+ assert.deepEqual([long.tradeDirection,short.tradeDirection],['Long','Short']);
+ const defaultFactors=run('risk',{balance:10000,riskPct:1,entry:100,stop:98,target:104});
+ assert.deepEqual([defaultFactors.entryNotional,defaultFactors.entryNotionalToEquity],[5000,0.5]);
+ const scenarios=run('scenarios',primary);
+ assert.equal(Object.hasOwn(scenarios.base,'entryNotional'),false);
+ assert.equal(scenarios.scenarios.every(r=>!Object.hasOwn(r,'entryNotional')),true);
+});
+
+test('paid position planner preserves tiny exposure and does not infer exposure from an unused sizing budget',()=>{
+ const tiny=run('risk',{balance:100000,riskPct:0.01,entry:0.000002,stop:100000,target:0.000001});
+ assert.ok(tiny.entryNotional>0&&tiny.entryNotional<1e-9);
+ assert.ok(tiny.entryNotionalToEquity>0&&tiny.entryNotionalToEquity<1e-14);
+ assert.equal(tiny.entryNotional,tiny.units*0.000002);
+ const zero=run('risk',{balance:1,riskPct:0.01,entry:100,stop:1,target:200,multiplier:1e9,rate:1e9});
+ assert.ok(zero.riskBudget>0);
+ assert.deepEqual([zero.units,zero.entryNotional,zero.entryNotionalToEquity],[0,0,0]);
+ const high=run('risk',{balance:1e9,riskPct:100,entry:1e9-0.000001,stop:1e9-0.000002,target:1e9,multiplier:1e-6,rate:1e-6});
+ assert.ok(Number.isFinite(high.entryNotional)&&Number.isFinite(high.entryNotionalToEquity));
+});
