@@ -105,3 +105,27 @@ test('two pairs, perfect line, invalid input and edits', () => {
   });
   assert.equal(edited.hidden, true);
 });
+
+test('Pearson r stays consistent for large and small representable variances', () => {
+  for (const scale of [1e100, 1e-100]) {
+    const x = [1, 2, 3, 4, 5].map(v => v * scale);
+    const y = [2, 4, 5, 4, 5].map(v => v * scale);
+    close(stats.describe(x, y).r, 0.7745966692, 1e-9, 'scaled r');
+    const out = run({ seriesA: x.join(','), seriesB: y.join(',') }, doc => {
+      assert.equal(doc.getElementById('corrValue').textContent, '0.7746');
+      assert.equal(doc.getElementById('exportCsvBtn').disabled, false);
+    });
+    assert.equal(out.r2, '60.0%');
+  }
+});
+
+test('unrepresentable variance is not reported as a correlation', () => {
+  const x = [1e200, 2e200, 3e200], y = [1, 2, 3];
+  assert.equal(stats.describe(x, y), null);
+  const out = run({ seriesA: x.join(','), seriesB: y.join(',') }, doc => {
+    assert.equal(doc.getElementById('corrValue').textContent, 'Error');
+    assert.match(doc.getElementById('relationshipDesc').textContent, /supported numeric range/);
+    assert.equal(doc.getElementById('exportCsvBtn').disabled, true);
+  });
+  assert.equal(out.hidden, true);
+});
