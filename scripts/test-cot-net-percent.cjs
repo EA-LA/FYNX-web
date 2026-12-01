@@ -163,3 +163,104 @@ test('old report markup still renders and normalizes with the current asset', as
   assert.match(d.getElementById('cotNoncommercialHeading').textContent,/% of open interest/);
   assert.match(d.getElementById('cotRows').rows[0].cells[1].textContent,/50%/);
 });
+
+async function comparisonFixture(t,{html=read('markets/cot.html'),initial=rankedFixture,offline=false}={}){
+  const p=new JSDOM(html,{runScripts:'outside-only',url:'https://www.fynxfinanceworld.com/markets/cot.html'});
+  t.after(()=>p.window.close());
+  const w=p.window,d=w.document,id=name=>d.getElementById(name),calls=[];
+  let currentDate=date, current=initial, failed=offline;
+  w.fetch=async url=>{
+    const query=new URL(url).searchParams;
+    calls.push(query);
+    if(failed)throw Error('fixture offline');
+    return {ok:true,json:async()=>query.get('$limit')==='1'?[{report_date_as_yyyy_mm_dd:currentDate}]:current};
+  };
+  const settled=async()=>{await tick();await tick();};
+  const first=id('cotCompareFirst'),second=id('cotCompareSecond'),status=id('cotCompareStatus'),results=id('cotCompareResults');
+  const choose=(picker,code)=>{picker.value=code;picker.dispatchEvent(new w.Event('change',{bubbles:true}));};
+  const refresh=async()=>{id('cotRefresh').click();await settled();};
+  w.eval(read('assets/js/cot-feed.js'));
+  await settled();
+  return {id,first,second,status,results,calls,choose,refresh,fail:value=>{failed=value;},replace:(rows,nextDate=date)=>{
+    currentDate=nextDate;current=rows.map(row=>({...row,report_date_as_yyyy_mm_dd:nextDate}));
+  }};
+}
+
+test('comparison uses same-report signed counts, shares and identities independently of table controls',async t=>{
+  const r=await comparisonFixture(t);
+  assert.equal(r.id('cotCompare').hidden,false);
+  assert.match(r.status.textContent,/Choose two contracts/);
+  r.choose(r.first,'000001');r.choose(r.second,'000003');
+  assert.deepEqual([...r.results.querySelectorAll('h3')].map(n=>n.textContent),['A SMALL (000001)','C NEGATIVE (000003)']);
+  const readMetrics=card=>[...card.querySelectorAll('dd')].map(n=>n.textContent);
+  assert.deepEqual(readMetrics(r.results.children[0]),['+10 contracts · +50% of open interest','-3 contracts · -15% of open interest','20 contracts']);
+  assert.deepEqual(readMetrics(r.results.children[1]),['-30 contracts · -30% of open interest','+30 contracts · +30% of open interest','100 contracts']);
+  assert.match(r.status.textContent,/Report date: 2026-08-04/);
+  assert.match(r.status.textContent,/Older report/);
+  r.id('cotSavedOnly').click();
+  assert.match(r.id('cotRows').textContent,/No saved contracts/);
+  assert.equal(r.results.children.length,2);
+  assert.equal(r.calls.length,2);
+  r.choose(r.second,'000001');
+  assert.equal(r.results.children.length,0);
+  assert.match(r.status.textContent,/Choose two different contracts/);
+  r.choose(r.second,'000004');
+  assert.match(r.results.children[1].textContent,/Share not available \(zero open interest\)/);
+  assert.doesNotMatch(r.results.children[1].textContent,/0%|NaN|Infinity/);
+});
+
+test('failed or invalid refresh retains one report; successful refresh drops ambiguous and missing selections',async t=>{
+  const r=await comparisonFixture(t);
+  r.choose(r.first,'000001');r.choose(r.second,'000003');
+  r.first.focus();
+  const previous=r.results.textContent;
+  r.fail(true);await r.refresh();
+  assert.equal(r.results.textContent,previous);
+  assert.match(r.status.textContent,/previous verified report/);
+  r.fail(false);
+  r.replace([], '2026-08-11T00:00:00.000');
+  await r.refresh();
+  assert.equal(r.results.textContent,previous);
+  assert.match(r.status.textContent,/2026-08-04.*Refresh failed/);
+  const triple=[...rankedFixture,{...rankedFixture[2],market_and_exchange_names:'DUPLICATE'},rankedFixture[2]];
+  r.replace(triple,'2026-08-11T00:00:00.000');await r.refresh();
+  assert.equal(r.first.value,'000001');
+  assert.equal(r.first.ownerDocument.activeElement,r.first,'refreshing choices does not move focus');
+  assert.equal(r.second.value,'');
+  assert.equal(r.second.querySelectorAll('option[value="000003"]').length,0);
+  assert.equal(r.results.children.length,0);
+  assert.match(r.status.textContent,/missing or ambiguous.*2026-08-11/);
+  assert.doesNotMatch(r.status.textContent,/Refresh failed/);
+  r.choose(r.second,'000002');
+  r.replace(rankedFixture.filter(row=>row.cftc_contract_market_code!=='000001'),'2026-08-18T00:00:00.000');
+  await r.refresh();
+  assert.equal(r.first.value,'');
+  assert.equal(r.second.value,'000002');
+  assert.equal(r.results.children.length,0);
+  assert.match(r.status.textContent,/missing or ambiguous.*2026-08-18/);
+});
+
+test('comparison remains hidden on initial failure and ignores incomplete cached markup',async t=>{
+  const a=await comparisonFixture(t,{offline:true});
+  assert.equal(a.id('cotCompare').hidden,true);
+  a.fail(false);await a.refresh();
+  assert.equal(a.id('cotCompare').hidden,false);
+  const page=read('markets/cot.html');
+  const older=page.replace(/<section id="cotCompare"[^]*?<\/section>/,'');
+  const b=await comparisonFixture(t,{html:older});
+  assert.equal(b.id('cotRows').rows.length,rankedFixture.length);
+  assert.equal(b.id('cotExport').disabled,false);
+  assert.equal(b.id('cotCompare'),null);
+  const c=await comparisonFixture(t,{html:page.replace('id="cotCompareStatus"','id="omitted"')});
+  assert.equal(c.id('cotCompare').hidden,true);
+  assert.equal(c.id('cotRows').rows.length,rankedFixture.length);
+});
+
+test('fewer than two uniquely coded contracts does not affect the existing report',async t=>{
+  const r=await comparisonFixture(t,{initial:[rankedFixture[0],{...rankedFixture[1],cftc_contract_market_code:''}]});
+  assert.equal(r.id('cotRows').rows.length,2);
+  assert.equal(r.id('cotExport').disabled,false);
+  assert.equal(r.first.disabled,true);
+  assert.equal(r.second.disabled,true);
+  assert.match(r.status.textContent,/does not contain two unambiguous contract codes/);
+});
