@@ -13,8 +13,9 @@ const inline = [...page.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
   .find(source => source.includes('function updateSize('));
 assert.ok(inline, 'The ATR stop script must exist');
 
-function run({ pair = 'EUR/USD', side = 'buy', entry = '1.1000', atr = '0.0040', mult = '1.5', balance = '', riskPct = '1' } = {}) {
+function run({ pair = 'EUR/USD', side = 'buy', entry = '1.1000', atr = '0.0040', mult = '1.5', balance = '', riskPct = '1', after = {} } = {}) {
   const dom = new JSDOM(page, { url: 'https://www.fynxfinanceworld.com/tools/atr-stop.html', runScripts: 'outside-only' });
+  dom.window.eval(readFileSync(join(__dirname, '..', 'assets/js/atr-multiples.js'), 'utf8'));
   dom.window.eval(inline);
   const doc = dom.window.document;
   const set = (id, v) => { const el = doc.getElementById(id); el.value = v; el.dispatchEvent(new dom.window.Event('input')); };
@@ -22,10 +23,12 @@ function run({ pair = 'EUR/USD', side = 'buy', entry = '1.1000', atr = '0.0040',
   doc.querySelector(`#sideSeg button[data-side="${side}"]`).click();
   [...doc.querySelectorAll('#multChips button')].find(b => b.textContent.startsWith(mult + 'x')).click();
   set('entry', entry); set('atrValue', atr); set('balance', balance); set('riskPct', riskPct);
+  for (const [id, value] of Object.entries(after)) set(id, value);
   const text = id => doc.getElementById(id).textContent;
   const out = {
     risk: text('riskAmtOut'), size: text('sizeOut'), loss: text('lossOut'),
     targets: ['t1Out', 't2Out', 't3Out'].map(text),
+    multSizes: [...doc.querySelectorAll('#multBody tr')].map(tr => tr.cells[4].textContent),
     shown: !doc.getElementById('sizeRows').hidden, error: text('sizeError'), note: text('sizeNote'),
   };
   dom.window.close();
@@ -70,4 +73,30 @@ test('risk below the smallest size says so; bad inputs explain; blank balance sh
   const shortBelowZero = run({ side: 'sell', entry: '10', atr: '3', mult: '1.0' });
   assert.deepEqual(shortBelowZero.targets, ['7.00000', '4.00000', '1.00000']);
   assert.deepEqual(run({ side: 'sell', entry: '10', atr: '4', mult: '1.0' }).targets.slice(2), ['below 0']);
+});
+
+test('malformed risk and balance formats cannot inflate sizes in either card', () => {
+  for (const [id, invalids] of [
+    ['riskPct', ['1,5', '0,5', '1 0', '%', '$2', '1%2']],
+    ['balance', ['1,5', '10,00', '1,,000', '1 0', '$', '5000%', '1$2']]
+  ]) {
+    for (const invalid of invalids) {
+      // Start with valid results, then edit one input to ensure stale sizes are hidden.
+      const r = run({ balance: '10000', riskPct: '1', after: { [id]: invalid } });
+      assert.equal(r.shown, false, id + ': ' + invalid);
+      assert.match(r.error, id === 'balance' ? /account balance/ : /Risk per trade/);
+      assert.equal(r.multSizes.length, 5);
+      assert.ok(r.multSizes.every(value => value === '—'));
+      assert.deepEqual(r.targets, ['1.10600', '1.11200', '1.11800']);
+    }
+  }
+  const valid = run({ balance: '$10,000', riskPct: '1.5%' });
+  assert.equal(valid.shown, true);
+  assert.equal(valid.risk, '$150.00 (1.5%)');
+  assert.equal(valid.size, '0.25 lots (25,000 units)');
+  assert.equal(valid.multSizes[1], '0.25 lots');
+  const blank = run({ balance: '10000', after: { balance: '' } });
+  assert.equal(blank.shown, false);
+  assert.equal(blank.error, '');
+  assert.ok(blank.multSizes.every(value => value === '—'));
 });
