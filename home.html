@@ -1012,6 +1012,13 @@
     @media (max-width: 700px) {
       #fynx-home-content .nr-search input, #fynx-home-content .nr-search button { min-height: 44px; }
     }
+    /* Contextual shortcuts stay within the Trading sessions card at any width. */
+    #fynx-home-content .nr-session-planning { display: flex; flex-wrap: wrap; column-gap: 12px; }
+    #fynx-home-content .nr-session-planning a {
+      display: inline-flex; align-items: center; min-height: 44px; min-width: 0;
+      max-width: 100%; overflow-wrap: anywhere; font-size: .8125rem; text-decoration: underline;
+    }
+    #fynx-home-content .nr-session-planning a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     /* Free-tool shortcuts and journal figures must fit narrow dashboard cards. */
     #fynx-home-content .nr-journal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #fynx-home-content .nr-journal-grid strong { overflow-wrap: anywhere; }
@@ -1190,7 +1197,9 @@
                     <div class="mh-dotrow"><span class="dot" id="dotAsia"></span><span class="mh-time" id="timeAsia">—</span></div>
                     <div class="mh-bar"><div class="mh-fill" id="fillAsia"></div></div>
                   </div>
-                </div><p class="nr-source-note"><span id="mhUpdated">—</span> · Indicative weekday FX sessions. Local holidays may vary.</p></section>
+                </div><p class="nr-source-note"><span id="mhUpdated">—</span> · Indicative weekday FX sessions. Local holidays may vary.</p>
+                <div class="nr-session-planning"><a href="/tools/market-hours.html#fx-overlap">Plan a session overlap</a><a href="/tools/market-holidays.html">Check market holidays</a></div>
+            </section>
           </aside>
         </div>
         <div class="nr-middle">

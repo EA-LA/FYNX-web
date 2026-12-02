@@ -31,6 +31,22 @@ assert.match(home, /<main\b[\s\S]*?<div class="content-area newsroom-content" id
 assert.ok(home.indexOf('<div class="top-bar">') < home.indexOf('id="fynx-home-content"'), 'Bypass the Home toolbar, too');
 assert.match(home, /\.fynx-skip-link:focus\s*\{\s*transform: none/);
 
+// Trading-session shortcuts expose existing free planning tools without replacing Hours.
+const sessions = home.match(/<section class="nr-sessions">[\s\S]*?<\/section>/);
+assert.ok(sessions, 'Home trading sessions must exist');
+assert.deepEqual([...sessions[0].matchAll(/href="([^"]+)"/g)].map(m => m[1]),
+  ['/tools/market-hours.html', '/tools/market-hours.html#fx-overlap', '/tools/market-holidays.html']);
+assert.match(sessions[0], /Indicative weekday FX sessions\. Local holidays may vary\./);
+assert.match(sessions[0], />Plan a session overlap<\/a>/);
+assert.match(sessions[0], />Check market holidays<\/a>/);
+const hours = fs.readFileSync(path.join(__dirname, '..', 'tools', 'market-hours.html'), 'utf8');
+const holidays = fs.readFileSync(path.join(__dirname, '..', 'tools', 'market-holidays.html'), 'utf8');
+assert.match(hours, /<section\b[^>]*\bid="fx-overlap"/);
+assert.match(holidays, /<h2 id="holiday-date-title">Check a specific date<\/h2>/);
+assert.match(home, /\.nr-session-planning\s*\{[^}]*flex-wrap: wrap/);
+assert.match(home, /\.nr-session-planning a\s*\{[^}]*min-height: 44px[^}]*overflow-wrap: anywhere/);
+assert.match(home, /\.nr-session-planning a:focus-visible\s*\{[^}]*outline: 2px solid currentColor/);
+
 // The free learning cards must retain their destinations and adapt to the
 // actual width of the Home dashboard (including when navigation takes space).
 const learning = home.match(/<section class="nr-learning">[\s\S]*?<\/section>/);
