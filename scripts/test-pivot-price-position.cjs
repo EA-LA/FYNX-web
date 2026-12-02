@@ -258,7 +258,9 @@ test('finite candle inputs that overflow any pivot method reject the whole calcu
     for (const candle of [
       { high: '1e308', low: '1e308', close: '1e308' },
       { high: '1e308', low: '-1e308', close: '0' },
-      { high: '7e307', low: '5e307', close: '6e307' }
+      { high: '7e307', low: '5e307', close: '6e307' },
+      // Classic stays finite here; Woodie's twice-weighted close overflows.
+      { high: '6e307', low: '3e307', close: '5e307' }
     ]) {
       const dom = run({ ...candle, method });
       try {
