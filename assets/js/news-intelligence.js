@@ -21,7 +21,7 @@
   let edition = window.FynxEdition?.get() || 'us';
   let fallbackNote = '';
   const TOPIC = {forex:/\b(dollar|euro|yen|sterling|pound|currenc\w*|forex|FX|yuan|franc|peso|rupee|won|lira)\b/i, crypto:/\b(bitcoin|crypto\w*|ether|ethereum|stablecoins?|blockchain|solana|XRP|tokens?|Coinbase|Binance|BTC|ETH)\b/i, stocks:/\b(stocks?|shares|equit\w+|Nasdaq|S&P|Dow|earnings|IPO|Wall Street)\b/i, macro:/\b(inflation|Fed|central banks?|rates?|GDP|jobs|payrolls?|CPI|econom\w+|recession|ECB|BoE|BoJ|yields?|tariffs?)\b/i, commodities:/\b(oil|crude|gold|silver|copper|gas|OPEC|wheat|corn|commodit\w+|metals?)\b/i, world:/./};
-  let category = 'all', rows = [], limit = 10, newsRun = 0, releaseRun = 0, headlineState = 'loading', mediaCategory = 'videos', region = 'all', releaseRows = [], releaseState;
+  let category = 'all', rows = [], limit = 20, newsRun = 0, releaseRun = 0, headlineState = 'loading', mediaCategory = 'videos', region = 'all', releaseRows = [], releaseState;
   let newsInFlight = false, releasesInFlight = false, newsRequestedAt = 0, releasesRequestedAt = 0;
   let refreshTimer = null, pageActive = true;
   const releaseRequests = new Map();
@@ -33,7 +33,7 @@
     const now = Date.now(), allowed = new Set(editionSources(code).map(source => source.id));
     return (items || []).filter(item => {
       const time = Date.parse(item.publishedAt || item.pubDate), release = official || isOfficial(item);
-      const hours = release && official ? 720 : window;
+      const hours = release && official ? 720 : item.schemaVersion===2 ? 168 : window;
       return Number.isFinite(time) && time <= now + 300000 && time >= now - hours*3600000 && (!item.edition || item.edition === code) && (!release || !D?.sourcesForEdition || allowed.has(item.sourceId));
     });
   }
@@ -61,6 +61,11 @@
   }
   function addLeadImage(item) {
     const container = $('.fn-lead .fn-story-content'); if (!container || !item) return;
+    if (Object.prototype.hasOwnProperty.call(item,'imageUrl')) {
+      const figure=window.FYNXNewsroomMedia?.canonicalFigure(item,{className:'fn-lead-image',loading:'eager'});
+      if(figure)container.insertBefore(figure,container.firstChild);
+      return;
+    }
     const media = item.image, url = link(media?.url), source = link(media?.sourceURL), license = link(media?.licenseURL);
     let figure;
     if (url && source && license && media.credit && /^https:\/\/creativecommons\.org\/(?:licenses\/(?:by|by-sa)\/(?:3\.0|4\.0)|publicdomain\/zero\/1\.0)\/?$/.test(license)) {
@@ -93,7 +98,7 @@
     $('[data-news-stories]').innerHTML = noteHTML + (matched.length ? matched.slice(0,limit).map((item,index) => {
       const url = window.FYNXNewsReaderData?.href(item) || '/news/article.html'; if (!link(item.url)) return '';
       const official = isOfficial(item), saved = item.status === 'cached' || item.stale === true;
-      return (index===1?'<div class="fn-following-heading"><span>Latest coverage</span><span>Source · publication date</span></div>':'')+'<article class="fn-story '+(index===0?'fn-lead':'')+'" data-story-kind="'+(official?'official-release':item.kind==='analysis'?'analysis':'headline')+'"'+(index>0&&index<=12?' data-thumb-index="'+index+'"':'')+'><div class="fn-story-content"><div class="fn-story-topline">'+(index===0?'<span class="fn-lead-flag">'+(official?'OFFICIAL RELEASE':'TOP STORY')+'</span>':'')+'<span class="fn-story-source">'+esc(item.source)+'</span><span class="fn-story-category">'+esc(official?'Official release':category==='all'?'Market news':category)+'</span></div><h3><a class="fn-story-link" href="'+esc(url)+'">'+esc(item.title)+' <span aria-hidden="true">→</span></a></h3><div class="fn-story-date"><time datetime="'+esc(item.publishedAt)+'">'+esc(date(item.publishedAt))+'</time>'+(item.via?' · via '+esc(item.via):'')+(saved?'<span class="fn-story-saved">Saved coverage</span>':'')+'</div></div>'+saveButton(item,'headline:')+'</article>';
+      return (index===1?'<div class="fn-following-heading"><span>Latest coverage</span><span>Source · publication date</span></div>':'')+'<article class="fn-story '+(index===0?'fn-lead':'')+'" data-article-id="'+esc(item.articleId||item.id)+'" data-story-kind="'+(official?'official-release':item.kind==='analysis'?'analysis':'headline')+'"'+(index>0?' data-thumb-index="'+index+'"':'')+'><div class="fn-story-content"><div class="fn-story-topline">'+(index===0?'<span class="fn-lead-flag">'+(official?'OFFICIAL RELEASE':'TOP STORY')+'</span>':'')+'<span class="fn-story-source">'+esc(item.source)+'</span><span class="fn-story-category">'+esc(official?'Official release':category==='all'?'Market news':category)+'</span></div><h3><a class="fn-story-link" href="'+esc(url)+'">'+esc(item.title)+' <span aria-hidden="true">→</span></a></h3><div class="fn-story-date"><time datetime="'+esc(item.publishedAt)+'">'+esc(date(item.publishedAt))+'</time>'+(item.via?' · via '+esc(item.via):'')+(saved?'<span class="fn-story-saved">Saved coverage</span>':'')+'</div></div>'+saveButton(item,'headline:')+'</article>';
     }).join('') : empty(query?'No headlines match your search.':headlineState==='loading'?'Checking the latest coverage.':headlineState==='unavailable'?'Headlines are temporarily unavailable.':'Fresh coverage for this desk is on its way.',query?'Try another phrase or choose a different market.':'Sources refresh every few minutes. Meanwhile, the official video, audio and institution libraries below are ready to explore.'));
     window.FYNXNewsReaderData?.prefetch(matched.slice(0,6));
     addThumbs(matched);
@@ -108,7 +113,7 @@
     newsInFlight = true; newsRequestedAt = Date.now();
     scheduleRefresh();
     const candidate = D.getCachedHeadlines(requested,{edition:code}), cached = sameEdition(candidate,code) ? candidate : null;
-    rows = currentItems(cached?.items,code,requested); headlineState = cached?.status || 'loading'; limit = 10;
+    rows = currentItems(cached?.items,code,requested); headlineState = cached?.status || 'loading'; limit = 20;
     if (cached) { renderHeadlines(); status(cached,$('[data-news-status]')); }
     else { renderHeadlines(); $('[data-news-status]').textContent = 'Checking '+editionLabel()+' '+(requested==='all'?'all markets':requested)+' coverage…'; }
     $('[data-news-refresh]').disabled = true; $('[data-news-stories]').setAttribute('aria-busy','true');
@@ -261,7 +266,7 @@
     if (button.hasAttribute('data-release-refresh')&&D) loadReleases(true);
   });
   if (!D) { $('[data-news-status]').textContent='The feed could not start. Reload the page to retry.'; $('[data-news-stories]').innerHTML=empty('Explore the original publishers.','CNBC, Bloomberg and official institution websites remain available directly.'); $('[data-news-stories]').setAttribute('aria-busy','false'); $('[data-release-status]').textContent='Reload to connect the official release feeds.'; return; }
-  $('[data-news-search]').addEventListener('input',()=>{limit=10;renderHeadlines();});
+  $('[data-news-search]').addEventListener('input',()=>{limit=20;renderHeadlines();});
   renderMediaOptions();
   for (const t of D.topics.filter(t=>t!=='All topics')) $('[data-media-topic]').add(new Option(t,t));
   $('[data-media-publisher]').addEventListener('change',renderMedia); $('[data-media-topic]').addEventListener('change',renderMedia);

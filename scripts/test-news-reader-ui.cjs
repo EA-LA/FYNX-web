@@ -37,6 +37,22 @@ test('reader preserves source facts and omits generic topic context',async t=>{
  assert.equal(h.calls[0].id,id);assert.equal(h.intervals[0].ms,300000);
 });
 
+test('canonical publisher preview keeps the exact shared URL and does not claim a Creative Commons license',async t=>{
+ const imageUrl='https://images.example.com/shared.jpg?width=1200';
+ const h=harness(t,{load:async()=>article({schemaVersion:2,imageUrl,imageWidth:1920,imageHeight:1080,image:licensedImage()})});await tick();
+ assert.equal(h.q('[data-reader-image] img').getAttribute('src'),imageUrl);
+ assert.match(h.q('[data-reader-image] figcaption').textContent,/Publisher preview: Fixture Publisher/);
+ assert.doesNotMatch(h.q('[data-reader-image] figcaption').textContent,/CC BY|license/);
+ assert.equal(h.q('[data-reader-title]').textContent,article().title);
+});
+test('explicit canonical null and failed preview never restore legacy or independent imagery',async t=>{
+ const absent=harness(t,{load:async()=>article({schemaVersion:2,imageUrl:null,imageWidth:null,imageHeight:null,image:licensedImage()})});await tick();
+ assert.equal(absent.q('[data-reader-image] img'),null);
+ const failed=harness(t,{load:async()=>article({schemaVersion:2,imageUrl:'https://images.example.com/fails.jpg',image:licensedImage()})});await tick();
+ failed.q('[data-reader-image] img').dispatchEvent(new failed.w.Event('error'));
+ assert.equal(failed.q('[data-reader-image] img'),null);assert.equal(failed.q('[data-reader-content]').hidden,false);
+});
+
 test('headline-only coverage never claims the complete article was reviewed',async t=>{
  const h=harness(t,{load:async()=>article({coverageLevel:'headline-only',coverageNote:'Only the headline was available.',summary:'Only the publisher headline is available.',keyPoints:[],numbers:[],context:[],questions:[],terms:[]})});await tick();
  assert.match(h.q('[data-reader-deck]').textContent,/not obtained enough source text/);

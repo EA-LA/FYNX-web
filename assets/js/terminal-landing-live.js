@@ -11,10 +11,15 @@
   function url(value) {try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&(!u.port||u.port==='443')&&u.hostname.includes('.')&&!u.hostname.endsWith('.local')&&!u.hostname.endsWith('.localhost')&&!/^[\d.]+$/.test(u.hostname)&&!u.hostname.includes(':')?u.href:null;}catch{return null;}}
   // Newest first: today's reporting, then the latest older stories (3 days, a week, a month, then other
   // editions) so the newsroom is never empty. Each story shows its publication time.
-  function recent(want=6) {
-    const seen=new Set(),titles=new Set(),out=[],items=[...(briefing?.items||[])].sort((a,b)=>(Date.parse(b.publishedAt)||0)-(Date.parse(a.publishedAt)||0));
+  function recent(want=20) {
+    const seen=new Set(),titles=new Set(),out=[],items=briefing?.items||[];
+    if(briefing?.schemaVersion===2)return items.filter(item=>{
+      const at=Date.parse(item.publishedAt);
+      return url(item.url)&&item.title&&item.source&&Number.isFinite(at)&&at<=Date.now()+300000&&Date.now()-at<7*day&&(!item.edition||item.edition===activeEdition);
+    }).slice(0,want);
+    const legacy=items.slice().sort((a,b)=>(Date.parse(b.publishedAt)||0)-(Date.parse(a.publishedAt)||0));
     for(const anyEdition of [false,true])for(const span of [day,3*day,7*day,30*day]){
-      const batch=items.filter(item=>{
+      const batch=legacy.filter(item=>{
         const at=Date.parse(item.publishedAt), key=String(item.title || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
         if(!url(item.url)||!key||!item.source||!Number.isFinite(at)||at>Date.now()+300000||Date.now()-at>span||(!anyEdition&&item.edition&&item.edition!==activeEdition)||seen.has(item.url)||titles.has(key))return false;
         seen.add(item.url);titles.add(key);return true;
@@ -25,13 +30,16 @@
     return out;
   }
   function renderNews() {
-    const target=$('landingLiveNews'), allItems=recent(), items=allItems.slice(0,2);target.replaceChildren();target.setAttribute('aria-busy','false');visibleStories=allItems.map(item=>item.url).join('|');
-    window.FYNXNewsReaderData?.prefetch(allItems);
+    const target=$('landingLiveNews'), allItems=recent(), items=allItems.slice(0,1);target.replaceChildren();target.setAttribute('aria-busy','false');visibleStories=allItems.map(item=>item.url).join('|');
+    window.FYNXNewsReaderData?.prefetch(allItems.slice(0,6));
+    // Latest Headlines is the primary ordered feed; the workspace below keeps
+    // its independent preview of the first story.
     renderHeadlines(allItems);
-    const photo=window.FYNXNewsroomMedia?.createFigure(activeEdition==='uk'?'finance':activeEdition==='us'?'markets':'world',{story:allItems.slice(0,4)});if(photo)target.append(photo);
+    const photo=window.FYNXNewsroomMedia?.createFigure(activeEdition==='uk'?'finance':activeEdition==='us'?'markets':'world',{story:allItems[0]});if(photo)target.append(photo);
     if(!items.length){target.append(node('p','Recent verified coverage is unavailable for the '+label(activeEdition)+' edition.','fw-live-status'));const a=node('a','Explore original sources at the News desk →');a.href='/news.html';target.append(a);}
     for(const item of items){
       const article=node('article',undefined,'fw-live-story'), a=node('a',item.title), title=node('h4'), time=node('time',date(item.publishedAt));
+      article.dataset.articleId=item.articleId||item.id||'';
       a.href=window.FYNXNewsReaderData?.href(item)||'/news/article.html';title.append(a);time.dateTime=item.publishedAt;
       article.append(node('span',item.source+(item.kind==='official-release'?' · Official release':''),'fw-live-source'),title,time);
       if(item.stale || item.status==='cached')article.append(node('span',' · Saved coverage','fw-live-source'));
@@ -43,6 +51,7 @@
     const grid=$('landingHeadlineGrid'),status=$('landingHeadlineStatus');if(!grid)return;
     const articles=items.map(item=>{
       const article=node('article',undefined,'fw-headline'),title=node('h3'),link=node('a',item.title),time=node('time',date(item.publishedAt));
+      article.dataset.articleId=item.articleId||item.id||'';
       link.href=window.FYNXNewsReaderData?.href(item)||'/news/article.html';title.append(link);time.dateTime=item.publishedAt;
       const pic=window.FYNXNewsroomMedia?.cardImage?.(item);if(pic){const link2=node('a');link2.href=link.href;link2.tabIndex=-1;link2.setAttribute('aria-hidden','true');link2.className='fw-headline-pic';link2.append(pic);article.append(link2);}
       article.append(node('p',item.source,'fw-headline-source'),title,time);
@@ -55,8 +64,12 @@
   }
   async function refresh(force=false) {
     const code=edition();if(pending===code)return;pending=code;lastAttempt=Date.now();const serial=++request;
+    const cached=window.FYNXMarketIntelligenceData?.getCachedHeadlines?.('all',{edition:code});
+    if(!briefing&&cached&&(!cached.edition||cached.edition===code)){briefing=cached;renderNews();}
     try{
-      const result=await window.FynxTerminalData.loadBriefing({edition:code,force});
+      const result=window.FYNXMarketIntelligenceData?.loadHeadlines
+        ?await window.FYNXMarketIntelligenceData.loadHeadlines('all',{edition:code,force})
+        :await window.FynxTerminalData.loadBriefing({edition:code,force});
       if(serial!==request||code!==edition())return;
       briefing=result.edition&&result.edition!==code?{items:[],message:'The selected edition could not be loaded.'}:result;renderNews();
     }catch{

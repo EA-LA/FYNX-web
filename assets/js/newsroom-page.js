@@ -46,16 +46,19 @@
   let windowHours = 24, windowEdition = null, widenNote = '';
   function normalized(items, hours = windowHours, ed = windowEdition || activeEdition) {
     const seen = new Set();
-    return (Array.isArray(items) ? items : []).flatMap(item => {
+    const valid = (Array.isArray(items) ? items : []).flatMap(item => {
       if (!item || typeof item !== 'object') return [];
-      const url = safeURL(item.url || item.link), title = plain(item.title, 500), source = plain(item.source, 160);
+      const canonical=item.schemaVersion===2;
+      const url = canonical?item.url:safeURL(item.url || item.link), title = canonical?item.title:plain(item.title, 500), source = canonical?item.source:plain(item.source, 160);
       const published = Date.parse(item.publishedAt || item.pubDate);
-      if (!url || !title || !source || seen.has(url) || !Number.isFinite(published) || published > Date.now() + 300000 || Date.now() - published > hours * 60 * 60 * 1000 || (ed !== '*' && item.edition && item.edition !== ed)) return [];
+      if (!safeURL(url) || !title || !source || seen.has(url) || !Number.isFinite(published) || published > Date.now() + 300000 || Date.now() - published > (canonical?168:hours) * 60 * 60 * 1000 || (ed !== '*' && item.edition && item.edition !== ed)) return [];
       seen.add(url);
-      return [{ ...item, url, title, source, publishedAt: new Date(published).toISOString() }];
-    }).sort((a, b) => (a.rank||1000)-(b.rank||1000) || (b.priorityScore||0)-(a.priorityScore||0) || Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, 60);
+      return [{ ...item, url, title, source, publishedAt: canonical?item.publishedAt:new Date(published).toISOString() }];
+    });
+    return (valid.every(item=>item.schemaVersion===2)?valid:valid.sort((a, b) => (a.rank||1000)-(b.rank||1000) || (b.priorityScore||0)-(a.priorityScore||0) || Date.parse(b.publishedAt) - Date.parse(a.publishedAt))).slice(0, 60);
   }
   function imageFor(item) {
+    if(Object.prototype.hasOwnProperty.call(item,'imageUrl'))return window.FYNXNewsroomMedia?.canonicalFigure(item,{className:'newsroom-story-image'})||null;
     const metadata = item.image;
     if (!metadata || typeof metadata !== 'object') return null;
     const url = safeURL(metadata.url), credit = plain(metadata.credit, 200), license = plain(metadata.license, 160);
@@ -83,6 +86,7 @@
   }
   function story(item, kind) {
     const article = node('article', 'newsroom-story newsroom-story-' + kind);
+    article.dataset.articleId = item.articleId || item.id || '';
     const source = node('p', 'newsroom-story-source', item.source);
     if (kind === 'lead') source.prepend(node('span', 'newsroom-lead-label', 'LATEST LEAD'), document.createTextNode(' '));
     const title = node(kind === 'lead' ? 'h2' : 'h3');

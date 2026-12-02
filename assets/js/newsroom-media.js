@@ -78,8 +78,34 @@
   // image URL -> story URL it was first used for, so one photo never illustrates two different stories.
   const usedImages = new Map();
   const taken = (img, story) => usedImages.has(img) && usedImages.get(img) !== story;
+  const canonical = item => !!item && Object.prototype.hasOwnProperty.call(item, 'imageUrl');
+  // A canonical null is a server decision, not permission to find another photo.
+  // Two reports may deliberately share a publisher image; do not suppress either.
+  function loadCanonical(item, settle) {
+    const src = typeof item.imageUrl === 'string' && safe(item.imageUrl) ? item.imageUrl : null;
+    if (!src) { settle(null); return; }
+    const img = root.document.createElement('img');
+    img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+    if (item.imageWidth > 0) img.width = item.imageWidth;
+    if (item.imageHeight > 0) img.height = item.imageHeight;
+    img.onload = () => settle(img.naturalWidth > 0 ? img : null);
+    img.onerror = () => settle(null);
+    img.src = src;
+  }
+  function canonicalFigure(item, options = {}) {
+    const doc = root.document; if (!doc) return null;
+    const figure = doc.createElement('figure');
+    figure.className = 'newsroom-context-image' + (options.className ? ' ' + options.className : '');
+    figure.dataset.imageContract = 'shared-v2';
+    const card=cardImage(item);
+    card.classList.add('fx-cardimg-figure');
+    figure.append(card);
+    return figure;
+  }
   function get(section) { return Object.prototype.hasOwnProperty.call(sections, section) ? sections[section] : null; }
   function createFigure(section, options) {
+    const first = Array.isArray(options?.story) ? options.story[0] : options?.story;
+    if (canonical(first)) return canonicalFigure(first, options);
     const item = get(section), doc = root.document;
     if (!item || !doc) return null;
     // Generic context photos (earth, skylines, cranes…) are no longer shown on their own: a figure
@@ -249,6 +275,7 @@
     const box = doc.createElement('span'); box.className = 'fx-thumb fx-thumb-wait'; box.setAttribute('aria-hidden','true');
     box.textContent = monogram(item && item.source);
     let done = false; const settle = img => { if (done) return; done = true; box.classList.remove('fx-thumb-wait'); if (img) { box.classList.add('fx-thumb-photo'); box.replaceChildren(img); } };
+    if (canonical(item)) { box.dataset.imageContract = 'shared-v2'; loadCanonical(item, settle); return box; }
     if (!url || typeof root.fetch !== 'function') { settle(null); return box; }
     setTimeout(() => settle(null), 5000);
     lookup(url).then(p => {
@@ -277,6 +304,8 @@
     const st = doc.createElement('style'); st.id = 'fynx-cardimg-style';
     st.textContent = '.fx-cardimg{position:relative;display:block;margin:0 0 14px;aspect-ratio:16/9;overflow:hidden;border-radius:6px;background:#11161a}'
       + '.fx-cardimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;animation:fx-thumb-in .35s ease;transition:transform .35s ease}'
+      + '.fx-cardimg-figure[data-story-image]{aspect-ratio:auto;background:transparent}'
+      + '.fx-cardimg-figure[data-story-image] img{position:static;height:auto;object-fit:contain}'
       + 'a:hover .fx-cardimg img,.fx-cardimg:hover img,article:hover .fx-cardimg img{transform:scale(1.03)}'
       + '.fx-cardimg-tile{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:12px 14px;color:#fff;overflow:hidden}'
       + '.fx-cardimg-tile::after{content:"";position:absolute;right:-18%;bottom:-40%;width:75%;aspect-ratio:1;border-radius:50%;border:1px solid rgba(255,255,255,.14);box-shadow:0 0 0 22px rgba(255,255,255,.04),0 0 0 48px rgba(255,255,255,.03)}'
@@ -297,6 +326,7 @@
     const lab = doc.createElement('span'); lab.textContent = `${t.label} · ${String(item.source || 'FYNX').slice(0, 40)}`;
     tile.append(mono, lab); fig.append(tile);
     let done = false; const settle = img => { if (done) return; done = true; fig.classList.remove('fx-cardimg-wait'); if (img) { tile.remove(); fig.append(img); fig.dataset.storyImage = 'publisher'; } };
+    if (canonical(item)) { fig.dataset.imageContract = 'shared-v2'; loadCanonical(item, settle); return fig; }
     const url = safe(item.url || item.link);
     if (!url || typeof root.fetch !== 'function') { settle(null); return fig; }
     setTimeout(() => settle(null), 4500);
@@ -307,7 +337,7 @@
     }, () => settle(null));
     return fig;
   }
-  const api = Object.freeze({ sections, get, createFigure, lookupStoryImage: lookup, thumb, cardImage, topicOf });
+  const api = Object.freeze({ sections, get, createFigure, lookupStoryImage: lookup, thumb, cardImage, canonicalFigure, topicOf });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FYNXNewsroomMedia = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -10,16 +10,19 @@
   function safeURL(value) { try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password && (!url.port || url.port === '443') && url.hostname.includes('.') && !url.hostname.endsWith('.local') && !url.hostname.endsWith('.localhost') && !/^[\d.]+$/.test(url.hostname) && !url.hostname.includes(':') ? url.href : null; } catch { return null; } }
   function recent(items, code, span = day) {
     const seen = new Set(), titles = new Set(), now = Date.now();
-    return (Array.isArray(items) ? items : []).filter(item => {
+    if(Array.isArray(items)&&items.some(item=>item.schemaVersion===2))return items.filter(item=>now-Date.parse(item.publishedAt)<7*day&&Date.parse(item.publishedAt)<=now+300000);
+    const valid=(Array.isArray(items) ? items : []).filter(item => {
       const published = Date.parse(item?.publishedAt), url = safeURL(item?.url), title = typeof item?.title === 'string' ? item.title.trim() : '', key = title.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
       if (!url || !title || !item.source || !Number.isFinite(published) || published > now + 300000 || now - published > span || (code && item.edition && item.edition !== code) || seen.has(url) || titles.has(key)) return false;
       seen.add(url); titles.add(key); return true;
-    }).sort((a,b) => (a.rank||1000)-(b.rank||1000) || (b.priorityScore||0)-(a.priorityScore||0) || Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+    });
+    return valid.some(item=>item.schemaVersion===2)?valid:valid.sort((a,b) => (a.rank||1000)-(b.rank||1000) || (b.priorityScore||0)-(a.priorityScore||0) || Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   }
   // Newest first, never empty: today's stories, then the latest from the past 3 days, week and month,
   // then the same windows from any edition. Stories in "skip" (already shown elsewhere) are left out.
   function freshFirst(items, code, want, skip = new Set()) {
     const out = [], have = new Set(skip);
+    if(Array.isArray(items)&&items.some(item=>item.schemaVersion===2))return recent(items,code).filter(item=>!have.has(item.url)).slice(0,want);
     for (const ed of [code, null]) for (const span of [day, 3 * day, 7 * day, 30 * day]) {
       const batch = recent(items, ed, span).filter(item => !have.has(item.url));
       batch.forEach(item => have.add(item.url));
@@ -29,6 +32,7 @@
     return out;
   }
   function leadImage(item, stories = []) {
+    if(item&&Object.prototype.hasOwnProperty.call(item,'imageUrl'))return window.FYNXNewsroomMedia?.canonicalFigure(item,{className:'nr-story-image',loading:'eager'})||null;
     const meta = item?.image, context = () => window.FYNXNewsroomMedia?.createFigure(activeEdition === 'us' ? 'markets' : activeEdition === 'uk' ? 'finance' : 'world', {loading:'eager',story:stories});
     const permitted = meta && (meta.licensed === true || /^(cc0|cc[- ]by(?:[- ]sa)?(?:[ -][34]\.0)?|public domain|publisher[- ]licensed)$/i.test(meta.license));
     if (!permitted || !safeURL(meta.url) || !meta.credit || !meta.license) return context();
@@ -43,12 +47,13 @@
   function kind(item) {return item.source + ' · ' + (item.kind === 'official-release' ? 'Official release' : 'Market news');}
   function time(item) {const el = node('time', date(item.publishedAt) + (item.stale ? ' · Saved coverage' : ''), 'nr-published'); el.dateTime = item.publishedAt; return el;}
   function thumbFor(item) {try {return window.FYNXNewsroomMedia?.thumb?.(item) || null;} catch (_) {return null;}}
-  function miniStory(item) {const a = node('article'), title = node('h3'), pic = thumbFor(item); if (pic) a.append(pic); title.append(sourceLink(item)); a.append(node('span', kind(item), 'nr-kind'), title, time(item)); return a;}
+  function miniStory(item) {const a = node('article'), title = node('h3'), pic = thumbFor(item); a.dataset.articleId=item.articleId||item.id; if (pic) a.append(pic); title.append(sourceLink(item)); a.append(node('span', kind(item), 'nr-kind'), title, time(item)); return a;}
   function renderBriefing(result) {
     const lead = $('homeLeadStory'), latest = $('homeLatestStories'), secondary = $('homeSecondaryStories');
     lead.replaceChildren(); latest.replaceChildren(); secondary.replaceChildren();
     lead.setAttribute('aria-busy','false'); latest.setAttribute('aria-busy','false');
-    const items = freshFirst(result.items, activeEdition, 10), first = items[0];
+    const items = freshFirst(result.items, activeEdition, result.schemaVersion===2?20:10), first = items[0];
+    if(first)lead.dataset.articleId=first.articleId||first.id;else delete lead.dataset.articleId;
     window.FYNXNewsReaderData?.prefetch(items.slice(0,6));
     briefingSignature = items.map(item=>item.url).join('|');
     const photograph = leadImage(first, items.slice(0,4)); if (photograph) lead.append(photograph);
@@ -62,8 +67,9 @@
       $('briefingSource').textContent = kind(first);
       const title = node('h2'); title.id = 'briefing-title'; title.append(sourceLink(first)); lead.append(title,time(first));
       items.slice(1,3).forEach(item => secondary.append(miniStory(item)));
-      items.slice(3,10).forEach(item => {
+      items.slice(3).forEach(item => {
         const article = node('article',undefined,'nr-latest-story');
+        article.dataset.articleId=item.articleId||item.id;
         const recent = new Date(item.publishedAt).toDateString() === new Date().toDateString();
         const stamp = node('time', new Date(item.publishedAt).toLocaleString([], recent ? {hour:'2-digit',minute:'2-digit',hourCycle:'h23'} : {month:'short',day:'numeric'})); stamp.dateTime = item.publishedAt; stamp.title = date(item.publishedAt);
         const detail = node('div'), title = node('h3'); title.append(sourceLink(item)); detail.append(title,node('span',kind(item)+(item.stale?' · Saved':''),'nr-kind')); article.append(stamp,detail); const pic = thumbFor(item); if (pic) {article.classList.add('has-thumb'); article.append(pic);} latest.append(article);
@@ -77,6 +83,8 @@
     const code = edition(); if (briefingPending === code) return;
     const request = ++briefingRequest; briefingPending = code; lastAttempt = Date.now();
     const button = $('homeBriefingRefresh'); button.disabled = true; button.textContent = 'Refreshing…';
+    const cached=window.FYNXMarketIntelligenceData?.getCachedHeadlines?.('all',{edition:code});
+    if(!briefing&&cached&&(!cached.edition||cached.edition===code)){briefing=cached;renderBriefing(cached);}
     try {
       const result = await window.FynxTerminalData.loadBriefing({edition:code, force});
       if (request !== briefingRequest || code !== edition()) return;
@@ -122,7 +130,7 @@
       if(code!=='global'&&result&&!result.fallback&&freshFirst(result.items,null,3).length<3&&typeof service?.loadHeadlines==='function')Promise.resolve(service.loadHeadlines(id,{edition:'global',timeoutMs:6500})).then(g=>{if(request!==topicRequest||code!==edition()||!Array.isArray(g?.items))return;const cur=topicResults.find(value=>value.id===id);if(cur&&cur.result===result){cur.result={...result,fallback:g.items};renderTopics();}}).catch(()=>{});};
     // Show saved coverage at once, then replace each desk as its refresh lands.
     for(const [id] of topics){const saved=!force&&service?.getCachedHeadlines?.(id,{edition:code});if(saved&&!topicResults.some(value=>value.id===id))settle(id,saved);}
-    const guard=new Promise(resolve=>setTimeout(resolve,9000));
+    const guard=new Promise(resolve=>setTimeout(resolve,56000));
     try {
       await Promise.all(topics.map(async ([id])=>{
         let result;

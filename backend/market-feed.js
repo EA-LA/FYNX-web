@@ -3,6 +3,7 @@ const functions = require('firebase-functions/v1');
 const {XMLParser, XMLValidator} = require('fast-xml-parser');
 const Reader = require('./news-reader.cjs');
 const ReaderStore = require('./news-reader-store.cjs');
+const NewsImages = require('./news-images.cjs');
 const HOUR_MS = 3600000;
 const FRESH_MS = 5 * 60000, HEADLINE_CACHE_MS = 24 * HOUR_MS, RELEASE_CACHE_MS = 7 * 24 * HOUR_MS;
 const MAX_XML_BYTES = 2000000, PROVIDER_TIMEOUT_MS = 4200, MAX_CACHE_ENTRIES = 256;
@@ -39,7 +40,8 @@ const editions = Object.freeze({
 });
 // Feed URLs verified against the publishers' own RSS directories. Only headings,
 // links, dates and bounded publisher excerpts are used. Reader access follows
-// explicit public-source checks; unlicensed HTML images are never extracted.
+// explicit public-source checks. Story-preview metadata is resolved separately
+// from the reader's licensed/context artwork by news-images.cjs.
 const officialSources = [
   {id:'fed',name:'Federal Reserve',url:'https://www.federalreserve.gov/feeds/press_monetary.xml',website:'https://www.federalreserve.gov/newsevents/pressreleases.htm',hosts:['www.federalreserve.gov','federalreserve.gov'],editions:['us']},
   {id:'bea',name:'U.S. Bureau of Economic Analysis',url:'https://apps.bea.gov/rss/rss.xml',website:'https://www.bea.gov/news',hosts:['www.bea.gov','bea.gov','apps.bea.gov'],editions:['us']},
@@ -111,6 +113,24 @@ const reusableImageLicenses = new Set([
   'https://creativecommons.org/licenses/by-sa/4.0/',
   'https://creativecommons.org/publicdomain/zero/1.0/'
 ]);
+// Publisher feed/share previews are not a declaration of a Creative Commons
+// license. Keep this candidate separate from the reader's rights-bearing image.
+function feedPreview(item) {
+  for (const group of [item, ...asArray(item['media:group'])]) {
+    for (const origin of ['media:content', 'media:thumbnail', 'enclosure']) {
+      for (const node of asArray(group[origin])) {
+        if (!node || typeof node !== 'object') continue;
+        const url = node['@_url'], mime = String(node['@_type'] || '').toLowerCase();
+        if (typeof url !== 'string' || url.length > 2048 || !/^https?:\/\//i.test(url)) continue;
+        if (mime && !/^image\/(jpeg|png|gif|webp|avif)$/.test(mime)) continue;
+        if (!mime && origin !== 'media:thumbnail' && node['@_medium'] !== 'image' && !/\.(jpe?g|png|gif|webp|avif)(?:\?|$)/i.test(url)) continue;
+        const dimension = value => Number.isInteger(Number(value)) && Number(value) > 0 && Number(value) <= 20000 ? Number(value) : null;
+        return {url, width: dimension(node['@_width']), height: dimension(node['@_height']), origin: 'feed'};
+      }
+    }
+  }
+  return null;
+}
 function feedImage(item, article) {
   const groups = [item, ...asArray(item['media:group'])];
   for (const group of groups) {
@@ -157,6 +177,8 @@ function parseFeed(xml, now = Date.now(), options = {}) {
     const article = {title,link,pubDate:new Date(date).toISOString(),source:options.source || text(item.source) || 'Market news',description:options.via ? '' : text(item.description ?? item.summary ?? item['content:encoded'] ?? '')};
     const image = feedImage(item, article);
     if (image) article.image = image;
+    const preview = feedPreview(item);
+    if (preview) article.feedPreview = preview;
     return [article];
   });
   // Expired but structurally valid releases are a successful empty feed. Only
@@ -276,9 +298,45 @@ function publicRows(items, edition, category, kind, now) {
 async function envelope(kind, edition, category, data, now = Date.now()) {
   const hours = retentionHours(category, kind === 'official-releases');
   const retained = trimItems(data.items, now, hours);
-  const items = publicRows(retained,edition,category,kind,now);
-  await ReaderStore.persistRows(items,now);
-  return {...data,kind,edition,category,language:'en',freshForMs:FRESH_MS,retentionHours:hours,cutoffAt:new Date(now - hours * HOUR_MS).toISOString(),items,publishedAt:items[0]?.pubDate || null,...(kind === 'headlines' ? {ranking:'Editorial source, recency and related coverage; not a popularity measure'} : {})};
+  const decorated = publicRows(retained,edition,category,kind,now);
+  await ReaderStore.persistRows(decorated,now);
+  // Official releases are a separate, thirty-day reference feature. Preserve
+  // its existing payload and latency instead of forcing news-photo enrichment
+  // into central-bank calendars and historical release lists.
+  if (kind === 'official-releases') {
+    const items = decorated.map(({feedPreview, ...row}) => row);
+    return {...data,kind,edition,category,language:'en',freshForMs:FRESH_MS,retentionHours:hours,cutoffAt:new Date(now-hours*HOUR_MS).toISOString(),items,publishedAt:items[0]?.pubDate || null};
+  }
+  // One publication order, one title, one image selection. Legacy reader aliases
+  // remain for old app versions and internal-reader links during rollout.
+  const canonical = canonicalRows(decorated).slice(0, 50);
+  const enriched = await NewsImages.enrich(canonical, {now});
+  const items = enriched.map(({feedPreview, ...row}) => ({...row,
+    ...(row.reader ? {reader:{...row.reader,schemaVersion:2,
+      imageUrl:row.imageUrl,imageWidth:row.imageWidth,imageHeight:row.imageHeight,
+      imageOrigin:row.imageOrigin || null,imageStatus:row.imageStatus || null,
+      imageError:row.imageError || null,imageCheckedAt:row.imageCheckedAt || data.fetchedAt}} : {})
+  }));
+  return {...data,schemaVersion:2,section:'today',kind,edition,category,language:'en',freshForMs:FRESH_MS,retentionHours:hours,cutoffAt:new Date(now - hours * HOUR_MS).toISOString(),items,publishedAt:items[0]?.publishedAt || null,ranking:'publishedAt descending, id ascending'};
+}
+function canonicalRows(items) {
+  return items.map(row => ({...row,
+    id:row.articleId || Reader.articleId(row.link),
+    title:row.reader?.title || row.title,
+    source:row.reader?.source || row.source,
+    category:row.category || 'all', url:Reader.safeURL(row.link), link:Reader.safeURL(row.link),
+    publishedAt:new Date(row.pubDate).toISOString(),
+    summary:row.reader?.summary || '',
+    imageUrl:null, imageWidth:null, imageHeight:null
+  })).sort((a,b) => Date.parse(b.publishedAt)-Date.parse(a.publishedAt) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+async function canonicalArticleResult(result) {
+  if (!result?.article) return result;
+  const article = result.article;
+  const [enriched] = await NewsImages.enrich([{
+    ...article, schemaVersion:2, url:article.sourceUrl, imageUrl:null, imageWidth:null, imageHeight:null
+  }], {now:Date.now()});
+  return {...result,schemaVersion:2,article:enriched};
 }
 async function load(category = 'all', edition = 'us') {
   validateSelectors(category, edition);
@@ -421,9 +479,12 @@ async function handler(req, res) {
   if (req.method === 'OPTIONS') { res.set('Access-Control-Allow-Methods','GET'); return res.status(204).send(''); }
   if (req.method !== 'GET') return res.status(405).json({error:'Use GET'});
   const query = req.query || {}, kind = query.kind === undefined ? 'headlines' : query.kind;
+  if (kind === 'image') return NewsImages.imageHandler(req, res);
   const category = query.category === undefined ? 'all' : query.category, edition = query.edition === undefined ? 'us' : query.edition;
   try {
     if (typeof kind !== 'string' || !['headlines','releases','article','symbol','resolve'].includes(kind)) throw new Error('Unknown kind');
+    if (query.section !== undefined && query.section !== 'today') throw new Error('Unknown section');
+    if (query.limit !== undefined && (typeof query.limit !== 'string' || !/^(?:[1-9]|[1-4][0-9]|50)$/.test(query.limit))) throw new Error('Invalid limit');
     validateSelectors(kind === 'article' && category === 'official' ? 'all' : category,edition);
     if(kind==='resolve'&&((query.url!==undefined&&!Reader.safeURL(query.url))||(query.id!==undefined&&(typeof query.id!=='string'||!/^[a-f0-9]{64}$/.test(query.id)))||(query.url===undefined&&query.id===undefined)))throw new Error('Invalid source identifier');
     if (kind === 'symbol') require('./symbol-news')._test.queryFor(query.q);
@@ -431,7 +492,9 @@ async function handler(req, res) {
     if (kind === 'article' && query.symbol !== undefined) require('./symbol-news')._test.queryFor(query.symbol);
   } catch { return res.status(400).json({error:'Unknown feed selector or article identifier'}); }
   try {
-    const data = kind === 'resolve' ? await resolveArticle(query) : kind === 'article' ? await loadArticle(query.id,edition,category,query.symbol) : kind === 'symbol' ? await loadSymbol(query.q) : kind === 'releases' ? await loadOfficialReleases(edition,category) : await load(category,edition);
+    let data = kind === 'resolve' ? await resolveArticle(query) : kind === 'article' ? await loadArticle(query.id,edition,category,query.symbol) : kind === 'symbol' ? await loadSymbol(query.q) : kind === 'releases' ? await loadOfficialReleases(edition,category) : await load(category,edition);
+    if (data.article) data = await canonicalArticleResult(data);
+    if (Array.isArray(data.items) && query.limit !== undefined) data = {...data,items:data.items.slice(0,Number(query.limit))};
     // Instance cache and HTTP cache together never extend freshness past 5 min.
     const age = Date.now() - Date.parse(data.fetchedAt), contentTTL = data.article?.contentExpiresAt ? Math.max(0,Math.floor((Date.parse(data.article.contentExpiresAt)-Date.now())/1000)) : 60;
     const remaining = Number.isFinite(age) && Number.isFinite(contentTTL) ? Math.min(contentTTL,Math.max(0,Math.floor((FRESH_MS - age) / 1000))) : 0;
@@ -442,5 +505,5 @@ async function handler(req, res) {
     return res.status(error.status || 503).json({error:error.status ? error.message : 'News is temporarily unavailable. Please try again.',edition,category,language:'en'});
   }
 }
-exports.webMarketFeed = functions.runWith({timeoutSeconds:15,memory:'256MB',maxInstances:4}).https.onRequest(handler);
-exports._test = {parseFeed,mergeFeeds,load,loadOfficialReleases,loadSymbol,loadArticle,resolveArticle,articleRecords,cache,pending,safeURL,fetchXML,officialSources,handler,newsSources,editions,queries,publicationTime,feedImage,retentionHours,PROVIDER_TIMEOUT_MS,FRESH_MS,MAX_CACHE_ENTRIES};
+exports.webMarketFeed = functions.runWith({timeoutSeconds:60,memory:'256MB',maxInstances:4}).https.onRequest(handler);
+exports._test = {parseFeed,mergeFeeds,load,loadOfficialReleases,loadSymbol,loadArticle,resolveArticle,articleRecords,cache,pending,safeURL,fetchXML,officialSources,handler,newsSources,editions,queries,publicationTime,feedImage,feedPreview,canonicalRows,canonicalArticleResult,envelope,retentionHours,PROVIDER_TIMEOUT_MS,FRESH_MS,MAX_CACHE_ENTRIES};

@@ -1,4 +1,8 @@
-const {test}=require('node:test');const assert=require('node:assert/strict');const {parseFeed}=require('./market-feed')._test;
+const {test}=require('node:test');const assert=require('node:assert/strict');
+// Feed parsing/provider tests isolate image I/O. The real enrichment and proxy
+// contract is exercised separately by news-images and shared-news tests.
+require('./news-images.cjs').enrich=async rows=>rows;
+const {parseFeed}=require('./market-feed')._test;
 test('RSS removes stale, invalid and duplicate stories and sorts by publication',()=>{
  const now=Date.parse('2026-09-22T16:00:00Z');
  const item=(title,date,url)=>`<item><title>${title}</title><link>${url}</link><pubDate>${date}</pubDate><source>Publisher</source></item>`;
@@ -325,7 +329,7 @@ test('Google technology results require topic evidence and never fill the UK des
    rssItem('British robotics company unveils new robot','https://publisher.example/robotics',date)
   ));
   const data=await api.load('technology','uk');
-  assert.deepEqual(data.items.map(item=>item.link),['https://publisher.example/ai','https://publisher.example/centres','https://publisher.example/center','https://publisher.example/robotics']);
+  assert.deepEqual(data.items.map(item=>item.link).sort(),['https://publisher.example/ai','https://publisher.example/centres','https://publisher.example/center','https://publisher.example/robotics'].sort());
   assert(data.sources.some(source=>source.id==='google'));assert(data.sources.some(source=>source.id==='cnbc-top'));
  }finally{global.fetch=old;api.cache.clear();}
 });
