@@ -137,7 +137,12 @@ function run(product,d={},trades=[]){
   const notionalMultiple=notional/Number(d.balance);
   const entryNotional=Number.isFinite(notional)?notional:null;
   const entryNotionalToEquity=Number.isFinite(notionalMultiple)?notionalMultiple:null;
-  return {...result,tradeDirection:target>entry?'Long':'Short',stopMoveFromEntry:move(stop),targetMoveFromEntry:move(target),breakEvenWinRate:breakEvenWinRate(result.rewardRisk),entryNotional,entryNotionalToEquity,notice:result.notice+' '+breakEvenNotice+' Stop and target moves are signed price changes from entry, not changes in account equity. Entry notional is gross modeled exposure in account currency using the sized units. Entry notional to equity divides it by starting equity and is a multiple. These are not the risk budget, margin required, buying power or a liquidation threshold.'};
+  // Reconcile the requested risk with the actual modeled stop loss after unit sizing.
+  const remaining=result.riskBudget-result.lossAtStop;
+  const unusedRiskBudget=Math.abs(remaining)<=4*Number.EPSILON*result.riskBudget?0:Math.max(0,remaining);
+  const lossAtStopPctOfEquity=result.lossAtStop/Number(d.balance)*100;
+  const profitAtTargetPctOfEquity=result.profitAtTarget/Number(d.balance)*100;
+  return {...result,unusedRiskBudget,lossAtStopPctOfEquity,profitAtTargetPctOfEquity,tradeDirection:target>entry?'Long':'Short',stopMoveFromEntry:move(stop),targetMoveFromEntry:move(target),breakEvenWinRate:breakEvenWinRate(result.rewardRisk),entryNotional,entryNotionalToEquity,notice:result.notice+' '+breakEvenNotice+' Stop and target moves are signed price changes from entry, not changes in account equity. Entry notional is gross modeled exposure in account currency using the sized units. Entry notional to equity divides it by starting equity and is a multiple. These are not the risk budget, margin required, buying power or a liquidation threshold. Unused risk budget is the nonnegative difference between the budget and modeled stop loss, ignoring floating-point rounding noise. Loss at stop and profit at target as percentages of equity are positive magnitudes based on sized units and starting equity, before costs.'};
  }
  if(product==='scenarios'){
   const base=risk(d),multipliers=[0.5,1,1.5,2];

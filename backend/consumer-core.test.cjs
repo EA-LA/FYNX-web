@@ -728,3 +728,23 @@ test('paid position planner preserves tiny exposure and does not infer exposure 
  const high=run('risk',{balance:1e9,riskPct:100,entry:1e9-0.000001,stop:1e9-0.000002,target:1e9,multiplier:1e-6,rate:1e-6});
  assert.ok(Number.isFinite(high.entryNotional)&&Number.isFinite(high.entryNotionalToEquity));
 });
+
+test('paid risk planner reconciles the sized stop loss with the budget and expresses modeled outcomes relative to equity',()=>{
+ const exact=run('risk',risk);
+ assert.deepEqual([exact.unusedRiskBudget,exact.lossAtStopPctOfEquity,exact.profitAtTargetPctOfEquity],[0,1,2]);
+ const fractional=run('risk',{...risk,stop:97,target:106});
+ assert.ok(fractional.unusedRiskBudget>0);
+ assert.ok(Math.abs(fractional.unusedRiskBudget-0.000001)<1e-12);
+ assert.equal(fractional.unusedRiskBudget,fractional.riskBudget-fractional.lossAtStop);
+ assert.equal(fractional.lossAtStopPctOfEquity,fractional.lossAtStop/risk.balance*100);
+ assert.equal(fractional.profitAtTargetPctOfEquity,fractional.profitAtTarget/risk.balance*100);
+ const short=run('risk',{...risk,stop:103,target:94});
+ assert.deepEqual([short.unusedRiskBudget,short.lossAtStopPctOfEquity,short.profitAtTargetPctOfEquity],[fractional.unusedRiskBudget,fractional.lossAtStopPctOfEquity,fractional.profitAtTargetPctOfEquity]);
+ assert.match(fractional.notice,/Unused risk budget.*positive magnitudes.*before costs/);
+});
+test('paid risk planner reports the entire unused budget when no position is modeled and leaves scenario contracts unchanged',()=>{
+ const zero=run('risk',{balance:1,riskPct:0.01,entry:100,stop:1,target:200,multiplier:1e9,rate:1e9});
+ assert.deepEqual([zero.unusedRiskBudget,zero.lossAtStopPctOfEquity,zero.profitAtTargetPctOfEquity],[zero.riskBudget,0,0]);
+ const scenarios=run('scenarios',risk);
+ for(const row of [scenarios.base,...scenarios.scenarios])for(const key of ['unusedRiskBudget','lossAtStopPctOfEquity','profitAtTargetPctOfEquity'])assert.equal(Object.hasOwn(row,key),false);
+});
