@@ -86,12 +86,15 @@
     };
   }
 
-  function parseNumber(text, allowNegative) {
-    const cleaned = String(text == null ? '' : text).replace(/[,$%x×\s]/gi, '').replace(/[−–]/g, '-');
-    if (cleaned === '') return NaN;
-    if (!(allowNegative ? /^-?\d*\.?\d+$/ : /^\d*\.?\d+$/).test(cleaned)) return NaN;
-    const v = Number(cleaned);
-    return v === 0 ? 0 : v;
+  function parseNumber(text, allowNegative, unit) {
+    const raw = String(text == null ? '' : text).trim().replace(/^[−–]/, '-');
+    // Check separators before removing them; a decimal comma must never increase funding.
+    const match = /^([+-]?)(?:(\$)\s*)?(\d*\.?\d+|[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?)(?:\s*(%|[x×]))?$/i.exec(raw);
+    if (!match || (!allowNegative && match[1] === '-') || (match[2] && match[4])) return NaN;
+    const marker = (match[2] || match[4] || '').toLowerCase().replace('×', 'x');
+    if (unit !== undefined && marker && marker !== unit) return NaN;
+    const v = Number(match[1] + match[3].replace(/,/g, ''));
+    return Number.isFinite(v) ? (v === 0 ? 0 : v) : NaN;
   }
 
   function money(v) {
@@ -124,12 +127,12 @@
     function read() {
       const levText = f('fundLev').value.trim();
       return {
-        notional: parseNumber(f('fundSize').value),
+        notional: parseNumber(f('fundSize').value, false, '$'),
         side: f('fundSide').value,
-        ratePct: parseNumber(f('fundRate').value, true),
+        ratePct: parseNumber(f('fundRate').value, true, '%'),
         hours: Number(f('fundHours').value),
-        days: parseNumber(f('fundDays').value),
-        leverage: levText === '' ? null : parseNumber(levText),
+        days: parseNumber(f('fundDays').value, false, ''),
+        leverage: levText === '' ? null : parseNumber(levText, false, 'x'),
       };
     }
     function render() {
