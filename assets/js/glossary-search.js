@@ -41,8 +41,11 @@
   const moreList = more && more.querySelector('ul');
   const moreNote = more && more.querySelector('[data-glossary-more-note]');
   const retry = finder.querySelector('[data-glossary-retry]');
+  const moreToggle = more && more.querySelector('[data-glossary-more-toggle]');
   const MARKETS = [['stocks', 'Stocks'], ['funds', 'Funds'], ['futures', 'Futures'], ['options', 'Options'], ['forex', 'Forex'], ['crypto', 'Crypto'], ['indices', 'Indices'], ['bonds', 'Bonds'], ['economy', 'Economy']];
   const MORE_LIMIT = 8;
+  let expanded = false;
+  let lastFilter = '';
   const EXTRA_TIMEOUT_MS = 8000;
   let extra = null;
   let extraLoading = null;
@@ -109,7 +112,14 @@
   }
   function renderExtra(words, topic) {
     if (!more) return 0;
-    if (!words.length || topic || !extra) { more.hidden = true; return 0; }
+    if (!words.length || topic || !extra) {
+      more.hidden = true;
+      if (moreToggle) {
+        moreToggle.hidden = true;
+        moreToggle.setAttribute('aria-expanded', 'false');
+      }
+      return 0;
+    }
     // Whole-term matches first, then matches in the definition.
     const hits = extra.filter(item => words.every(w => item.text.includes(w)))
       .sort((a, b) => Number(!words.every(w => a.title.includes(w))) - Number(!words.every(w => b.title.includes(w))));
@@ -119,7 +129,15 @@
       ? { href: active.getAttribute('href'), term: active.textContent } : null;
     let restoredFocus = null;
     moreList.textContent = '';
-    for (const item of hits.slice(0, MORE_LIMIT)) {
+    const canExpand = !!moreToggle && hits.length > MORE_LIMIT;
+    const showAll = canExpand && expanded;
+    const visible = showAll ? hits : hits.slice(0, MORE_LIMIT);
+    if (moreToggle) {
+      moreToggle.hidden = !canExpand;
+      moreToggle.setAttribute('aria-expanded', String(showAll));
+      moreToggle.textContent = showAll ? `Show first ${MORE_LIMIT} results` : `Show all ${hits.length} results`;
+    }
+    for (const item of visible) {
       const li = document.createElement('li');
       const head = document.createElement('div');
       const link = document.createElement('a');
@@ -134,7 +152,9 @@
       li.append(head, def);
       moreList.append(li);
     }
-    moreNote.textContent = hits.length > MORE_LIMIT ? `Showing ${MORE_LIMIT} of ${hits.length}. Add another word to narrow the list.` : '';
+    moreNote.textContent = hits.length > MORE_LIMIT
+      ? (showAll ? `Showing all ${hits.length} results.` : `Showing ${MORE_LIMIT} of ${hits.length}. ${canExpand ? 'Show all results or add another word to narrow the list.' : 'Add another word to narrow the list.'}`)
+      : '';
     moreNote.hidden = !moreNote.textContent;
     more.hidden = !hits.length;
     if (focusedResult) (restoredFocus || input).focus({ preventScroll: true });
@@ -144,6 +164,9 @@
   function apply(save) {
     const words = fold(input.value).split(' ').filter(Boolean);
     const topic = select.value.toLowerCase();
+    const filterKey = JSON.stringify([words, topic]);
+    if (filterKey !== lastFilter) expanded = false;
+    lastFilter = filterKey;
     let shown = 0;
     for (const item of cards) {
       const ok = (!topic || item.topics.includes(topic)) && words.every(w => item.text.includes(w));
@@ -206,6 +229,7 @@
     loadExtra(true);
     apply(false);
   });
+  if (moreToggle) moreToggle.addEventListener('click', () => { expanded = !expanded; apply(false); });
   finder.addEventListener('submit', event => { event.preventDefault(); input.blur(); });
   for (const link of document.querySelectorAll('[data-glossary-topic]')) {
     link.addEventListener('click', event => {
