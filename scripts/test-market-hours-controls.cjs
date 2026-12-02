@@ -21,6 +21,7 @@ assert.ok(start >= 0 && end > start, 'market tab renderer exists');
 const source = html.slice(start, end);
 
 let renderCount = 0;
+const rememberedMarkets = [];
 const buttons = [];
 const tabsEl = {
   children: buttons,
@@ -50,6 +51,7 @@ const STATE = { active: 'forex' };
 const context = {
   tabsEl, document, STATE,
   MARKETS: { forex: { label: 'Forex' }, stocks: { label: 'Stocks' }, crypto: { label: 'Crypto' } },
+  rememberMarket(market) { rememberedMarkets.push(market); },
   renderAll() { renderCount++; context.buildTabs(); }
 };
 vm.runInNewContext(source, context, { timeout: 1000 });
@@ -62,6 +64,7 @@ const original = [...buttons];
 buttons[1].click();
 assert.equal(STATE.active, 'stocks');
 assert.equal(renderCount, 1);
+assert.deepEqual(rememberedMarkets, ['stocks']);
 assert.equal(buttons[0].attributes['aria-pressed'], 'false');
 assert.equal(buttons[1].attributes['aria-pressed'], 'true');
 context.buildTabs(); // Simulate the 30-second periodic refresh.
@@ -224,10 +227,11 @@ console.log('Market Hours control semantics and stable renderer: PASS');
       return args.length ? new Intl.DateTimeFormat(...args) : { resolvedOptions: () => ({ timeZone: device }) };
     }};
     const context = { Intl: intl, localStorage: storage, tzSelect: select,
+      MARKETS: { forex: {}, stocks: {}, options: {}, crypto: {} },
       document: { createElement: () => ({}) },
       tickClock: () => clock++, renderAll: () => renders++ };
-    vm.runInNewContext(html.slice(first, last) + '\n' + listener[0] + '\nbuildTZMenu();', context);
-    return { select, options, get clock() { return clock; }, get renders() { return renders; } };
+    const market = vm.runInNewContext(html.slice(first, last) + '\n' + listener[0] + '\nbuildTZMenu();\n({active: STATE.active, rememberMarket});', context);
+    return { select, options, market, get clock() { return clock; }, get renders() { return renders; } };
   }
   const values = new Map();
   const storage = { getItem: k => values.get(k), setItem: (k,v) => values.set(k,v), removeItem: k => values.delete(k) };
@@ -259,4 +263,32 @@ console.log('Market Hours control semantics and stable renderer: PASS');
   page.select.change();
   assert.equal(page.renders, 2);
   console.log('Market Hours timezone preference, reload, device reset and blocked storage: PASS');
+
+  const marketKey = 'fynx.marketHours.market';
+  values.clear();
+  page = boot(storage);
+  assert.equal(page.market.active, 'forex');
+  for (const market of ['stocks', 'options', 'crypto']) {
+    page.market.rememberMarket(market);
+    assert.equal(values.get(marketKey), market);
+    page = boot(storage);
+    assert.equal(page.market.active, market);
+  }
+  // Market and timezone preferences are independent.
+  page.select.value = 'Europe/London';
+  page.select.change();
+  page.market.rememberMarket('forex');
+  assert.equal(values.has(marketKey), false);
+  page = boot(storage);
+  assert.equal(page.market.active, 'forex');
+  assert.equal(page.select.value, 'Europe/London');
+  for (const invalid of ['unknown', '__proto__', 'constructor', '']) {
+    values.set(marketKey, invalid);
+    assert.equal(boot(storage).market.active, 'forex');
+  }
+  page = boot(blocked);
+  assert.equal(page.market.active, 'forex');
+  assert.doesNotThrow(() => page.market.rememberMarket('stocks'));
+  assert.doesNotThrow(() => page.market.rememberMarket('forex'));
+  console.log('Market Hours market preference, reload, validation and blocked storage: PASS');
 }
