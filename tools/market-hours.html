@@ -1063,6 +1063,7 @@ const refreshBtn = document.getElementById('refreshBtn');
 
 const DEVICE_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 const TZ_STORAGE_KEY = 'fynx.marketHours.timezone';
+const MARKET_STORAGE_KEY = 'fynx.marketHours.market';
 
 function initialTimezone(){
   try {
@@ -1083,9 +1084,24 @@ function rememberTimezone(tz){
   } catch (_) { /* The selection still works without storage. */ }
 }
 
+function initialMarket(){
+  try {
+    const saved = localStorage.getItem(MARKET_STORAGE_KEY);
+    if (saved && Object.prototype.hasOwnProperty.call(MARKETS, saved)) return saved;
+  } catch (_) { /* Storage may be unavailable. */ }
+  return 'forex';
+}
+
+function rememberMarket(market){
+  try {
+    if (market === 'forex') localStorage.removeItem(MARKET_STORAGE_KEY);
+    else localStorage.setItem(MARKET_STORAGE_KEY, market);
+  } catch (_) { /* Market selection still works without storage. */ }
+}
+
 let STATE = {
   tz: initialTimezone(),
-  active: 'forex'
+  active: initialMarket()
 };
 
 const COMMON_TZ = [
@@ -1120,7 +1136,7 @@ function buildTabs(){
       t.dataset.market = key;
       t.className = 'tab';
       t.textContent = obj.label;
-      t.addEventListener('click', () => { STATE.active = key; renderAll(); });
+      t.addEventListener('click', () => { STATE.active = key; rememberMarket(key); renderAll(); });
       tabsEl.appendChild(t);
     }
   }
