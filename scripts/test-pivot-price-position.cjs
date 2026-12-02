@@ -205,3 +205,49 @@ test('comparison scroll hint and keyboard tab stop follow horizontal overflow on
     dom.window.close();
   }
 });
+
+test('comparison CSV uses displayed numeric levels, selected method first, and blank unavailable levels', () => {
+  const dom = run({ high: '11100', low: '10000', close: '10500', method: 'camarilla', price: '10500' });
+  try {
+    const doc = dom.window.document;
+    const link = doc.querySelector('#pxCompare a.px-export');
+    assert.equal(link.getAttribute('download'), 'fynx-pivot-levels.csv');
+    const href = link.getAttribute('href');
+    assert.ok(href.startsWith('data:text/csv;charset=utf-8,'));
+    const csv = decodeURIComponent(href.split(',')[1]);
+    const rows = csv.trimEnd().split('\r\n').map(line => line.split(','));
+    assert.deepEqual(rows[0], ['Level', 'Camarilla', 'Classic', 'Fibonacci', 'Woodie']);
+    assert.deepEqual(rows.map(r => r[0]), ['Level', 'R4', 'R3', 'R2', 'R1', 'PP', 'S1', 'S2', 'S3', 'S4']);
+    assert.deepEqual(rows[1], ['R4', '11105.00', '', '', '']);
+    assert.deepEqual(rows[5], ['PP', '10533.33', '10533.33', '10533.33', '10525.00']);
+    assert.ok(rows.every(r => r.length === 5));
+    assert.ok(rows.slice(1).every(r => r.slice(1).every(v => v === '' || /^-?\d+\.\d{2}$/.test(v))));
+    const price = doc.getElementById('price');
+    price.value = '11000'; price.dispatchEvent(new dom.window.Event('input'));
+    assert.equal(doc.querySelector('#pxCompare a.px-export').getAttribute('href'), href);
+    const high = doc.getElementById('high');
+    high.value = '11200'; high.dispatchEvent(new dom.window.Event('input'));
+    assert.equal(doc.querySelector('a.px-export'), null, 'edited inputs must remove the stale download');
+    doc.getElementById('calculateBtn').click();
+    assert.notEqual(doc.querySelector('a.px-export').getAttribute('href'), href);
+    doc.getElementById('clearBtn').click();
+    assert.equal(doc.querySelector('a.px-export'), null);
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('comparison CSV retains FX display precision and is absent for invalid candle inputs', () => {
+  const dom = run({ ...EUR, method: 'classic' });
+  try {
+    const doc = dom.window.document;
+    const href = doc.querySelector('a.px-export').getAttribute('href');
+    const csv = decodeURIComponent(href.split(',')[1]);
+    assert.match(csv, /PP,1\.08560,1\.08560,1\.08573,1\.08560/);
+    doc.getElementById('high').value = '1';
+    doc.getElementById('calculateBtn').click();
+    assert.equal(doc.querySelector('a.px-export'), null);
+  } finally {
+    dom.window.close();
+  }
+});
