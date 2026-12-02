@@ -544,3 +544,16 @@ test('live paid Journal exports recorded mixed currencies and leaves legacy curr
   '"2026-11-03","LEGACY","","25","",""'
  ]);
 });
+
+test('paid watchlist rejects malformed notes before saving or consuming workspace quota',async()=>{
+ const h=harness({paid:true});
+ for(const action of ['run','save']){
+  await assert.rejects(h.call({action,product:'watchlist',name:'Research',input:{symbols:['AAPL'],notes:{text:'Keep this note'}}}),{code:'invalid-argument',message:'Research notes must be text.'});
+ }
+ assert.equal((await h.call({action:'list'})).items.length,0);
+ assert.equal(h.data.get('fynxConsumerLive/owner').savedCount||0,0);
+ const result=await h.call({action:'save',product:'watchlist',name:'Research',input:{symbols:['AAPL'],notes:'  Keep this note\n'}});
+ assert.equal(result.result.notes,'  Keep this note\n');
+ assert.equal((await h.call({action:'list'})).items.length,1);
+ assert.equal(h.data.get('fynxConsumerLive/owner').savedCount,1);
+});
