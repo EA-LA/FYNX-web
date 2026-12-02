@@ -170,7 +170,8 @@ function run(product,d={},trades=[]){
  if(product==='watchlist'){
   if(!Array.isArray(d.symbols)||d.symbols.length<1)throw Error('Add 1–30 symbols.');
   if(d.symbols.length>30)throw Error('Add at most 30 symbol entries before duplicates are removed. Remove some entries and try again.');
-  const notes=typeof d.notes==='string'?d.notes:'';
+  if(d.notes!==undefined&&typeof d.notes!=='string')throw Error('Research notes must be text.');
+  const notes=d.notes??'';
   if(notes.length>2000)throw Error('Research notes must be 2,000 characters or fewer.');
   const seen=new Set(),repeated=new Set();
   for(const raw of d.symbols){
