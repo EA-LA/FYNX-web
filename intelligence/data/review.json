@@ -1,6 +1,25 @@
 {
- "generatedAt": "2026-12-01T06:58:49.990Z",
+ "generatedAt": "2026-12-02T05:53:06.967Z",
  "items": [
+  {
+   "reason": "sensitive subject",
+   "title": "Investing Legend Warren Buffett Dies At 96",
+   "sources": [
+    "NDTV",
+    "Forbes",
+    "Yahoo Finance",
+    "Chosunbiz",
+    "Yahoo Finance Australia",
+    "CNBC",
+    "The Motley Fool",
+    "DD India",
+    "Yahoo News Singapore",
+    "The Economic Times",
+    "Outlook Luxe",
+    "Global Banking & Finance Review"
+   ],
+   "at": "2026-12-02T05:53:06.967Z"
+  },
   {
    "reason": "sensitive subject",
    "title": "India’s ED Searches Four Bengaluru Sites Over Alleged $4,000 Crore Crypto Transfers",
@@ -74,14 +93,6 @@
     "Forbes"
    ],
    "at": "2026-11-29T21:48:09.320Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Binance Helps UK Nonprofit Track Crypto Payments for Child Sexual Abuse Material",
-   "sources": [
-    "bloomingbit"
-   ],
-   "at": "2026-11-28T13:10:29.850Z"
   }
  ]
 }
