@@ -104,9 +104,11 @@
 
   // Blank means "not entered" (null) for optional fields; anything else must be a plain positive number.
   function parseNumber(text) {
-    const cleaned = String(text == null ? '' : text).replace(/[,$%x×\s]/gi, '');
-    if (cleaned === '' || !/^\d*\.?\d+$/.test(cleaned)) return NaN;
-    return Number(cleaned);
+    // Commas are thousands separators, not decimal separators. Never join
+    // digits separated by whitespace or misplaced formatting characters.
+    const match = /^(?:(\$)\s*)?((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)(?:\s*([%x×]))?$/i.exec(String(text == null ? '' : text).trim());
+    if (!match || (match[1] && match[3])) return NaN;
+    return Number(match[2].replace(/,/g, ''));
   }
   function parseOptional(text) {
     return String(text == null ? '' : text).trim() === '' ? null : parseNumber(text);
