@@ -199,7 +199,7 @@ test('historical chart checks for a frame at the deadline without MutationObserv
 });
 
 const indicators = fs.readFileSync(path.join(root, 'markets/indicators.html'), 'utf8');
-function indicatorHarness({ observer = true } = {}) {
+function indicatorHarness({ observer = true, market = "FX:EURUSD" } = {}) {
   const source = [...indicators.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(([, s]) => s.includes('embed-widget-technical-analysis.js'));
   assert.ok(source, 'indicator embed script exists');
   let latest, theme, timerId = 0;
@@ -221,7 +221,7 @@ function indicatorHarness({ observer = true } = {}) {
     },
     querySelector() { return latest; }
   };
-  const els = {techWidget:wrap, techWidgetReload:node(), techWidgetStatus:node(), themeToggle:node(), themeLabel:node()};
+  const els = {techWidget:wrap, techWidgetReload:node(), techWidgetStatus:node(), techMarket:node({value:market}), themeToggle:node(), themeLabel:node()};
   class Observer {
     constructor(callback) { this.callback = callback; watches.push(this); }
     observe(container, options) { assert.ok(options.subtree); this.container = container; this.active = true; }
@@ -259,7 +259,7 @@ test('the free Indicators overview exposes an accessible loading/failure message
   assert.equal(els.techWidget.hidden,false);
   assert.equal(JSON.parse(requests[1].script.innerHTML).symbol,'FX:EURUSD');
   insertFrame();
-  assert.equal(els.techWidgetStatus.textContent,'');
+  assert.match(els.techWidgetStatus.textContent,/Widget opened for EUR\/USD.*delayed or unavailable/);
   assert.equal(els.techWidgetReload.getAttribute('aria-disabled'),'false');
 });
 
@@ -271,7 +271,7 @@ test('a script that loads without mounting an iframe times out, but a late frame
   assert.match(els.techWidgetStatus.textContent, /has not appeared/);
   assert.equal(els.techWidgetReload.getAttribute('aria-disabled'),'false');
   insertFrame();
-  assert.equal(els.techWidgetStatus.textContent,'');
+  assert.match(els.techWidgetStatus.textContent,/Widget opened for EUR\/USD.*delayed or unavailable/);
   assert.equal(watches.filter(x=>x.active).length,0);
   assert.equal(timers.size,0);
 });
@@ -286,15 +286,61 @@ test('an outdated theme render cannot bury a new embed with a late error or ifra
   assert.equal(els.techWidget.hidden,false);
   assert.equal(watches.filter(x=>x.active).length,1);
   insertFrame();
-  assert.equal(els.techWidgetStatus.textContent,'');
+  assert.match(els.techWidgetStatus.textContent,/Widget opened for EUR\/USD.*delayed or unavailable/);
 });
 
 test('older browsers can detect a mounted frame without MutationObserver', () => {
   const {els,insertFrame,expire} = indicatorHarness({observer:false});
   insertFrame();
   expire();
-  assert.equal(els.techWidgetStatus.textContent,'');
+  assert.match(els.techWidgetStatus.textContent,/Widget opened for EUR\/USD.*delayed or unavailable/);
   assert.equal(els.techWidgetReload.getAttribute('aria-disabled'),'false');
+});
+
+test('Indicators can request eight allowlisted markets and announces the selected market without claiming live ratings', () => {
+  const h = indicatorHarness();
+  const options = [...indicators.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)];
+  assert.equal(options.length,8);
+  assert.match(indicators,/<label for="techMarket">Market<\/label>/);
+  assert.match(indicators,/id="techMarket" aria-describedby="techMarketHelp"/);
+  for (const [_,symbol,label] of options) {
+    h.els.techMarket.value=symbol;
+    h.els.techMarket.fire('change');
+    assert.equal(JSON.parse(h.requests.at(-1).script.innerHTML).symbol,symbol);
+    assert.ok(h.els.techWidgetStatus.textContent.includes(label.replace('&amp;','&')));
+    h.insertFrame();
+    assert.match(h.els.techWidgetStatus.textContent,/delayed or unavailable/);
+  }
+});
+
+test('Indicators retains the selected market on theme changes and retry, ignoring obsolete requests', () => {
+  const h=indicatorHarness();
+  const original=h.requests[0].script, oldTimer=[...h.timers.values()][0], oldObserver=h.watches[0];
+  h.els.techMarket.value='OANDA:XAUUSD';h.els.techMarket.fire('change');
+  original.onerror();oldTimer();oldObserver.callback();h.insertFrame(0);
+  assert.match(h.els.techWidgetStatus.textContent,/Opening.*Gold/);
+  h.els.themeToggle.fire('click');
+  assert.equal(JSON.parse(h.requests.at(-1).script.innerHTML).symbol,'OANDA:XAUUSD');
+  assert.equal(JSON.parse(h.requests.at(-1).script.innerHTML).colorTheme,'dark');
+  h.requests.at(-1).script.onerror();
+  assert.match(h.els.techWidgetStatus.textContent,/Could not load.*Gold/);
+  h.els.techWidgetReload.fire('click');
+  assert.equal(JSON.parse(h.requests.at(-1).script.innerHTML).symbol,'OANDA:XAUUSD');
+  h.insertFrame();
+  assert.match(h.els.techWidgetStatus.textContent,/Widget opened for Gold/);
+});
+
+test('Indicators restores valid browser-selected markets and rejects unknown or repeated selections', () => {
+  const h=indicatorHarness({market:'BITSTAMP:ETHUSD'});
+  assert.equal(JSON.parse(h.requests[0].script.innerHTML).symbol,'BITSTAMP:ETHUSD');
+  for(const value of ['__proto__','javascript:alert(1)','BITSTAMP:ETHUSD','']){
+    h.els.techMarket.value=value;h.els.techMarket.fire('change');
+    assert.equal(h.requests.length,1);
+    assert.equal(h.els.techMarket.value,'BITSTAMP:ETHUSD');
+  }
+  const invalid=indicatorHarness({market:'unknown'});
+  assert.equal(invalid.els.techMarket.value,'FX:EURUSD');
+  assert.equal(JSON.parse(invalid.requests[0].script.innerHTML).symbol,'FX:EURUSD');
 });
 
 const currencies = fs.readFileSync(path.join(root, 'markets/currencies.html'), 'utf8');
