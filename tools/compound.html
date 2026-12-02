@@ -303,6 +303,10 @@
       font-size:.95rem;
       line-height:1.7;
     }
+    #downloadCompoundCsv{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+    #downloadCompoundCsv:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+    #downloadCompoundCsv:disabled{opacity:.55;cursor:not-allowed;transform:none}
+    #compoundCsvStatus{margin-top:.5rem;overflow-wrap:anywhere}
     .table-wrap{
       margin-top:1.2rem;
       border:1px solid var(--panel-border);
@@ -544,6 +548,10 @@
         </div>
       </div>
 
+      <div class="button-row">
+        <button class="btn secondary" id="downloadCompoundCsv" type="button" aria-describedby="compoundCsvStatus" disabled>Download yearly schedule (CSV)</button>
+      </div>
+      <p class="goal-note" id="compoundCsvStatus" role="status" aria-live="polite">Calculate a valid projection to download the yearly schedule.</p>
       <div class="table-wrap">
         <table>
           <thead>
@@ -615,6 +623,44 @@
     }
 
     let delayProjection = null;
+    let scheduleCsv = "";
+    const csvMoney = new Intl.NumberFormat("en-US", { useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function setScheduleExport(rows = []){
+      const button = document.getElementById("downloadCompoundCsv");
+      const status = document.getElementById("compoundCsvStatus");
+      scheduleCsv = "";
+      if (rows.length && rows.every(row => row.slice(0, 5).every(Number.isFinite))) {
+        const header = "Year,Starting Balance (USD),Deposits (USD),Interest Earned (USD),Ending Balance (USD),Status";
+        scheduleCsv = [header, ...rows.map(([year, start, deposits, interest, end, label]) =>
+          [year, ...[start, deposits, interest, end].map(value => csvMoney.format(value)), label].join(","))].join("\r\n") + "\r\n";
+      }
+      if (button) button.disabled = !scheduleCsv;
+      if (status) status.textContent = scheduleCsv
+        ? "Download this hypothetical projection locally. No data is sent to a server."
+        : rows.length ? "The projection contains amounts outside the supported numeric range. CSV is unavailable."
+        : "Calculate a valid projection to download the yearly schedule.";
+    }
+
+    function downloadSchedule(){
+      if (!scheduleCsv) return;
+      const status = document.getElementById("compoundCsvStatus");
+      let url, link;
+      try {
+        url = URL.createObjectURL(new Blob([scheduleCsv], { type: "text/csv;charset=utf-8" }));
+        link = document.createElement("a");
+        link.href = url;
+        link.download = "fynx-compound-yearly-schedule.csv";
+        document.body.appendChild(link);
+        link.click();
+        status.textContent = "CSV prepared on your device.";
+      } catch {
+        status.textContent = "CSV download could not start. Please try again.";
+      } finally {
+        link?.remove();
+        if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    }
 
     function calculateCompound(){
       // Invalid inputs are rejected with a message instead of being silently changed
@@ -647,6 +693,7 @@
       let totalDepositsOnly = 0;
       let totalInterest = 0;
       let yearRows = "";
+      const yearData = [];
 
       for(let year = 1; year <= years; year++){
         const yearStart = balance;
@@ -678,6 +725,7 @@
           balance < yearStart ? "Shrinking" :
           "Flat";
 
+        yearData.push([year, yearStart, yearDeposits, yearInterest, balance, statusLabel]);
         yearRows += `
           <tr>
             <td><strong>Year ${year}</strong></td>
@@ -704,6 +752,7 @@
         `Starting with ${formatCurrency(startingBalance)} and adding ${formatCurrency(monthlyDeposit)} per month at ${(annualRate * 100).toFixed(2)}% annually for ${plural(years, "year")} could grow to ${formatCurrency(endingBalance)}.`;
 
       document.getElementById("scheduleBody").innerHTML = yearRows;
+      setScheduleExport(yearData);
       delayProjection = { startingBalance, monthlyDeposit, monthlyRateEquivalent, years, depositTiming, endingBalance, totalContributions };
       renderGoalCheck(delayProjection);
       renderDepositDelay();
@@ -836,6 +885,7 @@
     }
 
     document.getElementById("calculateBtn").addEventListener("click", calculateCompound);
+    document.getElementById("downloadCompoundCsv")?.addEventListener("click", downloadSchedule);
     const depositDelayInput = document.getElementById("depositDelayMonths");
     depositDelayInput?.addEventListener("input", renderDepositDelay);
     depositDelayInput?.addEventListener("change", renderDepositDelay);
@@ -858,6 +908,7 @@
         "Fill in the numbers and calculate to see the full compounding projection.";
       document.getElementById("goalBox").hidden = true;
       delayProjection = null;
+      setScheduleExport();
       renderDepositDelay();
       document.getElementById("scheduleBody").innerHTML = `
         <tr>

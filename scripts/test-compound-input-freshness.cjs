@@ -20,7 +20,9 @@ function boot() {
   function el(id) {
     if (!nodes.has(id)) {
       nodes.set(id, {
-        value: Object.hasOwn(defaults, id) ? defaults[id] : '',
+        _value: Object.hasOwn(defaults, id) ? defaults[id] : '',
+        get value() { return this._value; },
+        set value(value) { this._value = String(value); },
         textContent: '', innerHTML: '', className: '', listeners: {},
         attributes: new Map(),
         setAttribute(name, value) { this.attributes.set(name, value); },
@@ -31,22 +33,30 @@ function boot() {
     return nodes.get(id);
   }
   const classes = new Set();
+  const downloads = [], revoked = [];
+  let blob, failDownload = false;
   const document = {
+    createElement(tag) {
+      assert.equal(tag, "a");
+      return { click() { if (failDownload) throw Error("blocked"); downloads.push({ name: this.download, csv: blob.parts.join(""), type: blob.type }); }, remove() {} };
+    },
     getElementById: el,
-    body: { classList: {
+    body: { appendChild() {}, classList: {
       contains: name => classes.has(name),
       add: name => classes.add(name),
       remove: name => classes.delete(name)
     }}
   };
   const window = { addEventListener() {} };
-  vm.runInNewContext(controller, { document, window, Intl }, { timeout: 1000 });
+  const Blob = class { constructor(parts, options) { this.parts = parts; this.type = options.type; } };
+  const URL = { createObjectURL(value) { blob = value; return "blob:test"; }, revokeObjectURL(value) { revoked.push(value); } };
+  vm.runInNewContext(controller, { document, window, Intl, Blob, URL, setTimeout: callback => callback() }, { timeout: 1000 });
   function fire(id, event) {
     const handlers = el(id).listeners[event] || [];
     assert.ok(handlers.length, id + ' should register ' + event + ' listener');
     for (const handler of handlers) handler();
   }
-  return { el, fire };
+  return { el, fire, downloads, revoked, blockDownload() { failDownload = true; } };
 }
 
 function assertCleared(el) {
@@ -106,9 +116,9 @@ test('Reset restores defaults and clears calculated output', () => {
   el('years').value = '30';
   fire('calculateBtn', 'click');
   fire('resetBtn', 'click');
-  assert.equal(el('years').value, 10);
+  assert.equal(el('years').value, '10');
   assert.equal(el('depositTiming').value, 'end');
-  assert.equal(el('startingBalance').value, 1000);
+  assert.equal(el('startingBalance').value, '1000');
   assert.equal(el('endingBalance').textContent, '$0.00');
   assert.match(el('summaryText').textContent, /Fill in the numbers and calculate/);
   assert.match(el('scheduleBody').innerHTML, /No calculation yet/);
@@ -199,4 +209,69 @@ test('a negative monthly return still applies to the starting balance while depo
   const partialEnd = 1000 * 0.99 ** 12 + 200 * (1 - 0.99 ** 6) / 0.01;
   const us = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
   assert.ok(el('depositDelayResult').textContent.includes(us.format(partialEnd) + ' after skipping 6 months'));
+});
+
+test('yearly CSV matches the visible schedule and contains only numeric USD fields and fixed labels', () => {
+  const { el, fire, downloads, revoked } = boot();
+  assert.equal(el('downloadCompoundCsv').disabled, false);
+  fire('downloadCompoundCsv', 'click');
+  assert.equal(downloads[0].name, 'fynx-compound-yearly-schedule.csv');
+  assert.equal(downloads[0].type, 'text/csv;charset=utf-8');
+  const lines = downloads[0].csv.trim().split('\r\n');
+  assert.equal(lines.length, 11);
+  assert.equal(lines[0], 'Year,Starting Balance (USD),Deposits (USD),Interest Earned (USD),Ending Balance (USD),Status');
+  assert.match(lines[1], /^1,1000\.00,2400\.00,\d+\.\d{2},\d+\.\d{2},Accelerating$/);
+  assert.match(lines[10], /^10,\d+\.\d{2},2400\.00,\d+\.\d{2},49308\.12,Growing$/);
+  assert.equal(revoked.length, 1);
+  assert.match(el('compoundCsvStatus').textContent, /prepared on your device/);
+  el('annualRate').value = '0';
+  el('years').value = '2';
+  fire('calculateBtn', 'click');
+  fire('downloadCompoundCsv', 'click');
+  assert.equal(downloads[1].csv.trim().split('\r\n')[2], '2,3400.00,2400.00,0.00,5800.00,Growing');
+});
+
+test('edited, reset, invalid and overflow projections cannot export stale results', () => {
+  const { el, fire, downloads } = boot();
+  el('monthlyDeposit').value = '500';
+  fire('monthlyDeposit', 'input');
+  assert.equal(el('downloadCompoundCsv').disabled, true);
+  fire('downloadCompoundCsv', 'click');
+  assert.equal(downloads.length, 0);
+  fire('calculateBtn', 'click');
+  assert.equal(el('downloadCompoundCsv').disabled, false);
+  fire('downloadCompoundCsv', 'click');
+  assert.match(downloads[0].csv, /,6000\.00,/);
+  el('years').value = '0';
+  fire('calculateBtn', 'click');
+  assert.equal(el('downloadCompoundCsv').disabled, true);
+  el('years').value = '100';
+  el('annualRate').value = '1e100';
+  fire('calculateBtn', 'click');
+  assert.equal(el('downloadCompoundCsv').disabled, true);
+  assert.match(el('compoundCsvStatus').textContent, /outside the supported numeric range/);
+  fire('downloadCompoundCsv', 'click');
+  assert.equal(downloads.length, 1);
+  fire('resetBtn', 'click');
+  assert.equal(el('downloadCompoundCsv').disabled, true);
+  fire('calculateBtn', 'click');
+  assert.equal(el('downloadCompoundCsv').disabled, false);
+});
+
+test('negative interest is retained and download failure is announced with URL cleanup', () => {
+  const { el, fire, downloads, revoked, blockDownload } = boot();
+  el('annualRate').value = '-12';
+  el('monthlyDeposit').value = '0';
+  el('years').value = '1';
+  fire('calculateBtn', 'click');
+  fire('downloadCompoundCsv', 'click');
+  assert.match(downloads[0].csv, /1,1000\.00,0\.00,-113\.62,886\.38,Shrinking/);
+  blockDownload();
+  fire('downloadCompoundCsv', 'click');
+  assert.equal(downloads.length, 1);
+  assert.equal(revoked.length, 2);
+  assert.match(el('compoundCsvStatus').textContent, /could not start/);
+  assert.equal(el('downloadCompoundCsv').disabled, false);
+  assert.match(html, /id="downloadCompoundCsv" type="button" aria-describedby="compoundCsvStatus" disabled/);
+  assert.match(html, /id="compoundCsvStatus" role="status" aria-live="polite"/);
 });
