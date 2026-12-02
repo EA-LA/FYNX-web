@@ -69,7 +69,7 @@ function editorialTier(item) {
 function isNewsworthy(item) {
   return !/\b(tvguide|tv guide|programme listings|press release distribution)\b/i.test(item.source||'')&&!/\b(stocks? to (?:buy|watch)|best stocks? to|insider[- ]owned stocks?|stocks? with high insider|top \d+ (?:stocks|picks)|stocks? (?:are )?buys|Jim Cramer says|raised (?:our|its) price target|sponsored content|paid partner|coupon code|horoscope)\b/i.test(item.title||'');
 }
-function rankHeadlines(items,now=Date.now()) {
+function rankHeadlines(items,now=Date.now(),limit=30) {
   const rows=items.filter(isNewsworthy).map(item=>{
     const age=Math.max(0,(now-Date.parse(item.pubDate))/3600000),terms=tokens(item.title);
     const corroborating=new Set(items.filter(other=>other!==item&&other.source!==item.source&&tokens(other.title).filter(t=>terms.includes(t)).length>=3).map(other=>other.source)).size;
@@ -78,7 +78,7 @@ function rankHeadlines(items,now=Date.now()) {
   }).sort((a,b)=>b.priorityScore-a.priorityScore||Date.parse(b.pubDate)-Date.parse(a.pubDate));
   const accepted=[];
   for(const row of rows){const title=titleWithoutPublisher(row).toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');if(accepted.some(x=>x._key===title))continue;accepted.push({...row,_key:title});}
-  return accepted.slice(0,30).map(({_key,...item},i)=>({...item,rank:i+1}));
+  return accepted.slice(0,Math.min(200,Math.max(1,limit))).map(({_key,...item},i)=>({...item,rank:i+1}));
 }
 const EXPLAINERS = [
   {test:/\b(inflation|CPI|consumer prices|PCE)\b/i,topic:'inflation',title:'Read the rate and the comparison',text:'Inflation measures how quickly prices change, not whether prices are high or low. Check whether the report compares one month or one year, and whether food and energy are included. A slower inflation rate still means prices are rising when the rate remains positive.',terms:[['Inflation','The rate at which a basket of prices changes over time.'],['Core inflation','An inflation measure that excludes selected volatile categories, usually food and energy.']],questions:['Does the release compare month over month or year over year?','Was the previous period revised, and what was the forecast before the release?']},
@@ -164,7 +164,7 @@ function createBrief(item,options={}) {
   const glossary=explain(title,useful?sourceText:'',item.category);
   const intelligence=require('./story-evidence.cjs').sections({...findings,coverageLevel,sourceUrl},{now});
   const analysis={context:intelligence.context.map(x=>({title:'Reported background',text:x.text,sourceURL:x.sourceURL})),terms:glossary.terms,questions:[],intelligence};
-  return {id,title,source:plain(item.source,160)||'Publisher',sourceUrl,publishedAt:item.pubDate||item.publishedAt,edition:item.edition||'us',category:item.kind==='official-release'?'official':item.category||'all',image:articleImage(item,{now}),
+  return {id,title,...(['editorial','letter','guest-essay','briefing','obituary','opinion'].includes(item.editorialType)?{editorialType:item.editorialType}:{}),source:plain(item.source,160)||'Publisher',sourceUrl,publishedAt:item.pubDate||item.publishedAt,edition:item.edition||'us',category:item.kind==='official-release'?'official':item.category||'all',image:articleImage(item,{now}),
     coverageLevel,coverageNote:coverageLevel==='source-text'?'FYNX reviewed publicly accessible source text. The brief uses short attributed source excerpts. Story sections include only evidence available in that material.':coverageLevel==='publisher-excerpt'?(options.sourceAccess==='public-key-points'?'FYNX reviewed the publisher’s public Key Points summary. The complete article, including any restricted text, has not been reviewed.':'FYNX reviewed the publisher’s supplied excerpt. Details absent from that excerpt are not filled in.'):'Only the headline and source metadata are available to FYNX. The complete article has not been reviewed; the context below does not add unverified story facts.',
     preparedAt:new Date(now).toISOString(),updatedAt:new Date(options.accessedAt||now).toISOString(),...findings,...analysis,
     related:relatedRows(item,options.related||[],now),sources:[{name:plain(item.source,160)||'Publisher',url:sourceUrl,accessedAt:new Date(options.accessedAt||now).toISOString()}],method:'source-backed-extractive',isCurrent:now-Date.parse(item.pubDate||item.publishedAt)<=DAY,

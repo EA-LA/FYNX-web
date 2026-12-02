@@ -76,7 +76,7 @@
   function href(item) { const o = options(item); return (o && intelPath(o.id)) || route(item) || '/news/article.html'; }
   function canonicalImage(value) {
     if(!value||!Object.prototype.hasOwnProperty.call(value,'imageUrl'))return {};
-    return {imageUrl:typeof value.imageUrl==='string'&&safeURL(value.imageUrl)?value.imageUrl:null,imageWidth:value.imageWidth??null,imageHeight:value.imageHeight??null,imageOrigin:value.imageOrigin??null,imageStatus:value.imageStatus??null,imageCheckedAt:value.imageCheckedAt??null};
+    return {imageUrl:typeof value.imageUrl==='string'&&safeURL(value.imageUrl)?value.imageUrl:null,imageWidth:value.imageWidth??null,imageHeight:value.imageHeight??null,imageOrigin:value.imageOrigin??null,imageStatus:value.imageStatus??null,imageCheckedAt:value.imageCheckedAt??null,...Object.fromEntries(['imageError','imageKind','imageProvider','imageCredit','imagePhotographerURL','imageProviderURL','editorialType','sourceFetchedAt','sourceCached'].filter(key=>value[key]!==undefined).map(key=>[key,value[key]]))};
   }
   function normalized(value, o) {
     if (!value || value.id !== o.id || value.edition !== o.edition || value.category !== o.category || !safeURL(value.sourceUrl) || !clean(value.title) || !clean(value.source)) throw new Error('This report could not be verified.');

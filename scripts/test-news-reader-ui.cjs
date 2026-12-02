@@ -313,3 +313,8 @@ test('source expiry clears an open reader and prevents expired updates from bein
 test('a definitive removed shared story clears a previously visible brief',async t=>{
  let removed=false;const h=harness(t,{query:'?id='+id,setup:w=>{w.FYNXNewsReaderData.resolveArticle=async()=>{if(removed){const error=Error('Removed');error.status=404;throw error;}return article();};}});await tick();removed=true;await h.intervals[0].fn();await tick();assert.equal(h.q('[data-reader-content]').hidden,true);assert.equal(h.q('[data-reader-share]').disabled,true);
 });
+
+test('illustrative article photo has visible attribution and is never described as the event photograph',async t=>{
+ const backendRow=JSON.parse(fs.readFileSync(path.join(root,'backend/fixtures/news-illustrative-contract.json'),'utf8')).items[0];const image=Object.fromEntries(['imageUrl','imageKind','imageProvider','imageCredit','imagePhotographerURL','imageProviderURL'].map(key=>[key,backendRow[key]]));
+ const h=harness(t,{load:async()=>article(image)});await tick();const caption=h.q('[data-reader-image] figcaption');assert.match(caption.textContent,/Illustrative photography/);assert.doesNotMatch(caption.textContent,/Publisher preview|Source image/);assert.equal(caption.querySelectorAll('a').length,2);assert.equal(caption.querySelector('a').href,image.imagePhotographerURL);assert.match(h.q('[data-reader-image] img').alt,/Illustrative/);
+});

@@ -54,6 +54,7 @@
       article.dataset.articleId=item.articleId||item.id||'';
       link.href=window.FYNXNewsReaderData?.href(item)||'/news/article.html';title.append(link);time.dateTime=item.publishedAt;
       const pic=window.FYNXNewsroomMedia?.cardImage?.(item);if(pic){const link2=node('a');link2.href=link.href;link2.tabIndex=-1;link2.setAttribute('aria-hidden','true');link2.className='fw-headline-pic';link2.append(pic);article.append(link2);}
+      const credit=window.FYNXNewsroomMedia?.attribution?.(item);if(credit)article.append(credit);
       article.append(node('p',item.source,'fw-headline-source'),title,time);
       if(item.stale||item.status==='cached')article.append(node('span','Saved coverage','fw-headline-saved'));
       return article;

@@ -56,7 +56,7 @@
     if (!window.FYNXNewsroomMedia?.thumb) return;
     document.querySelectorAll('[data-news-stories] [data-thumb-index]').forEach(article => {
       const item = list[Number(article.dataset.thumbIndex)], host = article.querySelector('.fn-story-content'); if (!item || !host) return;
-      try { const pic = window.FYNXNewsroomMedia.thumb(item); if (pic) host.prepend(pic); } catch (_) {}
+      try { const pic = window.FYNXNewsroomMedia.thumb(item); if (pic) host.prepend(pic); const credit=window.FYNXNewsroomMedia.attribution?.(item);if(credit)host.append(credit); } catch (_) {}
     });
   }
   function addLeadImage(item) {
