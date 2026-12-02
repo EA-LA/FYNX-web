@@ -251,3 +251,33 @@ test('comparison CSV retains FX display precision and is absent for invalid cand
     dom.window.close();
   }
 });
+
+
+test('finite candle inputs that overflow any pivot method reject the whole calculation', () => {
+  for (const method of ['classic', 'fibonacci', 'woodie', 'camarilla']) {
+    for (const candle of [
+      { high: '1e308', low: '1e308', close: '1e308' },
+      { high: '1e308', low: '-1e308', close: '0' },
+      { high: '7e307', low: '5e307', close: '6e307' },
+      // Classic stays finite here; Woodie's twice-weighted close overflows.
+      { high: '6e307', low: '3e307', close: '5e307' }
+    ]) {
+      const dom = run({ ...candle, method });
+      try {
+        const doc = dom.window.document;
+        assert.match(text(dom, 'resultArea'), /exceed the supported calculation range/);
+        assert.equal(doc.querySelector('#resultArea [data-level]'), null);
+        assert.equal(doc.getElementById('pivotExtras').hidden, true);
+        assert.equal(doc.querySelector('#pxCompare'), null);
+        assert.equal(doc.querySelector('a.px-export'), null);
+        for (const [id, value] of Object.entries(EUR)) doc.getElementById(id).value = value;
+        doc.getElementById('calculateBtn').click();
+        assert.ok(doc.querySelector('#resultArea [data-level="PP"]'));
+        assert.equal(doc.getElementById('pivotExtras').hidden, false);
+        assert.ok(doc.querySelector('a.px-export'));
+      } finally {
+        dom.window.close();
+      }
+    }
+  }
+});
