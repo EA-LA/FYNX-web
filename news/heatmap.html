@@ -211,11 +211,11 @@
     }
     .tabs {
       position: sticky;
-      top: 71px;
+      top: 0;
       z-index: 999;
       background: rgba(0, 0, 0, .75);
       backdrop-filter: blur(16px);
-      border-bottom: 1px solid rgba(255, 255, 255, .1);
+      border-bottom: 1px solid rgba(255, 255, 255, .10);
     }
     body:not(.dark-mode) .tabs{
       background: rgba(243, 243, 243, .82);
@@ -227,16 +227,8 @@
       padding: .75rem 1.25rem;
       display: flex;
       gap: .75rem;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .tabs-inner::-webkit-scrollbar { height: 6px; }
-    .tabs-inner::-webkit-scrollbar-thumb {
-      background: var(--border-strong, rgba(255, 255, 255, .18));
-      border-radius: 999px;
-    }
-    body:not(.dark-mode) .tabs-inner::-webkit-scrollbar-thumb{
-      background: rgba(0, 0, 0, .18);
+      flex-wrap: wrap;
+      overflow: visible;
     }
     .tab {
       display: inline-flex;
@@ -246,8 +238,17 @@
       font-weight: 700;
       padding: .62rem .95rem;
       border-radius: 999px;
-      white-space: nowrap;
-      flex-shrink: 0;
+      min-height: 44px;
+      min-width: 0;
+      max-width: 100%;
+      white-space: normal;
+      flex-shrink: 1;
+    }
+    .tab i { flex: none; }
+    .tab span { min-width: 0; overflow-wrap: anywhere; }
+    .tab:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -3px;
     }
     .tab.active {
       background: var(--surface-2, rgba(255, 255, 255, .08));
@@ -625,8 +626,18 @@
       .nav {
         padding: .85rem 1rem;
       }
-      .tabs {
-        top: 67px;
+      /* Keep all four destinations visible without a horizontal swipe,
+         and avoid a tall sticky strip when text is enlarged. */
+      .tabs { position: static; }
+      .tabs-inner {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .5rem;
+        padding: .75rem 1rem;
+      }
+      .tab {
+        justify-content: center;
+        padding: .62rem .5rem;
       }
       main {
         padding: 1.15rem 1rem 3rem;
@@ -701,11 +712,11 @@
   </header>
 
   <div class="tabs">
-    <div class="tabs-inner">
-      <a class="tab" href="news.html"><i class="fas fa-newspaper"></i> News</a>
-      <a class="tab active" href="heatmap.html"><i class="fas fa-fire"></i> Heat Map</a>
-      <a class="tab" href="sentiment.html"><i class="fas fa-face-smile"></i> Sentiment</a>
-      <a class="tab" href="challenges.html"><i class="fas fa-trophy"></i> Challenges</a>
+    <div class="tabs-inner" role="navigation" aria-label="Market news sections">
+      <a class="tab" href="news.html"><i class="fas fa-newspaper" aria-hidden="true"></i><span>News</span></a>
+      <a class="tab active" href="heatmap.html" aria-current="page"><i class="fas fa-fire" aria-hidden="true"></i><span>Heat Map</span></a>
+      <a class="tab" href="sentiment.html"><i class="fas fa-face-smile" aria-hidden="true"></i><span>Sentiment</span></a>
+      <a class="tab" href="challenges.html"><i class="fas fa-trophy" aria-hidden="true"></i><span>Challenges</span></a>
     </div>
   </div>
 
