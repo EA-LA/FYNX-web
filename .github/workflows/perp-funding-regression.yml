@@ -1,0 +1,25 @@
+name: Public perpetual funding regression
+on:
+  pull_request:
+    paths:
+      - 'assets/js/perp-funding.js'
+      - 'content/lesson-tools.cjs'
+      - 'learn/lessons/crypto/spot-vs-perpetual-futures.html'
+      - 'scripts/test-perp-funding.cjs'
+      - '.github/workflows/perp-funding-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check assets/js/perp-funding.js
+      - run: node --test scripts/test-perp-funding.cjs
