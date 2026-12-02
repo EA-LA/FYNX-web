@@ -90,3 +90,45 @@ test('real ATR controls keep their node and pressed state after activation or op
     window.close();
   }
 });
+
+test('ATR comparison distinguishes invalid stops from unaffordable minimum sizes', () => {
+  const { JSDOM } = require('jsdom');
+  const root = join(__dirname, '..');
+  const html = readFileSync(join(root, 'tools/atr-stop.html'), 'utf8');
+  const { window } = new JSDOM(html, { url: 'https://www.fynxfinanceworld.com/tools/atr-stop.html', runScripts: 'outside-only' });
+  try {
+    const doc = window.document;
+    const get = id => doc.getElementById(id);
+    const controller = [...doc.scripts].find(script => script.textContent.includes('function buildMultipleChips()'));
+    assert.ok(controller);
+    window.eval(readFileSync(join(root, 'assets/js/atr-multiples.js'), 'utf8'));
+    window.eval(controller.textContent);
+    function set(values) {
+      for (const [id, value] of Object.entries(values)) get(id).value = value;
+      get('balance').dispatchEvent(new window.Event('input', { bubbles: true }));
+    }
+    const rows = () => [...get('multBody').querySelectorAll('tr')];
+    set({ pair: 'BTC/USD', entry: '1000', atrValue: '400', balance: '10000' });
+    assert.match(get('multNote').textContent, /Same \$100\.00 risk/);
+    assert.match(get('multNote').textContent, /at or below zero is invalid/);
+    assert.doesNotMatch(get('multNote').textContent, /Below min/);
+    assert.equal(rows()[3].cells[1].textContent, 'at/below 0');
+    assert.equal(rows()[3].cells[4].textContent, '—');
+    assert.equal(rows()[3].cells[4].title, '');
+    set({ pair: 'XAU/USD', entry: '2000', atrValue: '20', balance: '1000' });
+    assert.equal(rows()[0].cells[4].textContent, 'Below min');
+    assert.equal(rows()[0].cells[4].title, 'Minimum size would lose $20.00 at stop');
+    assert.match(get('multNote').textContent, /Below min/);
+    assert.doesNotMatch(get('multNote').textContent, /at or below zero/);
+    set({ pair: 'EUR/USD', entry: '1.1000', atrValue: '0.0040', balance: '10000' });
+    assert.match(get('multNote').textContent, /Same \$100\.00 risk/);
+    assert.match(rows()[0].cells[4].title, /^Loss at stop/);
+    set({ balance: '' });
+    assert.match(get('multNote').textContent, /Enter a balance/);
+    set({ entry: '0' });
+    assert.equal(get('multWrap').hidden, true);
+    assert.equal(rows().length, 0);
+  } finally {
+    window.close();
+  }
+});
