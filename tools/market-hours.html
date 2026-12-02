@@ -348,6 +348,8 @@
       color: var(--muted2);
       font-family: var(--mono);
     }
+    .axis .tick:first-child{ transform:none; }
+    .axis .tick:last-child{ transform:translateX(-100%); }
     .axisLine{
       height: 1px;
       background: var(--border);
@@ -436,6 +438,13 @@
       color: var(--text);
       z-index: 6;
       white-space:nowrap;
+    }
+    /* Keep the clock label inside the clipped timeline without moving its marker. */
+    .nowTag{
+      left:clamp(0px, calc(var(--now-position, 0%) - 3em), max(0px, calc(100% - 6em)));
+      width:min(6em, 100%);
+      transform:none;
+      text-align:center;
     }
     body.dark-mode .nowTag{
       border: 1px solid rgba(255, 255, 255, 0.20);
@@ -704,7 +713,7 @@
             <div class="bars" id="bars">
               <div class="gridv"></div>
               <div class="nowLine" id="nowLine" style="left:0%"></div>
-              <div class="nowTag" id="nowTag" style="left:0%">—</div>
+              <div class="nowTag" id="nowTag">—</div>
             </div>
           </div>
 
@@ -1368,7 +1377,7 @@ function renderBars(activeKey, displayTZ, now){
   const nowMin = minutesSinceMidnightInTZ(now, displayTZ);
   const nowPct = clamp(nowMin/1440*100, 0, 100);
   nowLineEl.style.left = nowPct + '%';
-  nowTagEl.style.left = nowPct + '%';
+  nowTagEl.style.setProperty('--now-position', nowPct + '%');
   nowTagEl.textContent = fmtTime(now, displayTZ);
 
   const laneH = 20;
