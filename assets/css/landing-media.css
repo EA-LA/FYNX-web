@@ -104,7 +104,18 @@ html body[data-fynx-layout="landing"] .fw-has-media:focus-visible { outline: 2px
   html body[data-fynx-layout="landing"] .fw-media { margin-bottom: 16px; }
 }
 @media (max-width: 360px) {
-  html body[data-fynx-layout="landing"] .fw-tool.fw-has-media p { display: none; }
+  /* Compact single-column cards retain the descriptions on narrow phones. */
+  html body[data-fynx-layout="landing"] .fw-section.fw-tools .fw-tool-grid { grid-template-columns: minmax(0, 1fr); }
+  html body[data-fynx-layout="landing"] .fw-tool.fw-has-media {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 6px 12px; align-content: start; padding: 12px;
+  }
+  html body[data-fynx-layout="landing"] .fw-tool.fw-has-media .fw-tool-media { grid-row: 1 / 4; align-self: start; margin: 0; }
+  html body[data-fynx-layout="landing"] .fw-tool.fw-has-media > :not(picture) { grid-column: 2; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+  html body[data-fynx-layout="landing"] .fw-tool.fw-has-media .fw-tool-top { margin: 0; gap: 4px; }
+  html body[data-fynx-layout="landing"] .fw-tool.fw-has-media .fw-tool-top svg { flex-shrink: 0; }
+  html body[data-fynx-layout="landing"] .fw-tool.fw-has-media h3 { font-size: .9375rem; }
+  html body[data-fynx-layout="landing"] .fw-tool.fw-has-media p { font-size: .8125rem; line-height: 1.5; }
   html body[data-fynx-layout="landing"] .workspace-thumb { width: 44px; height: 44px; }
   html body[data-fynx-layout="landing"] .workspace-resource:has(.workspace-thumb) { grid-template-columns: 16px 44px minmax(0, 1fr) 12px; column-gap: 10px; }
 }
