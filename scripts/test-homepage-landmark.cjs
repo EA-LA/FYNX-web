@@ -31,6 +31,19 @@ assert.match(home, /<main\b[\s\S]*?<div class="content-area newsroom-content" id
 assert.ok(home.indexOf('<div class="top-bar">') < home.indexOf('id="fynx-home-content"'), 'Bypass the Home toolbar, too');
 assert.match(home, /\.fynx-skip-link:focus\s*\{\s*transform: none/);
 
+// The free learning cards must retain their destinations and adapt to the
+// actual width of the Home dashboard (including when navigation takes space).
+const learning = home.match(/<section class="nr-learning">[\s\S]*?<\/section>/);
+assert.ok(learning, 'Home learning section must exist');
+assert.deepEqual([...learning[0].matchAll(/href="(\/learn\/[^"]+-howto\.html)"/g)].map(m => m[1]),
+  ['forex', 'stocks', 'crypto', 'funds', 'futures', 'indices'].map(topic => '/learn/' + topic + '-howto.html'));
+assert.match(home, /#fynx-home-content \.nr-learning\s*\{\s*container:\s*home-learning\s*\/\s*inline-size/);
+for (const [width, columns] of [[18, 2], [28, 3], [56, 6]]) {
+  assert.ok(home.includes('@container home-learning (min-width: ' + width + 'rem) {\n        #fynx-home-content .nr-learning-grid { grid-template-columns: repeat(' + columns + ', minmax(0, 1fr)); }'));
+}
+assert.match(home, /#fynx-home-content \.nr-learning-grid > a:focus-visible\s*\{\s*outline: 2px solid currentColor; outline-offset: -3px;/);
+assert.match(home, /#fynx-home-content \.nr-learning-grid > a\s*\{[^}]*overflow-wrap: anywhere;/);
+
 // Exercise the real build step: generated navigation must not overtake the bypass.
 const os = require('node:os');
 const { inject } = require('./build-company-products.cjs');
