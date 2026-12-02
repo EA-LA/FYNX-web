@@ -79,3 +79,35 @@ test("losing streak renders a table with a plain note", () => {
   assert.equal(rows.length, 4);
   assert.match(dom.window.document.getElementById("stockPlanBody").textContent, /risk 2% of the balance left/);
 });
+
+test("losing streak retains tiny remaining fractions and finite recovery", () => {
+  const input = { accountSize: 10000, entryPrice: 50, stopLoss: 48, shares: 100 };
+  const row = plan({ ...input, riskPercent: 90 }).streak[3];
+  assert.ok(row.balance > 0 && Math.abs(row.balance / 1e-16 - 1) < 1e-12);
+  assert.ok(Number.isFinite(row.recover) && Math.abs(row.recover / 1e22 - 1) < 1e-12);
+  const small = plan({ ...input, riskPercent: 1e-15 }).streak[3];
+  assert.ok(small.drawdown > 0 && small.recover > 0);
+  assert.ok(Math.abs(small.recover / 2e-14 - 1) < 1e-12);
+  const extreme = plan({ ...input, riskPercent: 99.99999999999999 }).streak;
+  assert.ok(Number.isFinite(extreme[0].recover));
+  assert.equal(extreme[3].recover, null);
+});
+
+test("losing streak labels rounded limits instead of showing zero, 100% or Infinity", () => {
+  const doc = new JSDOM('<div id="stockPlan" hidden><div id="stockPlanBody"></div></div>').window.document;
+  const input = { accountSize: 10000, entryPrice: 50, stopLoss: 48, shares: 100 };
+  const last = () => [...doc.querySelectorAll(".stock-streak-table tbody tr")].at(-1).textContent;
+  render({ ...input, riskPercent: 90 }, doc);
+  assert.match(last(), /<\$0\.01/);
+  assert.match(last(), />99\.9%/);
+  assert.match(last(), /\+1\.00e\+22%/);
+  render({ ...input, riskPercent: 99.99999999999999 }, doc);
+  assert.match(last(), /Beyond numeric range/);
+  assert.doesNotMatch(last(), /Infinity|NaN/);
+  render({ ...input, riskPercent: 1e-15 }, doc);
+  assert.match(last(), /<0\.1%/);
+  assert.match(doc.getElementById("stockPlanBody").textContent, /risk 1e-15%/);
+  render({ ...input, riskPercent: 2 }, doc);
+  assert.match(last(), /\$6,676/);
+  assert.match(last(), /\+49\.8%/);
+});
