@@ -43,7 +43,7 @@
     const error = validate({ riskPct, rr, drawdown, balance });
     if (error) return { error };
     const depths = DEPTHS.slice();
-    const mine = drawdown == null ? null : Math.round(drawdown * 10) / 10;
+    const mine = drawdown == null ? null : drawdown;
     if (mine != null && !depths.includes(mine)) depths.push(mine);
     depths.sort((a, b) => a - b);
     return {
@@ -59,11 +59,14 @@
     };
   }
 
-  function parseNumber(text) {
-    const cleaned = String(text == null ? '' : text).replace(/[,$%\s]/g, '');
-    if (cleaned === '') return null;
-    if (!/^\d*\.?\d+$/.test(cleaned)) return NaN;
-    return Number(cleaned);
+  function parseNumber(text, unit) {
+    let value = String(text == null ? '' : text).trim();
+    if (value === '') return null;
+    // Only strip an appropriate affix and valid thousands grouping.
+    if ((unit === 'USD' || unit == null) && value.startsWith('$')) value = value.replace(/^\$\s*/, '');
+    else if (unit === '%' || unit == null) value = value.replace(/\s*%$/, '');
+    if (!/^(?:\d+(?:\.\d+)?|\.\d+|[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?)$/.test(value)) return NaN;
+    return Number(value.replace(/,/g, ''));
   }
 
   function pct(v) {
@@ -80,10 +83,10 @@
     const f = (id) => doc.getElementById(id);
     const status = f('ddrStatus'), body = f('ddrBody'), note = f('ddrNote'), balHead = f('ddrBalHead');
     function render() {
-      const riskPct = parseNumber(f('ddrRisk').value);
-      const rr = parseNumber(f('ddrRR').value);
-      const drawdown = parseNumber(f('ddrDepth').value);
-      const balance = parseNumber(f('ddrBalance').value);
+      const riskPct = parseNumber(f('ddrRisk').value, '%');
+      const rr = parseNumber(f('ddrRR').value, 'R');
+      const drawdown = parseNumber(f('ddrDepth').value, '%');
+      const balance = parseNumber(f('ddrBalance').value, 'USD');
       const res = rows({ riskPct: riskPct == null ? NaN : riskPct, rr: rr == null ? NaN : rr, drawdown, balance });
       body.textContent = '';
       if (res.error) {
@@ -98,7 +101,7 @@
       for (const r of res.rows) {
         const tr = doc.createElement('tr');
         if (r.yours) tr.className = 'ddr-yours';
-        const cells = [pct(r.drawdown), pct(r.gain), String(r.losses), String(r.wins)];
+        const cells = [r.drawdown + '%', pct(r.gain), String(r.losses), String(r.wins)];
         if (showBal) cells.splice(1, 0, money(r.left));
         cells.forEach((text, i) => {
           const td = doc.createElement(i === 0 ? 'th' : 'td');
@@ -115,7 +118,7 @@
         body.appendChild(tr);
       }
       const ref = res.rows.find((r) => r.yours) || res.rows.find((r) => r.drawdown === 20);
-      note.textContent = `At ${riskPct}% risk, ${ref.losses} losses in a row take the account down about ${pct(ref.drawdown)}. Getting back needs a ${pct(ref.gain)} gain: about ${ref.wins} wins in a row at ${rr}R, or more trades with losses in between.` +
+      note.textContent = `At ${riskPct}% risk, ${ref.losses} losses in a row take the account down about ${ref.drawdown}%. Getting back needs a ${pct(ref.gain)} gain: about ${ref.wins} wins in a row at ${rr}R, or more trades with losses in between.` +
         (showBal ? ` On ${money(balance)} that is ${money(ref.needed)} lost and ${money(ref.left)} left.` : '');
     }
     box.addEventListener('input', render);
