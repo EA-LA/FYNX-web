@@ -146,3 +146,27 @@ test('legacy Safari media-query listeners pause rotation when Reduce Motion chan
     assert.equal(app.timers.size, 1);
   } finally { app.dom.window.close(); }
 });
+
+test('landing calculator cards preserve useful descriptions on narrow phones', () => {
+  const html = read('index.html');
+  const css = read('assets/css/landing-media.css');
+  assert.match(html, /landing-media\.css\?v=20261202-narrow-cards-1/);
+  const dom = new JSDOM(html);
+  try {
+    const cards = [...dom.window.document.querySelectorAll('#tools .fw-tool-grid > a.fw-tool.fw-has-media')];
+    assert.equal(cards.length, 10);
+    assert.equal(new Set(cards.map(card => card.getAttribute('href'))).size, cards.length);
+    for (const card of cards) {
+      assert.match(card.getAttribute('href'), /^tools\/.+\.html$/);
+      assert.ok(card.querySelector('h3')?.textContent.trim());
+      assert.ok(card.querySelector('p')?.textContent.trim());
+      assert.deepEqual([...card.children].map(child => child.tagName), ['PICTURE', 'DIV', 'H3', 'P']);
+    }
+    const narrow = css.split('@media (max-width: 360px) {')[1].split('/* ---------- App download prompt')[0];
+    assert.match(narrow, /\.fw-tool-grid\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\)/);
+    assert.match(narrow, /\.fw-tool\.fw-has-media\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 2fr\)/);
+    assert.match(narrow, /\.fw-tool-media\s*\{[^}]*grid-row:\s*1 \/ 4/);
+    assert.match(narrow, /:not\(picture\)\s*\{[^}]*overflow-wrap:\s*anywhere/);
+    assert.doesNotMatch(css, /\.fw-tool\.fw-has-media p\s*\{[^}]*display:\s*none/);
+  } finally { dom.window.close(); }
+});
