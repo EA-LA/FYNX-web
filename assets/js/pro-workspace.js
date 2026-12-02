@@ -245,7 +245,9 @@ function render(result,simulationInput=null,historical=false){clearExportUrl();h
    shownNotice=null;
   }
  }
- const metrics=node('div',undefined,'metric-grid');for(const [key,value] of Object.entries(result)){if(['notice','notes','curve'].includes(key)||(value!==null&&typeof value==='object'))continue;const card=node('div',undefined,'metric');card.append(node('small',title(key)),node('strong',fmt(value,key)));metrics.append(card);}if(metrics.children.length)area.append(metrics);
+ // With no valid realized trades, rates and per-trade averages have no denominator.
+ const noJournalSample=selected==='analytics'&&result.trades===0;
+ const metrics=node('div',undefined,'metric-grid');for(const [key,value] of Object.entries(result)){if(['notice','notes','curve'].includes(key)||(value!==null&&typeof value==='object'))continue;const card=node('div',undefined,'metric');card.append(node('small',title(key)),node('strong',fmt(noJournalSample&&['winRate','expectancy'].includes(key)?null:value,key)));metrics.append(card);}if(metrics.children.length)area.append(metrics);
  renderJournalDrawdown(area,result);
  if(simulationInput)renderSimulationComparison(area,result,simulationInput);
  const values=chartValues(selected,result.curve);
