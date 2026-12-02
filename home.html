@@ -1023,6 +1023,35 @@
       #fynx-home-content .nr-quick-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #fynx-home-content .nr-quick-links a { min-height: 44px; }
     }
+    /* Size the free learning cards against dashboard space, not viewport width. */
+    #fynx-home-content .nr-learning-grid > a {
+      display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere;
+    }
+    #fynx-home-content .nr-learning-grid h3 { font-size: 1.0625rem !important; }
+    #fynx-home-content .nr-learning-grid p { font-size: .75rem; }
+    #fynx-home-content .nr-learning-grid b { font-size: .6875rem; margin-top: auto; }
+    #fynx-home-content .nr-learning-grid > a:focus-visible {
+      outline: 2px solid currentColor; outline-offset: -3px;
+    }
+    @supports (container-type: inline-size) {
+      #fynx-home-content .nr-learning { container: home-learning / inline-size; }
+      #fynx-home-content .nr-learning-grid {
+        grid-template-columns: minmax(0, 1fr); gap: 1px; background: var(--terminal-line);
+      }
+      #fynx-home-content .nr-learning-grid > a:nth-child(n) {
+        border: 0; background: var(--terminal-bg);
+      }
+      #fynx-home-content .nr-learning-grid > a:hover { background: var(--terminal-panel); }
+      @container home-learning (min-width: 18rem) {
+        #fynx-home-content .nr-learning-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @container home-learning (min-width: 28rem) {
+        #fynx-home-content .nr-learning-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+      @container home-learning (min-width: 56rem) {
+        #fynx-home-content .nr-learning-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      }
+    }
   </style>
 </head>
 
