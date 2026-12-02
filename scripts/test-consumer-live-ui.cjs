@@ -1507,3 +1507,53 @@ test('Professional save does not restore a stale simulation comparison after inp
   assert.match($('status').textContent,/Workspace saved with the submitted inputs/);
  }finally{h.close();}
 });
+
+test('manual paid membership refresh supersedes an older same-account verification',async()=>{
+ let phase=false,resolveOld,statusCount=0;
+ const h=await load({user:true,tier:'plus',handler:data=>{
+  if(!phase||data.action!=='status')return;
+  if(++statusCount===1)return new Promise(resolve=>{resolveOld=resolve;});
+  return {tier:null,plans:PLANS,hasBillingAccount:true};
+ }});
+ try{
+  phase=true;
+  const background=h.changeUser({uid:'other'});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(typeof resolveOld,'function');
+  await h.document.getElementById('loadSaved').onclick();
+  assert.match(h.document.getElementById('membershipTitle').textContent,/Free account/);
+  resolveOld({tier:'plus',plans:PLANS,hasBillingAccount:true});
+  await background;
+  assert.match(h.document.getElementById('membershipTitle').textContent,/Free account/);
+  assert.doesNotMatch(h.document.getElementById('accessMessage').textContent,/Included/);
+  assert.equal(h.document.getElementById('savedSearchControls').hidden,true);
+  assert.match(h.document.getElementById('status').textContent,/refreshed/);
+ }finally{h.close();}
+});
+
+for(const newTier of [null,'plus'])test('manual paid refresh discards a stale saved list when the new tier is '+newTier,async()=>{
+ let phase=false,resolveOld,statusCount=0,listCount=0;
+ const h=await load({user:true,tier:'plus',handler:data=>{
+  if(!phase)return;
+  if(data.action==='status')return {tier:++statusCount===1?'plus':newTier,plans:PLANS};
+  if(data.action==='list'){
+   if(++listCount===1)return new Promise(resolve=>{resolveOld=resolve;});
+   return {items:[{id:'fresh',name:'Current workspace',product:'risk'}],limit:100};
+  }
+ }});
+ try{
+  phase=true;
+  const background=h.changeUser({uid:'other'});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(typeof resolveOld,'function');
+  await h.document.getElementById('loadSaved').onclick();
+  resolveOld({items:[{id:'stale',name:'Old workspace',product:'risk'}],limit:100});
+  await background;
+  const saved=h.document.getElementById('savedItems');
+  assert.doesNotMatch(saved.textContent,/Old workspace/);
+  assert.equal(h.document.getElementById('savedSearchControls').hidden,!newTier);
+  if(newTier)assert.match(saved.textContent,/Current workspace/);
+  else assert.equal(saved.querySelector('article'),null);
+  assert.match(h.document.getElementById('status').textContent,/refreshed/);
+ }finally{h.close();}
+});
