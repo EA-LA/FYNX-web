@@ -70,6 +70,17 @@
       source, sourceURL, fetchedAt, status:'fresh', stale:false, message:'Adjusted daily closes. Historical prices, not an intraday chart.'};
   }
   function normalizeBriefing(headlines, releases, now = Date.now()) {
+    // Schema v2 has already been validated by the shared adapter. Keep its exact
+    // records and order; official releases remain in their dedicated desk.
+    if (headlines?.schemaVersion === 2) {
+      const items = headlines.items;
+      const sources = Array.isArray(headlines.sources) ? headlines.sources : [];
+      const feed = {kind:'headline', fetchedAt:headlines.fetchedAt, status:headlines.status,
+        stale:headlines.stale, sources, message:headlines.message, count:items.length};
+      return {...headlines, kind:'briefing', items, publishedAt:items[0]?.publishedAt || null,
+        partial:headlines.stale === true, coverage:items.length ? 'headlines' : 'unavailable',
+        headlineCount:items.length, releaseCount:0, feeds:{headlines:feed}, sources};
+    }
     const feeds = {}, all = [];
     for (const [key, value, kind] of [['headlines',headlines,'headline'],['releases',releases,'official-release']]) {
       const fetchedAt = timestamp(value?.fetchedAt, now, key === 'headlines' ? DAY : 7 * DAY);
@@ -129,7 +140,8 @@
     }
     function revalidate(value,key) {
       if(!key.startsWith('briefing')||!value.items)return value;
-      const items=value.items.filter(item=>now()-Date.parse(item.publishedAt)<=DAY&&Date.parse(item.publishedAt)<=now()+300000);
+      const maxAge=value.schemaVersion===2?7*DAY:DAY;
+      const items=value.items.filter(item=>now()-Date.parse(item.publishedAt)<maxAge&&Date.parse(item.publishedAt)<=now()+300000);
       if(items.length===value.items.length)return value;
       const headlineCount=items.filter(item=>item.kind==='headline').length,releaseCount=items.length-headlineCount;
       return frozen({...value,items,headlineCount,releaseCount,status:items.length?value.status:'unavailable',coverage:headlineCount&&releaseCount?'mixed':headlineCount?'headlines':releaseCount?'official-releases':'unavailable',message:items.length?value.message:'No current coverage is available. Expired stories have been removed.'});
@@ -144,7 +156,7 @@
           if (value.status === 'unavailable') throw new Error('No valid records.');
           const result = frozen(value); cache.set(key,{at:key.startsWith('briefing') ? Math.min(now(),Date.parse(result.fetchedAt) || now()) : now(),value:result}); return result;
         } catch {
-          if (old && now() - old.at < staleMs) {
+          if (old && now() - old.at < (old.value.schemaVersion===2 ? 7*DAY : staleMs)) {
             const value = {...old.value,status:'cached',stale:true,message:'Refresh unavailable. Showing dated saved ' + (key.startsWith('briefing') ? 'coverage' : key === 'quotes' ? 'quotes' : 'daily prices') + '.'};
             if (key.startsWith('briefing')) {
               value.items = value.items.map(item => ({...item,status:'cached',stale:true}));
@@ -168,6 +180,7 @@
           const matching=result=>{
             if(result.status!=='fulfilled')return null;
             const value=result.value;if(value.edition!==edition&&!(edition==='us'&&!value.edition))return null;
+            if(value.schemaVersion===2)return value;
             return {...value,items:(value.items||[]).filter(item=>item.edition===edition||(edition==='us'&&!item.edition))};
           };
           const result=normalizeBriefing(matching(results[0]),matching(results[1]),now());

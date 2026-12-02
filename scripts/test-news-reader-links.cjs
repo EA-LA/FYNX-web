@@ -13,7 +13,7 @@ const baseOptions={id:ID,edition:'us',category:'all'};
 function article(extra={}){return {id:ID,edition:'us',category:'all',title:'Fixture publisher reports quarterly results',source:'Fixture Publisher',sourceUrl:'https://publisher.example/report',publishedAt:iso(-3600000),preparedAt:iso(-60000),updatedAt:iso(-60000),coverageLevel:'publisher-excerpt',coverageNote:'The publisher excerpt is available.',summary:'The test company reported higher revenue.',keyPoints:[{text:'Revenue increased.',evidence:'Revenue grew.'}],numbers:[],context:[],questions:[],terms:[],related:[],sources:[],isCurrent:true,...extra};}
 const response=value=>({ok:true,status:200,text:async()=>JSON.stringify({kind:'article',article:value})});
 function harness({fetch,stored,hostname='www.fynxfinanceworld.com',intelMap,intelCacheAt=NOW,intelResponse,noAbort=false,manualTimers=false}={}){
- let now=NOW,hidden=false;const calls=[],listeners={},storage=new Map(stored?[['fynx_reader_cache_v1',stored]]:[]);
+ let now=NOW,hidden=false;const calls=[],listeners={},storage=new Map(stored?[['fynx_reader_cache_v2',stored]]:[]);
  if(intelMap!==undefined)storage.set('fynx_intel_map_v1',JSON.stringify({at:intelCacheAt,map:intelMap}));
  class Clock extends Date{static now(){return now;}}
  const origin=hostname==='127.0.0.1'?'http://127.0.0.1:8765':'https://'+hostname;
@@ -158,7 +158,7 @@ test('cache storage remains bounded to eighty validated article records',()=>{
  h.api.remember(rows.slice(0,60));h.api.remember(rows.slice(60));
  assert.equal(h.api.getCachedArticle({...baseOptions,id:rows[0].id}),null);
  assert.equal(h.api.getCachedArticle({...baseOptions,id:rows[89].id}).id,rows[89].id);
- assert.equal(JSON.parse(h.storage.get('fynx_reader_cache_v1')).length,80);
+ assert.equal(JSON.parse(h.storage.get('fynx_reader_cache_v2')).length,80);
 });
 
 test('invalid Intelligence map destinations preserve the verified quick-reader route',()=>{
@@ -278,4 +278,17 @@ test('failed refresh uses a newer in-flight preview without extending its origin
  assert.equal(fallback.refreshUnavailable,true);
  h.advance(298001);
  assert.equal(h.api.getCachedArticle(baseOptions),null);
+});
+
+test('canonical feed images update an equal-revision complete reader without replacing its body or extending cache age',async()=>{
+ const originalPhoto='https://images.example.com/original.jpg';
+ const h=harness({fetch:async()=>response(article({schemaVersion:2,title:'  Exact title &amp; punctuation  ',summary:'  Exact summary  ',imageUrl:originalPhoto,imageWidth:1200,imageHeight:800}))});
+ const complete=await h.api.loadArticle(baseOptions);
+ assert.equal(complete.title,'  Exact title &amp; punctuation  ');assert.equal(complete.summary,'  Exact summary  ');
+ h.advance(200000);
+ h.api.remember([{...baseOptions,imageUrl:null,imageWidth:null,imageHeight:null,reader:article({title:'Short feed preview',summary:'Short preview'})}]);
+ const saved=h.api.getCachedArticle(baseOptions);
+ assert.equal(saved.imageUrl,null);assert.equal(saved.title,complete.title);assert.equal(saved.summary,complete.summary);
+ await h.api.loadArticle(baseOptions);assert.equal(h.calls.length,1);
+ h.advance(100001);assert.equal(h.api.getCachedArticle(baseOptions),null);
 });

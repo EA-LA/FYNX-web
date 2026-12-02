@@ -106,7 +106,7 @@ test('an empty verified-source snapshot is an unavailable state and never erases
 });
 
 test('the landing page loads the versioned live quote script',()=>{
-  assert.match(html,/src="\/assets\/js\/terminal-landing-live\.js\?v=20261123-quote-recovery-1"/);
+  assert.match(html,/src="\/assets\/js\/terminal-landing-live\.js\?v=20261201-shared-news-2"/);
 });
 
 test('landing news orders unsorted source stories and retains the newest duplicate within the chosen edition',async()=>{
@@ -117,7 +117,7 @@ test('landing news orders unsorted source stories and retains the newest duplica
   try{
     const titles=[...a.w.document.querySelectorAll('#landingHeadlineGrid h3')].map(el=>el.textContent);
     assert.deepEqual(titles,['Newest','Same story','Older','Yesterday','Foreign']);
-    assert.deepEqual([...a.w.document.querySelectorAll('#landingLiveNews h4')].map(el=>el.textContent),['Newest','Same story']);
+    assert.deepEqual([...a.w.document.querySelectorAll('#landingLiveNews h4')].map(el=>el.textContent),['Newest']);
     assert.equal(a.w.document.querySelectorAll('#landingHeadlineGrid time')[1].dateTime,items[3].publishedAt);
     assert.equal(items[0].title,'Older','The source array must not be reordered in place');
   }finally{a.dom.window.close();}

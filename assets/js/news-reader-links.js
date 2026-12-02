@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const endpoint = /^(localhost|127\.0\.0\.1)$/.test(root.location?.hostname || '') ? '/api/market-feed' : 'https://us-central1-fynx-c7a28.cloudfunctions.net/webMarketFeed';
-  const FRESH = 300000, MAX = 80, storageKey = 'fynx_reader_cache_v1';
+  const FRESH = 300000, MAX = 80, storageKey = 'fynx_reader_cache_v2';
   const editions = new Set(['global','us','uk','canada','europe','asia','india','middle-east','africa','latin-america','japan','australia']);
   const categories = new Set(['all','forex','crypto','stocks','macro','commodities','world','finance','economics','technology','politics','industries','energy','analysis','official']);
   const records = new Map(), pending = new Map(), queued = new Set(), queue = [];
@@ -65,14 +65,19 @@
     root.fetch('/intelligence/data/map.json', {credentials: 'omit', cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => { if (!d || !validIntelMap(d.map)) return; try { root.sessionStorage?.setItem(KEY, JSON.stringify({at: Date.now(), map: d.map})); } catch {} apply(d.map); }).catch(() => {});
   })();
   function href(item) { const o = options(item); return (o && intelPath(o.id)) || route(item) || '/news/article.html'; }
+  function canonicalImage(value) {
+    if(!value||!Object.prototype.hasOwnProperty.call(value,'imageUrl'))return {};
+    return {imageUrl:typeof value.imageUrl==='string'&&safeURL(value.imageUrl)?value.imageUrl:null,imageWidth:value.imageWidth??null,imageHeight:value.imageHeight??null,imageOrigin:value.imageOrigin??null,imageStatus:value.imageStatus??null,imageCheckedAt:value.imageCheckedAt??null};
+  }
   function normalized(value, o) {
     if (!value || value.id !== o.id || value.edition !== o.edition || value.category !== o.category || !safeURL(value.sourceUrl) || !clean(value.title) || !clean(value.source)) throw new Error('This report could not be verified.');
     const at = Date.parse(value.publishedAt), prepared = Date.parse(value.preparedAt);
     if (!Number.isFinite(at) || at > Date.now() + 300000 || !Number.isFinite(prepared) || prepared > Date.now() + 300000 || !['source-text','publisher-excerpt','headline-only'].includes(value.coverageLevel)) throw new Error('This report has invalid source metadata.');
+    const canonical=value.schemaVersion===2||Object.prototype.hasOwnProperty.call(value,'imageUrl');
     const list = (v, fn, count = 8) => Array.isArray(v) ? v.slice(0,count).map(fn).filter(Boolean) : [];
     const image = value.image && safeURL(value.image.url) && safeURL(value.image.sourceURL || value.image.sourceUrl) ? {...value.image,url:safeURL(value.image.url),credit:clean(value.image.credit,200),alt:clean(value.image.alt,300)} : null;
-    return {...value, id:o.id, edition:o.edition, category:o.category, title:clean(value.title,500), source:clean(value.source,160), sourceUrl:safeURL(value.sourceUrl), image,
-      summary:clean(value.summary,2400), coverageNote:clean(value.coverageNote,700), method:clean(value.method,80),
+    return {...value, ...canonicalImage(value), id:o.id, edition:o.edition, category:o.category, title:canonical?value.title:clean(value.title,500), source:canonical?value.source:clean(value.source,160), sourceUrl:canonical?value.sourceUrl:safeURL(value.sourceUrl), image,
+      summary:canonical?value.summary:clean(value.summary,2400), coverageNote:clean(value.coverageNote,700), method:clean(value.method,80),
       keyPoints:list(value.keyPoints,p => p && clean(p.text) ? {text:clean(p.text,700),evidence:clean(p.evidence,700)} : null),
       numbers:list(value.numbers,p => p && clean(p.value) ? {value:clean(p.value,100),context:clean(p.context,500)} : null),
       context:list(value.context,p => p && clean(p.title) && clean(p.text) ? {title:clean(p.title,200),text:clean(p.text,1000)} : null),
@@ -111,7 +116,7 @@
   function remember(items) {
     for(const item of (Array.isArray(items)?items:[]).slice(0,60)) {
       const o=options(item); if(!o||!item.reader)continue;
-      try { const article=normalized(item.reader,o),old=records.get(key(o));
+      try { const article=normalized({...item.reader,...canonicalImage(item)},o),old=records.get(key(o));
         if(old&&Date.now()-old.at<FRESH){
           // Background feed previews can arrive out of order. Keep the more
           // recent report, and do not downgrade complete reports on equal dates.
@@ -120,7 +125,13 @@
             return Number.isFinite(updated) ? updated : Date.parse(report.preparedAt);
           };
           const previous = revision(old.article), incoming = revision(article);
-          if(incoming < previous || (old.complete && incoming === previous))continue;
+          if(incoming < previous)continue;
+          if(old.complete && incoming === previous){
+            if(Object.prototype.hasOwnProperty.call(item,'imageUrl')){
+              records.set(key(o),{...old,article:{...old.article,...canonicalImage(item)}});persist();
+            }
+            continue;
+          }
         }
         put(o,article,false);
       } catch {}

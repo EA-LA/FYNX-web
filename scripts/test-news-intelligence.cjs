@@ -144,12 +144,11 @@ test('headlines show original source/date and search source names or titles with
   h.input('[data-news-search]', ''); assert.equal(h.all('.fn-story').length, 3); assert.equal(h.calls.headlines.length, 1);
 });
 
-test('headline pagination adds ten rows and searching resets the visible limit', async t => {
+test('headline pagination starts with twenty rows and adds ten and searching resets the visible limit', async t => {
   const h = harness(t, { headlines: () => Promise.resolve(result(Array.from({ length: 23 }, (_, i) => story(String(i))))) }); await tick();
-  assert.equal(h.all('.fn-story').length, 10); assert.equal(h.query('[data-news-more]').hidden, false);
-  h.click('[data-news-more]'); assert.equal(h.all('.fn-story').length, 20);
-  h.click('[data-news-more]'); assert.equal(h.all('.fn-story').length, 23); assert.equal(h.query('[data-news-more]').hidden, true);
-  h.input('[data-news-search]', 'Market story'); assert.equal(h.all('.fn-story').length, 10);
+  assert.equal(h.all('.fn-story').length, 20); assert.equal(h.query('[data-news-more]').hidden, false);
+    h.click('[data-news-more]'); assert.equal(h.all('.fn-story').length, 23); assert.equal(h.query('[data-news-more]').hidden, true);
+  h.input('[data-news-search]', 'Market story'); assert.equal(h.all('.fn-story').length, 20);
 });
 
 test('top-story order survives rendering and each story opens its own internal reader', async t => {

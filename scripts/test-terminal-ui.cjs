@@ -148,7 +148,12 @@ test('briefing cache marks every retained item and source saved after both upstr
 
 async function domFor(file) {
   const errors = [], virtualConsole = new VirtualConsole();
-  virtualConsole.on('jsdomError', error => errors.push(error));
+  virtualConsole.on('jsdomError', error => {
+    // jsdom 20 cannot parse main's named container queries. These tests exercise
+    // JavaScript/data behavior; the unchanged container CSS is checked in Chromium.
+    if (error.type === 'css parsing' && typeof error.detail === 'string' && error.detail.includes('@container home-learning ')) return;
+    errors.push(error);
+  });
   const dom = new JSDOM(read(file), { url: 'https://www.fynxfinanceworld.com/' + file, runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole });
   await new Promise(resolve => dom.window.addEventListener('load', resolve, { once: true }));
   dom.window.setInterval = () => 1;

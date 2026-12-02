@@ -38,7 +38,7 @@
     if(!Object.hasOwn(coverageLabels,article.coverageLevel))throw new Error('The available source material could not be verified.');
     return article;
   }
-  function fingerprint(article) {return JSON.stringify([article.id,article.title,article.sourceUrl,article.publishedAt,article.coverageLevel,article.coverageNote,article.summary,article.keyPoints,article.numbers,article.context,article.questions,article.terms,article.image,article.related,article.intelligence,article.marketContext]);}
+  function fingerprint(article) {return JSON.stringify([article.id,article.title,article.sourceUrl,article.publishedAt,article.coverageLevel,article.coverageNote,article.summary,article.keyPoints,article.numbers,article.context,article.questions,article.terms,article.image,article.imageUrl,article.imageWidth,article.imageHeight,article.imageOrigin,article.imageStatus,article.related,article.intelligence,article.marketContext]);}
   function currentStory(article) {const age=Date.now()-Date.parse(article.publishedAt);return article.isCurrent!==false&&age>=-300000&&age<=24*HOUR;}
   function contentExpiry(article) {
     if(!article)return NaN;
@@ -110,9 +110,15 @@
     for(const [term,value] of detail){if(!value)continue;const row=node('div');row.append(node('dt',term),node('dd',value));check.append(row);}
     $('[data-reader-check-note]').textContent=article.coverageLevel==='headline-only'?'This page does not imply that FYNX read the complete article. The source link below is available for the full reporting.':'Check the original report for its full wording, qualifications and later corrections. A FYNX brief is not independent verification of every source claim.';
   }
-  // A share-image/Open Graph URL is not a license. The optional image must be
-  // bound to this exact article and carry the same approved rights as the API.
+  // Version 2 supplies the exact image selected by the shared newsroom. Legacy
+  // media still requires its article-bound rights metadata; neither path scrapes.
   function approvedImage(article, parentExpiry=Infinity) {
+    if(article&&Object.prototype.hasOwnProperty.call(article,'imageUrl')){
+      const url=typeof article.imageUrl==='string'&&safeURL(article.imageUrl)?article.imageUrl:null;
+      const source=safeURL(article.sourceUrl),expires=Math.min(contentExpiry(article),parentExpiry);
+      if(!url||!source||!Number.isFinite(expires)||expires<=Date.now())return null;
+      return {url,source,expires,kind:'preview',credit:text(article.source,160),alt:'Publisher preview for '+text(article.title,500)};
+    }
     const image=article?.image;
     if(!image||typeof image!=='object'||Array.isArray(image))return null;
     const id=article.id||article.articleId, source=safeURL(article.sourceUrl), imageSource=safeURL(image.sourceURL||image.sourceUrl);
@@ -132,10 +138,12 @@
     img.src=image.url;img.alt=image.alt;img.loading=compact?'lazy':'eager';img.decoding='async';img.referrerPolicy='no-referrer';
     const context=image.kind==='context';
     if(context){figure.dataset.readerImageKind='context';img.style.objectFit='contain';}
-    const caption=node('figcaption');caption.append(node('strong',context?'Context photograph: ':'Source image: '));
+    const preview=image.kind==='preview';
+    const caption=node('figcaption');caption.append(node('strong',preview?'Publisher preview: ':context?'Context photograph: ':'Source image: '));
     if(context)caption.append(image.caption+' Photo: '+image.credit+' · ');
     const source=node('a',context?'Original image source':image.credit);source.href=context?image.sourcePage:image.source;source.target='_blank';source.rel='noopener noreferrer';
-    const rights=node('a',image.license);rights.href=image.licenseURL;rights.target='_blank';rights.rel='noopener noreferrer';caption.append(source,' · ',rights);
+    caption.append(source);
+    if(!preview){const rights=node('a',image.license);rights.href=image.licenseURL;rights.target='_blank';rights.rel='noopener noreferrer';caption.append(' · ',rights);}
     img.addEventListener('error',()=>{figure.remove();scheduleImageExpiry();},{once:true});
     figure.append(img,caption);return figure;
   }
