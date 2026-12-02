@@ -892,9 +892,9 @@
         if(r.yours) tr.className = "yours";
         const cells = [
           `${r.multiple.toFixed(1)}x`,
-          r.stop === null ? "below 0" : formatPrice(r.stop, meta.decimals),
+          r.stop === null ? "at/below 0" : formatPrice(r.stop, meta.decimals),
           r.pips.toFixed(1),
-          r.target2R === null ? "below 0" : formatPrice(r.target2R, meta.decimals),
+          r.target2R === null ? "at/below 0" : formatPrice(r.target2R, meta.decimals),
           !sizing ? "—" : (r.stop === null || !r.size) ? "—" : r.size.belowMin ? "Below min" : (coins ? `${r.size.lots.toFixed(4)} BTC` : `${r.size.lots.toFixed(2)} lots`)
         ];
         cells.forEach((c, i) => {
@@ -902,18 +902,23 @@
           if(i === 0){ td.scope = "row"; }
           td.textContent = c;
           if(i === 0 && r.yours){ const t = document.createElement("span"); t.className = "yTag"; t.textContent = "yours"; td.appendChild(t); }
-          if(i === 4 && sizing && r.size && !r.belowMin) td.title = `Loss at stop ${usd(r.size.loss)}`;
+          if(i === 4 && sizing && r.size) td.title = r.size.belowMin ? `Minimum size would lose ${usd(r.size.loss)} at stop` : `Loss at stop ${usd(r.size.loss)}`;
           tr.appendChild(td);
         });
         body.appendChild(tr);
       });
       wrap.hidden = false;
       const mine = rows.find(r => r.yours);
-      const tight = rows[0], wide = rows[rows.length - 1];
-      if(sizing && tight.size && wide.size && !tight.size.belowMin && !wide.size.belowMin){
-        note.textContent = `Same ${usd(bal * pct / 100)} risk: ${tight.multiple.toFixed(1)}x ATR allows ${coins ? tight.size.lots.toFixed(4) + " BTC" : tight.size.lots.toFixed(2) + " lots"} with a ${tight.pips.toFixed(1)}-pip stop; ${wide.multiple.toFixed(1)}x allows ${coins ? wide.size.lots.toFixed(4) + " BTC" : wide.size.lots.toFixed(2) + " lots"} with a ${wide.pips.toFixed(1)}-pip stop. Sizes are rounded down, so the loss at the stop can be a little under your risk.`;
-      } else if(sizing){
-        note.textContent = "\"Below min\" means even the smallest size would lose more than your risk at that stop.";
+      const sized = rows.filter(r => r.size && !r.size.belowMin);
+      const tight = sized[0], wide = sized[sized.length - 1];
+      const notes = [];
+      if(sizing){
+        if(sized.length > 1){
+          notes.push(`Same ${usd(bal * pct / 100)} risk: ${tight.multiple.toFixed(1)}x ATR allows ${coins ? tight.size.lots.toFixed(4) + " BTC" : tight.size.lots.toFixed(2) + " lots"} with a ${tight.pips.toFixed(1)}-pip stop; ${wide.multiple.toFixed(1)}x allows ${coins ? wide.size.lots.toFixed(4) + " BTC" : wide.size.lots.toFixed(2) + " lots"} with a ${wide.pips.toFixed(1)}-pip stop. Sizes are rounded down, so the loss at the stop can be a little under your risk.`);
+        }
+        if(rows.some(r => r.size && r.size.belowMin)) notes.push("\"Below min\" means even the smallest size would lose more than your risk at that stop.");
+        if(rows.some(r => r.stop === null)) notes.push("A stop at or below zero is invalid; no position size is shown for those rows.");
+        note.textContent = notes.join(" ");
       } else {
         note.textContent = mine ? `Your ${mine.multiple.toFixed(1)}x stop is ${mine.pips.toFixed(1)} pips away. Enter a balance in "Size This Stop" to compare position sizes.` : "";
       }
