@@ -23,7 +23,7 @@ function serialize(row,now=Date.now()) {
   // Persist only evidence that was already exposed by the bounded reader.
   // Full RSS bodies, extracted HTML and hidden/subscriber text never enter DB.
   const description=brief.coverageLevel==='headline-only'?'':[brief.summary,...(brief.keyPoints||[]).map(point=>point.text)].filter(Boolean).join(' ').split(/\s+/).slice(0,78).join(' ');
-  const item={title:Reader.plain(row.title,1200),link:Reader.safeURL(row.link),pubDate:new Date(published).toISOString(),source:Reader.plain(row.source,160),edition:scope.edition,category:scope.category==='official'?'all':scope.category,kind:scope.category==='official'?'official-release':row.kind||'headline',description,...(scope.symbol?{symbol:scope.symbol}:{}),...(row.image?{image:row.image}:{})};
+  const item={title:Reader.plain(row.title,1200),link:Reader.safeURL(row.link),pubDate:new Date(published).toISOString(),source:Reader.plain(row.source,160),edition:scope.edition,category:scope.category==='official'?'all':scope.category,kind:scope.category==='official'?'official-release':row.kind||'headline',description,...(scope.symbol?{symbol:scope.symbol}:{}),...(row.image?{image:row.image}:{}),...(['editorial','letter','guest-essay','briefing','obituary','opinion'].includes(row.editorialType)?{editorialType:row.editorialType}:{})};
   const publicBrief={...brief,related:[]};
   const content=JSON.parse(JSON.stringify({schemaVersion:1,articleId:id,scope,item,brief:publicBrief}));
   if(Buffer.byteLength(JSON.stringify(content))>18000)throw new Error('Verified article exceeds storage limit');

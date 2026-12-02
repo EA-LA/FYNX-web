@@ -38,7 +38,7 @@
     if(!Object.hasOwn(coverageLabels,article.coverageLevel))throw new Error('The available source material could not be verified.');
     return article;
   }
-  function fingerprint(article) {return JSON.stringify([article.id,article.title,article.sourceUrl,article.publishedAt,article.coverageLevel,article.coverageNote,article.summary,article.keyPoints,article.numbers,article.context,article.questions,article.terms,article.image,article.imageUrl,article.imageWidth,article.imageHeight,article.imageOrigin,article.imageStatus,article.related,article.intelligence,article.marketContext]);}
+  function fingerprint(article) {return JSON.stringify([article.id,article.title,article.sourceUrl,article.publishedAt,article.coverageLevel,article.coverageNote,article.summary,article.keyPoints,article.numbers,article.context,article.questions,article.terms,article.image,article.imageUrl,article.imageWidth,article.imageHeight,article.imageOrigin,article.imageStatus,article.imageKind,article.imageProvider,article.imageCredit,article.imagePhotographerURL,article.imageProviderURL,article.related,article.intelligence,article.marketContext]);}
   function currentStory(article) {const age=Date.now()-Date.parse(article.publishedAt);return article.isCurrent!==false&&age>=-300000&&age<=24*HOUR;}
   function contentExpiry(article) {
     if(!article)return NaN;
@@ -117,6 +117,10 @@
       const url=typeof article.imageUrl==='string'&&safeURL(article.imageUrl)?article.imageUrl:null;
       const source=safeURL(article.sourceUrl),expires=Math.min(contentExpiry(article),parentExpiry);
       if(!url||!source||!Number.isFinite(expires)||expires<=Date.now())return null;
+      if(article.imageKind==='illustrative'){
+        try{const photo=new URL(url),person=new URL(article.imagePhotographerURL),provider=new URL(article.imageProviderURL);if(article.imageProvider!=='unsplash'||photo.hostname!=='images.unsplash.com'||!photo.searchParams.get('ixid')||![person,provider].every(u=>u.protocol==='https:'&&u.hostname==='unsplash.com'&&!u.username&&!u.password&&!u.port)||!text(article.imageCredit,180))return null;}catch{return null;}
+        return {url,source:article.imagePhotographerURL,providerURL:article.imageProviderURL,expires,kind:'illustrative',credit:text(article.imageCredit,180),alt:'Illustrative photography for '+text(article.title,500)};
+      }
       return {url,source,expires,kind:'preview',credit:text(article.source,160),alt:'Publisher preview for '+text(article.title,500)};
     }
     const image=article?.image;
@@ -138,12 +142,13 @@
     img.src=image.url;img.alt=image.alt;img.loading=compact?'lazy':'eager';img.decoding='async';img.referrerPolicy='no-referrer';
     const context=image.kind==='context';
     if(context){figure.dataset.readerImageKind='context';img.style.objectFit='contain';}
-    const preview=image.kind==='preview';
-    const caption=node('figcaption');caption.append(node('strong',preview?'Publisher preview: ':context?'Context photograph: ':'Source image: '));
+    const preview=image.kind==='preview',illustrative=image.kind==='illustrative';
+    const caption=node('figcaption');caption.append(node('strong',illustrative?'Illustrative photography: ':preview?'Publisher preview: ':context?'Context photograph: ':'Source image: '));
     if(context)caption.append(image.caption+' Photo: '+image.credit+' · ');
-    const source=node('a',context?'Original image source':image.credit);source.href=context?image.sourcePage:image.source;source.target='_blank';source.rel='noopener noreferrer';
+    const source=node('a',context?'Original image source':illustrative?'Photo by '+image.credit:image.credit);source.href=context?image.sourcePage:image.source;source.target='_blank';source.rel='noopener noreferrer';
     caption.append(source);
-    if(!preview){const rights=node('a',image.license);rights.href=image.licenseURL;rights.target='_blank';rights.rel='noopener noreferrer';caption.append(' · ',rights);}
+    if(illustrative){const provider=node('a','Unsplash');provider.href=image.providerURL;provider.target='_blank';provider.rel='noopener noreferrer';caption.append(' · ',provider);}
+    if(!preview&&!illustrative){const rights=node('a',image.license);rights.href=image.licenseURL;rights.target='_blank';rights.rel='noopener noreferrer';caption.append(' · ',rights);}
     img.addEventListener('error',()=>{figure.remove();scheduleImageExpiry();},{once:true});
     figure.append(img,caption);return figure;
   }

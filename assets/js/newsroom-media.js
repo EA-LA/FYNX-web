@@ -79,18 +79,67 @@
   const usedImages = new Map();
   const taken = (img, story) => usedImages.has(img) && usedImages.get(img) !== story;
   const canonical = item => !!item && Object.prototype.hasOwnProperty.call(item, 'imageUrl');
-  // A canonical null is a server decision, not permission to find another photo.
-  // Two reports may deliberately share a publisher image; do not suppress either.
-  function loadCanonical(item, settle) {
-    const src = typeof item.imageUrl === 'string' && safe(item.imageUrl) ? item.imageUrl : null;
-    if (!src) { settle(null); return; }
-    const img = root.document.createElement('img');
-    img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
-    if (item.imageWidth > 0) img.width = item.imageWidth;
-    if (item.imageHeight > 0) img.height = item.imageHeight;
-    img.onload = () => settle(img.naturalWidth > 0 ? img : null);
-    img.onerror = () => settle(null);
-    img.src = src;
+  // Only the shared backend selects canonical photos. Pending/broken images may
+  // request that same selection, never an independent browser OG/stock lookup.
+  const SHARED_PREVIEW='https://us-central1-fynx-c7a28.cloudfunctions.net/webMarketFeed';
+  const imageFields=['imageUrl','imageWidth','imageHeight','imageOrigin','imageStatus','imageError','imageCheckedAt','imageKind','imageProvider','imageCredit','imagePhotographerURL','imageProviderURL'];
+  const previewWork=new Map(),previewResults=new Map(),creditTargets=new WeakMap();
+  let previewStarts=[],previewActive=0;const previewQueue=[];
+  function validIllustration(item) {
+    if(item?.imageKind!=='illustrative'||item.imageProvider!=='unsplash'||typeof item.imageCredit!=='string'||!item.imageCredit||item.imageCredit.length>180)return false;
+    try {const photo=new URL(item.imageUrl),photographer=new URL(item.imagePhotographerURL),provider=new URL(item.imageProviderURL);return photo.protocol==='https:'&&photo.hostname==='images.unsplash.com'&&!!photo.searchParams.get('ixid')&&![photo,photographer,provider].some(u=>u.username||u.password||u.port)&&[photographer,provider].every(u=>u.protocol==='https:'&&u.hostname==='unsplash.com'&&u.searchParams.get('utm_source')&&u.searchParams.get('utm_medium')==='referral');}catch{return false;}
+  }
+  function fillCredit(caption,item) {
+    caption.replaceChildren();caption.hidden=!validIllustration(item);if(caption.hidden)return;
+    caption.append('Illustrative photography · ');
+    for(const [label,url] of [['Photo by '+item.imageCredit,item.imagePhotographerURL],['Unsplash',item.imageProviderURL]]){const link=root.document.createElement('a');link.textContent=label;link.href=url;link.target='_blank';link.rel='noopener noreferrer';caption.append(link,' ');}
+  }
+  function attribution(item) {
+    if(!canonical(item))return null;
+    const caption=root.document.createElement('span');caption.className='newsroom-illustrative-credit';caption.style.cssText='font-size:10px;line-height:1.5;color:inherit;margin:4px 0 8px';
+    fillCredit(caption,item);let targets=creditTargets.get(item);if(!targets){targets=new Set();creditTargets.set(item,targets);}targets.add(caption);return caption;
+  }
+  function applyPreview(item,result) {
+    Object.assign(item,Object.fromEntries(imageFields.map(key=>[key,result[key]??null])));
+    if(item.reader)Object.assign(item.reader,Object.fromEntries(imageFields.map(key=>[key,item[key]])));
+    for(const caption of creditTargets.get(item)||[])fillCredit(caption,item);
+    root.FYNXNewsReaderData?.remember?.([item]);
+  }
+  async function sharedPreview(item,failedURL) {
+    const url=item.url||item.link,id=item.id||item.articleId;
+    if(!/^[a-f0-9]{64}$/.test(id||'')||!safe(url)||typeof root.fetch!=='function')return null;
+    const key=id+'|'+url+'|'+(failedURL||''),saved=previewResults.get(key),now=Date.now();
+    if(saved&&now-saved.at<300000)return saved.value;
+    if(previewWork.has(key))return previewWork.get(key);
+    previewStarts=previewStarts.filter(at=>now-at<300000);if(previewStarts.length>=30)return null;previewStarts.push(now);
+    const task=(async()=>{
+      if(previewActive>=4)await new Promise(resolve=>previewQueue.push(resolve));else previewActive++;
+      let timer;const controller=typeof root.AbortController==='function'?new root.AbortController():null;
+      try {
+        if(Date.now()-now>8000)return null;
+        const query=new URLSearchParams({kind:'preview',id,url});if(failedURL)query.set('imageFailed',failedURL);
+        const value=await Promise.race([root.fetch(SHARED_PREVIEW+'?'+query,{signal:controller?.signal,credentials:'omit',cache:'no-store'}).then(async response=>{if(!response.ok)return null;const text=await response.text();if(text.length>32000)return null;return JSON.parse(text);}),new Promise(resolve=>{timer=setTimeout(()=>{controller?.abort();resolve(null);},8000);})]);
+        const dimension=x=>x===null||(Number.isSafeInteger(x)&&x>0&&x<=20000);
+        if(!value||value.id!==id||value.url!==url||!(value.imageUrl===null||(typeof value.imageUrl==='string'&&safe(value.imageUrl)))||!dimension(value.imageWidth)||!dimension(value.imageHeight)||!Number.isFinite(Date.parse(value.imageCheckedAt))||Date.parse(value.imageCheckedAt)>Date.now()+300000||(value.imageKind==='illustrative'&&!validIllustration(value)))return null;
+        previewResults.set(key,{at:Date.now(),value});while(previewResults.size>100)previewResults.delete(previewResults.keys().next().value);return value;
+      }catch{return null;}finally{clearTimeout(timer);const next=previewQueue.shift();if(next)next();else previewActive--;}
+    })().finally(()=>previewWork.delete(key));previewWork.set(key,task);return task;
+  }
+  function loadCanonical(item,settle) {
+    let finished=false;const finish=img=>{if(finished)return;finished=true;clearTimeout(deadline);settle(img);},deadline=setTimeout(()=>finish(null),12000);
+    const load=async(repaired=false)=>{
+      if(item.imageKind==='illustrative'&&!validIllustration(item)){finish(null);return;}
+      let src=typeof item.imageUrl==='string'&&safe(item.imageUrl)?item.imageUrl:null;
+      if(!src&&!repaired&&item.imageError==='resolution_pending'){
+        const result=await sharedPreview(item);if(finished)return;if(result)applyPreview(item,result);src=typeof item.imageUrl==='string'&&safe(item.imageUrl)?item.imageUrl:null;repaired=true;
+      }
+      if(!src){finish(null);return;}
+      const img=root.document.createElement('img');img.alt=item.imageKind==='illustrative'?'Illustrative photography for '+item.title:'';img.decoding='async';img.referrerPolicy='no-referrer';
+      if(item.imageWidth>0)img.width=item.imageWidth;if(item.imageHeight>0)img.height=item.imageHeight;
+      img.onload=()=>finish(img.naturalWidth>0?img:null);
+      img.onerror=async()=>{if(finished)return;if(repaired){finish(null);return;}const result=await sharedPreview(item,src);if(finished)return;if(!result||result.imageUrl===src){finish(null);return;}applyPreview(item,result);load(true);};img.src=src;
+    };
+    load().catch(()=>finish(null));
   }
   function canonicalFigure(item, options = {}) {
     const doc = root.document; if (!doc) return null;
@@ -100,6 +149,7 @@
     const card=cardImage(item);
     card.classList.add('fx-cardimg-figure');
     figure.append(card);
+    const credit=attribution(item);if(credit)figure.append(credit);
     return figure;
   }
   function get(section) { return Object.prototype.hasOwnProperty.call(sections, section) ? sections[section] : null; }
@@ -337,7 +387,7 @@
     }, () => settle(null));
     return fig;
   }
-  const api = Object.freeze({ sections, get, createFigure, lookupStoryImage: lookup, thumb, cardImage, canonicalFigure, topicOf });
+  const api = Object.freeze({ sections, get, createFigure, lookupStoryImage: lookup, thumb, cardImage, canonicalFigure, attribution, topicOf });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FYNXNewsroomMedia = api;
 })(typeof window === 'undefined' ? globalThis : window);

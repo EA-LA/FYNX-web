@@ -15,7 +15,7 @@ function row(index,extra={}){
   return {id:createHash('sha256').update(url).digest('hex'),title:'Canonical report '+index,source:'Publisher',category:'all',url,publishedAt:new Date(NOW-(index+1)*60000).toISOString(),summary:'Reported summary '+index,imageUrl:index%3===0?null:photo,imageWidth:index%3===0?null:1920,imageHeight:index%3===0?null:1080,edition:'us',rank:100-index,priorityScore:index,...extra};
 }
 function envelope(items,extra={}){return {schemaVersion:2,section:'today',edition:'us',category:'all',kind:'headlines',items,fetchedAt:new Date(NOW).toISOString(),stale:false,sources:[],...extra};}
-function setup(t,{html='<!doctype html><body></body>',url='https://www.fynxfinanceworld.com/news.html',payload=envelope([row(0)]),officialPayload}={}){
+function setup(t,{html='<!doctype html><body></body>',url='https://www.fynxfinanceworld.com/news.html',payload=envelope([row(0)]),officialPayload,previewResponse}={}){
   const dom=new JSDOM(html,{url,runScripts:'outside-only',virtualConsole:new VirtualConsole()});
   t.after(()=>{dom.window.dispatchEvent(new dom.window.Event('pagehide'));dom.window.close();});
   const w=dom.window,requests=[],images=[];let current=payload;
@@ -25,7 +25,7 @@ function setup(t,{html='<!doctype html><body></body>',url='https://www.fynxfinan
     requests.push(String(url));
     const u=new URL(url,w.location.href);
     assert.equal(u.pathname,'/webMarketFeed','Canonical consumers must not call the independent preview service');
-    const value=u.searchParams.get('kind')==='releases'?officialPayload||{edition:'us',category:'all',kind:'official-releases',items:[],sources:[],fetchedAt:null,stale:true}:current;
+    const value=u.searchParams.get('kind')==='preview'?(typeof previewResponse==='function'?await previewResponse(u):previewResponse||null):u.searchParams.get('kind')==='releases'?officialPayload||{edition:'us',category:'all',kind:'official-releases',items:[],sources:[],fetchedAt:null,stale:true}:current;
     return {ok:true,text:async()=>JSON.stringify(value)};
   };
   const create=w.document.createElement.bind(w.document);
@@ -85,11 +85,11 @@ test('canonical images use the exact shared URL for every card, even repeated ph
   assert.equal(h.w.getComputedStyle(lead.querySelector('img')).position,'static');
 });
 
-test('failed canonical image leaves its source placeholder and never substitutes another image',t=>{
+test('failed canonical image requests only the shared selection and retains placeholder on failure',async t=>{
   const h=setup(t);h.run('assets/js/newsroom-media.js');
   const card=h.w.FYNXNewsroomMedia.cardImage(row(1));h.doc.body.append(card);
-  h.images[0].dispatchEvent(new h.w.Event('error'));
-  assert.equal(card.querySelector('img'),null);assert.match(card.textContent,/Publisher/);assert.equal(card.classList.contains('fx-cardimg-wait'),false);assert.equal(h.requests.length,0);
+  h.images[0].dispatchEvent(new h.w.Event('error'));await tick();await tick();
+  assert.equal(card.querySelector('img'),null);assert.match(card.textContent,/Publisher/);assert.equal(card.classList.contains('fx-cardimg-wait'),false);assert.equal(h.requests.length,1);const request=new URL(h.requests[0]);assert.equal(request.searchParams.get('kind'),'preview');assert.equal(request.searchParams.get('imageFailed'),photo);
 });
 
 test('actual landing primary Latest grid renders the first twenty canonical IDs and keeps a separate first-story workspace preview',async t=>{
@@ -167,4 +167,40 @@ test('canonical official releases retain their thirty-day publication window ind
   const h=setup(t,{officialPayload});
   const result=await h.w.FYNXMarketIntelligenceData.loadOfficialReleases({force:true});
   assert.equal(result.status,'fresh');assert.equal(result.items.length,1);assert.equal(result.items[0].publishedAt,item.publishedAt);
+});
+
+const backendIllustration=JSON.parse(read('backend/fixtures/news-illustrative-contract.json')).items[0];
+const illustrative=Object.fromEntries(['imageUrl','imageKind','imageProvider','imageCredit','imagePhotographerURL','imageProviderURL'].map(key=>[key,backendIllustration[key]]));
+test('illustrative metadata survives feed cache and supplies visible photographer/provider links',async t=>{
+ const story=row(1,illustrative),h=setup(t,{payload:envelope([story])});const data=await h.load();
+ for(const key of Object.keys(illustrative))assert.equal(data.items[0][key],illustrative[key]);
+ h.run('assets/js/newsroom-media.js');const figure=h.w.FYNXNewsroomMedia.canonicalFigure(data.items[0]);h.doc.body.append(figure);h.loaded();
+ const caption=figure.querySelector('.newsroom-illustrative-credit');assert.match(caption.textContent,/Illustrative photography/);assert.equal(caption.querySelectorAll('a').length,2);assert.equal(caption.querySelector('a').href,illustrative.imagePhotographerURL);assert.equal(figure.querySelector('img').src,illustrative.imageUrl);
+});
+test('illustrative metadata with foreign attribution or missing credit is rejected',async t=>{
+ for(const bad of [{imagePhotographerURL:'https://attacker.example/@example'},{imageCredit:''},{imageUrl:'https://images.unsplash.com/photo-no-reference'}]){
+  const h=setup(t,{payload:envelope([row(1,{...illustrative,...bad})])});const value=await h.load();assert.equal(value.items.length,0);assert.equal(value.status,'unavailable');
+ }
+});
+test('landing illustrative credits sit outside article links and remain keyboard accessible',async t=>{
+ const h=setup(t,{html:read('index.html'),url:'https://www.fynxfinanceworld.com/',payload:envelope([row(1,illustrative)])});h.w.FynxTerminalData={instruments:[],loadQuotes:async()=>({quotes:{}})};h.run('assets/js/newsroom-media.js');h.run('assets/js/terminal-landing-live.js');await tick();await tick();h.loaded();
+ const caption=h.doc.querySelector('#landingHeadlineGrid .newsroom-illustrative-credit');assert(caption);assert.equal(caption.closest('a'),null);assert.equal(caption.querySelector('a').tabIndex,0);assert.equal(caption.closest('[aria-hidden="true"]'),null);
+});
+
+
+test('pending canonical cards coalesce exact shared preview and preserve returned identity metadata',async t=>{
+ const pending=row(0,{imageError:'resolution_pending'}),selected={...pending,imageUrl:photo,imageWidth:1920,imageHeight:1080,imageCheckedAt:new Date(NOW).toISOString(),imageStatus:'available',imageError:null,imageKind:'publisher'};
+ const h=setup(t,{payload:envelope([pending]),previewResponse:selected});const loaded=await h.load();assert.equal(loaded.items[0].imageError,'resolution_pending');h.requests.length=0;h.run('assets/js/newsroom-media.js');
+ const first=h.w.FYNXNewsroomMedia.cardImage({...pending}),second=h.w.FYNXNewsroomMedia.thumb({...pending});h.doc.body.append(first,second);await tick();await tick();h.loaded();
+ assert.equal(h.requests.length,1);const request=new URL(h.requests[0]);assert.equal(request.searchParams.get('id'),pending.id);assert.equal(request.searchParams.get('url'),pending.url);assert.equal(request.searchParams.has('imageFailed'),false);assert.equal(h.doc.querySelectorAll('img').length,2);
+});
+test('shared preview rejects identity changes and bounds page requests to thirty per five minutes',async t=>{
+ const h=setup(t,{previewResponse:u=>({...row(1),id:u.searchParams.get('id'),url:'https://unrelated.example/story',imageCheckedAt:new Date(NOW).toISOString()})});h.run('assets/js/newsroom-media.js');
+ for(let i=0;i<35;i++)h.doc.body.append(h.w.FYNXNewsroomMedia.cardImage(row(i,{imageUrl:null,imageWidth:null,imageHeight:null,imageError:'resolution_pending'})));
+ for(let i=0;i<20;i++)await tick();h.loaded();assert.equal(h.requests.length,30);assert.equal(h.images.length,0);assert.equal(h.doc.querySelectorAll('.fx-cardimg-wait').length,0);
+});
+test('repaired illustrative card updates visible attribution without changing the article title',async t=>{
+ const fixture=JSON.parse(read('backend/fixtures/news-illustrative-contract.json')).items[0];const pending={...fixture,imageUrl:null,imageWidth:null,imageHeight:null,imageKind:null,imageProvider:null,imageCredit:null,imageError:'resolution_pending'};
+ const h=setup(t,{previewResponse:{...fixture,imageCheckedAt:new Date(NOW).toISOString()}});h.run('assets/js/newsroom-media.js');const figure=h.w.FYNXNewsroomMedia.canonicalFigure(pending);h.doc.body.append(figure);await tick();await tick();h.loaded();
+ assert.equal(figure.querySelectorAll('img').length,1);assert.match(figure.textContent,/Illustrative photography/);assert.equal(figure.querySelector('.newsroom-illustrative-credit').hidden,false);assert.equal(figure.querySelectorAll('.newsroom-illustrative-credit a').length,2);assert.equal(pending.title,fixture.title);
 });

@@ -8,6 +8,7 @@ const net = require('node:net');
 const http = require('node:http');
 const https = require('node:https');
 const Reader = require('./news-reader.cjs');
+const Illustrations = require('./news-unsplash.cjs');
 
 const SUCCESS_MS = 6 * 3600000, MISS_MS = 15 * 60000, MAPPING_MS = 7 * 86400000;
 const METADATA_TIMEOUT_MS = 5000, IMAGE_TIMEOUT_MS = 6000, STORE_TIMEOUT_MS = 1800;
@@ -196,31 +197,34 @@ function createFirestoreStorage(options = {}) {
     async readMany(ids){if(!ids.length)return [];const db=database();const docs=await deadline(db.getAll(...ids.map(id=>db.collection(COLLECTION).doc(id))),STORE_TIMEOUT_MS);return docs.filter(doc=>doc.exists).map(doc=>doc.data());},
     async readMapping(id,version){const doc=await deadline(database().collection(COLLECTION).doc(id+'_'+version).get(),STORE_TIMEOUT_MS);return doc.exists?doc.data():null;},
     async writeMany(records){if(!records.length)return;const db=database(),batch=db.batch();for(const record of records){const data={...record,expiresAt:new Date(record.mappingUntil)};batch.set(db.collection(COLLECTION).doc(record.id),data);if(record.imageURL)batch.set(db.collection(COLLECTION).doc(record.id+'_'+record.imageHash),data);}await deadline(batch.commit(),STORE_TIMEOUT_MS);},
+    async invalidate(id,version){const db=database();await deadline(db.runTransaction(async tx=>{const refs=[db.collection(COLLECTION).doc(id),db.collection(COLLECTION).doc(id+'_'+version)];const docs=await Promise.all(refs.map(ref=>tx.get(ref)));docs.forEach((doc,i)=>{if(doc.exists&&doc.data().imageHash===version)tx.update(refs[i],{invalidated:true});});}),STORE_TIMEOUT_MS);},
     async cleanup(now){if(now-lastCleanup<1800000)return;lastCleanup=now;try{await deadline((async()=>{const db=database(),expired=await db.collection(COLLECTION).where('expiresAt','<=',new Date(now)).limit(20).get();if(!expired.docs.length)return;const batch=db.batch();for(const doc of expired.docs)batch.delete(doc.ref);await batch.commit();})(),350);}catch{/* Expiry checks remain enforced independently of cleanup. */}}
   };
 }
 
 function validRecord(record, now) {
-  if(!record||record.version!==1||!HASH.test(record.id)||Reader.articleId(record.sourceURL)!==record.id||record.sourceURL!==Reader.safeURL(record.sourceURL))return false;
+  if(!record||record.invalidated===true||record.version!==1||!HASH.test(record.id)||Reader.articleId(record.sourceURL)!==record.id||record.sourceURL!==Reader.safeURL(record.sourceURL))return false;
   if(!record.refererURL||Reader.safeURL(record.refererURL)!==record.refererURL)return false;
   if(record.width!==dimension(record.width)||record.height!==dimension(record.height))return false;
   if(!Number.isFinite(record.checkedAt)||record.checkedAt>now+300000||!Number.isFinite(record.cacheUntil)||!Number.isFinite(record.mappingUntil)||record.mappingUntil<=now||record.mappingUntil>record.checkedAt+MAPPING_MS)return false;
   if(record.imageURL===null)return record.origin===null&&record.imageHash===null&&ERRORS.has(record.error)&&record.cacheUntil===record.checkedAt+MISS_MS&&record.mappingUntil===record.cacheUntil;
-  return safeRemoteURL(record.imageURL)===record.imageURL&&HASH.test(record.imageHash)&&hash(record.imageURL)===record.imageHash&&['feed','og','twitter','publisher-preview'].includes(record.origin)&&record.error===null&&record.cacheUntil===record.checkedAt+SUCCESS_MS&&record.width===dimension(record.width)&&record.height===dimension(record.height);
+  return safeRemoteURL(record.imageURL)===record.imageURL&&HASH.test(record.imageHash)&&hash(record.imageURL)===record.imageHash&&['feed','og','twitter','publisher-preview','unsplash'].includes(record.origin)&&record.error===null&&record.cacheUntil===record.checkedAt+SUCCESS_MS&&record.width===dimension(record.width)&&record.height===dimension(record.height)&&
+    (record.origin!=='unsplash'||(Illustrations._test.photoURL(record.imageURL)&&record.kind==='illustrative'&&record.provider==='unsplash'&&typeof record.credit==='string'&&record.credit.length>0&&record.credit.length<=180&&/^[A-Za-z0-9_-]{1,80}$/.test(record.photoID||'')&&Illustrations._test.attributionURL(record.photographerURL)===record.photographerURL&&Illustrations._test.attributionURL(record.providerURL)===record.providerURL));
 }
 
 function createService(options = {}) {
   const request=options.request||createTransport(), storage=options.storage===undefined?createFirestoreStorage():options.storage;
-  const clock=options.clock||Date.now, metadataTimeoutMs=options.metadataTimeoutMs||METADATA_TIMEOUT_MS;
+  const clock=options.clock||Date.now, metadataTimeoutMs=options.metadataTimeoutMs||METADATA_TIMEOUT_MS, illustrations=options.illustrations||Illustrations;
   const cache=new Map(), mappings=new Map(), pending=new Map(), bytes=new Map(), imagePending=new Map();
+  const permittedRecord=(record,now)=>validRecord(record,now)&&(record.origin!=='unsplash'||illustrations.enabled());
   let active=0,byteSize=0;const queue=[];
   async function limited(job){if(active>=8)await new Promise(resolve=>queue.push(resolve));else active++;try{return await job();}finally{const next=queue.shift();if(next)next();else active--;}}
   function remember(record){const previous=cache.get(record.id);if(!previous||previous.checkedAt<=record.checkedAt){cache.delete(record.id);cache.set(record.id,record);}while(cache.size>MAX_ENTRIES)cache.delete(cache.keys().next().value);if(record.imageURL){const key=record.id+':'+record.imageHash;mappings.delete(key);mappings.set(key,record);while(mappings.size>MAX_ENTRIES)mappings.delete(mappings.keys().next().value);}}
   const proxyURL=record=>PROXY_BASE+'?'+new URLSearchParams({kind:'image',id:record.id,v:record.imageHash});
-  function unavailable(row,error,now){return {...row,imageUrl:null,imageWidth:null,imageHeight:null,imageOrigin:null,imageStatus:'unavailable',imageError:error,imageCheckedAt:new Date(now).toISOString()};}
-  function publicRow(row,record){return {...row,imageUrl:record.imageURL?proxyURL(record):null,imageWidth:record.width,imageHeight:record.height,imageOrigin:record.origin,imageStatus:record.imageURL?'available':'unavailable',imageError:record.error,imageCheckedAt:new Date(record.checkedAt).toISOString()};}
-  async function inspect(row,now){
-    const sourceURL=Reader.safeURL(row.url),end=Date.now()+metadataTimeoutMs;
+  function unavailable(row,error,now){return {...row,imageKind:null,imageProvider:null,imageCredit:null,imagePhotographerURL:null,imageProviderURL:null,imageUrl:null,imageWidth:null,imageHeight:null,imageOrigin:null,imageStatus:'unavailable',imageError:error,imageCheckedAt:new Date(now).toISOString()};}
+  function publicRow(row,record){return {...row,imageKind:record.imageURL?(record.origin==='unsplash'?'illustrative':'publisher'):null,imageProvider:record.origin==='unsplash'?'unsplash':null,imageCredit:record.credit||null,imagePhotographerURL:record.photographerURL||null,imageProviderURL:record.providerURL||null,imageUrl:record.imageURL?(record.origin==='unsplash'?record.imageURL:proxyURL(record)):null,imageWidth:record.width,imageHeight:record.height,imageOrigin:record.origin,imageStatus:record.imageURL?'available':'unavailable',imageError:record.error,imageCheckedAt:new Date(record.checkedAt).toISOString()};}
+  async function inspect(row,now,budgetEnd=Infinity){
+    const sourceURL=Reader.safeURL(row.url),end=Math.min(budgetEnd,Date.now()+metadataTimeoutMs);
     const base={version:1,id:row.id,sourceURL,refererURL:sourceURL,checkedAt:now,width:null,height:null,imageURL:null,imageHash:null,origin:null,error:'no_image_metadata',cacheUntil:now+MISS_MS,mappingUntil:now+MISS_MS};
     const fetch=(url,config)=>{const remaining=end-Date.now();if(remaining<=0)throw failure('timeout');return deadline(request(url,{...config,timeoutMs:remaining}),remaining);};
     const attempt=async candidate=>{
@@ -257,18 +261,30 @@ function createService(options = {}) {
     return base;
   }
 
-  async function enrich(rows,{now=clock()}={}) {
+  async function enrich(rows,{now=clock(),maxRows=MAX_ROWS,budgetMs=6000}={}) {
     if(!Array.isArray(rows))return [];
     now=time(now);if(!Number.isFinite(now))now=clock();
-    const selected=rows.slice(0,MAX_ROWS),valid=selected.filter(row=>row&&HASH.test(row.id)&&Reader.articleId(row.url)===row.id);
-    const ids=[...new Set(valid.map(row=>row.id))].filter(id=>!validRecord(cache.get(id),now)||cache.get(id).cacheUntil<=now);
-    if(storage&&ids.length){try{const saved=await deadline(storage.readMany(ids),STORE_TIMEOUT_MS);for(const record of saved){if(ids.includes(record.id)&&validRecord(record,now)&&record.cacheUntil>now)remember(record);}}catch{/* Retry public metadata; a later write must succeed before issuing URLs. */}}
+    const count=Math.min(200,Math.max(1,Number(maxRows)||MAX_ROWS)),budgetEnd=Date.now()+Math.max(50,Math.min(12000,budgetMs));
+    const selected=rows.slice(0,count),valid=selected.filter(row=>row&&HASH.test(row.id)&&Reader.articleId(row.url)===row.id);
+    const ids=[...new Set(valid.map(row=>row.id))].filter(id=>!permittedRecord(cache.get(id),now)||cache.get(id).cacheUntil<=now);
+    if(storage&&ids.length){try{const saved=await deadline(storage.readMany(ids),STORE_TIMEOUT_MS);for(const record of saved){if(ids.includes(record.id)&&permittedRecord(record,now)&&(record.cacheUntil>now||record.imageURL))remember(record);}}catch{/* Retry public metadata; a later write must succeed before issuing URLs. */}}
     const output=await Promise.all(selected.map(async row=>{
       if(!row||!HASH.test(row.id)||Reader.articleId(row.url)!==row.id)return {row,error:'invalid_source'};
-      const old=cache.get(row.id);if(validRecord(old,now)&&old.cacheUntil>now)return {row,record:old,retained:true};
-      if(!pending.has(row.id))pending.set(row.id,limited(()=>inspect(row,now)));
+      const old=cache.get(row.id);if(permittedRecord(old,now)&&old.cacheUntil>now)return {row,record:old,retained:true};
+      if(!pending.has(row.id))pending.set(row.id,limited(async()=>{
+        if(Date.now()>=budgetEnd)return null;
+        let record=await inspect(row,now,budgetEnd);
+        if(!record.imageURL&&record.error==='timeout'&&Date.now()>=budgetEnd)return null;
+        // Retain still-issued publisher artwork through a transient metadata outage.
+        if(!record.imageURL&&old?.imageURL&&old.origin!=='unsplash'&&validRecord(old,now)&&/timeout|network|dns|429|50[234]/.test(record.error))return old;
+        if(!record.imageURL&&illustrations.enabled()&&Date.now()<budgetEnd){
+          const photo=await deadline(illustrations.resolve(row,{previous:old,timeoutMs:budgetEnd-Date.now()}),budgetEnd-Date.now()).catch(()=>null);
+          if(photo?.url)record={...record,imageURL:photo.url,imageHash:hash(photo.url),origin:'unsplash',width:dimension(photo.width),height:dimension(photo.height),error:null,cacheUntil:now+SUCCESS_MS,mappingUntil:now+MAPPING_MS,kind:photo.kind,provider:photo.provider,credit:photo.credit,photographerURL:photo.photographerURL,providerURL:photo.providerURL,photoID:photo.photoID};
+        }
+        return record;
+      }));
       const task=pending.get(row.id);
-      return {row,record:await task,task,retained:false};
+      const record=await task;return {row,record,task,retained:record===old,error:record?null:'resolution_pending'};
     }));
     const changed=[...new Map(output.filter(x=>x.record&&!x.retained).map(x=>[x.record.id,x.record])).values()];
     let persisted=true;
@@ -277,7 +293,60 @@ function createService(options = {}) {
     // Keep the resolved metadata promise until its durable write finishes, so
     // a second request during Firestore latency does not fetch it again.
     for(const item of output)if(item.task&&pending.get(item.row.id)===item.task)pending.delete(item.row.id);
-    return [...output.map(x=>x.error?unavailable(x.row,x.error,now):!x.retained&&!persisted?unavailable(x.row,'storage_unavailable',now):publicRow(x.row,x.record)),...rows.slice(MAX_ROWS).map(row=>unavailable(row,'batch_limit',now))];
+    return [...output.map(x=>x.error?unavailable(x.row,x.error,now):!x.retained&&!persisted?unavailable(x.row,'storage_unavailable',now):publicRow(x.row,x.record)),...rows.slice(count).map(row=>unavailable(row,'batch_limit',now))];
+  }
+
+  // Refresh only issued metadata. No publisher page, image, or illustration API
+  // request runs here. The durable batch also observes repairs by another instance.
+  async function cached(rows,{now=clock()}={}) {
+    if(!Array.isArray(rows))return [];
+    const invalidated=new Set();
+    const valid=rows.filter(row=>row&&HASH.test(row.id||'')&&Reader.articleId(row.url)===row.id),ids=[...new Set(valid.map(row=>row.id))].slice(0,200);
+    if(storage&&ids.length)try{
+      const saved=await deadline(storage.readMany(ids),STORE_TIMEOUT_MS);
+      for(const record of saved){
+        if(!ids.includes(record.id))continue;
+        if(record.invalidated){invalidated.add(proxyURL(record));if(cache.get(record.id)?.imageHash===record.imageHash)cache.delete(record.id);}
+        else if(permittedRecord(record,now))remember(record);
+      }
+    }catch{/* Keep the last valid selection during a metadata-store outage. */}
+    return rows.map(row=>{
+      const record=cache.get(row.id);
+      if(record?.sourceURL===row.url&&permittedRecord(record,now)&&(!row.imageUrl||record.checkedAt>=(Date.parse(row.imageCheckedAt)||0)))return publicRow(row,record);
+      if(invalidated.has(row.imageUrl)||(row.imageKind==='illustrative'&&!illustrations.enabled()))return unavailable(row,'resolution_pending',now);
+      return row;
+    });
+  }
+
+  async function repair(row,failedURL){
+    if(typeof failedURL!=='string'||failedURL.length>4096)return false;
+    const now=clock();let record=cache.get(row.id);
+    if(!validRecord(record,now)&&storage)try{record=(await deadline(storage.readMany([row.id]),STORE_TIMEOUT_MS)).find(x=>x.id===row.id);}catch{}
+    if(!permittedRecord(record,now)||record.sourceURL!==row.url||publicRow(row,record).imageUrl!==failedURL)return false;
+    try{
+      const response=await request(record.imageURL,{timeoutMs:2500,maxBytes:131072,prefix:true,headers:{Accept:'image/webp,image/png,image/jpeg',Referer:record.refererURL}});
+      imageInfo(response.body,response.headers['content-type']);return false;
+    }catch(error){
+      // Client-side network errors are not permission to replace a valid photo.
+      if(!/^(?:http_(?:400|403|404|410)|invalid_image|invalid_content_type|too_large)$/.test(errorCode(error)))return false;
+      cache.delete(row.id);mappings.delete(row.id+':'+record.imageHash);
+      if(storage?.invalidate)try{await deadline(storage.invalidate(row.id,record.imageHash),STORE_TIMEOUT_MS);}catch{}
+      return true;
+    }
+  }
+  async function preview({id,url,imageFailed}){
+    const sourceURL=Reader.safeURL(url);
+    if(!sourceURL||sourceURL!==url||!HASH.test(id||'')||Reader.articleId(sourceURL)!==id)throw Object.assign(new Error('Invalid preview identity'),{status:400});
+    let known=cache.get(id);
+    if(!known&&storage)try{known=(await deadline(storage.readMany([id]),STORE_TIMEOUT_MS)).find(x=>x.id===id);}catch{}
+    const previouslyIssued=known?.version===1&&known.id===id&&known.sourceURL===sourceURL;
+    const parsed=new URL(sourceURL),google=parsed.hostname==='news.google.com'&&/^\/(?:rss\/)?articles\/[A-Za-z0-9_-]+$/.test(parsed.pathname);
+    if(!previouslyIssued&&!Reader.approvedPageURL({url:sourceURL})&&!google)throw Object.assign(new Error('Preview source is not approved'),{status:404});
+    if(validRecord(known,clock()))remember(known);
+    const row={id,url:sourceURL};if(imageFailed)await repair(row,imageFailed);
+    const [resolved]=await enrich([row]);
+    const fields=['id','url','imageUrl','imageWidth','imageHeight','imageCheckedAt','imageStatus','imageError','imageOrigin','imageKind','imageProvider','imageCredit','imagePhotographerURL','imageProviderURL'];
+    return Object.fromEntries(fields.map(key=>[key,resolved[key]??null]));
   }
 
   function keepBytes(key,value){const old=bytes.get(key);if(old)byteSize-=old.body.length;bytes.delete(key);bytes.set(key,value);byteSize+=value.body.length;while(byteSize>MAX_BYTE_CACHE||bytes.size>32){const first=bytes.keys().next().value;byteSize-=bytes.get(first).body.length;bytes.delete(first);}}
@@ -292,7 +361,7 @@ function createService(options = {}) {
     if(!validRecord(record,now)||record.imageHash!==v){
       if(storage){try{record=await deadline(storage.readMapping(id,v),STORE_TIMEOUT_MS);}catch{return res.status(503).json({error:'Image temporarily unavailable'});}}
     }
-    if(!validRecord(record,now)||record.id!==id||!record.imageURL||record.imageHash!==v)return res.status(404).json({error:'Image unavailable'});
+    if(!validRecord(record,now)||record.id!==id||!record.imageURL||record.imageHash!==v||record.origin==='unsplash')return res.status(404).json({error:'Image unavailable'});
     remember(record);
     const key=id+':'+v;
     try{
@@ -313,9 +382,18 @@ function createService(options = {}) {
       set('Content-Type',result.mime);set('Content-Length',String(result.body.length));set('Content-Security-Policy',"default-src 'none'; sandbox");
       set('Cache-Control','public, max-age='+Math.max(0,Math.min(3600,Math.floor((Math.min(result.until,record.mappingUntil)-now)/1000))));
       return res.status(200).send(result.body);
-    }catch{return res.status(502).json({error:'Publisher image temporarily unavailable'});}
+    }catch(error){
+      // Stable image failures must not pin every client to the same broken URL
+      // for six hours. Invalidate only this version, never a newer selection.
+      if(/^(?:http_(?:400|403|404|410)|invalid_image|invalid_content_type|too_large)$/.test(errorCode(error))){
+        const latest=cache.get(id);if(latest?.imageHash===v)cache.delete(id);mappings.delete(key);
+        const oldBytes=bytes.get(key);if(oldBytes){byteSize-=oldBytes.body.length;bytes.delete(key);}
+        if(storage?.invalidate)try{await deadline(storage.invalidate(id,v),STORE_TIMEOUT_MS);}catch{}
+      }
+      return res.status(502).json({error:'Publisher image temporarily unavailable'});
+    }
   }
-  return {enrich,imageHandler};
+  return {enrich,cached,imageHandler,repair,preview};
 }
 
 const service=createService();
