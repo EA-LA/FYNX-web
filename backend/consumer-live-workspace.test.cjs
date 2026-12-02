@@ -557,3 +557,38 @@ test('paid watchlist rejects malformed notes before saving or consuming workspac
  assert.equal((await h.call({action:'list'})).items.length,1);
  assert.equal(h.data.get('fynxConsumerLive/owner').savedCount,1);
 });
+
+test('paid workspace rejects non-record inputs before calculation or saving',async()=>{
+ for(const action of ['run','save']){
+  const h=harness({paid:true});
+  for(const input of [false,0,'',true,42,'invalid',[],['plan']]){
+   await assert.rejects(h.call({action,product:'review',name:'Review',input}),{code:'invalid-argument',message:'Workspace inputs must be an object.'});
+  }
+  assert.equal((await h.call({action:'list'})).items.length,0);
+  assert.equal(h.data.get('fynxConsumerLive/owner').savedCount||0,0);
+ }
+});
+
+test('paid workspace rejects non-text names without consuming saved quota',async()=>{
+ const h=harness({paid:true});
+ for(const name of [true,123,{},['Research'],null,'   ']){
+  await assert.rejects(h.call({action:'save',product:'review',name,input:{plan:true}}),{code:'invalid-argument',message:'Use a name of 1–100 characters.'});
+ }
+ assert.equal((await h.call({action:'list'})).items.length,0);
+ assert.equal(h.data.get('fynxConsumerLive/owner').savedCount||0,0);
+ const result=await h.call({action:'save',product:'review',name:'  Research  ',input:{plan:true}});
+ assert.equal(result.result.score,20);
+ assert.equal((await h.call({action:'list'})).items[0].name,'Research');
+ assert.equal(h.data.get('fynxConsumerLive/owner').savedCount,1);
+});
+
+test('paid workspace preserves parameterless tools and explicit null compatibility',async()=>{
+ const h=harness({paid:true});
+ for(const input of [undefined,null,{}]){
+  const result=await h.call({action:'run',product:'review',input});
+  assert.equal(result.result.score,0);
+ }
+ const saved=await h.call({action:'save',product:'review',name:'Blank review',input:null});
+ assert.equal(saved.result.score,0);
+ assert.equal(Object.keys((await h.call({action:'list'})).items[0].input).length,0);
+});
