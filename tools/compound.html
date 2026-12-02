@@ -666,15 +666,17 @@
       // Invalid inputs are rejected with a message instead of being silently changed
       // (a negative balance used to become $0 and 0 years used to run a 1-year projection).
       const raw = id => document.getElementById(id).value.trim();
-      const startRaw = raw("startingBalance"), depositRaw = raw("monthlyDeposit"), yearsRaw = raw("years");
+      const startRaw = raw("startingBalance"), depositRaw = raw("monthlyDeposit"), yearsRaw = raw("years"), rateRaw = raw("annualRate");
       const startingBalance = startRaw === "" ? 0 : Number(startRaw);
       const monthlyDeposit = depositRaw === "" ? 0 : Number(depositRaw);
-      if (!Number.isFinite(startingBalance) || startingBalance < 0) { clearCompoundResults("The starting balance can’t be negative. Enter 0 or a positive amount.", true); markInvalid("startingBalance"); return; }
-      if (!Number.isFinite(monthlyDeposit) || monthlyDeposit < 0) { clearCompoundResults("The monthly deposit can’t be negative. This calculator models deposits, not withdrawals.", true); markInvalid("monthlyDeposit"); return; }
+      if (document.getElementById("startingBalance").validity?.badInput || !Number.isFinite(startingBalance) || startingBalance < 0) { clearCompoundResults("The starting balance can’t be negative. Enter 0 or a positive amount.", true); markInvalid("startingBalance"); return; }
+      if (document.getElementById("monthlyDeposit").validity?.badInput || !Number.isFinite(monthlyDeposit) || monthlyDeposit < 0) { clearCompoundResults("The monthly deposit can’t be negative. This calculator models deposits, not withdrawals.", true); markInvalid("monthlyDeposit"); return; }
       const yearsNum = Number(yearsRaw);
       if (yearsRaw === "" || !Number.isInteger(yearsNum) || yearsNum < 1 || yearsNum > 100) { clearCompoundResults(yearsRaw !== "" && Number(yearsRaw) === 0 ? "With 0 years there is nothing to compound: your ending balance equals your starting balance. Enter 1 to 100 years for a projection." : "Enter a whole number of years from 1 to 100.", true); markInvalid("years"); return; }
-      ["startingBalance", "monthlyDeposit", "years"].forEach(id => document.getElementById(id).removeAttribute?.("aria-invalid"));
-      const annualRate = (parseFloat(document.getElementById("annualRate").value) || 0) / 100;
+      const ratePercent = Number(rateRaw);
+      if (rateRaw === "" || document.getElementById("annualRate").validity?.badInput || !Number.isFinite(ratePercent)) { clearCompoundResults("Enter a valid annual return (0% is allowed).", true); markInvalid("annualRate"); return; }
+      ["startingBalance", "monthlyDeposit", "years", "annualRate"].forEach(id => document.getElementById(id).removeAttribute?.("aria-invalid"));
+      const annualRate = ratePercent / 100;
       const years = yearsNum;
       const compoundFrequency = Math.max(1, parseInt(document.getElementById("compoundFrequency").value) || 12);
       const depositTiming = document.getElementById("depositTiming").value;
@@ -683,11 +685,14 @@
       // growth factor is undefined (annual -150% showed $NaN). Ask for a smaller loss instead.
       if (!(1 + annualRate / compoundFrequency > 0)) {
         const limit = (compoundFrequency * 100).toLocaleString("en-US");
-        clearCompoundResults(`With this compounding the annual return must be above -${limit}%. A loss that large would wipe out the whole balance in one period.`);
+        clearCompoundResults(`With this compounding the annual return must be above -${limit}%. A loss that large would wipe out the whole balance in one period.`, true);
+        markInvalid("annualRate");
         return;
       }
 
       const monthlyRateEquivalent = Math.pow(1 + annualRate / compoundFrequency, compoundFrequency / 12) - 1;
+      const numericRangeError = () => clearCompoundResults("This projection exceeds the supported numeric range. Reduce the amounts, return or years and try again.", true);
+      if (!Number.isFinite(monthlyRateEquivalent)) { numericRangeError(); return; }
 
       let balance = startingBalance;
       let totalDepositsOnly = 0;
@@ -719,6 +724,8 @@
           }
         }
 
+        if (![balance, yearDeposits, yearInterest, totalDepositsOnly, totalInterest].every(Number.isFinite)) { numericRangeError(); return; }
+
         const statusLabel =
           balance >= yearStart * 2 ? "Accelerating" :
           balance > yearStart ? "Growing" :
@@ -742,6 +749,7 @@
       const endingBalance = balance;
       const totalGrowth = endingBalance - totalContributions;
       const returnMultiple = totalContributions > 0 ? endingBalance / totalContributions : 0;
+      if (![totalContributions, endingBalance, totalGrowth, returnMultiple].every(Number.isFinite)) { numericRangeError(); return; }
 
       document.getElementById("endingBalance").textContent = formatCurrency(endingBalance);
       document.getElementById("totalContributions").textContent = formatCurrency(totalContributions);
@@ -749,7 +757,7 @@
       document.getElementById("returnMultiple").textContent = formatMultiple(returnMultiple);
 
       document.getElementById("summaryText").textContent =
-        `Starting with ${formatCurrency(startingBalance)} and adding ${formatCurrency(monthlyDeposit)} per month at ${(annualRate * 100).toFixed(2)}% annually for ${plural(years, "year")} could grow to ${formatCurrency(endingBalance)}.`;
+        `Starting with ${formatCurrency(startingBalance)} and adding ${formatCurrency(monthlyDeposit)} per month at ${ratePercent.toFixed(2)}% annually for ${plural(years, "year")} could grow to ${formatCurrency(endingBalance)}.`;
 
       document.getElementById("scheduleBody").innerHTML = yearRows;
       setScheduleExport(yearData);
