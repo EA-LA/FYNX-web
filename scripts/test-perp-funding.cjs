@@ -84,3 +84,37 @@ test('lesson page and generator config both carry the widget', () => {
   assert.ok(dur && dur.html.includes('id="durQuick"') && dur.html.includes('id="durBox"'));
   assert.match(dur.head, /bond-duration\.js/);
 });
+
+test('funding input validation never silently changes separators or units', () => {
+  for (const value of ['0,01%', '0,05', '1,,000', '10,00', '1 0', '1%2', '5x0', '5$0', '$5%', '--0.01', '1e2', '']) {
+    assert.ok(Number.isNaN(F.parseNumber(value, true)), value);
+  }
+  for (const [value, signed, unit, expected] of [
+    ['$5,000.50', false, '$', 5000.5], ['5,000', false, '$', 5000],
+    ['0.01%', true, '%', 0.01], ['−0.01%', true, '%', -0.01],
+    ['+0.05%', true, '%', 0.05], ['.01', true, '%', 0.01],
+    ['2.5', false, '', 2.5], ['5x', false, 'x', 5], ['5 ×', false, 'x', 5],
+    ['0', true, '%', 0]
+  ]) assert.equal(F.parseNumber(value, signed, unit), expected, value);
+  for (const [value, signed, unit] of [['5%', false, '$'], ['$0.01', true, '%'], ['3x', true, '%'], ['2%', false, ''], ['$5', false, 'x'], ['-5x', false, 'x']]) {
+    assert.ok(Number.isNaN(F.parseNumber(value, signed, unit)), value);
+  }
+  const invalid = F.analyse({ ...base, ratePct: F.parseNumber('0,01%', true, '%') });
+  assert.match(invalid.error, /funding rate/);
+  close(F.analyse({ ...base, ratePct: F.parseNumber('0.01%', true, '%') }).total, -45);
+});
+
+test('funding format guidance survives generation and describes all numeric fields', () => {
+  const path = 'learn/lessons/crypto/spot-vs-perpetual-futures.html';
+  const html = readFileSync(join(__dirname, '..', path), 'utf8');
+  const widget = require('../content/lesson-tools.cjs')['/' + path];
+  for (const source of [html, widget.html]) {
+    assert.match(source, /id="fundFormat"/);
+    for (const id of ['fundSize', 'fundRate', 'fundDays', 'fundLev']) {
+      assert.ok(source.includes('id="' + id + '" aria-describedby="fundFormat"'), id);
+    }
+  }
+  assert.ok(html.includes(widget.html));
+  assert.match(widget.head, /perp-funding\.js\?v=20261202-input-validation/);
+  assert.ok(html.includes(widget.head));
+});
