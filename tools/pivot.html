@@ -354,6 +354,8 @@
     .px-note{color:var(--text-muted);font-size:.86rem;line-height:1.5;margin-top:.55rem}
     .px-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
     .px-wrap:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+    .px-export{display:inline-flex;align-items:center;min-height:44px;max-width:100%;margin-top:.45rem;padding:.4rem .7rem;border:1px solid var(--border-strong);border-radius:9px;color:var(--text-strong);font-size:.9rem;font-weight:700;text-decoration:underline;overflow-wrap:anywhere}
+    .px-export:focus-visible{outline:2px solid currentColor;outline-offset:2px}
     .px-table{display:table;max-width:none;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem}
     .px-table th,.px-table td{padding:.42rem .5rem;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border)}
     .px-table th:first-child,.px-table td:first-child{text-align:left;font-weight:800;color:var(--text-muted)}
@@ -788,6 +790,15 @@
         }
         return `<div class="px-card" id="pxPosition"><h3>Where price sits</h3>${lines.join("")}<div class="px-note">Distances are in price units. Levels come from the previous period, so they do not move with the current price.</div></div>`;
       }
+      // Export the same rounded numeric levels as the comparison table, without visual marks or grouping commas.
+      function comparisonExport(ms, rows) {
+        if (rows.some(r => r.v.some(v => v !== undefined && !Number.isFinite(v)))) return "";
+        const csv = [
+          ["Level", ...ms.map(m => m.name)].join(","),
+          ...rows.map(r => [r.k, ...r.v.map(v => v === undefined ? "" : formatValue(v).replace(/,/g, ""))].join(","))
+        ].join("\r\n") + "\r\n";
+        return `<a class="px-export" download="fynx-pivot-levels.csv" href="data:text/csv;charset=utf-8,${encodeURIComponent(csv)}">Download levels (CSV)</a>`;
+      }
       function compareHtml(methodName) {
         const h = parseFloat(highInput.value), l = parseFloat(lowInput.value), c = parseFloat(closeInput.value);
         // The chosen method comes first so it is on screen without swiping on small iPhones.
@@ -817,7 +828,7 @@
         };
         const body = rows.map(r => `<tr${r.k === "PP" ? ' class="px-pp"' : ""}><th scope="row">${r.k}</th>${r.v.map((v, i) => cell(v, i, r.k)).join("")}</tr>`).join("");
         const legend = hasP ? ` Shaded: in each column, the nearest level above and below your current price ${formatValue(p)}, or a level at that price.` : "";
-        return `<div class="px-card" id="pxCompare"><h3 id="pxCompareTitle">All methods for this candle</h3><div class="px-hint" id="pxCompareHint">Swipe sideways or use the Left and Right Arrow keys to see every method.</div><div class="px-wrap" role="region" aria-labelledby="pxCompareTitle"><table class="px-table"><caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Pivot levels by method</caption><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="px-note">Same High/Low/Close in every column; your method is the first column, in bold. Only Camarilla has R4/S4. Where several methods put a level close together, traders often treat that area as more important.${legend}</div></div>`;
+        return `<div class="px-card" id="pxCompare"><h3 id="pxCompareTitle">All methods for this candle</h3><div class="px-hint" id="pxCompareHint">Swipe sideways or use the Left and Right Arrow keys to see every method.</div><div class="px-wrap" role="region" aria-labelledby="pxCompareTitle"><table class="px-table"><caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Pivot levels by method</caption><thead>${head}</thead><tbody>${body}</tbody></table></div>${comparisonExport(ms, rows)}<div class="px-note">Same High/Low/Close in every column; your method is the first column, in bold. Only Camarilla has R4/S4. Where several methods put a level close together, traders often treat that area as more important.${legend}</div></div>`;
       }
       // [site-qa] run 108: "Where the methods agree": price areas where at least 3 of the 4 methods put a level
       // within 5% of the candle's range of each other. Levels sorted by price and grouped greedily (a group spans at
