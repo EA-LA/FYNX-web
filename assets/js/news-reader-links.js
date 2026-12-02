@@ -50,7 +50,16 @@
       ? '/intelligence/' + slug + '/' : null;
   }
   const validIntelMap = map => map !== null && typeof map === 'object' && !Array.isArray(map);
-  function intelFromReader(href) { try { const u = new URL(href, root.location.href); return u.origin === root.location.origin && u.pathname === '/news/article.html' && u.searchParams.has('edition') ? intelPath(u.searchParams.get('id')) : null; } catch { return null; } }
+  function intelFromReader(href) {
+    try {
+      const u = new URL(href, root.location.href);
+      // Explicit publisher links belong to the shared-source resolver, not the ID map.
+      if (u.origin !== root.location.origin || u.searchParams.has('url') || !u.searchParams.get('edition')) return null;
+      const parsed = readerOptions(u.href);
+      const verified = parsed && options(parsed);
+      return verified ? intelPath(verified.id) : null;
+    } catch { return null; }
+  }
   (function loadIntel() {
     const KEY = 'fynx_intel_map_v1';
     const apply = map => {

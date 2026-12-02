@@ -292,3 +292,13 @@ test('canonical feed images update an equal-revision complete reader without rep
  await h.api.loadArticle(baseOptions);assert.equal(h.calls.length,1);
  h.advance(100001);assert.equal(h.api.getCachedArticle(baseOptions),null);
 });
+
+test('Intelligence click routing leaves explicit publisher and ambiguous reader links intact',()=>{
+ const h=harness({intelMap:{[ID.slice(0,16)]:'verified-research-story'}});
+ const base='/news/article.html?id='+ID+'&edition=us&category=all';
+ for(const href of [base+'&url='+encodeURIComponent('https://publisher.example/another-report'),base+'&id='+SECOND,base+'&edition=uk',base+'&category=technology',base.replace('edition=us','edition=unsupported'),base.replace('edition=us','edition='),base+'&symbol=%3Cscript%3E']){
+  const link={href,getAttribute(){return this.href;},setAttribute(name,value){this.href=value;}};
+  h.emit('click',{target:{closest:()=>link}});
+  assert.equal(link.href,href);
+ }
+});
