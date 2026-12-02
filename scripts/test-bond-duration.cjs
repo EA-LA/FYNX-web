@@ -115,3 +115,13 @@ test('quick scenario buttons update all fields and recover from invalid input', 
   ids.durQ1.value = '3'; ids.durQuick.events.input();
   assert.equal(ids.durQA.textContent, '−1.50%');
 });
+
+test('signed yield moves reject ambiguous inputs rather than change their magnitude or sign', () => {
+  for (const input of ['0,01', '-0,01%', '+-0.5', '-+0.5', '--0.5', '0 .5', '$0.5', '0.5%%']) {
+    assert.ok(Number.isNaN(parseSigned(input)), input);
+  }
+  assert.equal(parseSigned('−0.01%'), -0.01);
+  assert.equal(parseSigned('+0.5'), 0.5);
+  assert.match(quick(2, 8, parseSigned('0,01')).error, /yield change/);
+  near(quick(2, 8, parseSigned('0.01')).b, -0.08);
+});

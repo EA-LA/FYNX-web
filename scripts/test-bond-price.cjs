@@ -90,3 +90,16 @@ test('tiny positive yields are discounted accurately and the current row matches
     assert.equal(own.changePct, 0);
   }
 });
+
+test('reject ambiguous grouping and misplaced or mismatched units', () => {
+  for (const input of ['0,05%', '1,,000', '1 0', '5%0', '$$100', '1,00', '$5%', '5%%']) {
+    assert.ok(Number.isNaN(parseNumber(input)), input);
+  }
+  assert.equal(parseNumber('$ 1,000.50', 'currency'), 1000.5);
+  assert.equal(parseNumber('0.05%', 'percent'), 0.05);
+  assert.equal(parseNumber('.5', 'plain'), 0.5);
+  for (const [input, unit] of [['5%', 'currency'], ['$5', 'percent'], ['5%', 'plain'], ['$5', 'plain']]) {
+    assert.ok(Number.isNaN(parseNumber(input, unit)), input);
+  }
+  assert.match(analyse(bond(1000, 4, 10, 2, parseNumber('0,05%', 'percent'))).error, /market yield/);
+});
