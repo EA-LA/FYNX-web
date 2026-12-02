@@ -60,3 +60,10 @@
 /* Match the saved workspace toolbar width without crowding the search field. */
 .saved-tool-filter{display:grid;gap:4px;margin-block-start:10px}
 .saved-tool-filter select{width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--bg);color:var(--ink);font:inherit}
+
+.saved-watchlist-compare{min-width:0;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-block:10px}
+.saved-watchlist-compare summary{cursor:pointer;min-height:44px;padding-block:10px;font-weight:600}
+.saved-watchlist-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:10px}
+.saved-watchlist-results section{min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px}
+.saved-watchlist-results h4{margin:0 0 6px}
+.saved-watchlist-results ul{padding-inline-start:1.25em;margin:0}
