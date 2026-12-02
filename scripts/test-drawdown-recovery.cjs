@@ -70,3 +70,40 @@ test('page wires the widget with 16px fields', () => {
   assert.match(html, /\/assets\/js\/drawdown-recovery\.js\?v=/);
   assert.match(html, /\.ddr-fields input\{[^}]*font-size:16px/);
 });
+
+test('custom drawdown is not rounded before calculating recovery or matching a standard row', () => {
+  for (const depth of [0.1, 4.99, 12.34, 20.01, 98.95, 99]) {
+    const res = rows({ riskPct: 1, rr: 2, drawdown: depth, balance: 10000 });
+    const mine = res.rows.find(r => r.yours);
+    assert.equal(mine.drawdown, depth);
+    assert.equal(res.rows.filter(r => r.yours).length, 1);
+    near(mine.gain, depth / (100 - depth) * 100);
+    near(mine.left, 10000 * (1 - depth / 100), 1e-6);
+    near(mine.needed, 10000 * depth / 100, 1e-6);
+    assert.ok(Math.pow(0.99, mine.losses) <= 1 - depth / 100 + 1e-12);
+    assert.ok(Math.pow(0.99, mine.losses - 1) > 1 - depth / 100);
+    assert.ok(Math.pow(1.02, mine.wins) >= 1 / (1 - depth / 100) - 1e-12);
+    assert.ok(Math.pow(1.02, mine.wins - 1) < 1 / (1 - depth / 100));
+  }
+  const closeToStandard = rows({ riskPct: 1, rr: 2, drawdown: 20.01 });
+  assert.equal(closeToStandard.rows.find(r => r.drawdown === 20).yours, false);
+});
+
+test('ambiguous numbers and wrong units are rejected rather than concatenated', () => {
+  for (const [unit, invalid] of [
+    ['%', ['1,5%', '0,5', '1 0', '$1', '%', '1%2']],
+    ['R', ['1,5', '1 0', '2%', '$2']],
+    ['USD', ['1,5', '10,00', '1,,000', '1 0', '$', '5%', '1$2']]
+  ]) {
+    for (const text of invalid) assert.ok(Number.isNaN(parseNumber(text, unit)), unit + ': ' + text);
+  }
+  assert.equal(parseNumber('1.5%', '%'), 1.5);
+  assert.equal(parseNumber('.5', 'R'), 0.5);
+  assert.equal(parseNumber(' $10,000.50 ', 'USD'), 10000.5);
+  assert.equal(parseNumber('  ', 'USD'), null);
+  assert.ok(rows({riskPct: parseNumber('1,5%', '%'), rr: 2}).error);
+  assert.ok(rows({riskPct: 1, rr: 2, balance: parseNumber('$', 'USD')}).error);
+  const html = readFileSync(join(__dirname, '..', 'risk-management.html'), 'utf8');
+  for (const id of ['ddrRisk', 'ddrRR', 'ddrDepth', 'ddrBalance']) assert.ok(html.includes('id="' + id + '" aria-describedby="ddrFormat"'));
+  assert.ok(html.includes('id="ddrFormat"'));
+});
