@@ -562,6 +562,19 @@
       return num.toLocaleString("en-US", { minimumFractionDigits: displayDecimals, maximumFractionDigits: displayDecimals });
     }
 
+    function allMethods(h, l, c) {
+      const r = h - l;
+      const cp = (h + l + c) / 3;
+      const wp = (h + l + 2 * c) / 4;
+      const st = r * 1.1;
+      return [
+        { name: "Classic", short: "Classic", pp: cp, lv: { R1: 2 * cp - l, R2: cp + r, R3: h + 2 * (cp - l), S1: 2 * cp - h, S2: cp - r, S3: l - 2 * (h - cp) } },
+        { name: "Fibonacci", short: "Fib", pp: cp, lv: { R1: cp + 0.382 * r, R2: cp + 0.618 * r, R3: cp + r, S1: cp - 0.382 * r, S2: cp - 0.618 * r, S3: cp - r } },
+        { name: "Woodie", short: "Woodie", pp: wp, lv: { R1: 2 * wp - l, R2: wp + r, R3: h + 2 * (wp - l), S1: 2 * wp - h, S2: wp - r, S3: l - 2 * (h - wp) } },
+        { name: "Camarilla", short: "Cam.", pp: cp, lv: { R1: c + st / 12, R2: c + st / 6, R3: c + st / 4, R4: c + st / 2, S1: c - st / 12, S2: c - st / 6, S3: c - st / 4, S4: c - st / 2 } }
+      ];
+    }
+
     function renderClassic(high, low, close) {
       const pp = (high + low + close) / 3;
       const r1 = (2 * pp) - low;
@@ -676,6 +689,13 @@
         return;
       }
 
+      // The comparison always calculates all four methods, even if only one is selected.
+      if (allMethods(high, low, close).some(m => !Number.isFinite(m.pp) || Object.values(m.lv).some(v => !Number.isFinite(v)))) {
+        resultArea.className = "result-box";
+        resultArea.innerHTML = `<div class="method-note"><strong>Error:</strong> These prices exceed the supported calculation range. Enter smaller values.</div>`;
+        return;
+      }
+
       if (method === "fibonacci") {
         renderFibonacci(high, low, close);
       } else if (method === "woodie") {
@@ -721,18 +741,6 @@
       if (!priceInput || !box) return;
       let last = null;
       const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-      function allMethods(h, l, c) {
-        const r = h - l;
-        const cp = (h + l + c) / 3;
-        const wp = (h + l + 2 * c) / 4;
-        const st = r * 1.1;
-        return [
-          { name: "Classic", short: "Classic", pp: cp, lv: { R1: 2 * cp - l, R2: cp + r, R3: h + 2 * (cp - l), S1: 2 * cp - h, S2: cp - r, S3: l - 2 * (h - cp) } },
-          { name: "Fibonacci", short: "Fib", pp: cp, lv: { R1: cp + 0.382 * r, R2: cp + 0.618 * r, R3: cp + r, S1: cp - 0.382 * r, S2: cp - 0.618 * r, S3: cp - r } },
-          { name: "Woodie", short: "Woodie", pp: wp, lv: { R1: 2 * wp - l, R2: wp + r, R3: h + 2 * (wp - l), S1: 2 * wp - h, S2: wp - r, S3: l - 2 * (h - wp) } },
-          { name: "Camarilla", short: "Cam.", pp: cp, lv: { R1: c + st / 12, R2: c + st / 6, R3: c + st / 4, R4: c + st / 2, S1: c - st / 12, S2: c - st / 6, S3: c - st / 4, S4: c - st / 2 } }
-        ];
-      }
       function pct(d, p) { return (d / p * 100).toFixed(2) + "%"; }
       // Levels at the price (same display rounding), and the nearest level above and below it.
       function locate(p, pp, levels) {
