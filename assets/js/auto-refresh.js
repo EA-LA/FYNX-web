@@ -127,7 +127,13 @@
         if (button && button.isConnected && eligible(button)) adopt(button);
         m.addedNodes.forEach(n => { if (n.nodeType === 1 && n.isConnected) scan(n); });
       });
-    }).observe(document.body, {childList: true, characterData: true, subtree: true});
+    }).observe(document.body, {
+      childList: true, characterData: true, subtree: true, attributes: true,
+      // Explicit refresh markers can be attached after a toolbar is mounted.
+      // Observe only selector attributes, not countdown or unrelated UI changes.
+      attributeFilter: ['id', 'data-newsroom-refresh', 'data-news-refresh',
+        'data-release-refresh', 'data-your-refresh', 'data-reader-refresh']
+    });
     setInterval(() => { if (document.hidden) return; if (Date.now() >= next) run(); else paint(); }, 1000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last >= EVERY) run(); });
   }

@@ -354,3 +354,51 @@ test('a direct label text-node edit registers exactly one refresh countdown', as
     assert.equal(calls, 1);
   } finally { app.close(); }
 });
+
+test('an explicit refresh marker assigned after insertion registers the control', async () => {
+  const app = await setup();
+  try {
+    const button = app.document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Update coverage';
+    app.document.querySelector('main').append(button);
+    await new Promise(resolve => app.window.setTimeout(resolve, 0));
+    assert.equal(button.dataset.fxAuto, undefined);
+    button.setAttribute('data-newsroom-refresh', '');
+    await new Promise(resolve => app.window.setTimeout(resolve, 0));
+    assert.equal(button.dataset.fxAuto, '1');
+    const chip = button.nextElementSibling;
+    assert.equal(chip.classList.contains('fx-auto'), true);
+    let calls = 0;
+    button.addEventListener('click', () => calls++);
+    app.advance(10 * 60 * 1000 + 1);
+    assert.equal(calls, 1);
+    button.removeAttribute('data-newsroom-refresh');
+    app.advance(10 * 60 * 1000 + 1);
+    assert.equal(calls, 1, 'removed marker must not trigger an unrelated action');
+    assert.equal(chip.hidden, true);
+  } finally { app.close(); }
+});
+
+test('a late refresh ID registers without bypassing manual-only opt-outs', async () => {
+  const app = await setup();
+  try {
+    const toolbar = app.document.createElement('div');
+    toolbar.innerHTML = '<button type="button">Update coverage</button><button type="button" data-no-auto-refresh>Update coverage</button>';
+    app.document.querySelector('main').append(toolbar);
+    await new Promise(resolve => app.window.setTimeout(resolve, 0));
+    const [button, manual] = toolbar.querySelectorAll('button');
+    button.id = 'refreshNewsBtn';
+    manual.id = 'homeBriefingRefresh';
+    await new Promise(resolve => app.window.setTimeout(resolve, 0));
+    assert.equal(button.dataset.fxAuto, '1');
+    assert.equal(manual.dataset.fxAuto, undefined);
+    assert.equal(toolbar.querySelectorAll('.fx-auto').length, 1);
+    let calls = 0, manualCalls = 0;
+    button.addEventListener('click', () => calls++);
+    manual.addEventListener('click', () => manualCalls++);
+    app.advance(10 * 60 * 1000 + 1);
+    assert.equal(calls, 1);
+    assert.equal(manualCalls, 0);
+  } finally { app.close(); }
+});
