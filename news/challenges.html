@@ -1192,30 +1192,61 @@
     let currentStatus = 'all';
     let currentCategory = 'all';
 
+    // A denied or full browser store must not prevent the free practice page
+    // from rendering. Keep unsaved guest edits in this page only, never in
+    // the signed-in account's state.
+    let guestDraft = null;
+    let guestStorageUnavailable = false;
+    const copyChallenges = rows => rows.map(row => ({ ...row }));
+    function guestStatus() {
+      return guestStorageUnavailable
+        ? 'Browser storage is unavailable. Guest progress will be lost when you reload or close this page.'
+        : 'Guest progress stays in this browser.';
+    }
+
     function loadState() {
       if(sharedChallenges?.sync.uid)return challengeData.map(base=>({...base,...(sharedChallenges.accountData('challenges',base.id)||{})}));
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (!saved) return challengeData;
-
+      if (guestStorageUnavailable && guestDraft) return copyChallenges(guestDraft);
+      let saved;
       try {
-        const parsed = JSON.parse(saved);
-        return challengeData.map(base => {
-          const savedItem = parsed.find(x => x.id === base.id);
-          return savedItem ? { ...base, ...savedItem } : base;
-        });
+        saved = localStorage.getItem(STORAGE_KEY);
       } catch {
-        return challengeData;
+        guestStorageUnavailable = true;
+        guestDraft = guestDraft || copyChallenges(challengeData);
+        return copyChallenges(guestDraft);
       }
+      let rows = challengeData;
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          rows = challengeData.map(base => {
+            const savedItem = parsed.find(x => x.id === base.id);
+            return savedItem ? { ...base, ...savedItem } : base;
+          });
+        } catch {
+          // Preserve the existing fallback for malformed stored data.
+        }
+      }
+      guestDraft = copyChallenges(rows);
+      return copyChallenges(guestDraft);
     }
 
     let challenges = loadState();
 
     function saveState() {
       if(sharedChallenges?.sync.uid){const changes=challenges.filter(row=>JSON.stringify(sharedChallenges.accountData('challenges',row.id))!==JSON.stringify(row)).map(row=>({domain:'challenges',id:row.id,data:{...row,target:100}}));if(changes.length)sharedChallenges.saveMany(changes).catch(error=>{const status=document.getElementById('challengeSyncStatus');status.textContent=error.message;});return;}
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(challenges));
+      guestDraft = copyChallenges(challenges);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(challenges));
+        guestStorageUnavailable = false;
+      } catch {
+        guestStorageUnavailable = true;
+      }
+      challengeSyncStatus.textContent = guestStatus();
     }
     const challengeSyncStatus=document.createElement('p');challengeSyncStatus.id='challengeSyncStatus';challengeSyncStatus.setAttribute('role','status');document.getElementById('challengeGrid').before(challengeSyncStatus);
-    import('/assets/js/account-sync.js?v=20261115-intelligence-1').then(api=>{sharedChallenges=api;api.offerImport('challenges-local','Import earlier practice challenges',()=>{try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]').map(row=>({domain:'challenges',id:row.id,data:{...row,target:100}}));}catch{return [];}});api.subscribe(sync=>{challenges=loadState();renderChallenges();challengeSyncStatus.textContent=sync.uid?(sync.status==='synced'?'Practice progress shared with your iPhone.':sync.error||'Loading shared progress…'):'Guest progress stays in this browser.';});}).catch(()=>{});
+    challengeSyncStatus.textContent = guestStatus();
+    import('/assets/js/account-sync.js?v=20261115-intelligence-1').then(api=>{sharedChallenges=api;api.offerImport('challenges-local','Import earlier practice challenges',()=>{try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]').map(row=>({domain:'challenges',id:row.id,data:{...row,target:100}}));}catch{return [];}});api.subscribe(sync=>{challenges=loadState();renderChallenges();challengeSyncStatus.textContent=sync.uid?(sync.status==='synced'?'Practice progress shared with your iPhone.':sync.error||'Loading shared progress…'):guestStatus();});}).catch(()=>{});
 
 
     function getCategoryLabel(category) {

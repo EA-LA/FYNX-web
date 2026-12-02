@@ -132,3 +132,60 @@ try {
     setImmediate(() => challengesWin.close());
   }
 }
+
+
+// The free practice page must remain usable when guest browser storage is
+// denied or full, and must accurately describe session-only progress.
+{
+  const html = fs.readFileSync(path.join(__dirname, '..', 'news/challenges.html'), 'utf8');
+  const controller = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map(match => match[1]).find(source => source.includes('function setStatusFilter('));
+  for (const mode of ['denied', 'full', 'working']) {
+    const { window: win } = new JSDOM(html, {
+      url: 'https://www.fynxfinanceworld.com/news/challenges.html', runScripts: 'outside-only'
+    });
+    const doc = win.document;
+    const key = 'fynx_challenges_state_v1';
+    try {
+      if (mode === 'denied') {
+        Object.defineProperty(win, 'localStorage', {
+          configurable: true,
+          get() { throw new win.DOMException('Blocked', 'SecurityError'); }
+        });
+      } else {
+        win.localStorage.setItem(key, JSON.stringify([{ id: 'fx-1', progress: 42, completed: false }]));
+        if (mode === 'full') {
+          win.Storage.prototype.setItem = function () {
+            throw new win.DOMException('Full', 'QuotaExceededError');
+          };
+        }
+      }
+      win.eval(controller);
+      assert.equal(doc.querySelectorAll('#challengeGrid article').length, 8);
+      if (mode !== 'denied') {
+        assert.match(doc.querySelector('#challengeGrid article').textContent, /42%/);
+      }
+      const status = doc.getElementById('challengeSyncStatus');
+      if (mode === 'denied') assert.match(status.textContent, /lost when you reload/);
+      doc.querySelector('[data-action="done"][data-id="fx-1"]').click();
+      assert.equal(doc.getElementById('completedCount').textContent, '1');
+      assert.match(doc.querySelector('#challengeGrid article').textContent, /Completed successfully/);
+      doc.querySelector('#categoryFilters [data-category="forex"]').click();
+      assert.equal(doc.querySelectorAll('#challengeGrid article').length, 2);
+      assert.equal(doc.getElementById('completedCount').textContent, '1');
+      if (mode === 'working') {
+        assert.match(status.textContent, /stays in this browser/);
+        assert.equal(JSON.parse(win.localStorage.getItem(key))[0].completed, true);
+      } else {
+        assert.match(status.textContent, /lost when you reload/);
+        if (mode === 'full') assert.equal(JSON.parse(win.localStorage.getItem(key))[0].progress, 42);
+      }
+      doc.querySelector('[data-action="reset"][data-id="fx-1"]').click();
+      assert.equal(doc.getElementById('completedCount').textContent, '0');
+      assert.match(doc.querySelector('#challengeGrid article').textContent, /0%/);
+    } finally {
+      setImmediate(() => win.close());
+    }
+  }
+  console.log('Practice Challenges: guest storage denial, quota failure and normal persistence passed');
+}
