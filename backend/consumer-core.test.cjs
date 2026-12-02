@@ -748,3 +748,11 @@ test('paid risk planner reports the entire unused budget when no position is mod
  const scenarios=run('scenarios',risk);
  for(const row of [scenarios.base,...scenarios.scenarios])for(const key of ['unusedRiskBudget','lossAtStopPctOfEquity','profitAtTargetPctOfEquity'])assert.equal(Object.hasOwn(row,key),false);
 });
+
+test('paid watchlist rejects supplied non-text notes instead of silently discarding them',()=>{
+ const symbols=['AAPL'];
+ for(const notes of [null,42,false,['research'],{text:'research'}]){
+  assert.throws(()=>run('watchlist',{symbols,notes}),/Research notes must be text/);
+ }
+ for(const notes of [undefined,'','  preserve spacing\n'])assert.equal(run('watchlist',{symbols,notes}).notes,notes??'');
+});
