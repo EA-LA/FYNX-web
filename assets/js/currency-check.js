@@ -24,6 +24,9 @@
     const shortfall = atReference - received; // in the target currency; < 0 means your rate is better
     const markupPct = (reference - rate) / reference * 100;
     const ratio = rate / reference;
+    const shortfallSource = shortfall / reference;
+    if (!positive(received) || !positive(atReference) || !positive(ratio) ||
+        ![shortfall, shortfallSource, markupPct].every(Number.isFinite)) return null;
     // Rates more than 50% apart are almost always a typo or a rate quoted the other way round.
     const farApart = ratio > 1.5 || ratio < 1 / 1.5;
     // One rate close to 1 / the other while the two differ by more than 10%: probably
@@ -33,7 +36,7 @@
       received,
       atReference,
       shortfall,
-      shortfallSource: shortfall / reference,
+      shortfallSource,
       markupPct,
       better: shortfall < 0,
       same: Math.abs(markupPct) < 1e-9,
@@ -49,12 +52,13 @@
     const hasYours = positive(amount);
     if (hasYours && !list.some(a => Math.abs(a - amount) < 1e-9)) list.push(amount);
     list.sort((a, b) => a - b);
-    return list.map(a => ({
+    const rows = list.map(a => ({
       amount: a,
       forward: a * rate,
       backward: a / rate,
       yours: hasYours && Math.abs(a - amount) < 1e-9
     }));
+    return rows.every(row => positive(row.forward) && positive(row.backward)) ? rows : [];
   }
 
   return { providerCost, quickAmounts, STANDARD_AMOUNTS };
