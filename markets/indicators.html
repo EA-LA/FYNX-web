@@ -25,6 +25,9 @@
     .head{font-weight:800;color:var(--muted)}
     .good,.warn,.bad{font-weight:800}
     .good{color:#6f6f6f}.warn{color:#909090}.bad{color:#656565}
+    .tech-market-control{display:grid;gap:.4rem;margin:.75rem 0;font-weight:700}
+    .tech-market-control select{width:100%;min-width:0;min-height:44px;padding:.6rem .8rem;border:1px solid var(--border-strong);border-radius:12px;background:var(--bg);color:var(--text);font:inherit}
+    .tech-market-control select:focus-visible,#techWidgetReload:focus-visible{outline:2px solid var(--text);outline-offset:3px}
     .widget{min-height:400px;border:1px solid var(--border);border-radius:20px;overflow:hidden;background:var(--panel-2)}
     @media (max-width:1050px){.grid,.row{grid-template-columns:1fr}}
   .grid,.grid-2{align-items:start}
@@ -84,7 +87,7 @@
         <h1>Macro and market indicators in one place.</h1>
         <p class="desc">Use this page to review trend strength, momentum, risk conditions, and asset behavior before entering a trade.</p>
 
-        <h2>Indicator reference</h2><p class="desc">Illustrative readings below explain the terms. Current EUR/USD analysis appears in the TradingView panel.</p><div class="table">
+        <h2>Indicator reference</h2><p class="desc">Illustrative readings below explain the terms. Select a market in the TradingView panel to request its technical analysis.</p><div class="table">
           <div class="row head"><div>Indicator</div><div>Example asset</div><div>Example reading</div><div>Meaning</div></div>
           <div class="row"><div>RSI</div><div>EUR/USD</div><div class="warn">Neutral</div><div>No clear extreme</div></div>
           <div class="row"><div>MACD</div><div>BTC</div><div class="good">Bullish</div><div>Momentum rising</div></div>
@@ -96,6 +99,20 @@
 
       <div class="card">
         <h2 style="margin-bottom:1rem">Technical Overview Widget</h2>
+        <div class="tech-market-control">
+          <label for="techMarket">Market</label>
+          <select id="techMarket" aria-describedby="techMarketHelp">
+            <option value="FX:EURUSD">EUR/USD</option>
+            <option value="FX:GBPUSD">GBP/USD</option>
+            <option value="FX:USDJPY">USD/JPY</option>
+            <option value="OANDA:XAUUSD">Gold (XAU/USD)</option>
+            <option value="BITSTAMP:BTCUSD">Bitcoin (BTC/USD)</option>
+            <option value="BITSTAMP:ETHUSD">Ethereum (ETH/USD)</option>
+            <option value="FOREXCOM:SPXUSD">S&amp;P 500</option>
+            <option value="NASDAQ:AAPL">Apple (AAPL)</option>
+          </select>
+        </div>
+        <p class="desc" id="techMarketHelp">The embedded provider supplies the ratings and interval choices; coverage and delays vary by market. Ratings are not trade instructions.</p>
         <p class="desc" id="techWidgetStatus" role="status"></p>
         <button class="btn" id="techWidgetReload" type="button" aria-disabled="true">Reload widget</button>
         <div class="widget" id="techWidget"></div>
@@ -117,12 +134,21 @@
     const wrap=document.getElementById("techWidget");
     const status=document.getElementById("techWidgetStatus");
     const reload=document.getElementById("techWidgetReload");
+    const market=document.getElementById("techMarket");
+    const markets=new Map([
+      ["FX:EURUSD","EUR/USD"],["FX:GBPUSD","GBP/USD"],["FX:USDJPY","USD/JPY"],
+      ["OANDA:XAUUSD","Gold (XAU/USD)"],["BITSTAMP:BTCUSD","Bitcoin (BTC/USD)"],
+      ["BITSTAMP:ETHUSD","Ethereum (ETH/USD)"],["FOREXCOM:SPXUSD","S&P 500"],["NASDAQ:AAPL","Apple (AAPL)"]
+    ]);
+    let selectedMarket=markets.has(market.value)?market.value:"FX:EURUSD";
+    market.value=selectedMarket;
     let stopWatching=()=>{}, renderId=0;
     function renderWidget(){
       const id=++renderId;
+      const symbol=selectedMarket, label=markets.get(symbol);
       stopWatching();
       wrap.hidden=false;
-      status.textContent="Opening the TradingView widget…";
+      status.textContent="Opening the TradingView widget for "+label+"…";
       reload.setAttribute("aria-disabled","true");
       wrap.innerHTML='<div class="tradingview-widget-container" style="height:100%;width:100%"><div id="technical-analysis" style="height:100%;width:100%"></div></div>';
       const s=document.createElement("script");
@@ -132,7 +158,7 @@
         interval:"1h",
         width:"100%",
         height:"100%",
-        symbol:"FX:EURUSD",
+        symbol,
         showIntervalTabs:true,
         displayMode:"single",
         locale:"en",
@@ -147,7 +173,7 @@
       function checkFrame(){
         if(id!==renderId||!container.querySelector("iframe"))return false;
         stopWatching();
-        status.textContent="";
+        status.textContent="Widget opened for "+label+". TradingView readings may be delayed or unavailable.";
         enableReload();
         return true;
       }
@@ -157,7 +183,7 @@
       }
       timer=setTimeout(()=>{
         if(id!==renderId||checkFrame())return;
-        status.textContent="The TradingView widget has not appeared. Reload the widget or use the indicator reference.";
+        status.textContent="The TradingView widget has not appeared for "+label+". Reload the widget or use the indicator reference.";
         enableReload();
       },15000);
       s.onload=checkFrame;
@@ -165,11 +191,17 @@
         if(id!==renderId)return;
         stopWatching();
         wrap.hidden=true;
-        status.textContent="Could not load the TradingView widget. Reload the widget or use the indicator reference.";
+        status.textContent="Could not load the TradingView widget for "+label+". Reload the widget or use the indicator reference.";
         enableReload();
       };
       container.appendChild(s);
     }
+    market.addEventListener("change",()=>{
+      if(!markets.has(market.value)){market.value=selectedMarket;return;}
+      if(market.value===selectedMarket)return;
+      selectedMarket=market.value;
+      renderWidget();
+    });
     reload.addEventListener("click",()=>{
       if(reload.getAttribute("aria-disabled")!=="true")renderWidget();
     });
