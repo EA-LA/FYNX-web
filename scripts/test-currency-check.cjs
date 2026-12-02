@@ -65,3 +65,53 @@ test("quick amounts include and mark yours, sorted, no duplicates", () => {
   assert.equal(same.find(r => r.amount === 1000).yours, true);
   assert.deepEqual(quickAmounts(100, 0), []);
 });
+
+test("reference cost rejects arithmetic overflow and underflow", () => {
+  assert.equal(providerCost(1e308, 1, 2), null);
+  assert.equal(providerCost(1e-200, 1, 1e-200), null);
+  assert.equal(providerCost(1, 1e308, 1e-308), null);
+  assert.equal(providerCost(1e-200, 1e-200, 1), null);
+  close(providerCost(100, 0.9, 1).shortfall, 10);
+});
+
+test("quick table never returns unrepresentable conversions", () => {
+  assert.deepEqual(quickAmounts(1, 1e307), []);
+  assert.deepEqual(quickAmounts(1, 1e-307), []);
+  assert.deepEqual(quickAmounts(1e-200, 1e-200), []);
+  assert.ok(quickAmounts(100, 0.92).every(row =>
+    Number.isFinite(row.forward) && row.forward > 0 &&
+    Number.isFinite(row.backward) && row.backward > 0));
+});
+
+test("main conversion distinguishes invalid rate from unrepresentable result", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../tools/currency.html"), "utf8");
+  const start = html.indexOf("    function calculateConversion()");
+  const end = html.indexOf("    // A result is valid only", start);
+  const amountInput = { value: "" }, customRateInput = { value: "" };
+  const fromCurrency = { value: "USD" }, toCurrency = { value: "EUR" };
+  const resultArea = {};
+  let rendered = null;
+  const calc = new Function("amountInput", "customRateInput", "fromCurrency", "toCurrency", "resultArea", "renderResult",
+    html.slice(start, end) + "\nreturn calculateConversion;")(
+      amountInput, customRateInput, fromCurrency, toCurrency, resultArea, (...args) => { rendered = args; });
+  for (const [amount, rate] of [["1e-200", "1e-200"], ["1e308", "2"], ["1", "5e-324"]]) {
+    amountInput.value = amount; customRateInput.value = rate;
+    calc();
+    assert.equal(rendered, null);
+    assert.ok(resultArea.textContent.includes("numeric range"));
+  }
+  amountInput.value = "100"; customRateInput.value = "0.92";
+  calc();
+  assert.deepEqual(rendered, [100, "USD", "EUR", 0.92]);
+});
+
+test("tiny nonzero values do not display as zero", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../tools/currency.html"), "utf8");
+  const start = html.indexOf("    function formatNumber(");
+  const end = html.indexOf("    function populateCurrencies()", start);
+  const { formatNumber, formatMoney } = new Function(html.slice(start, end) + "\nreturn { formatNumber, formatMoney };")();
+  assert.ok(Number(formatNumber(1e-10, 8)) > 0);
+  assert.ok(Number(formatMoney(1e-9)) > 0);
+  assert.equal(formatNumber(0.92, 8), "0.92");
+  assert.equal(formatMoney(100), "100.00");
+});

@@ -403,7 +403,7 @@
 <meta name="description" content="Convert currencies using a verified exchange rate you enter. The calculator does not provide live exchange rates.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <style>.scenario-link-status{margin:10px 0 0;font-size:13px;line-height:1.5;color:inherit;opacity:.85}.scenario-link-status:empty{display:none}.scenario-link-box{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:16px;padding:10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit}</style>
-<script src="/assets/js/currency-check.js?v=20261126-site-qa-113" defer></script>
+<script src="/assets/js/currency-check.js?v=20261202-finite-results" defer></script>
 <script src="/assets/vendor/decimal.js" defer></script>
 <script src="/assets/js/currency-offer-compare.js?v=20261127" defer></script>
 <script src="/assets/js/scenario-link.js?v=20261111-scenario-privacy-4" defer></script>
@@ -604,6 +604,7 @@
     const resultArea = document.getElementById("resultArea");
 
     function formatNumber(value, max = 6) {
+      if (value !== 0 && Math.abs(value) < 0.5 * 10 ** -max) return value.toExponential(3);
       return new Intl.NumberFormat("en-US", {
         minimumFractionDigits: 0,
         maximumFractionDigits: max
@@ -611,6 +612,7 @@
     }
 
     function formatMoney(value) {
+      if (value !== 0 && Math.abs(value) < 0.5e-6) return value.toExponential(3);
       return new Intl.NumberFormat("en-US", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 6
@@ -669,7 +671,7 @@
       const reference = Number(raw);
       const check = window.FynxCurrencyCheck && window.FynxCurrencyCheck.providerCost(amount, rate, reference);
       if (!check) {
-        return `<div class="cx-card"><h3>Cost of your rate</h3><p>Enter a reference rate greater than 0 (${to} per 1 ${from}) to compare, or leave it blank.</p></div>`;
+        return `<div class="cx-card"><h3>Cost of your rate</h3><p>Enter a reference rate greater than 0 (${to} per 1 ${from}) to compare, or leave it blank. Check that the conversion is within the calculator’s numeric range.</p></div>`;
       }
       const pct = formatNumber(Math.abs(check.markupPct), 2);
       let body;
@@ -695,7 +697,7 @@
 
     function quickAmountsHtml(amount, from, to, rate) {
       const rows = window.FynxCurrencyCheck ? window.FynxCurrencyCheck.quickAmounts(amount, rate) : [];
-      if (!rows.length) return "";
+      if (!rows.length) return `<div class="cx-card"><h3>Quick amounts at this rate</h3><p>The comparison table is unavailable because the calculations could not be completed safely.</p></div>`;
       const body = rows.map(r => `<tr${r.yours ? ' class="cx-yours"' : ""}><td>${formatNumber(r.amount, 6)}${r.yours ? '<span class="cx-tag">yours</span>' : ""}</td><td>${formatAmount(r.forward)}</td><td>${formatAmount(r.backward)}</td></tr>`).join("");
       return `<div class="cx-card"><h3>Quick amounts at this rate</h3>
         <div class="cx-table-wrap"><table class="cx-table"><caption class="sr-only">Amounts converted both ways at your rate</caption>
@@ -732,9 +734,14 @@
       }
 
       const rate = Number(customRateRaw);
-      if (!customRateRaw || !Number.isFinite(rate) || rate <= 0 || !Number.isFinite(amount * rate) || !Number.isFinite(1 / rate)) {
+      if (!customRateRaw || !Number.isFinite(rate) || rate <= 0) {
         resultArea.className = "result-box";
         resultArea.textContent = "Enter a valid exchange rate greater than 0 from your chosen provider. No rate is supplied automatically.";
+        return;
+      }
+      if (!Number.isFinite(amount * rate) || amount * rate <= 0 || !Number.isFinite(1 / rate) || 1 / rate <= 0) {
+        resultArea.className = "result-box";
+        resultArea.textContent = "This conversion is outside the calculator’s numeric range. Check the amount and rate.";
         return;
       }
       renderResult(amount, from, to, rate);
