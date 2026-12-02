@@ -108,6 +108,12 @@
 .fx-ql-chart{position:relative;flex:1;min-height:110px}
 .fx-ql-chart svg{display:block;width:100%;height:100%}
 .fx-ql-note{margin:0;color:var(--mu);font-size:11px;line-height:1.5}
+.fx-ql-streaks summary{cursor:pointer;min-height:44px;padding:12px 0;box-sizing:border-box;font-weight:600}
+.fx-ql-streaks summary:focus-visible{outline:2px solid var(--am,#ffb000);outline-offset:2px}
+.fx-ql-streaks ol{margin:8px 0;padding-inline-start:22px}
+.fx-ql-streaks li{margin-block:8px;overflow-wrap:anywhere}
+.fx-ql-streaks li small{display:block;color:var(--mu);line-height:1.5}
+
 .fx-ql-gauge{position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,#3ecf8e 0%,#c9d36a 45%,#ffb000 75%,#ff3b30 100%)}
 .fx-ql-gauge i{position:absolute;top:-4px;width:3px;height:16px;background:#fff;box-shadow:0 0 0 2px #05080a;border-radius:2px;transform:translateX(-1px)}
 .fx-ql-tip{position:absolute;z-index:3;pointer-events:none;padding:6px 8px;background:rgba(8,11,10,.95);border:1px solid var(--ln2);font:500 11px/1.5 'IBM Plex Mono',monospace;color:var(--tx);white-space:nowrap}
@@ -544,6 +550,47 @@
     const l2 = svg('text', {x: padL + 4, y: padT + 10, fill: '#9aa79f', 'font-size': 9.5, 'font-family': 'IBM Plex Mono, monospace'}); l2.textContent = 'median · 25–75% · 5–95%'; s.append(l2);
     box.replaceChildren(s);
   }
+  function varMissStreaks(rows, method) {
+    const streaks = [];
+    let run = null;
+    for (const row of rows) {
+      const cutoff = -row?.[method];
+      if (typeof row?.date !== 'string' || !row.date || !finite(row.r) || !finite(row[method]) || !(row.r < cutoff)) {
+        run = null;
+        continue;
+      }
+      const excess = cutoff - row.r;
+      const worst = {date: row.date, actual: row.r, cutoff, excess};
+      if (!run) {
+        run = {start: row.date, end: row.date, count: 1, worst};
+        streaks.push(run);
+      } else {
+        run.end = row.date;
+        run.count++;
+        if (excess > run.worst.excess) run.worst = worst;
+      }
+    }
+    return streaks.sort((a, b) => b.count - a.count || b.worst.excess - a.worst.excess || a.start.localeCompare(b.start)).slice(0, 5);
+  }
+  function renderVarMissStreaks(host, rows, method) {
+    const streaks = varMissStreaks(rows, method);
+    if (!streaks.length) {
+      host.replaceChildren(el('p', 'fx-ql-note', 'No VaR misses for this method in the available backtest observations.'));
+      return;
+    }
+    const list = el('ol');
+    for (const run of streaks) {
+      const span = run.start === run.end ? run.start : `${run.start} to ${run.end}`;
+      const li = el('li', '', `${span} · ${run.count} observation${run.count === 1 ? '' : 's'}`);
+      const w = run.worst;
+      const roundPct = v => Math.abs(v) < 0.00005 ? '0.00%' : (v < 0 ? '−' : '') + pct(Math.abs(v));
+      const excess = w.excess < 0.00005 ? '<0.01' : (w.excess * 100).toFixed(2);
+      li.append(el('small', '', `Worst excess on ${w.date}: actual ${roundPct(w.actual)}, VaR cutoff ${roundPct(w.cutoff)}, ${excess} pp beyond`));
+      list.append(li);
+    }
+    host.replaceChildren(list);
+  }
+
   function backtestChart(box, r, key2) {
     const N = r.bt.length;
     box.hidden = !N;
@@ -568,7 +615,7 @@
     if (!t) return el('p', 'fx-ql-note', 'Not enough history for a backtest.');
     const ok = t.p >= 0.05, many = t.x > t.expected, box = el('div', 'fx-ql-verdict');
     box.style.borderColor = ok ? '#3ecf8e' : '#ff3b30';
-    box.textContent = `${label}: reality was worse than the model on ${t.x} of ${t.N} days (${pct(t.rate, 1)}), against ${t.expected.toFixed(1)} expected at ${Math.round(V.conf * 100)}%. Kupiec test p = ${t.p.toFixed(3)} → ${ok ? 'the model’s miss rate is consistent with its confidence level.' : many ? 'the model underestimates risk (too many misses).' : 'the model is too conservative (too few misses).'}${t.clusters ? ` ${t.clusters} misses came on back-to-back days (risk clusters).` : ''}`;
+    box.textContent = `${label}: reality was worse than the model on ${t.x} of ${t.N} days (${pct(t.rate, 1)}), against ${t.expected.toFixed(1)} expected at ${Math.round(V.conf * 100)}%. Kupiec test p = ${t.p.toFixed(3)} → ${ok ? 'the model’s miss rate is consistent with its confidence level.' : many ? 'the model underestimates risk (too many misses).' : 'the model is too conservative (too few misses).'}${t.clusters ? ` ${t.clusters} adjacent miss pair${t.clusters === 1 ? '' : 's'} in the available observations.` : ''}`;
     return box;
   }
 
@@ -674,9 +721,20 @@
     const btTabs = el('div', 'fx-ql-row'); let which = 'hs';
     const bb = el('div', 'fx-ql-chart'); bb.style.height = '240px';
     const vbox = el('div');
-    const show = k => { which = k; [...btTabs.children].forEach(b => b.classList.toggle('on', b.dataset.k === k)); backtestChart(bb, r, k); vbox.replaceChildren(verdict(k === 'hs' ? r.hs : r.pn, k === 'hs' ? 'Historical simulation' : 'Normal (parametric)')); };
+    const streaks = el('details', 'fx-ql-streaks');
+    const streakResult = el('div');
+    streakResult.setAttribute('aria-live', 'polite');
+    streaks.append(el('summary', '', 'Inspect VaR miss streaks'), el('p', 'fx-ql-note', 'Up to five streaks, longest first. Counts consecutive available backtest observations, not calendar days. Some closes may be carried forward and some dates may be omitted.'), streakResult);
+    streaks.hidden = !r.bt.length;
+    const show = k => {
+      which = k;
+      [...btTabs.children].forEach(b => b.classList.toggle('on', b.dataset.k === k));
+      backtestChart(bb, r, k);
+      vbox.replaceChildren(verdict(k === 'hs' ? r.hs : r.pn, k === 'hs' ? 'Historical simulation' : 'Normal (parametric)'));
+      if (r.bt.length) renderVarMissStreaks(streakResult, r.bt, k);
+    };
     for (const [k, l] of [['hs', 'Historical simulation'], ['pn', 'Normal (parametric)']]) { const b = btn(l, 'fx-ql-btn', () => show(k)); b.dataset.k = k; btTabs.append(b); }
-    bc.append(btTabs, bb, vbox, el('p', 'fx-ql-note', `Each day, the model's 1-day VaR is estimated from the previous 250 trading days only, then compared with that day's real return. Red bars are the days reality was worse. A good model misses about ${Math.round((1 - V.conf) * 100)}% of days; the Kupiec test checks whether the miss rate is statistically different from that.`));
+    bc.append(btTabs, bb, vbox, el('p', 'fx-ql-note', `Each day, the model's 1-day VaR is estimated from the previous 250 trading days only, then compared with that day's real return. Red bars are the days reality was worse. A good model misses about ${Math.round((1 - V.conf) * 100)}% of days; the Kupiec test checks whether the miss rate is statistically different from that.`), streaks);
     out.append(bc);
     const how = el('div', 'fx-ql-card'); how.append(el('h3', '', 'METHOD'));
     for (const t of [`Daily log returns from ${r.A.dates[0]} to ${r.A.dates.at(-1)} (${r.A.dates.length} common trading days, Yahoo Finance adjusted closes).`, 'Normal: correlated daily returns drawn from the mean and covariance (Cholesky factor). Fat tails: the same correlation with a multivariate Student-t (4 degrees of freedom), which gives more extreme days. Bootstrap: whole historical days drawn at random, keeping real cross-asset moves.', `Each of the ${PATHS.toLocaleString()} paths compounds ${V.horizon} day${V.horizon > 1 ? 's' : ''} and the portfolio is revalued at the end. Random numbers are seeded, so the same inputs give the same answer.`, 'A model, not a guarantee: VaR says nothing about how bad the worst days beyond it can be, and history may not repeat.']) how.append(el('p', 'fx-ql-note', t));
@@ -700,5 +758,5 @@
       grid: {cols: '1fr 1fr 1fr 1fr 1fr 1fr', areas: ['s1 s1 s1 s2 s2 s2', 's1 s1 s1 s2 s2 s2', 's3 s3 s4 s5 s6 s7']}};
     const wi = T.DESK_ORDER.indexOf('world'); T.DESK_ORDER.splice(wi >= 0 ? wi + 1 : 1, 0, 'quant');
   }
-  T.QuantLab = {loadCloses, alignedReturns, quantile, erfc, cholesky, topEigen, kpis, UNIVERSE, SECTOR_OF, lossThresholdStats, panicDateComparison};
+  T.QuantLab = {loadCloses, alignedReturns, quantile, erfc, cholesky, topEigen, kpis, UNIVERSE, SECTOR_OF, lossThresholdStats, panicDateComparison, varMissStreaks};
 });

@@ -1526,6 +1526,7 @@ for (const width of [1365, 390]) {
           const chart = card.getByRole('img', {name: /Daily portfolio returns/});
           if (count === 250) {
             assert.equal(await chart.count(), 0);
+            assert.equal(await card.locator('.fx-ql-streaks').isVisible(), false);
             assert.equal(await card.locator('.fx-ql-chart').isVisible(), false);
             assert.equal(await card.getByText('Not enough history for a backtest.', {exact: true}).isVisible(), true);
             continue;
@@ -1558,16 +1559,67 @@ for (const width of [1365, 390]) {
   }
 }
 
-test('MCVAR with an exhausted analysis allowance remains locked before requesting closes', async () => {
-  const {ctx, page, seen} = await boot({plan: {tier: 'free', used: 5}});
-  try {
-    await command(page, 'MCVAR');
-    const body = page.locator('#fx-page-body');
-    await body.locator('.fxp-lock').waitFor();
-    assert.match(await body.locator('.fxp-lock').innerText(), /Portfolio risk simulator is ready/);
-    assert.equal(await body.locator('.fx-ql-page').count(), 0);
-    assert.equal(seen.some(url => new URL(url).searchParams.get('op') === 'closes'), false);
-  } finally {
-    await ctx.close();
-  }
-});
+for (const width of [1365, 390]) {
+  test(`MCVAR with no remaining analysis allowance stays locked before requesting closes at ${width}px`, async () => {
+    const phone = width === 390;
+    const {ctx, page, seen} = await boot({width, phone, plan: {tier: 'free', used: 5}});
+    try {
+      await command(page, phone ? 'RISKSIM' : 'MCVAR');
+      const body = page.locator('#fx-page-body');
+      const lock = body.locator('.fxp-lock');
+      await lock.waitFor();
+      assert.match(await lock.innerText(), /Portfolio risk simulator is ready/);
+      assert.equal(await body.locator('.fx-ql-page, .fx-ql-streaks').count(), 0);
+      assert.equal(seen.some(url => new URL(url).searchParams.get('op') === 'closes'), false);
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test(`MCVAR shows ranked VaR miss streaks for the selected method at ${width}px`, async () => {
+    const returns = Array.from({length: 250}, (_, i) => i === 5 ? -0.2 : i % 2 ? -0.01 : 0.01)
+      .concat([-0.018, -0.06, -0.017, 0.015, -0.10, -0.017, 0.015, -0.015, 0.015, -0.012]);
+    const data = mcvarCloses(returns.length), prices = [100];
+    for (const r of returns) prices.push(prices.at(-1) * (1 + r));
+    data.series = {SPY: prices, TLT: prices.map(p => p * 1.1)};
+    let loads = 0;
+    const {ctx, page, errors} = await boot({width, phone: width === 390, plan: {tier: 'pro'}, intercept(url, route, json) {
+      if (url.pathname === '/fn/market.js' && url.searchParams.get('op') === 'closes' &&
+          url.searchParams.get('symbols')?.split(',').every(s => s === 'SPY' || s === 'TLT')) {
+        loads++; return json(route, data);
+      }
+    }});
+    const activate = node => width === 390 ? node.tap() : node.press('Enter');
+    try {
+      await command(page, width === 390 ? 'RISKSIM' : 'MCVAR');
+      const card = page.locator('.fx-ql-card').filter({has: page.getByRole('heading', {name: 'DID REALITY BEAT THE MODEL? (1-DAY VAR BACKTEST)'})});
+      await card.waitFor();
+      await page.clock.runFor(100);
+      const summary = card.getByText('Inspect VaR miss streaks', {exact: true});
+      const list = card.getByRole('list');
+      await activate(summary);
+      const dates = data.dates.slice(251);
+      const rows = () => list.getByRole('listitem').allTextContents();
+      const historical = await rows();
+      assert.equal(historical.length, 4);
+      assert.ok(historical[0].includes(`${dates[0]} to ${dates[2]} · 3 observations`));
+      assert.ok(historical[0].includes(`Worst excess on ${dates[1]}: actual −6.00%, VaR cutoff −1.00%, 5.00 pp beyond`));
+      assert.ok(historical[1].includes(`${dates[4]} to ${dates[5]} · 2 observations`), 'length ranks above worse pair excess');
+      assert.ok(historical[2].startsWith(dates[7]));
+      assert.ok(historical[3].startsWith(dates[9]));
+      assert.match(await card.locator('.fx-ql-verdict').innerText(), /7 of 10 days/);
+      const normal = card.getByRole('button', {name: 'Normal (parametric)', exact: true});
+      await activate(normal);
+      const parametric = await rows();
+      assert.equal(parametric.length, 2);
+      assert.ok(parametric[0].includes(`${dates[4]} · 1 observation`));
+      assert.ok(parametric[1].includes(`${dates[1]} · 1 observation`));
+      assert.match(await card.locator('.fx-ql-verdict').innerText(), /2 of 10 days/);
+      if (width !== 390) assert.equal(await normal.evaluate(node => document.activeElement === node), true);
+      assert.equal(await card.evaluate(node => node.scrollWidth <= node.clientWidth + 1), true, 'no horizontal overflow');
+      assert.equal(loads, 1);
+      assert.equal((await usageCharges(page)).filter(c => c.key.startsWith('Portfolio risk simulator|')).length, 1);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+}
