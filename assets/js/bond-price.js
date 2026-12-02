@@ -69,11 +69,16 @@
     };
   }
 
-  function parseNumber(text) {
-    const cleaned = String(text == null ? '' : text).replace(/[,$%\s]/g, '');
-    if (cleaned === '') return NaN;
-    if (!/^\d*\.?\d+$/.test(cleaned)) return NaN;
-    return Number(cleaned);
+  // Validate grouping before removing commas; unit marks belong at the edges.
+  function parseNumber(text, unit = 'any') {
+    let value = String(text == null ? '' : text).trim();
+    if (value.startsWith('$') && (unit === 'currency' || unit === 'any')) {
+      value = value.slice(1).trim();
+    } else if (value.endsWith('%') && (unit === 'percent' || unit === 'any')) {
+      value = value.slice(0, -1).trim();
+    }
+    if (!/^(?:\d*\.?\d+|[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?)$/.test(value)) return NaN;
+    return Number(value.replace(/,/g, ''));
   }
 
   const money = (v) => (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -89,11 +94,11 @@
     const status = f('bondStatus'), out = f('bondResult'), body = f('bondBody'), note = f('bondNote');
     function render() {
       const input = {
-        face: parseNumber(f('bondFace').value),
-        couponPct: parseNumber(f('bondCoupon').value),
-        years: parseNumber(f('bondYears').value),
+        face: parseNumber(f('bondFace').value, 'currency'),
+        couponPct: parseNumber(f('bondCoupon').value, 'percent'),
+        years: parseNumber(f('bondYears').value, 'plain'),
         freq: Number(f('bondFreq').value),
-        yieldPct: parseNumber(f('bondYield').value),
+        yieldPct: parseNumber(f('bondYield').value, 'percent'),
       };
       const res = analyse(input);
       body.textContent = '';
