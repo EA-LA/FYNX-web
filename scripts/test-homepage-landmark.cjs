@@ -23,6 +23,16 @@ assert.ok(at('</main>') < at('<!-- Footer -->'), 'Footer must remain outside mai
 assert.match(html, /\.fynx-skip-link:focus-visible\s*\{/);
 assert.match(html, /\.fynx-skip-link:focus,\s*\.fynx-skip-link:focus-visible/);
 
+// Keep the landing footer destinations and responsive keyboard navigation intact.
+const footer = html.match(/<footer>[\s\S]*?<\/footer>/);
+assert.ok(footer, 'Landing footer must exist');
+assert.equal([...footer[0].matchAll(/<a href="/g)].length, 25);
+assert.equal([...footer[0].matchAll(/class="footer-section"/g)].length, 4);
+assert.match(html, /footer \.footer-section a\s*\{[^}]*font-size: \.875rem;[^}]*overflow-wrap: anywhere;/);
+assert.match(html, /footer \.footer-section a:focus-visible\s*\{[^}]*outline: 2px solid #fff;[^}]*text-decoration: underline;/);
+assert.match(html, /@media \(max-width: 48rem\)\s*\{\s*html body\[data-fynx-layout="landing"\] > footer \.footer-section a\s*\{[^}]*justify-content: flex-start;[^}]*min-height: 44px;/);
+assert.match(html, /@media \(max-width: 24rem\)\s*\{\s*html body\[data-fynx-layout="landing"\] > footer \.footer-container\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\);/);
+
 // The guest Home workspace adds navigator/toolbars inside and outside its main.
 const home = fs.readFileSync(path.join(__dirname, '..', 'home.html'), 'utf8');
 assert.equal([...home.matchAll(/<main\b/g)].length, 1);
