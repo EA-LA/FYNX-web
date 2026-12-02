@@ -59,3 +59,95 @@ test('lot parser rejects ambiguous or malformed comma grouping', () => {
   assert.ok(carry({ lots: parseLots('1,5'), direction: 'long', baseRate: 4, quoteRate: 2 }).error);
   assert.ok(carry({ lots: parseLots('1,234,567'), direction: 'long', baseRate: 4, quoteRate: 2 }).error);
 });
+
+/* Execute the real public macro and carry scripts with deterministic synthetic
+ * response fixtures; no live observations or network access in these tests. */
+function macroFixture(payloads, source) {
+  const nodes = new Map(), listeners = new Map(), events = [];
+  function node() {
+    const attrs = new Map(), handlers = new Map();
+    return {
+      textContent: '', value: '', children: [],
+      append(...children) { this.children.push(...children); if (!this.value && children[0]?.value) this.value = children[0].value; },
+      replaceChildren(...children) { this.children = children; },
+      set selectedIndex(i) { this.value = this.children[i].value; },
+      setAttribute(k, v) { attrs.set(k, v); },
+      getAttribute(k) { return attrs.get(k); },
+      removeAttribute(k) { attrs.delete(k); },
+      classList: { toggle() {}, add() {}, remove() {} },
+      addEventListener(k, fn) { handlers.set(k, fn); },
+      trigger(k) { return handlers.get(k)(); }
+    };
+  }
+  const document = {
+    readyState: 'complete', body: { dataset: { macroKind: 'rates' } },
+    getElementById(id) { if (!nodes.has(id)) nodes.set(id, node()); return nodes.get(id); },
+    createElement: node, createTextNode: text => text,
+    addEventListener(k, fn) { listeners.set(k, fn); },
+    dispatchEvent(e) { events.push(e.detail); listeners.get(e.type)?.(e); }
+  };
+  document.getElementById('carryLots').value = '1';
+  document.getElementById('carryDirection').value = 'long';
+  const context = {
+    document, window: {}, AbortSignal: { timeout() {} },
+    CustomEvent: function(type, options) { this.type = type; this.detail = options.detail; },
+    fetch: async () => {
+      const payload = payloads.shift();
+      if (payload instanceof Error) throw payload;
+      return { ok: true, json: async () => payload };
+    }
+  };
+  const vm = require('node:vm');
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'assets/js/rate-carry.js'), 'utf8'), context);
+  vm.runInNewContext(source, context);
+  return { get: id => document.getElementById(id), events, refresh: () => document.getElementById('refreshData').trigger('click') };
+}
+const macroSource = () => fs.readFileSync(path.join(__dirname, '..', 'assets/js/macro-data.js'), 'utf8');
+const ratePayload = (base, quote, cacheStatus = 'fresh') => ({
+  rows: [{ area: 'US', value: base, observationDate: '2026-01-01' }, { area: 'XM', value: quote, observationDate: '2026-01-01' }],
+  fetchedAt: '2026-01-02T00:00:00Z', cacheStatus
+});
+const settleMacro = () => new Promise(resolve => setImmediate(resolve));
+
+test('public comparison and carry reject unavailable numerical observations without coercion', async () => {
+  for (const bad of [null, undefined, '', '4', NaN, Infinity]) {
+    for (const values of [[bad, 2], [4, bad]]) {
+      const f = macroFixture([ratePayload(...values)], macroSource());
+      await settleMacro();
+      assert.equal(f.get('rateDifference').textContent, 'Comparison unavailable');
+      assert.match(f.get('differenceDates').textContent, /Both published numerical observations/);
+      assert.equal(f.events.at(-1).baseRate, undefined);
+      assert.equal(f.events.at(-1).quoteRate, undefined);
+      assert.equal(f.get('carryResult').children.length, 0);
+    }
+  }
+  const f = macroFixture([ratePayload(0, -0.5)], macroSource());
+  await settleMacro();
+  assert.equal(f.get('rateDifference').textContent, '0.500 percentage points');
+  assert.equal(f.events.at(-1).baseRate, 0);
+  assert.equal(f.events.at(-1).quoteRate, -0.5);
+  assert.equal(f.get('carryResult').children.length, 1);
+});
+
+test('retained policy-rate comparisons explicitly warn after refresh failure and clear warning on recovery', async () => {
+  const f = macroFixture([ratePayload(4, 2), new Error('offline'), ratePayload(3, 2, 'stale'), ratePayload(3, 2)], macroSource());
+  await settleMacro();
+  assert.equal(f.get('rateDifference').textContent, '2.000 percentage points');
+  assert.doesNotMatch(f.get('differenceDates').textContent, /previously retrieved/);
+  await f.refresh();
+  assert.equal(f.get('rateDifference').textContent, '2.000 percentage points');
+  assert.match(f.get('differenceDates').textContent, /previously retrieved/);
+  await f.refresh();
+  assert.equal(f.get('rateDifference').textContent, '1.000 percentage points');
+  assert.match(f.get('differenceDates').textContent, /previously retrieved/);
+  await f.refresh();
+  assert.equal(f.get('rateDifference').textContent, '1.000 percentage points');
+  assert.doesNotMatch(f.get('differenceDates').textContent, /previously retrieved/);
+});
+
+test('a failed first load explicitly marks comparison unavailable without an estimate', async () => {
+  const f = macroFixture([new Error('offline')], macroSource());
+  await settleMacro();
+  assert.equal(f.get('rateDifference').textContent, 'Comparison unavailable');
+  assert.equal(f.get('carryResult').children.length, 0);
+});
