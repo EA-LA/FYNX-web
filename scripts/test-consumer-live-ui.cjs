@@ -1464,3 +1464,46 @@ test('paid Journal distinguishes an empty sample from real zero win rate and exp
   assert.equal(h.calls.some(d=>['save','delete'].includes(d.action)),false);
  }finally{h.close();}
 });
+
+
+test('Professional save keeps the current simulation comparison and its submitted assumptions',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const h=await load({user:true,tier:'pro',query:'?tool=simulation',handler:d=>{
+  if(d.action==='run'||d.action==='save')return {result:run(d.product,d.input)};
+ }});
+ const $=id=>h.document.getElementById(id),panel=()=>h.document.querySelector('.simulation-compare');
+ try{
+  $('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+  panel().querySelector('button').click();
+  $('tool-riskPct').value='2';
+  $('tool-riskPct').dispatchEvent(new h.document.defaultView.Event('input',{bubbles:true}));
+  $('workspaceName').value='Alternative risk scenario';
+  await $('saveTool').onclick();
+  assert.ok(panel(),'saving must not remove the simulation comparison');
+  assert.match(panel().textContent,/1% risk\/trade/);
+  assert.match(panel().textContent,/2% risk\/trade/);
+  assert.equal(panel().querySelectorAll('tbody tr').length,3);
+  assert.match($('status').textContent,/Workspace saved/);
+  assert.equal(h.calls.filter(d=>d.action==='run').length,1);
+  assert.equal(h.calls.filter(d=>d.action==='save').length,1);
+ }finally{h.close();}
+});
+
+test('Professional save does not restore a stale simulation comparison after inputs change',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ let finish;
+ const h=await load({user:true,tier:'pro',query:'?tool=simulation',handler:d=>{
+  if(d.action==='save')return new Promise(resolve=>{finish=()=>resolve({result:run(d.product,d.input)});});
+ }});
+ const $=id=>h.document.getElementById(id);
+ try{
+  $('workspaceName').value='Previous assumptions';
+  const pending=$('saveTool').onclick();
+  assert.equal(typeof finish,'function');
+  $('tool-riskPct').value='3';
+  $('tool-riskPct').dispatchEvent(new h.document.defaultView.Event('input',{bubbles:true}));
+  finish();await pending;
+  assert.equal(h.document.querySelector('.simulation-compare'),null);
+  assert.match($('status').textContent,/Workspace saved with the submitted inputs/);
+ }finally{h.close();}
+});

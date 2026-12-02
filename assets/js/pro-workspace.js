@@ -420,7 +420,8 @@ $('saveTool').onclick=()=>perform(async()=>{if(!entitled())throw Error('Sign in 
  // Reuse the same requestId after a lost response, preventing duplicate saved records/quota use.
  const d=(await call({action:'save',accountUid,product,name,input,requestId:saveAttempt.requestId})).data;
  const changed=revision!==inputRevision||product!==selected;
- if(!changed)render(d.result);
+ // A confirmed save returns the analysis for these submitted inputs, just like Run.
+ if(!changed)render(d.result,product==='simulation'?input:null);
  // The write is acknowledged; a failed list refresh is not a failed save.
  saveAttempt=null;
  let message=changed?'Workspace saved with the submitted inputs. Run the current inputs again.':'Workspace saved to your account.';
