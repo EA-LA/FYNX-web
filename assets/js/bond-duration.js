@@ -73,9 +73,9 @@
   }
 
   function parseSigned(text) {
-    const s = String(text == null ? '' : text).trim().replace(/^[−–]/, '-').replace(/^\+/, '');
+    const s = String(text == null ? '' : text).trim().replace(/^[−–]/, '-');
     const neg = s.startsWith('-');
-    const v = bp.parseNumber(neg ? s.slice(1) : s);
+    const v = bp.parseNumber(/^[+-]/.test(s) ? s.slice(1) : s, 'percent');
     return neg ? -v : v;
   }
 
@@ -96,11 +96,11 @@
     const status = f('durStatus'), out = f('durResult'), body = f('durBody'), note = f('durNote');
     function render() {
       const input = {
-        face: bp.parseNumber(f('durFace').value),
-        couponPct: bp.parseNumber(f('durCoupon').value),
-        years: bp.parseNumber(f('durYears').value),
+        face: bp.parseNumber(f('durFace').value, 'currency'),
+        couponPct: bp.parseNumber(f('durCoupon').value, 'percent'),
+        years: bp.parseNumber(f('durYears').value, 'plain'),
         freq: Number(f('durFreq').value),
-        yieldPct: bp.parseNumber(f('durYield').value),
+        yieldPct: bp.parseNumber(f('durYield').value, 'percent'),
       };
       const move = parseSigned(f('durMove').value);
       const res = analyse(input, move);
@@ -148,7 +148,7 @@
   function mountQuick(doc, q) {
     const f = (id) => doc.getElementById(id);
     function render() {
-      const d1 = bp.parseNumber(f('durQ1').value), d2 = bp.parseNumber(f('durQ2').value), mv = parseSigned(f('durQMove').value);
+      const d1 = bp.parseNumber(f('durQ1').value, 'plain'), d2 = bp.parseNumber(f('durQ2').value, 'plain'), mv = parseSigned(f('durQMove').value);
       const r = quick(d1, d2, mv);
       const st = f('durQStatus'), out = f('durQResult');
       if (r.error) { st.textContent = r.error; st.hidden = false; out.hidden = true; return; }
