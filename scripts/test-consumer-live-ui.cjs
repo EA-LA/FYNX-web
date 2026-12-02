@@ -1432,3 +1432,35 @@ test('legacy checkout fallback does not override a later explicit tool on histor
   assert.equal(h.calls.filter(c=>c.action==='checkout').length,0);
  }finally{h.close();}
 });
+
+test('paid Journal distinguishes an empty sample from real zero win rate and expectancy',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const empty=run('analytics',{},[]);
+ const invalid=run('analytics',{},[{pl:null,currency:'USD'}]);
+ const breakEven=run('analytics',{},[{pl:0,currency:'USD'}]);
+ const loss=run('analytics',{},[{pl:-10,currency:'USD'}]);
+ let current=empty;
+ const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>{
+  if(d.action==='list')return {items:[{id:'empty',name:'Empty sample',product:'analytics',input:{},result:empty}],limit:25};
+  if(d.action==='run')return {result:current};
+ }});
+ try{
+  const doc=h.document;
+  const metric=label=>[...doc.querySelectorAll('#result .metric')].find(card=>card.querySelector('small').textContent===label)?.querySelector('strong').textContent;
+  const check=(win,expectancy,trades)=>{
+   assert.equal(metric('Win Rate'),win);
+   assert.equal(metric('Expectancy'),expectancy);
+   assert.equal(metric('Trades'),trades);
+  };
+  for(const [sample,win,expectancy,trades] of [[empty,'—','—','0'],[invalid,'—','—','0'],[breakEven,'0','0','1'],[loss,'0','-10','1']]){
+   current=sample;
+   doc.getElementById('toolForm').onsubmit({preventDefault(){}});
+   await new Promise(resolve=>setImmediate(resolve));
+   check(win,expectancy,trades);
+  }
+  doc.querySelector('#savedItems article button').onclick();
+  check('—','—','0');
+  assert.match(doc.getElementById('result').textContent,/No trades have valid realized P\/L/);
+  assert.equal(h.calls.some(d=>['save','delete'].includes(d.action)),false);
+ }finally{h.close();}
+});
