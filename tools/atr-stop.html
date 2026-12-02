@@ -556,13 +556,14 @@
           <div class="grid2">
             <div>
               <label for="balance">Account balance (USD, optional)</label>
-              <input id="balance" class="field" inputmode="decimal" placeholder="e.g. 10000" autocomplete="off">
+              <input id="balance" class="field" aria-describedby="sizeFormatHelp" inputmode="decimal" placeholder="e.g. 10000" autocomplete="off">
             </div>
             <div>
               <label for="riskPct">Risk per trade (%)</label>
-              <input id="riskPct" class="field" inputmode="decimal" value="1" autocomplete="off">
+              <input id="riskPct" class="field" aria-describedby="sizeFormatHelp" inputmode="decimal" value="1" autocomplete="off">
             </div>
           </div>
+          <p class="sizeNote" id="sizeFormatHelp">Use a decimal point, for example 1.5%, and optional thousands commas, for example $10,000.50.</p>
           <div class="danger" id="sizeError" role="status"></div>
           <div class="rows" id="sizeRows" hidden>
             <div class="rowLine"><span>Risk amount</span><span id="riskAmtOut">—</span></div>
@@ -807,9 +808,15 @@
       "XAU/USD": {lotUnits: 100, step: 0.01, unit: "oz"},
       "BTC/USD": {lotUnits: 1, step: 0.0001, unit: "BTC", coins: true}
     };
-    function parseLoose(raw){
-      const t = String(raw).trim().replace(/[,\s$%]/g, "");
-      return t === "" ? null : (/^\d*\.?\d+$/.test(t) ? Number(t) : NaN);
+    function parseSizeNumber(raw, unit){
+      let t = String(raw).trim();
+      if (t === "") return null;
+      if (unit === "USD") t = t.replace(/^\$\s*/, "");
+      if (unit === "%") t = t.replace(/\s*%$/, "");
+      // Only remove commas after validating US thousands grouping. Never
+      // turn a decimal comma or embedded punctuation into a larger number.
+      if (!/^(?:\d+(?:\.\d+)?|\.\d+|[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?)$/.test(t)) return NaN;
+      return Number(t.replace(/,/g, ""));
     }
     function usd(v){ return "$" + v.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
     function updateSize(calc){
@@ -830,13 +837,13 @@
         const t = entryVal + dir * (i + 1) * atrDistance;
         o.textContent = t > 0 ? formatPrice(t, meta.decimals) : "below 0";
       });
-      const bal = parseLoose(document.getElementById("balance").value);
-      const pct = parseLoose(document.getElementById("riskPct").value);
+      const bal = parseSizeNumber(document.getElementById("balance").value, "USD");
+      const pct = parseSizeNumber(document.getElementById("riskPct").value, "%");
       sizeRows.hidden = true;
       if(bal === null){ sizeNote.textContent = "Enter your balance to see how big a position this stop allows."; return; }
       sizeNote.textContent = "";
-      if(!Number.isFinite(bal) || bal <= 0){ sizeError.textContent = "Enter an account balance above 0."; return; }
-      if(pct === null || !Number.isFinite(pct) || pct <= 0 || pct > 100){ sizeError.textContent = "Risk per trade must be more than 0% and at most 100%."; return; }
+      if(!Number.isFinite(bal) || bal <= 0){ sizeError.textContent = "Enter an account balance above 0 using the number format shown."; return; }
+      if(pct === null || !Number.isFinite(pct) || pct <= 0 || pct > 100){ sizeError.textContent = "Risk per trade must be more than 0% and at most 100%, using the number format shown."; return; }
       const spec = SIZE_SPECS[meta.name] || {lotUnits: 100000, step: 0.01, unit: "units"};
       const perUnit = meta.name === "USD/JPY" ? 1 / entryVal : 1; // USD per 1.0 price move per unit
       const risk = bal * pct / 100;
@@ -873,8 +880,8 @@
       wrap.hidden = true; note.hidden = true;
       if(!lib || errorBox.style.display === "block") return;
       const meta = getSelectedPairMeta();
-      const bal = parseLoose(document.getElementById("balance").value);
-      const pct = parseLoose(document.getElementById("riskPct").value);
+      const bal = parseSizeNumber(document.getElementById("balance").value, "USD");
+      const pct = parseSizeNumber(document.getElementById("riskPct").value, "%");
       const sizing = bal !== null && Number.isFinite(bal) && bal > 0 && Number.isFinite(pct) && pct > 0 && pct <= 100;
       const rows = lib.multipleRows({name: meta.name, side: currentSide, entry: Number(entry.value), atr: Number(atrValue.value), pip: meta.pip, current: currentMultiple, balance: sizing ? bal : null, riskPct: pct});
       if(!rows.length) return;
