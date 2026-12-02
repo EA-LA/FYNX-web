@@ -5,15 +5,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 
-// The public Practice Challenges navigation must reflow rather than hiding
-// destinations off-screen, and expose the active page to assistive technology.
-{
-  const source = fs.readFileSync(path.join(__dirname, '..', 'news/challenges.html'), 'utf8');
+// Public market-news navigation must reflow without hiding destinations and
+// expose the active page consistently across the three standalone tools.
+for (const current of ['heatmap.html', 'sentiment.html', 'challenges.html']) {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'news', current), 'utf8');
   const nav = source.match(/<div class="tabs-inner" role="navigation" aria-label="Market news sections">([\s\S]*?)<\/div>/);
   assert.ok(nav, 'Market news navigation must have an accessible name');
   assert.deepEqual([...nav[1].matchAll(/href="([^"]+)"/g)].map(match => match[1]),
     ['news.html', 'heatmap.html', 'sentiment.html', 'challenges.html']);
-  assert.match(nav[1], /href="challenges\.html" aria-current="page"/);
+  assert.ok(nav[1].includes(`class="tab active" href="${current}" aria-current="page"`), current + ": active link must match the current page");
   assert.equal((nav[1].match(/aria-current="page"/g) || []).length, 1);
   assert.equal((nav[1].match(/<i[^>]*aria-hidden="true"/g) || []).length, 4);
   assert.match(source, /\.tabs-inner\s*\{[^}]*flex-wrap:\s*wrap/);
@@ -21,7 +21,8 @@ const path = require('node:path');
   assert.match(source, /\.tab span\s*\{[^}]*overflow-wrap:\s*anywhere/);
   assert.match(source, /\.tab:focus-visible\s*\{[^}]*outline:\s*2px solid currentColor/);
   assert.match(source, /@media \(max-width: 700px\)\s*\{[\s\S]*?\.tabs-inner\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
-  console.log('Practice Challenges: navigation destinations, current page, responsive styles and focus passed');
+  assert.match(source, /@media \(max-width: 700px\)\s*\{[\s\S]*?\.tabs\s*\{\s*position:\s*static/);
+  console.log(current + ': navigation destinations, current page, responsive styles and focus passed');
 }
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'news.html'), 'utf8');
