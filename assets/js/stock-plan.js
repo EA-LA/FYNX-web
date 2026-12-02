@@ -40,9 +40,14 @@
     var r = Number(riskPercent) / 100;
     if (!(account > 0) || !(r > 0) || !(r < 1)) return null;
     return [3, 5, 10, 20].map(function (k) {
-      var balance = account * Math.pow(1 - r, k);
-      var dd = 1 - balance / account;
-      return { losses: k, balance: balance, drawdown: dd * 100, recover: dd / (1 - dd) * 100 };
+      // Work with the remaining fraction in log space: subtracting drawdown
+      // from 1 loses the remaining balance when drawdown rounds to 100%.
+      var logRemaining = k * Math.log1p(-r);
+      var remaining = Math.exp(logRemaining);
+      var balance = remaining > 0 ? account * remaining : Math.exp(Math.log(account) + logRemaining);
+      var drawdown = -Math.expm1(logRemaining) * 100;
+      var recover = Math.expm1(-logRemaining) * 100;
+      return { losses: k, balance: balance, drawdown: drawdown, recover: Number.isFinite(recover) ? recover : null };
     });
   }
 
@@ -51,6 +56,20 @@
   }
   function money0(n) {
     return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+  }
+  function streakBalance(n) {
+    // The model risks less than 100% each time, so a rounded zero is not a wipeout.
+    return n < 0.01 ? "<$0.01" : n < 1 ? money(n) : money0(n);
+  }
+  function streakDrawdown(n) {
+    if (n >= 99.95) return ">99.9%";
+    if (n > 0 && n < 0.05) return "<0.1%";
+    return n.toFixed(1) + "%";
+  }
+  function streakRecovery(n) {
+    if (n == null) return "Beyond numeric range";
+    if (n > 0 && n < 0.05) return "<0.1%";
+    return "+" + (n >= 1e9 ? n.toExponential(2) : n.toFixed(1)) + "%";
   }
   function price(n, dp) {
     return n.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
@@ -112,9 +131,9 @@
       p.streak.forEach(function (row) {
         var tr = el(doc, "tr");
         tr.appendChild(el(doc, "td", String(row.losses)));
-        tr.appendChild(el(doc, "td", money0(row.balance)));
-        tr.appendChild(el(doc, "td", row.drawdown.toFixed(1) + "%"));
-        tr.appendChild(el(doc, "td", "+" + row.recover.toFixed(1) + "%"));
+        tr.appendChild(el(doc, "td", streakBalance(row.balance)));
+        tr.appendChild(el(doc, "td", streakDrawdown(row.drawdown)));
+        tr.appendChild(el(doc, "td", streakRecovery(row.recover)));
         stb.appendChild(tr);
       });
       st.appendChild(stb);
@@ -123,7 +142,7 @@
       wrap.tabIndex = 0; wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", "Losing streak table");
       wrap.appendChild(st);
       body.appendChild(wrap);
-      body.appendChild(el(doc, "div", "Losses in a row, re-sizing each trade to risk " + Number(Number(input.riskPercent).toFixed(2)) +
+      body.appendChild(el(doc, "div", "Losses in a row, re-sizing each trade to risk " + Number(input.riskPercent) +
         "% of the balance left. \"To recover\" is the gain needed to get back to the starting balance. Before costs; an example, not a forecast.", "stock-plan-note"));
     }
     box.hidden = !body.firstChild;
