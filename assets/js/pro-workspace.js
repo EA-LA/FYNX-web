@@ -6,6 +6,8 @@ const definitions={analytics:[],export:[['startDate','Start date (optional)','',
 let state={tier:null,plans:{}},selected='analytics',busy=null,user=null,authEpoch=0;
 let inputRevision=0,hasCurrentResult=false,exportUrl=null,saveAttempt=null;
 let simulationBaseline=null;
+// Manual verification supersedes background verification for the same account.
+let membershipRevision=0,savedListRevision=0;
 const checkoutToolKey='fynxProCheckoutTool';
 // Keep unsaved inputs in this page only; never carry them across account changes.
 const toolDrafts=new Map();
@@ -328,18 +330,21 @@ async function perform(fn){
  catch(e){if(operation.epoch===authEpoch)status(e.message||'Unable to complete the request. Please retry.');}
  finally{releaseOperation(operation);}
 }
-async function refresh(){
- if(!user){state={tier:null,plans:{}};updateAccess();return;}
+async function refresh(revision){
+ if(revision!==membershipRevision)return false;
+ if(!user){state={tier:null,plans:{}};updateAccess();return true;}
  const epoch=authEpoch;
  let next,requestFailed=false;
  try{next=(await call({action:'status'})).data;}
  catch(e){
   if(epoch!==authEpoch)throw e;
+  if(revision!==membershipRevision)return false;
   // A failed verification must not leave the previous membership displayed as active.
   // Retain only the known billing recovery route and plan definitions, never paid access.
   requestFailed=true;
   next={tier:null,plans:state.plans,hasBillingAccount:state.hasBillingAccount===true,billingUnavailable:true};
  }
+ if(revision!==membershipRevision)return false;
  if(!next.plans?.[next.tier]?.products?.includes('simulation'))simulationBaseline=null;
  const stillEntitled=next.plans?.[next.tier]?.products?.includes(selected);
  if(!stillEntitled&&hasCurrentResult){
@@ -348,7 +353,7 @@ async function refresh(){
   if(!requestFailed)inputRevision++;
   $('result').replaceChildren(node('p',requestFailed?'Membership verification is temporarily unavailable. Refresh membership and run this tool again.':'Membership access changed. Refresh your membership or choose an eligible plan to run this tool.'));
  }
- state=next;updateAccess();
+ state=next;updateAccess();return true;
 }
 function filterSaved(){
  const query=$('savedSearch').value.trim().toLocaleLowerCase(),tool=$('savedToolFilter').value;
@@ -375,12 +380,17 @@ function savedActionContexts(items){
   return label+' ('+index+' of '+count+')';
  });
 }
-async function loadSaved(){if(!user||!state.tier){clearSavedView(state.billingUnavailable?'Saved workspaces are temporarily unavailable. Refresh membership to try again.':'Sign in and activate a membership to save your work.');return;}
+async function loadSaved(revision=membershipRevision){
+ if(revision!==membershipRevision)return false;
+ const listRevision=++savedListRevision;
+ const current=()=>revision===membershipRevision&&listRevision===savedListRevision;
+ if(!user||!state.tier){clearSavedView(state.billingUnavailable?'Saved workspaces are temporarily unavailable. Refresh membership to try again.':'Sign in and activate a membership to save your work.');return true;}
  const uid=user.uid,epoch=authEpoch;
  let d;
  try{d=(await call({action:'list'})).data;}
  catch(e){
   if(epoch!==authEpoch)throw e;
+  if(!current())return false;
   // Do not leave older saved results or quota information visible after a failed refresh.
   // This includes a tier change followed by a failed list request.
   const message='Saved workspaces could not be refreshed. Use Refresh membership and saved workspaces to try again.';
@@ -388,6 +398,7 @@ async function loadSaved(){if(!user||!state.tier){clearSavedView(state.billingUn
   throw Error(message);
  }
  if(epoch!==authEpoch)throw Error('Account changed. Please retry.');
+ if(!current())return false;
  $('savedSearchControls').hidden=false;$('savedItems').replaceChildren(node('p',`${d.items.length} / ${d.limit} saved`));const actionContexts=savedActionContexts(d.items);for(const [index,item] of d.items.entries()){const el=node('article');el.dataset.product=String(item.product||'');el.dataset.search=(String(item.name||'')+' '+(catalog[item.product]?.[0]||item.product||'')).toLocaleLowerCase();el.append(node('strong',item.name),node('p',catalog[item.product]?.[0]||item.product));const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!accountIsCurrent(uid,epoch)){status('Account changed. Please retry.');return;}if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;render(item.result,null,true);if(item.product==='analytics')renderJournalSnapshot(item.result,item.createdAt);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
  // Include the saved record context in each action's accessible name; the short visible labels stay unchanged.
  const actionContext=actionContexts[index];
@@ -402,7 +413,7 @@ async function loadSaved(){if(!user||!state.tier){clearSavedView(state.billingUn
    if(epoch!==authEpoch)return;
    const heading=$('savedItems').closest('.saved').querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true});status(message);
   });
- el.append(open,remove,confirmDelete,cancelDelete);$('savedItems').append(el);}filterSaved();}
+ el.append(open,remove,confirmDelete,cancelDelete);$('savedItems').append(el);}filterSaved();return true;}
 for(const b of $('productCards').querySelectorAll('button[data-key]')){b.onclick=()=>{selectTool(b.dataset.key);$('workbench').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});};}
 for(const [key,[label]] of Object.entries(catalog)){
  if(key==='export')continue;
@@ -440,7 +451,7 @@ async function openBilling(action,tier){
  navigateStripe(d.url,action==='checkout'?tool:undefined);
 }
 document.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>perform(async()=>{if(!user){if(billingAuth?.currentUser)throw Error('Account changed. Please retry.');location.href=signInPath();return;}await openBilling('checkout',b.dataset.plan);}));
-$('manageBilling').onclick=()=>perform(()=>openBilling('portal'));$('loadSaved').textContent='Refresh membership and saved workspaces';$('loadSaved').onclick=()=>perform(async()=>{await refresh();await loadSaved();showMembershipStatus('Membership and saved workspaces refreshed.');});
+$('manageBilling').onclick=()=>perform(()=>openBilling('portal'));$('loadSaved').textContent='Refresh membership and saved workspaces';$('loadSaved').onclick=()=>perform(async()=>{const revision=++membershipRevision;if(!await refresh(revision)||!await loadSaved(revision))return;showMembershipStatus('Membership and saved workspaces refreshed.');});
 function showMembershipStatus(fallback){
  if(state.billingUnavailable){status(state.hasBillingAccount?'Membership verification is temporarily unavailable. You can still open Manage subscription. Refresh to try again.':'Membership verification is temporarily unavailable. Refresh to try again.');return;}
  if(checkoutOutcome()==='complete'){
@@ -474,17 +485,17 @@ try {
   };
  billingAuth=config.auth;
  await config.authPersistenceReady;authSDK.onAuthStateChanged(config.auth,async u=>{
-  const epoch=++authEpoch;releaseOperation(busy);user=u;state={tier:null,plans:{}};
+  const epoch=++authEpoch,revision=++membershipRevision;releaseOperation(busy);user=u;state={tier:null,plans:{}};
   saveAttempt=null;$('workspaceName').value='';$('savedSearch').value='';$('savedToolFilter').value='';$('savedSearchControls').hidden=true;$('savedSearchCount').textContent='';$('savedItems').replaceChildren();selectTool(selected,undefined,{reset:true});
   try{
-   await refresh();await loadSaved();
+   if(!await refresh(revision)||!await loadSaved(revision))return;
    if(checkoutOutcome()==='complete'){
     for(let attempt=0;user&&!state.tier&&!state.billingUnavailable&&attempt<3;attempt++){
-     status('Checking your membership…');await new Promise(resolve=>setTimeout(resolve,2000));if(epoch!==authEpoch)return;await refresh();
+     status('Checking your membership…');await new Promise(resolve=>setTimeout(resolve,2000));if(epoch!==authEpoch||revision!==membershipRevision)return;if(!await refresh(revision))return;
     }
-    if(state.tier)await loadSaved();
+    if(state.tier&&!await loadSaved(revision))return;
    }
-   if(epoch===authEpoch)showMembershipStatus('');
-  }catch(e){if(epoch===authEpoch){updateAccess();status(e.message||'Could not load your plan.');}}
+   if(epoch===authEpoch&&revision===membershipRevision)showMembershipStatus('');
+  }catch(e){if(epoch===authEpoch&&revision===membershipRevision){updateAccess();status(e.message||'Could not load your plan.');}}
  });
 } catch { status('Account services are unavailable. You can read every public tool guide, or retry on a connection that allows sign-in.'); }
