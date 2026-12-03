@@ -335,3 +335,43 @@ console.log('Market Hours control semantics and stable renderer: PASS');
     console.log('Market Hours continuous spot schedule: timezone, date rollover and tab isolation passed.');
   } finally { dom.window.close(); }
 }
+
+{
+  const { JSDOM } = require('jsdom');
+  const inline = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].find(m => m[1].includes('const MARKETS = {'))[1];
+  const dom = new JSDOM(html, {url:'https://www.fynxfinanceworld.com/tools/market-hours.html',runScripts:'outside-only'});
+  try {
+    const {window} = dom, RealDate = window.Date, doc = window.document;
+    let current = RealDate.parse('2026-12-04T04:00:00Z');
+    window.Date = class extends RealDate {
+      constructor(...args) { super(...(args.length ? args : [current])); }
+      static now() { return current; }
+    };
+    window.eval(inline);
+    const status = (instant, timezone, venue) => {
+      current = RealDate.parse(instant);
+      const select = doc.getElementById('tz');
+      select.value = timezone; select.dispatchEvent(new window.Event('change', {bubbles:true}));
+      const row = [...doc.querySelectorAll('#list > .row')].find(item=>item.querySelector('.marketName').textContent===venue+' Session');
+      const labeled = Object.fromEntries([...row.querySelectorAll('.kv > b')].map(e=>[e.textContent,e.nextElementSibling.textContent]));
+      const bars = [...doc.querySelectorAll('#bars .bar')].filter(el=>el.querySelector('.barName').textContent===venue).map(el=>el.querySelector('small').textContent);
+      return {badge:row.querySelector('.badge').textContent, local:labeled.LOCAL, next:labeled.NEXT, model:labeled.MODE, bars};
+    };
+    const tokyo = status('2026-12-04T04:00:00Z','America/Los_Angeles','Tokyo');
+    assert.equal(tokyo.badge,'OPEN');
+    assert.deepEqual(tokyo.bars,['00:00–01:00','16:00–24:00']);
+    assert.equal(tokyo.local,'00:00 → 01:00 · 16:00 → 24:00');
+    assert.equal(tokyo.next,'closes in 5h 0m','display midnight does not create a false closure');
+    assert.match(tokyo.model,/Not holiday-adjusted/i);
+    assert.equal(status('2026-12-04T04:00:00Z','UTC','Tokyo').next,tokyo.next,'display timezone cannot change the real countdown');
+    assert.equal(status('2026-12-04T09:00:00Z','America/Los_Angeles','Tokyo').badge,'CLOSED','close is exclusive');
+    assert.deepEqual(status('2026-12-05T20:00:00Z','America/Los_Angeles','Tokyo').bars,[],'local Saturday has no Tokyo session segment');
+    assert.equal(status('2026-12-07T00:00:00Z','America/Los_Angeles','Tokyo').badge,'OPEN','Sunday local can be Monday at the venue');
+    // Before spring DST changes in London, New York has already jumped ahead.
+    const london = status('2026-03-16T13:00:00Z','America/New_York','London');
+    assert.equal(london.local,'04:00 → 13:00');
+    assert.equal(london.badge,'OPEN');
+    assert.equal(london.next,'closes in 4h 0m');
+    console.log('Market Hours indicative Forex: civil dates, exact boundaries, day clips and DST pass.');
+  } finally { dom.window.close(); }
+}
