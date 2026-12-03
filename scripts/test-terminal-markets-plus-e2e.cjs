@@ -1772,3 +1772,71 @@ for (const width of [1365, 390]) {
     } finally { await ctx.close(); }
   });
 }
+
+function mlpredDirectionFixture() {
+  const bars = {name: 'Synthetic SPY', o: [], h: [], l: [], c: [], v: [], t: [], day: []};
+  const calls = [];
+  let close = 100, seed = 3725;
+  for (let i = 0; i < 1300; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const open = close, ret = i % 15 === 0 ? 0 : .06 * (seed / 2 ** 32 - .5) + .009 * Math.sin(i / 8);
+    close = open * Math.exp(ret);
+    const ms = Date.UTC(2021, 0, 1 + i);
+    bars.o.push(open); bars.h.push(Math.max(open, close) * 1.002); bars.l.push(Math.min(open, close) * .998);
+    bars.c.push(close); bars.v.push(1000 + i % 30); bars.t.push(ms / 1000); bars.day.push(new Date(ms).toISOString().slice(0, 10));
+  }
+  function intercept(url, route, json) {
+    if (url.pathname !== '/fn/market.js' || url.searchParams.get('op') !== 'bars') return;
+    calls.push(url.searchParams.get('symbol')); return json(route, bars);
+  }
+  return {calls, intercept};
+}
+
+for (const width of [1365, 390]) {
+  const phone = width === 390;
+  test(`MLPRED explains each model's held-out directional errors at ${width}px`, async () => {
+    const fixture = mlpredDirectionFixture();
+    const {ctx, page, errors} = await boot({width, phone, blockSockets: true, plan: {tier: 'pro'}, intercept: fixture.intercept,
+      seed: {'fx-term-mlpred': JSON.stringify({sym: 'SPY', step: 252})}});
+    try {
+      await command(page, phone ? 'PREDICT' : 'MLPRED');
+      const scorecard = page.getByRole('heading', {name: /SCORECARD \(WALK-FORWARD/});
+      await scorecard.waitFor({timeout: 18000});
+      const charges = await usageCharges(page), box = page.locator('.fx-ml-direction');
+      assert.equal(charges.filter(c => c.cat === 'ai').length, 1);
+      assert.deepEqual(fixture.calls, ['SPY']);
+      const control = box.getByText('Inspect historical direction calls', {exact: true});
+      await control.waitFor({timeout: 3500});
+      await (phone ? control.tap() : control.press('Enter'));
+      assert.deepEqual(await box.getByRole('columnheader').allTextContents(), ['Model called', 'Actually higher', 'Actually flat or lower']);
+      assert.deepEqual(await box.getByRole('rowheader').allTextContents(), ['Higher', 'Flat or lower']);
+      const picker = box.getByLabel('Direction model');
+      const allCounts = [];
+      for (const [i, model] of ['Logistic regression', 'Random forest', 'Neural net'].entries()) {
+        await picker.selectOption(String(i));
+        const matrix = (await box.getByRole('cell').allTextContents()).map(Number);
+        assert.equal(matrix.length, 4);
+        assert.equal(matrix.reduce((a,b) => a + b, 0), 348);
+        assert.equal(await box.getByRole('status').innerText(), model + ': 348 usable test days.');
+        const score = page.getByRole('row').filter({has: page.getByRole('cell', {name: model, exact: true})});
+        assert.equal((await score.getByRole('cell').allTextContents())[2], (matrix[0] + matrix[3]) + ' / 348');
+        allCounts.push(matrix);
+      }
+      assert.ok(new Set(allCounts.map(row => row.join(','))).size > 1, 'changing the model changes the counts');
+      assert.equal(await box.evaluate(n => n.scrollWidth <= n.clientWidth + 1), true);
+      assert.deepEqual(fixture.calls, ['SPY']);
+      assert.deepEqual(await usageCharges(page), charges);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+  test(`MLPRED keeps the exhausted AI allowance before bars at ${width}px`, async () => {
+    const fixture = mlpredDirectionFixture();
+    const {ctx, page} = await boot({width, phone, blockSockets: true, plan: {tier: 'free', used: 5}, intercept: fixture.intercept});
+    try {
+      await command(page, phone ? 'PREDICT' : 'MLPRED');
+      await page.locator('#fx-page-body .fxp-lock').waitFor({timeout: 7000});
+      assert.equal(await page.locator('.fx-ml-direction').count(), 0);
+      assert.deepEqual(fixture.calls, []);
+    } finally { await ctx.close(); }
+  });
+}

@@ -41,6 +41,10 @@
 .fx-ml-scroll{max-height:320px;overflow:auto}
 .fx-ml-sw{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:2px;vertical-align:-1px}
 .fx-ml-legend{display:flex;flex-wrap:wrap;gap:10px;font:600 11px 'IBM Plex Mono',monospace;color:#c9d2cd}
+.fx-ml-direction summary{cursor:pointer;min-height:44px;box-sizing:border-box;padding:12px 0;font-weight:600}
+.fx-ml-direction summary:focus-visible{outline:2px solid var(--am,#ffb000);outline-offset:2px}
+.fx-ml-direction select{min-height:44px}
+
 .fx-ml-in{background:#0d1312;border:1px solid #26302c;color:var(--tx);font:12px 'IBM Plex Mono',monospace;padding:5px 8px;min-height:30px;width:100%;box-sizing:border-box}
 @media (max-width:900px){.fx-ml-grid{grid-template-columns:1fr}.fx-ml-regime-grid,.fx-ml-pairs-grid{grid-template-columns:minmax(0,1fr)}}`;
   document.head.append(st);
@@ -136,6 +140,43 @@
     return card('HOW WELL DID FORECAST PROBABILITIES MATCH?', label, status, rows,
       note('Compares predicted chances with how often the market actually closed higher on held-out days. Bins with fewer than 20 test days do not display an outcome rate. These historical rates do not adjust today’s forecast.'));
   }
+  function directionCallCounts(probabilities, outcomes, test) {
+    const counts = {upRight: 0, upWrong: 0, notUpRight: 0, notUpWrong: 0, unavailable: 0};
+    for (const i of test) {
+      const p = probabilities[i], actual = outcomes[i];
+      if (!finite(p) || p < 0 || p > 1 || (actual !== 0 && actual !== 1)) counts.unavailable++;
+      else if (p > 0.5) counts[actual ? 'upRight' : 'upWrong']++;
+      else counts[actual ? 'notUpWrong' : 'notUpRight']++;
+    }
+    return {...counts, usable: test.length - counts.unavailable};
+  }
+  function directionCallsCard(results) {
+    const details = el('details', 'fx-ml-direction'), picker = el('select');
+    const label = el('label', '', 'Direction model '); label.append(picker);
+    for (const [i, model] of results.entries()) {
+      const item = el('option', '', model.name); item.value = String(i); picker.append(item);
+    }
+    const status = note(''); status.setAttribute('role', 'status');
+    const out = el('div');
+    function refresh() {
+      const model = results[Number(picker.value)], x = model.direction;
+      status.textContent = `${model.name}: ${x.usable.toLocaleString('en-US')} usable test days.${x.unavailable ? ` ${x.unavailable.toLocaleString('en-US')} unavailable.` : ''}`;
+      if (!x.usable) { out.replaceChildren(note('No usable historical direction calls for this model.')); return; }
+      const view = table(['Model called', 'Actually higher', 'Actually flat or lower'], [
+        ['Higher', String(x.upRight), String(x.upWrong)], ['Flat or lower', String(x.notUpWrong), String(x.notUpRight)]
+      ]);
+      const tm = view.firstChild; tm.setAttribute('aria-label', 'Historical direction calls by actual outcome');
+      for (const th of tm.rows[0].cells) th.scope = 'col';
+      for (const row of [...tm.rows].slice(1)) {
+        const th = el('th', '', row.cells[0].textContent); th.scope = 'row'; row.cells[0].replaceWith(th);
+      }
+      out.replaceChildren(view);
+    }
+    picker.addEventListener('change', refresh); refresh();
+    details.append(el('summary', '', 'Inspect historical direction calls'), label, status, out,
+      note('Held-out test days only. An up call requires a probability above 50%; exactly 50% is grouped with flat or lower. Unavailable calls or outcomes are excluded from these counts. Not a current forecast.'));
+    return card('WHICH DIRECTION CALLS WERE RIGHT?', details);
+  }
   async function mlpredRun(sym, step) {
     const B = await dailyBars(sym, 1300), F = dirFeatures(B), n = F.X.length, start = Math.max(750, Math.floor(n * 0.4));
     const probs = MODELS.map(() => new Float64Array(n).fill(NaN));
@@ -151,7 +192,7 @@
       const longShare = test.filter(i => p[i] > 0.5).length / test.length;
       return {hits, acc, p: ML.binomTail(hits, test.length, Math.max(base, 1 - base)), strat, sharpe: ML.sharpe(strat), longShare};
     };
-    const res = MODELS.map((m, k) => ({name: m[0], color: m[1], ...evalModel(probs[k]), calibration: probabilityCalibration(probs[k], F.y, test)}));
+    const res = MODELS.map((m, k) => ({name: m[0], color: m[1], ...evalModel(probs[k]), calibration: probabilityCalibration(probs[k], F.y, test), direction: directionCallCounts(probs[k], F.y, test)}));
     const bh = test.map(i => F.nxt[i]);
     // tomorrow: refit on everything
     const z = ML.standardizer(F.X), Xall = F.X.map(z), now = MODELS.map(m => m[2](Xall, F.y).predict(z(F.last)));
@@ -186,7 +227,7 @@
     const rows = r.res.map(m => [m.name, pct(m.acc, 1), `${m.hits} / ${r.test.length}`, pv(m.p), num(m.sharpe), pct(m.longShare, 0)]);
     rows.push([`Always ${r.base >= 0.5 ? 'up' : 'down'}`, pct(aU, 1), `${Math.round(aU * r.test.length)} / ${r.test.length}`, '—', num(r.bhSharpe), '100%']);
     out.append(card('SCORECARD (WALK-FORWARD, NEVER TRAINED ON THE DAYS IT PREDICTS)', table(['Model', 'Accuracy', 'Right', 'Binomial p', 'Sharpe', 'Long'], rows, (i, j) => j === 3 && i < 3 ? (r.res[i].p < 0.05 ? GREEN : GREY) : null)));
-    out.append(calibrationCard(r.res));
+    out.append(directionCallsCard(r.res), calibrationCard(r.res));
     out.append(card('HOW IT WORKS', ...[`Every trading day becomes 12 numbers: ${FEAT.join(', ').toLowerCase()}. The label is whether the next day closed higher.`, `Walk-forward: the models train on everything up to a date, predict the next ${r.step} days, then retrain with those days added. The first ${r.start.toLocaleString('en-US')} days are training only. Features are standardised with training statistics only.`, 'Logistic regression is linear; the random forest (40 trees, depth 4) and the neural net (12 tanh units, Adam) can find non-linear patterns, which also makes them easier to overfit.', 'The binomial test asks how likely this many right calls would be if the model were no better than always guessing the more common outcome. Delayed Yahoo Finance data. Not advice.'].map(note)));
     requestAnimationFrame(() => {
       lineChart(eq, {series: [{v: cum(r.bh), color: GREY, width: 1.2, name: 'Buy & hold'}, ...r.res.map(m => ({v: cum(m.strat), color: m.color, width: 1.5, name: m.name}))], xs: r.test.map(i => r.B.day[r.F.idx[i]]), log: true, yfmt: v => v.toFixed(2) + '×', aria: 'Out-of-sample growth'});
@@ -798,5 +839,5 @@
       grid: {cols: '1fr 1fr 1fr', areas: ['s1 s2 s3', 's4 s5 s6']}};
     const si = T.DESK_ORDER.indexOf('strategy'), qi = T.DESK_ORDER.indexOf('quant'), at = si >= 0 ? si + 1 : qi >= 0 ? qi + 1 : 1; T.DESK_ORDER.splice(at, 0, 'ailab');
   }
-  T.MLLab = {pairSpreadSeries, pairValidationStatus, pairLaterP, regimeForwardStats, regimeHoldout, regimeTransitions, probabilityCalibration, dirFeatures, mlpredRun, gbmHeldoutBias, volmlRun, regimeRun, pcaRun, pairsRun, anomalyRun, anomalyOutcomeStats, rlRun};
+  T.MLLab = {pairSpreadSeries, pairValidationStatus, pairLaterP, regimeForwardStats, regimeHoldout, regimeTransitions, probabilityCalibration, directionCallCounts, dirFeatures, mlpredRun, gbmHeldoutBias, volmlRun, regimeRun, pcaRun, pairsRun, anomalyRun, anomalyOutcomeStats, rlRun};
 });
