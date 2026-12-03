@@ -742,6 +742,22 @@
       const size = Number(el.pipIncrement.value);
       const perLot = 100000.0 * size * price;
       const yourPip = perLot * lots;
+      // Validate derived values before showing any result, including optional risk sizing.
+      const maxMove = Math.max(...MOVE_STEPS, move ?? 0);
+      let valid = [perLot, yourPip, yourPip * maxMove].every(n => Number.isFinite(n) && n > 0);
+      if (valid && riskIn.value !== null) {
+        const stop = floorTo(riskIn.value / yourPip, 0.1);
+        valid = Number.isFinite(stop);
+        if (valid && move !== null) {
+          const cost = perLot * move;
+          const fit = floorTo(riskIn.value / cost, 0.01);
+          valid = Number.isFinite(cost) && cost > 0 && Number.isFinite(fit) && Number.isFinite(cost * fit);
+        }
+      }
+      if (!valid) {
+        setError("These inputs are outside the supported calculation range. Use a more typical rate, lot size or risk amount.");
+        return;
+      }
 
       el.emptyHint.style.display = "none";
       el.resultsBox.style.display = "flex";
