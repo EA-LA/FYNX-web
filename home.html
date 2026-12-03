@@ -1030,6 +1030,17 @@
       #fynx-home-content .nr-quick-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #fynx-home-content .nr-quick-links a { min-height: 44px; }
     }
+    /* Keep the journal action group readable and consistently target-sized. */
+    #fynx-home-content .nr-actions { gap: 8px; }
+    #fynx-home-content .nr-actions > a,
+    #fynx-home-content .nr-actions > .nr-journal-retry {
+      min-width: 0; max-width: 100%; min-height: 44px;
+      font-size: .8125rem; line-height: 1.4; overflow-wrap: anywhere;
+    }
+    #fynx-home-content .nr-actions > a { display: inline-flex; align-items: center; }
+    #fynx-home-content .nr-actions > a:focus-visible {
+      outline: 2px solid var(--terminal-text); outline-offset: 2px;
+    }
     /* Size the free learning cards against dashboard space, not viewport width. */
     #fynx-home-content .nr-learning-grid > a {
       display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere;
