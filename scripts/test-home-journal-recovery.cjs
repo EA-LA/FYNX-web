@@ -59,6 +59,17 @@ test('Home includes a real accessible, initially hidden, mobile-sized retry acti
  assert.match(css, /\.nr-journal-retry\[hidden\]/);
 });
 
+test('Home journal action links and retry share readable target sizing and visible keyboard focus', () => {
+ const group = html.match(/<div class="nr-actions">([\s\S]*?)<\/div>/)?.[1];
+ assert.ok(group);
+ assert.match(group, /id="homeJournalRetry"[^>]*hidden/);
+ assert.deepEqual([...group.matchAll(/href="([^"]+)"/g)].map(match => match[1]), [
+  '/journal.html', '/tools/trading-journal.html#worked-example', '/calculator.html'
+ ]);
+ assert.match(html, /#fynx-home-content \.nr-actions > a,\s*#fynx-home-content \.nr-actions > \.nr-journal-retry\s*\{[^}]*min-width:\s*0;[^}]*max-width:\s*100%;[^}]*min-height:\s*44px;[^}]*font-size:\s*\.8125rem;[^}]*overflow-wrap:\s*anywhere;/);
+ assert.match(html, /#fynx-home-content \.nr-actions > a:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--terminal-text\)/);
+});
+ 
 test('Successful journal sync hides retry and shows verified summary', () => {
  const e=setup();
  assert.equal(e.elements.homeJournalRetry.hidden, true);
