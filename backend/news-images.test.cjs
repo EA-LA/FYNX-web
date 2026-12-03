@@ -165,12 +165,13 @@ test('negative durable cache is reused without requesting publisher metadata',as
   const [out]=await Images.createService({storage:store,request}).enrich([source],{now:NOW+100});assert.equal(out.imageError,'no_image_metadata');assert.equal(calls,1);
 });
 
-test('Firestore adapter batches current metadata and immutable mapping writes and reads across services',async()=>{
+test('Firestore adapter transactionally writes current and immutable mappings across services',async()=>{
   const documents=new Map(),commits=[];
   const doc=id=>({id,async get(){return {exists:documents.has(id),data:()=>structuredClone(documents.get(id))};}});
   const database={
     collection(name){assert.equal(name,T.COLLECTION);return {doc,where(field,operator,before){assert.equal(field,'expiresAt');assert.equal(operator,'<=');return {limit(count){assert.equal(count,20);return {async get(){return {docs:[...documents].filter(([,value])=>value.expiresAt<=before).slice(0,count).map(([id])=>({ref:doc(id)}))};}};}};}};},
     async getAll(...refs){return Promise.all(refs.map(ref=>ref.get()));},
+    async runTransaction(job){const operations=[],result=await job({get:ref=>ref.get(),set:(ref,value)=>operations.push(['set',ref.id,structuredClone(value)])});commits.push(operations);for(const [,id,value]of operations)documents.set(id,value);return result;},
     batch(){const operations=[];return {set(ref,value){operations.push(['set',ref.id,structuredClone(value)]);},delete(ref){operations.push(['delete',ref.id]);},async commit(){commits.push(operations);for(const [kind,id,value] of operations){if(kind==='set')documents.set(id,value);else documents.delete(id);}}};}
   };
   const store=T.createFirestoreStorage({enabled:true,database}),source=row('firestore',{feedPreview:{url:picture}}),request=async url=>response(png,url,'image/png');

@@ -538,7 +538,10 @@ async function handler(req, res) {
     // Instance cache and HTTP cache together never extend freshness past 5 min.
     const age = Date.now() - Date.parse(data.fetchedAt), contentTTL = data.article?.contentExpiresAt ? Math.max(0,Math.floor((Date.parse(data.article.contentExpiresAt)-Date.now())/1000)) : 60;
     const remaining = Number.isFinite(age) && Number.isFinite(contentTTL) ? Math.min(contentTTL,Math.max(0,Math.floor((FRESH_MS - age) / 1000))) : 0;
-    res.set('Cache-Control',data.stale || !remaining ? 'no-store' : 'public,max-age=' + Math.min(60,remaining)); return res.json(data);
+    // Story/image metadata can change independently of headline freshness.
+    // Revalidate it so a shared preview repair is visible on the very next
+    // feed request. Immutable image bytes keep their separate cache policy.
+    res.set('Cache-Control',data.stale || !remaining ? 'no-store' : kind==='releases' ? 'public,max-age=' + Math.min(60,remaining) : 'no-cache,max-age=0,must-revalidate'); return res.json(data);
   } catch (error) {
     if(error.newsStoreStage)console.warn('FYNX verified news store unavailable',{stage:error.newsStoreStage,kind,edition,category});
     res.set('Cache-Control','no-store');
