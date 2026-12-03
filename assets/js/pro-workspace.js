@@ -24,7 +24,8 @@ const fmt=(v,key,digits=key==='units'?6:3)=>{
  // Do not present a nonzero modeled amount or ratio as zero merely because it is small.
  if(Number.isFinite(v)&&v!==0&&Math.abs(v)<0.5*10**(-digits))
   return v.toLocaleString(undefined,{maximumSignificantDigits:3,notation:Math.abs(v)<1e-6?'scientific':'standard'});
- return v.toLocaleString(undefined,{maximumFractionDigits:digits});
+ const formatted=v.toLocaleString(undefined,{maximumFractionDigits:digits});
+ return ['lossFrequency','profitFrequency','breakEvenFrequency'].includes(key)?formatted+'%':formatted;
 };
 function node(tag,text,className){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(className)e.className=className;return e;}
 // Paid result tables may overflow on narrow screens; let keyboard users focus and scroll them.
