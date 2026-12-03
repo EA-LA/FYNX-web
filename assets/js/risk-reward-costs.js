@@ -10,11 +10,15 @@
   const prices = ['entry', 'sl', 'tp'].map(byId);
   const status = byId('riskRewardCostStatus');
   const results = byId('riskRewardCostResults');
+  const expectancyRow = byId('netCostExpectancyRow');
+  const expectancy = byId('netCostExpectancy');
+  const winRateField = byId('winRate');
+  const canShowExpectancy = Boolean(expectancyRow && expectancy && winRateField);
   const metrics = ['netStopLoss', 'netTargetResult', 'netCostRatio', 'netCostBreakEven'].map(byId);
   const maximum = new Decimal('1000000000000');
 
-  function read(field) {
-    const raw = window.FynxDecimalInput.normalize(field.value);
+  function read(input) {
+    const raw = window.FynxDecimalInput.normalize(input);
     if (raw === null || raw.length > 32 || !/^\+?(?:\d+(?:\.\d{0,12})?|\.\d{1,12})$/.test(raw)) return null;
     const value = new Decimal(raw);
     return value.lte(maximum) ? value : null;
@@ -23,6 +27,10 @@
   function invalidate(message = '') {
     results.hidden = true;
     metrics.forEach(metric => { metric.textContent = ''; });
+    if (canShowExpectancy) {
+      expectancyRow.hidden = true;
+      expectancy.textContent = '';
+    }
     status.textContent = message;
   }
 
@@ -40,10 +48,30 @@
     return value.toFixed(Math.max(2, value.decimalPlaces()));
   }
 
+  function showExpectancy(grossLoss, grossReward, cost) {
+    if (!canShowExpectancy) return;
+    const raw = winRateField.value.trim();
+    expectancyRow.hidden = !raw;
+    if (!raw) {
+      expectancy.textContent = '';
+      return;
+    }
+    const winRate = read(raw.replace(/%$/, '').trim());
+    if (!winRate?.gt(0) || !winRate.lt(100)) {
+      expectancy.textContent = 'Not calculated. Use a win rate above 0% and below 100%, or leave it blank.';
+      return;
+    }
+    const probability = winRate.div(100);
+    const before = grossReward.times(probability).minus(grossLoss.times(new Decimal(1).minus(probability)));
+    const after = before.minus(cost);
+    const signed = value => (value.gt(0) ? '+' : '') + amount(value);
+    expectancy.textContent = `${signed(before)} before → ${signed(after)} after costs at a ${winRate.toFixed()}% win rate.`;
+  }
+
   form.addEventListener('submit', event => {
     event.preventDefault();
-    const [entry, stop, target] = prices.map(read);
-    const cost = read(costField);
+    const [entry, stop, target] = prices.map(field => read(field.value));
+    const cost = read(costField.value);
     if (!entry?.gt(0) || !stop?.gt(0) || !target?.gt(0) ||
         !((stop.lt(entry) && target.gt(entry)) || (stop.gt(entry) && target.lt(entry)))) {
       invalidate('Enter positive prices up to 1 trillion (at most 12 decimal places) with the stop and target on opposite sides of entry.');
@@ -68,13 +96,14 @@
     metrics[3].textContent = netReward.lt(0)
       ? `${grossRate} before → Not possible after costs`
       : `${grossRate} before → ${percentage(netLoss.times(100).div(totalRange))} after`;
+    showExpectancy(grossLoss, grossReward, cost);
     status.textContent = netReward.lt(0) ? 'Even the target would produce a loss after costs.'
       : netReward.isZero() ? 'The target only covers costs. You would need a 100% win rate to break even in this model.'
         : 'After-cost comparison for the current inputs.';
     results.hidden = false;
   });
 
-  [...prices, costField].forEach(input => {
+  [...prices, costField, ...(canShowExpectancy ? [winRateField] : [])].forEach(input => {
     const onEdit = () => {
       if (!results.hidden || status.textContent) invalidate('Inputs changed. Compare again to see current results.');
     };
