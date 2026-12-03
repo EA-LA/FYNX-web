@@ -1609,3 +1609,41 @@ test('no comparison panel for guest, unpaid or only one usable saved watchlist',
   }finally{h.close();}
  }
 });
+
+test('paid saved workspaces sort locally without changing filters, actions, or comparison ordinals',async()=>{
+ const watch=(id,name,day)=>({id,name,product:'watchlist',createdAt:day,input:{symbols:['AAPL']},result:{symbols:['AAPL']}});
+ const items=[
+  watch('newest','Watch 10',Date.UTC(2026,11,3,8)),
+  watch('duplicate-a','Watch 2',Date.UTC(2026,11,2,8)),
+  {id:'risk',name:'A risk plan',product:'risk',createdAt:Date.UTC(2026,11,1,8),input:{},result:{}},
+  watch('duplicate-b','Watch 2',Date.UTC(2026,11,1,8)),
+  {id:'locked',name:'Z locked',product:'portfolio',createdAt:1e30,locked:true},
+  watch('legacy','Legacy watch','2026-01-01')
+ ];
+ const h=await load({user:true,tier:'starter',handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const doc=h.document,$=id=>doc.getElementById(id),sort=$('savedSort'),rows=()=>[...$('savedItems').querySelectorAll('article')];
+  const names=(r=rows())=>r.map(row=>row.querySelector('strong').textContent);
+  const change=control=>control.dispatchEvent(new doc.defaultView.Event('change'));
+  const order=value=>{sort.value=value;change(sort);};
+  const opts=()=>[...doc.querySelectorAll('.saved-watchlist-compare select:first-of-type option')].slice(0,5).map(option=>option.textContent);
+  assert.equal(sort.value,'newest');
+  assert.deepEqual(names(),['Watch 10','Watch 2','A risk plan','Watch 2','Z locked','Legacy watch']);
+  assert.equal(rows()[0].querySelector('time').dateTime,'2026-12-03T08:00:00.000Z');
+  assert.match(rows()[0].querySelector('time').textContent,/ UTC$/);
+  assert.match(rows()[4].querySelector('.saved-workspace-date').textContent,/unavailable/);
+  assert.equal(rows()[5].querySelector('time'),null);
+  const priorCalls=h.calls.length,labels=opts(),opening=rows()[1].querySelector('button').getAttribute('aria-label');
+  order('oldest');assert.deepEqual(names(),['A risk plan','Watch 2','Watch 2','Watch 10','Z locked','Legacy watch']);
+  order('name');assert.deepEqual(names(),['A risk plan','Legacy watch','Watch 2','Watch 2','Watch 10','Z locked']);
+  assert.deepEqual(opts(),labels);
+  assert.equal(rows()[2].querySelector('button').getAttribute('aria-label'),opening);
+  $('savedToolFilter').value='watchlist';change($('savedToolFilter'));
+  $('savedSearch').value='watch';$('savedSearch').dispatchEvent(new doc.defaultView.Event('input'));
+  order('newest');assert.deepEqual(names(rows().filter(row=>!row.hidden)),['Watch 10','Watch 2','Watch 2','Legacy watch']);
+  assert.match($('savedSearchCount').textContent,/4 of 6/);
+  h.setFirebaseUser({uid:'switching'});order('name');
+  assert.equal(names()[0],'Watch 10');assert.equal(h.calls.length,priorCalls);
+  await h.changeUser(null);assert.equal(sort.value,'newest');assert.equal($('savedSearchControls').hidden,true);assert.equal(rows().length,0);
+ }finally{h.close();}
+});

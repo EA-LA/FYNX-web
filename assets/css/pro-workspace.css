@@ -67,3 +67,5 @@
 .saved-watchlist-results section{min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px}
 .saved-watchlist-results h4{margin:0 0 6px}
 .saved-watchlist-results ul{padding-inline-start:1.25em;margin:0}
+
+.saved-workspace-date{font-variant-numeric:tabular-nums}
