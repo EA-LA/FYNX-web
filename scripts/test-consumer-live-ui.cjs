@@ -1874,3 +1874,34 @@ test('Risk Planner unit preview does not truncate an exact multiple or guess una
   }finally{h.close();}
  }
 });
+
+test('paid Risk Planner identifies equity percentages and notional multiples in current and saved results',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const saved={id:'small-risk',name:'Small risk',product:'risk',input:{},result:{lossAtStopPctOfEquity:0,profitAtTargetPctOfEquity:0.0000123,entryNotionalToEquity:0.0001,lossAtStop:0,units:0}};
+ const h=await load({user:true,tier:'starter',query:'?tool=risk',handler:d=>d.action==='run'?{result:run('risk',d.input)}:d.action==='list'?{items:[saved],limit:25}:undefined});
+ try{
+  const doc=h.document,metrics=()=>Object.fromEntries([...doc.querySelectorAll('#result > .metric-grid > .metric')].map(card=>[card.querySelector('small').textContent,card.querySelector('strong').textContent]));
+  doc.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+  assert.equal(metrics()['Loss At Stop Pct Of Equity'],'1%');
+  assert.equal(metrics()['Profit At Target Pct Of Equity'],'2%');
+  assert.equal(metrics()['Entry Notional To Equity'],(0.5).toLocaleString()+'×');
+  assert.equal(metrics()['Units'],'50');
+  assert.equal(metrics()['Loss At Stop'],'100');
+  doc.querySelector('#savedItems article button').click();
+  assert.equal(metrics()['Loss At Stop Pct Of Equity'],'0%');
+  assert.equal(metrics()['Profit At Target Pct Of Equity'],(0.0000123).toLocaleString(undefined,{maximumSignificantDigits:3,notation:'standard'})+'%');
+  assert.equal(metrics()['Entry Notional To Equity'],(0.0001).toLocaleString(undefined,{maximumSignificantDigits:3,notation:'standard'})+'×');
+  assert.equal(metrics()['Loss At Stop'],'0');
+ }finally{h.close();}
+});
+
+test('paid result formatter preserves percentage units at small magnitudes and never displays nonfinite numbers',async()=>{
+ const h=await load({user:true,tier:'pro',query:'?tool=simulation',handler:d=>d.action==='run'?{result:{lossFrequency:0.000000123,profitFrequency:Infinity,breakEvenFrequency:NaN}}:undefined});
+ try{
+  h.document.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+  const metrics=Object.fromEntries([...h.document.querySelectorAll('#result .metric')].map(card=>[card.querySelector('small').textContent,card.querySelector('strong').textContent]));
+  assert.equal(metrics['Loss Frequency'],(0.000000123).toLocaleString(undefined,{maximumSignificantDigits:3,notation:'scientific'})+'%');
+  assert.equal(metrics['Profit Frequency'],'—');
+  assert.equal(metrics['Break Even Frequency'],'—');
+ }finally{h.close();}
+});
