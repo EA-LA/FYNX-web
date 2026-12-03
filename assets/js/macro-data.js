@@ -15,6 +15,58 @@
  const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;};
  const link=(text,url)=>{const a=el('a',text);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;};
  const pct=(value,precision=2)=>Number.isFinite(value)?value.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:precision})+'%':'Unavailable';
+ // The optional comparison only mounts on the public indicators page. Older
+ // cached markup and Central Bank Rates keep their existing paths unchanged.
+ const [yearSection,yearMetric,yearChoice,yearStatus,yearTable,yearCaption,yearRows]=kind==='indicators'
+  ? ['macroYearCompare','macroCompareMetric','macroCompareYear','macroCompareStatus','macroCompareTable','macroCompareCaption','macroCompareRows'].map(id=>document.getElementById(id)) : [];
+ const compareYears=Boolean(yearSection&&yearMetric&&yearChoice&&yearStatus&&yearTable&&yearCaption&&yearRows);
+ let comparable=[],yearLost=false;
+ const option=(value,name)=>{const node=el('option',name);node.value=value;return node;};
+ function matchingIndicators(){
+  const thisYear=new Date().getUTCFullYear();
+  return economies.flatMap(e=>{
+   const observations=dataset.rows.filter(r=>r?.country===e.country&&r.indicator===yearMetric.value&&
+    /^[1-9]\d{3}$/.test(String(r.year))&&Number(r.year)<=thisYear);
+   if(!observations.length)return [];
+   const latest=observations.reduce((max,r)=>Math.max(max,Number(r.year)),0);
+   const values=new Set(observations.filter(r=>Number(r.year)===latest).map(r=>r.value));
+   // Never choose between conflicting values for the same economy, metric and year.
+   const [value]=values;
+   return values.size===1&&Number.isFinite(value)?[{name:e.name,year:String(latest),value}]:[];
+  });
+ }
+ function showYearComparison(){
+  if(!compareYears||!dataset)return;
+  const selected=yearChoice.value;
+  const matches=selected?comparable.filter(row=>row.year===selected)
+   .sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name)):[];
+  const suffix=refreshFailed||dataset.cacheStatus==='stale'?' Refresh unavailable; showing previously retrieved observations.':'';
+  yearTable.hidden=!matches.length;yearRows.replaceChildren();
+  if(!matches.length){
+   yearStatus.textContent=(yearLost?'The selected year is no longer available for this indicator. Choose another available year.'
+     :comparable.length?'Choose an available observation year.':'No usable annual observations for this indicator.')+suffix;
+   return;
+  }
+  const metricName=metrics.find(([code])=>code===yearMetric.value)[1];
+  yearCaption.textContent=metricName+' · '+selected+' · highest value first';
+  for(const match of matches){
+   const row=el('tr'),name=el('th',match.name);
+   name.scope='row';row.append(name,el('td',String(match.value)+'%'));yearRows.append(row);
+  }
+  yearStatus.textContent=`${matches.length} of ${economies.length} economies have a usable ${selected} observation in this snapshot. Other years and missing values are not shown.`+suffix;
+ }
+ function updateComparisonYears(onRefresh){
+  if(!compareYears||!dataset)return;
+  const previous=onRefresh?yearChoice.value:'';
+  comparable=matchingIndicators();
+  const years=[...new Set(comparable.map(row=>row.year))].sort((a,b)=>Number(b)-Number(a));
+  if(previous)yearLost=!years.includes(previous);
+  yearChoice.replaceChildren(option('',years.length?'Choose a year':'No available year'),...years.map(y=>option(y,y)));
+  if(years.includes(previous))yearChoice.value=previous;
+  yearChoice.disabled=!years.length;
+  yearSection.hidden=false;
+  showYearComparison();
+ }
  function render(){
   // An empty dataset has its own loading/error state, not a search result.
   if(!dataset)return;
@@ -58,7 +110,7 @@
   try{
    const response=await fetch(`https://us-central1-fynx-c7a28.cloudfunctions.net/webMacroData?kind=${kind}`,{signal:AbortSignal.timeout(55000)});
    if(!response.ok)throw new Error('Source unavailable');
-   const data=await response.json();if(!Array.isArray(data.rows)||!data.fetchedAt)throw new Error('Invalid response');dataset=data;refreshFailed=false;render();
+   const data=await response.json();if(!Array.isArray(data.rows)||!data.fetchedAt)throw new Error('Invalid response');dataset=data;refreshFailed=false;render();updateComparisonYears(true);
    status.textContent=`${data.cacheStatus==='stale'?'Refresh unavailable. Showing saved observations. ':''}Retrieved ${new Date(data.fetchedAt).toLocaleString()}. Observation dates are shown on each card.`;
    status.classList.toggle('macro-warning',data.cacheStatus==='stale');
    const details=document.getElementById('sourceDetails');details.replaceChildren(link(kind==='rates'?'Bank for International Settlements':'World Bank — World Development Indicators',kind==='rates'?'https://data.bis.org/topics/CBPOL':'https://data.worldbank.org/'));
@@ -69,6 +121,7 @@
    refreshFailed=true;
    if(!dataset){rows.replaceChildren();rows.append(el('p','Data unavailable','macro-empty'));}
    if(kind==='rates')difference();
+   else showYearComparison();
   }finally{refresh.removeAttribute('aria-disabled');rows.setAttribute('aria-busy','false');}
  }
  document.getElementById('macroSearch').addEventListener('input',render);refresh.addEventListener('click',load);
@@ -76,6 +129,11 @@
  if(kind==='rates'){
   ['baseCurrency','quoteCurrency'].forEach((id,index)=>{const select=document.getElementById(id);economies.forEach(e=>{const option=el('option',e.currency);option.value=e.currency;select.append(option);});select.selectedIndex=index;select.addEventListener('change',difference);});
   const sources=document.getElementById('meetingSources');economies.forEach(e=>{const card=el('article',undefined,'macro-card');card.append(el('span',e.currency,'macro-eyebrow'),el('h2',e.bank),link('Official schedule and decisions ↗︎',e.calendar));sources.append(card);});
+ }
+ if(compareYears){
+  yearMetric.replaceChildren(...metrics.map(([code,name])=>option(code,name)));
+  yearMetric.addEventListener('change',()=>{yearLost=false;updateComparisonYears(false);});
+  yearChoice.addEventListener('change',()=>{yearLost=false;showYearComparison();});
  }
  load();
 })();
