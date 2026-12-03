@@ -626,7 +626,7 @@
     let scheduleCsv = "";
     const csvMoney = new Intl.NumberFormat("en-US", { useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-    function setScheduleExport(rows = []){
+    function setScheduleExport(rows = [], unavailableMessage = ""){
       const button = document.getElementById("downloadCompoundCsv");
       const status = document.getElementById("compoundCsvStatus");
       scheduleCsv = "";
@@ -639,7 +639,7 @@
       if (status) status.textContent = scheduleCsv
         ? "Download this hypothetical projection locally. No data is sent to a server."
         : rows.length ? "The projection contains amounts outside the supported numeric range. CSV is unavailable."
-        : "Calculate a valid projection to download the yearly schedule.";
+         : unavailableMessage || "Calculate a valid projection to download the yearly schedule.";
     }
 
     function downloadSchedule(){
@@ -691,7 +691,7 @@
       }
 
       const monthlyRateEquivalent = Math.pow(1 + annualRate / compoundFrequency, compoundFrequency / 12) - 1;
-      const numericRangeError = () => clearCompoundResults("This projection exceeds the supported numeric range. Reduce the amounts, return or years and try again.", true);
+      const numericRangeError = () => clearCompoundResults("This projection exceeds the supported numeric range. Reduce the amounts, return or years and try again.", true, "The projection contains amounts outside the supported numeric range. CSV is unavailable.");
       if (!Number.isFinite(monthlyRateEquivalent)) { numericRangeError(); return; }
 
       let balance = startingBalance;
@@ -905,7 +905,7 @@
       input.setAttribute?.("aria-invalid", "true");
       if (document.activeElement !== input) input.focus?.({preventScroll: true});
     }
-    function clearCompoundResults(message, invalid = false){
+    function clearCompoundResults(message, invalid = false, csvUnavailableMessage = ""){
       // An invalid input shows dashes, never a $0.00 result that looks like an answer.
       const blank = invalid ? "—" : null;
       document.getElementById("endingBalance").textContent = blank || "$0.00";
@@ -916,7 +916,7 @@
         "Fill in the numbers and calculate to see the full compounding projection.";
       document.getElementById("goalBox").hidden = true;
       delayProjection = null;
-      setScheduleExport();
+      setScheduleExport([], csvUnavailableMessage);
       renderDepositDelay();
       document.getElementById("scheduleBody").innerHTML = `
         <tr>
