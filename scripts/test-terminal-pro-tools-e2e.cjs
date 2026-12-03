@@ -59,19 +59,41 @@ let browser;
 test.before(async () => { browser = await chromium.launch({executablePath, args: ['--no-sandbox']}); });
 test.after(async () => { await browser?.close(); });
 
-async function boot({storage = {}, kraken} = {}) {
-  const ctx = await browser.newContext({viewport: {width: 1500, height: 1000}}), page = await ctx.newPage();
+const PLAN_TEST = `;(() => {
+  const plan = window.__OPTIM_TEST_PLAN;
+  const svc = {config: {auth: {currentUser: {uid:'fixture'}}}, call: async req => {
+    if (req.action === 'status') return {mode:'live', tier: plan.tier === 'free' ? null : plan.tier};
+    if (req.action === 'usage' && req.op === 'read') return {counts: {analysis: plan.used}};
+    if (req.action === 'usage' && req.op === 'charge') {
+      window.__optimCharges.push(req); return {allowed: plan.tier === 'pro', used:plan.used, limit: plan.tier === 'pro' ? null : 5};
+    }
+    return {};
+  }};
+  FYNXPlan._test.set(svc, {tier:plan.tier, uid:'fixture', signedIn:true, verified:true});
+})();`;
+async function boot({storage = {}, kraken, plan, closes, width = 1500, phone = false} = {}) {
+  const ctx = await browser.newContext({viewport: {width, height: 1000}, ...(phone ? {isMobile: true, hasTouch: true} : {})}), page = await ctx.newPage();
+  const prices = [];
+  if (plan) await page.addInitScript(p => {
+    window.__FYNX_PLAN_TEST__ = true; window.__OPTIM_TEST_PLAN = p; window.__optimCharges = [];
+  }, plan);
   await page.clock.install({time: new Date(NOW)});
   await page.addInitScript(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, storage);
   if (kraken) await page.routeWebSocket('wss://ws.kraken.com/v2', kraken);
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.origin === ORIGIN && url.pathname === '/fn/market.js') {
+      if (closes && url.searchParams.get('op') === 'closes') {
+        prices.push(url.searchParams.get('symbols')); return route.fulfill({contentType: 'application/json', body: JSON.stringify(closes)});
+      }
       const sym = url.searchParams.get('symbol');
       return route.fulfill({contentType: 'application/json', body: JSON.stringify(url.searchParams.get('op') === 'chart' && sym ? chartRows(sym, sym === 'SPY' ? 0.0004 : sym === 'AAA' ? 0.001 : -0.0002) : {})});
     }
     if (url.origin === ORIGIN) {
       if (url.pathname === '/terminal.html') return route.fulfill({contentType: 'text/html', body: harness()});
+      if (url.pathname === '/assets/js/fynx-plan.js' && plan) {
+        return route.fulfill({contentType: 'text/javascript', body: fs.readFileSync(path.join(root, 'assets/js/fynx-plan.js'), 'utf8') + PLAN_TEST});
+      }
       const file = path.join(root, decodeURIComponent(url.pathname));
       if (file.startsWith(root) && fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({contentType: TYPES[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file)});
       return route.fulfill({status: 404, body: ''});
@@ -83,7 +105,7 @@ async function boot({storage = {}, kraken} = {}) {
   await page.goto(ORIGIN + '/terminal.html');
   await page.clock.runFor(2000);
   await page.waitForFunction(() => document.querySelector('#fx-main')?.getAttribute('aria-busy') === 'false', null, {timeout: 20000});
-  return {ctx, page, errors};
+  return {ctx, page, errors, prices};
 }
 const command = async (page, text) => { await page.fill('#fx-command', text); await page.press('#fx-command', 'Enter'); await page.clock.runFor(500); };
 const shot = (page, name) => SHOTS ? page.screenshot({path: path.join(SHOTS, name), fullPage: false}) : null;
@@ -171,3 +193,65 @@ test('PORT: drawdown charts for holdings on one deposit, portfolio total and und
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+function optimFixture() {
+  const dates = [], AAA = [], BBB = [];
+  let a = 100, b = 100;
+  for (let t = Date.UTC(2025, 0, 1), i = 0; dates.length < 280; t += 86400000) {
+    const date = new Date(t);
+    if (date.getUTCDay() % 6 === 0) continue;
+    dates.push(date.toISOString().slice(0, 10));
+    a *= 1 + 0.027 * Math.sin(i / 13) + 0.005 * Math.sin(i / 4);
+    b *= 1 - 0.012 * Math.cos(i / 11) + 0.006 * Math.sin(i / 5);
+    AAA.push(a); BBB.push(b); i++;
+  }
+  const expected = [];
+  for (let t = 147; t < dates.length - 1; t += 21) {
+    const a = AAA[t] / AAA[t - 21], b = BBB[t] / BBB[t - 21];
+    expected.push({date: dates[t + 1], turn: 2 * Math.abs(a / (a + b) - 0.5)});
+  }
+  expected.sort((a, b) => b.turn - a.turn);
+  return {payload: {dates, series: {AAA, BBB}}, expected};
+}
+
+for (const width of [1365, 390]) {
+  const phone = width === 390;
+  test(`OPTIM inspects dated largest rebalances without another run at ${width}px`, async () => {
+    const {payload, expected} = optimFixture();
+    const {ctx, page, prices, errors} = await boot({width, phone, closes: payload, plan: {tier:'pro', used:0},
+      storage: {'fx-term-optim': JSON.stringify({syms: ['AAA', 'BBB'], cap: 1, look: 126, sel: 'ew'})}});
+    try {
+      await command(page, phone ? 'OPTIMIZE' : 'OPTIM');
+      const heading = page.getByRole('heading', {name: 'WALK-FORWARD RESULTS (OUT OF SAMPLE, AFTER COSTS)'});
+      await heading.waitFor({timeout: 8000});
+      const panel = page.locator('.fx-sl-rebalance');
+      const summary = panel.getByText('Inspect largest modeled rebalances', {exact:true});
+      await summary.waitFor({timeout: 3500});
+      await (phone ? summary.tap() : summary.press('Enter'));
+      const list = panel.getByRole('listitem');
+      assert.equal(await panel.getByRole('status').innerText(), 'Equal weight: showing 5 of 7 modeled rebalances after entry.');
+      assert.deepEqual(await list.allTextContents(), expected.slice(0, 5).map(x => x.date + ': ' + (x.turn * 100).toFixed(2) + '% two-way turnover'));
+      const inputs = panel.getByLabel('Rebalance method');
+      const charges = await page.evaluate(() => window.__optimCharges);
+      assert.equal(charges.filter(c => c.key.startsWith('Portfolio optimizer|')).length, 1);
+      assert.deepEqual(prices, ['AAA,BBB']);
+      await inputs.selectOption('ivol');
+      assert.match(await panel.getByRole('status').innerText(), /showing 5 of 7 modeled rebalances/);
+      assert.notDeepEqual(await list.allTextContents(), expected.slice(0, 5).map(x => x.date + ': ' + (x.turn * 100).toFixed(2) + '% two-way turnover'));
+      await inputs.selectOption('ew');
+      assert.deepEqual(await list.allTextContents(), expected.slice(0, 5).map(x => x.date + ': ' + (x.turn * 100).toFixed(2) + '% two-way turnover'));
+      assert.deepEqual(prices, ['AAA,BBB']);
+      assert.deepEqual(await page.evaluate(() => window.__optimCharges), charges);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+  test(`OPTIM exhausted allowance reveals no turnover or history request at ${width}px`, async () => {
+    const {ctx, page, prices} = await boot({width, phone, plan: {tier:'free', used:5}, closes: optimFixture().payload});
+    try {
+      await command(page, phone ? 'OPTIMIZE' : 'OPTIM');
+      await page.locator('#fx-page-body .fxp-lock').waitFor({timeout: 5000});
+      assert.equal(await page.locator('.fx-sl-rebalance').count(), 0);
+      assert.deepEqual(prices, []);
+    } finally { await ctx.close(); }
+  });
+}

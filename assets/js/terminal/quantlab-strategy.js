@@ -39,6 +39,10 @@
 .fx-sl-chip b{color:var(--am);font-weight:700;margin-right:4px}
 .fx-sl-err{padding:8px 10px;border-left:3px solid #ff5a4f;background:#1a0b0b;color:#ffb4ad;font-size:12px;line-height:1.5}
 .fx-sl-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px}
+.fx-sl-rebalance summary{cursor:pointer;min-height:44px;padding:12px 0;box-sizing:border-box;font-weight:600}
+.fx-sl-rebalance summary:focus-visible{outline:2px solid var(--am,#ffb000);outline-offset:2px}
+.fx-sl-rebalance select{min-height:44px;margin-inline-start:8px}
+.fx-sl-rebalance ol{padding-inline-start:24px}
 .fx-fcast-evidence{min-width:0;max-width:100%;overflow-x:auto}
 .fx-fcast-evidence table{width:100%;min-width:300px;border-collapse:collapse;font-size:12px}
 .fx-fcast-evidence th,.fx-fcast-evidence td{padding:7px 4px;border-bottom:1px solid var(--ln2);text-align:left}
@@ -549,15 +553,16 @@
     // walk-forward: re-optimise every 21 days on the trailing window, pay costs on turnover, measure what happened next
     const curves = Object.fromEntries(METHODS.map(([k]) => [k, []])), turn = Object.fromEntries(METHODS.map(([k]) => [k, []])), w0 = Object.fromEntries(METHODS.map(([k]) => [k, null]));
     const eqv = Object.fromEntries(METHODS.map(([k]) => [k, 1]));
+    const rebalanceDates = [];
     for (let t = LOOK; t < T_; t++) {
       if ((t - LOOK) % 105 === 0) await new Promise(res => setTimeout(res, 0));
-      if ((t - LOOK) % 21 === 0) { const e = covEstimate(win(t), OV.cov), f = frontier(e.S, e.mu, OV.cap); for (const [k] of METHODS) { const w = weightsFor(k, e.S, e.mu, OV.cap, f), prev = w0[k]; const to = prev ? w.reduce((a, v, i) => a + Math.abs(v - prev[i]), 0) : 1; turn[k].push(to); eqv[k] *= 1 - to * OV.costBps / 1e4; w0[k] = w; } }
+      if ((t - LOOK) % 21 === 0) { rebalanceDates.push(A.dates[t]); const e = covEstimate(win(t), OV.cov), f = frontier(e.S, e.mu, OV.cap); for (const [k] of METHODS) { const w = weightsFor(k, e.S, e.mu, OV.cap, f), prev = w0[k]; const to = prev ? w.reduce((a, v, i) => a + Math.abs(v - prev[i]), 0) : 1; turn[k].push(to); eqv[k] *= 1 - to * OV.costBps / 1e4; w0[k] = w; } }
       for (const [k] of METHODS) { const w = w0[k]; let r = 0; for (let i = 0; i < n; i++) r += w[i] * R[i][t]; eqv[k] *= 1 + r; curves[k].push(eqv[k]); const g = w.map((v, i) => v * (1 + R[i][t])), s = g.reduce((a, b) => a + b, 0); w0[k] = g.map(v => v / s); }
     }
     const stats = Object.fromEntries(METHODS.map(([k]) => { const c = [1, ...curves[k]]; const p = perf(Float64Array.from(c), 0, c.length - 1, ann); return [k, {...p, turnover: mean(turn[k]) * 12}]; }));
     const rc = w => { const m = mv(S, w), v = dot(w, m); return w.map((x, i) => v > 0 ? x * m[i] / v : 0); };
     const C = S.map((r, i) => r.map((v, j) => v / Math.sqrt(S[i][i] * S[j][j])));
-    return {A, syms: A.symbols, n, S, mu, delta, fr, now, hr, curves, stats, rc, C, ann, requestedCap, oosDates: A.dates.slice(LOOK), missing: syms.filter(s => !A.symbols.includes(s)), names: d.names};
+    return {A, syms: A.symbols, n, S, mu, delta, fr, now, hr, curves, stats, rc, C, ann, requestedCap, rebalanceDates, turn, oosDates: A.dates.slice(LOOK), missing: syms.filter(s => !A.symbols.includes(s)), names: d.names};
   }
   let OR = null, oKey = '', oP = null;
   async function oGet() { const k = JSON.stringify([oSyms(), OV.cov, OV.cap, OV.look, OV.costBps]); if (OR && oKey === k) return OR; if (oP && oKey === k) return oP; oKey = k; oP = oCompute(); try { OR = await oP; return OR; } catch (e) { oKey = ''; throw e; } finally { oP = null; } }
@@ -655,6 +660,31 @@
     for (const [k, nm, col] of METHODS) { const s = r.stats[k]; if (!s) continue; const tr = el('tr'), c = el('td', '', nm); c.style.color = col; tr.append(c, el('td', '', num(s.sharpe)), el('td', '', spct(s.cagr)), el('td', '', pct(s.mdd, 0))); t.append(tr); }
     w.append(t, note(`${r.n} assets · ${OV.cov === 'lw' ? 'Ledoit–Wolf' : 'sample'} covariance · monthly rebalance · ${OV.costBps} bp costs`));
   }
+  function optimizerRebalanceAudit(r) {
+    const details = el('details', 'fx-sl-rebalance');
+    const label = el('label', '', 'Rebalance method'), select = el('select');
+    for (const [key, name] of METHODS) {
+      const option = el('option', '', name); option.value = key; select.append(option);
+    }
+    select.value = OV.sel; label.append(select);
+    const status = note(''); status.setAttribute('role', 'status');
+    const list = el('ol');
+    const render = () => {
+      const key = select.value, method = METHODS.find(m => m[0] === key);
+      const rows = r.rebalanceDates.slice(1).map((date, i) => ({date, turnover: r.turn[key][i + 1]}))
+        .filter(row => finite(row.turnover)).sort((a, b) => b.turnover - a.turnover || a.date.localeCompare(b.date));
+      status.textContent = `${method[1]}: showing ${Math.min(rows.length, 5)} of ${rows.length} modeled rebalances after entry.`;
+      list.replaceChildren(...rows.slice(0, 5).map(row => {
+        const txt = row.turnover > 0 && row.turnover < 0.00005 ? '<0.01%' : pct(row.turnover, 2);
+        return el('li', '', `${row.date}: ${txt} two-way turnover`);
+      }));
+    };
+    details.append(el('summary', '', 'Inspect largest modeled rebalances'), label, status, list,
+      note('Turnover adds the absolute weight changes across assets (buys plus sells) from the existing walk-forward result. Dates mark the returns to which the new weights first apply. Initial allocation is excluded. These are modeled results, not trade orders.'));
+    select.addEventListener('change', render);
+    render();
+    return details;
+  }
   async function renderOptimPage(host) {
     PG.setHead('OPTIM', 'Portfolio optimizer', 'Seven ways to build a portfolio, tested walk-forward on real prices: what would each have done out of sample?');
     const wrap = el('div', 'fx-ql fx-ql-page'); host.append(wrap);
@@ -681,7 +711,7 @@
     out.append(v);
     const tbl = el('table', 'fx-ql-tbl'), th = el('tr'); ['METHOD', 'CAGR', 'VOLATILITY', 'SHARPE', 'MAX DRAWDOWN', 'TURNOVER / YR', ''].forEach(x => th.append(el('th', '', x))); tbl.append(th);
     for (const [[k, nm, col], s] of ranked) { const tr = el('tr'), c = el('td', '', nm); c.style.color = col; const b = btn(OV.sel === k ? 'Showing' : 'Show', 'fx-ql-btn' + (OV.sel === k ? ' on' : ''), () => { OV.sel = k; saveO(); rerun(); }); b.style.minHeight = '24px'; const bc = el('td'); bc.append(b); tr.append(c, el('td', '', spct(s.cagr)), el('td', '', pct(s.vol)), el('td', '', num(s.sharpe)), el('td', '', pct(s.mdd)), el('td', '', pct(s.turnover, 0)), bc); tbl.append(tr); }
-    const tc = card('WALK-FORWARD RESULTS (OUT OF SAMPLE, AFTER COSTS)', tbl); tc.style.overflowX = 'auto'; out.append(tc);
+    const tc = card('WALK-FORWARD RESULTS (OUT OF SAMPLE, AFTER COSTS)', tbl, optimizerRebalanceAudit(r)); tc.style.overflowX = 'auto'; out.append(tc);
     const ec = chartBox(300); out.append(card('GROWTH OF $1 · EACH METHOD OUT OF SAMPLE', ec));
     const grid = el('div', 'fx-sl-grid'), frc = chartBox(300), wc = el('div');
     const selM = METHODS.find(m => m[0] === OV.sel);
