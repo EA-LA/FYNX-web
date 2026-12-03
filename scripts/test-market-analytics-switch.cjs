@@ -22,7 +22,7 @@ function element(tag = 'div') {
   };
 }
 
-function setup(kind = 'liquidity', { search = '', clipboard, abortSupported = true, focusMarkup = 'full' } = {}) {
+function setup(kind = 'liquidity', { search = '', clipboard, abortSupported = true, focusMarkup = 'full', roundTripMarkup = true } = {}) {
   const select = element('select');
   select.value = kind === 'liquidity' ? 'BTC-USD' : '30';
   select.options = (kind === 'liquidity' ? ['BTC-USD', 'ETH-USD'] : ['30', '60', '90']).map(value => ({value}));
@@ -31,12 +31,14 @@ function setup(kind = 'liquidity', { search = '', clipboard, abortSupported = tr
   shareFallback.hidden = true;
   const output = element('div'), link = element('a');
   const sizeForm = element('form'), sizeInput = element('input'), sizeSide = element('select');
-  const sizeLabel = element('span'), sizeResult = element('p');
+  const sizeLabel = element('span'), sizeResult = element('p'), roundTripNote = element('p');
+  roundTripNote.hidden = true;
   sizeForm.hidden = true;
   sizeSide.value = 'buy';
   sizeForm.querySelector = name => ({
     '#liquidityOrderSize': sizeInput, '#liquiditySizeSide': sizeSide,
-    '[data-size-label]': sizeLabel, '[data-size-result]': sizeResult
+    '[data-size-label]': sizeLabel, '[data-size-result]': sizeResult,
+    '[data-round-trip-note]': roundTripMarkup ? roundTripNote : null
   }[name] || null);
   const focusPanel = element('section'), focusSelect = element('select');
   const focusStatus = element('p'), focusList = element('ol');
@@ -91,7 +93,7 @@ function setup(kind = 'liquidity', { search = '', clipboard, abortSupported = tr
   };
   vm.runInNewContext(source, context, { filename: 'market-analytics.js' });
   return { select, button, status, output, link, shareButton, shareStatus, shareFallback, calls, intervals, reports, timeouts,
-    sizeForm, sizeInput, sizeSide, sizeLabel, sizeResult, checkSize: () => sizeForm.trigger('submit', { preventDefault(){} }),
+    sizeForm, sizeInput, sizeSide, sizeLabel, sizeResult, roundTripNote, checkSize: () => sizeForm.trigger('submit', { preventDefault(){} }),
     focusPanel, focusSelect, focusStatus, focusList };
 }
 
@@ -412,7 +414,7 @@ test('both public market research views expose accessible share controls and cur
     assert.match(html, /data-analysis-share>/);
     assert.match(html, /data-analysis-share-status[^>]*role="status"/);
     assert.match(html, /data-analysis-share-fallback[^>]*aria-label=/);
-    const version = name === 'liquidity' ? '20261127-order-size-1' : '20261128-correlation-focus-1';
+    const version = name === 'liquidity' ? '20261203-round-trip-spread' : '20261128-correlation-focus-1';
     assert.ok(html.includes('market-analytics.js?v=' + version), 'script version is refreshed on the affected route');
   }
 });
@@ -694,4 +696,59 @@ test('the current script still renders the original matrix with old or partial p
     assert.match(h.status.textContent, /ECB/);
     assert.equal(h.focusPanel.hidden, true);
   }
+});
+
+test('round-trip mode uses both displayed sizes and multiplies top-of-book spread without another request', async () => {
+  const h=setup();
+  assert.equal(h.roundTripNote.hidden,false);
+  assert.deepEqual(h.sizeSide.children.map(o=>o.value),['round-trip']);
+  await settle(h.calls[0],sample());
+  h.sizeSide.value='round-trip';
+  h.sizeInput.value='2.5';
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent,/Spread-only round trip: \$2.50 USD for 2.5 BTC/);
+  h.sizeInput.value='3';
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent,/\$3.00 USD/);
+  h.sizeInput.value='3.00000001';
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent,/exceeds the 3 BTC covered by both quotes/);
+  assert.doesNotMatch(h.sizeResult.textContent,/\$|USD/);
+  assert.equal(h.calls.length,1);
+});
+
+test('round trip distinguishes sub-cent cost from zero and clears on refresh failure or changed quotes', async () => {
+  const h=setup('liquidity',{search:'?product=ETH-USD'});
+  const quote=sample('ETH-USD');
+  await settle(h.calls[0],quote);
+  h.sizeSide.value='round-trip';
+  h.sizeInput.value='0.001';
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent,/less than \$0.01 USD for 0.001 ETH/);
+  h.button.trigger('click');
+  await settle(h.calls[1],{...quote,ask:quote.bid,spread:0,spreadBps:0});
+  assert.match(h.sizeResult.textContent,/snapshot changed/);
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent,/\$0.00 USD/);
+  h.button.trigger('click');
+  await fail(h.calls[2]);
+  assert.match(h.sizeResult.textContent,/No fresh snapshot/);
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent,/No fresh snapshot/);
+});
+
+test('old liquidity markup and correlation never expose the third mode', async () => {
+  const h=setup('liquidity',{roundTripMarkup:false});
+  assert.equal(h.sizeSide.children.length,0);
+  assert.equal(h.roundTripNote.hidden,true);
+  await settle(h.calls[0],sample());
+  h.sizeInput.value='2';
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent,/2 BTC fits within the 4 BTC displayed at the best ask/);
+  h.sizeSide.value='round-trip';
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent,/Choose a supported order side/);
+  const c=setup('correlation');
+  assert.equal(c.sizeSide.children.length,0);
+  assert.equal(c.roundTripNote.hidden,true);
 });
