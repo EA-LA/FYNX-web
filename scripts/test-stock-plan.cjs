@@ -111,3 +111,35 @@ test("losing streak labels rounded limits instead of showing zero, 100% or Infin
   assert.match(last(), /\$6,676/);
   assert.match(last(), /\+49\.8%/);
 });
+
+test("whole-share stop risk differs from the requested and cash-limited risk", () => {
+  const rounded = plan({ accountSize: 1000, entryPrice: 50, stopLoss: 46, shares: 2, riskPercent: 1 });
+  assert.equal(rounded.actualRiskPct, 0.8);
+  const short = plan({ accountSize: 10000, entryPrice: 50, stopLoss: 52, shares: 50 });
+  assert.equal(short.actualRiskPct, 1);
+  const cash = plan({ accountSize: 10000, entryPrice: 50, stopLoss: 49.5, shares: 400 });
+  assert.equal(cash.actualRiskPct, 2);
+  assert.equal(cash.cash.lossPct, 1);
+  assert.equal(plan({ accountSize: 1000, entryPrice: 100, stopLoss: 80, shares: 0 }).actualRiskPct, 0);
+  assert.equal(plan({ accountSize: 100, entryPrice: 1e200, stopLoss: 1, shares: 1e200 }).actualRiskPct, null);
+  assert.equal(plan({ accountSize: Infinity, entryPrice: 50, stopLoss: 48, shares: 1 }).actualRiskPct, null);
+});
+
+test("stop-risk note renders, refreshes and clears with the existing card", () => {
+  const doc = new JSDOM('<div id="stockPlan" hidden><div id="stockPlanBody"></div></div>').window.document;
+  const note = () => doc.querySelector(".stock-plan-sized-risk")?.textContent;
+  render({ accountSize: 1000, entryPrice: 50, stopLoss: 46, shares: 2, riskPercent: 1 }, doc);
+  assert.match(note(), /0\.80% of the account if filled at the stop/);
+  render({ accountSize: 1e6, entryPrice: 1.01, stopLoss: 1, shares: 1 }, doc);
+  assert.match(note(), /<0\.01%/);
+  render({ accountSize: 1000, entryPrice: 100, stopLoss: 80, shares: 0 }, doc);
+  assert.match(note(), /0\.00%/);
+  render({ accountSize: 10000, entryPrice: 50, stopLoss: 49.5, shares: 400 }, doc);
+  assert.match(note(), /2\.00%/);
+  assert.match(doc.querySelector(".stock-plan-cash").textContent, /1\.00% of the account/);
+  render({ accountSize: 100, entryPrice: 1e200, stopLoss: 1, shares: 1e200 }, doc);
+  assert.equal(note(), undefined);
+  clear(doc);
+  assert.equal(note(), undefined);
+  assert.equal(doc.getElementById("stockPlan").hidden, true);
+});
