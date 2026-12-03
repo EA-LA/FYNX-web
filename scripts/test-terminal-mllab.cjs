@@ -48,6 +48,10 @@ let fail = 0; const ok = (c, m) => { if (!c || process.env.VERBOSE) console.log(
   ok(bins.map(b => b.n).join(',') === '1,2,1,1,2' && bins[1].observed === .5 && bins[4].observed === .5 &&
     Math.abs(bins[4].forecast - .9) < 1e-12, 'MLPRED: reliability bins handle boundaries and skip invalid forecasts/outcomes');
   ok(L.probabilityCalibration([.5], [1], [])[2].observed === null, 'MLPRED: empty holdouts do not fabricate a zero outcome');
+  const calls = L.directionCallCounts([1, .51, .5, 0, .5, -1, 1.1, NaN, .9], [1, 0, 1, 0, 0, 1, 0, 1, 2], [0,1,2,3,4,5,6,7,8]);
+  ok(calls.upRight === 1 && calls.upWrong === 1 && calls.notUpWrong === 1 && calls.notUpRight === 2 &&
+    calls.usable === 5 && calls.unavailable === 4, 'MLPRED: matches strict threshold, retains flat/lower and zero, and excludes unavailable samples');
+  ok(L.directionCallCounts([.8], [1], []).usable === 0, 'MLPRED: no test days are not a measured miss');
   ok(p.res.every(m => m.calibration.reduce((n, b) => n + b.n, 0) === p.test.length &&
     Math.abs(m.calibration.reduce((n, b) => n + b.n * (b.observed || 0), 0) - p.ups) < 1e-8), 'MLPRED: real run calibration reconciles with holdout days and up days');
   const fitGBM = M.gbmFit;
