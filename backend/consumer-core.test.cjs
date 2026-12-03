@@ -774,3 +774,38 @@ test('paid Journal outcome counts remain valid without a common currency and for
  const invalid=run('analytics',{},[{pl:' '},{pl:false}]);
  assert.deepEqual([invalid.trades,invalid.winningTrades,invalid.losingTrades,invalid.breakEvenTrades,invalid.excludedTrades],[0,0,0,0,2]);
 });
+
+test('paid Journal withholds unrepresentable aggregates without losing valid trade counts',()=>{
+ const r=usdAnalytics([{pl:Number.MAX_VALUE},{pl:Number.MAX_VALUE},{pl:-1}]);
+ assert.equal(r.trades,3);
+ assert.equal(r.winningTrades,2);
+ assert.equal(r.netPL,null);
+ assert.equal(r.expectancy,null);
+ assert.equal(r.profitFactor,null);
+ assert.equal(r.maxDrawdown,null);
+ assert.deepEqual(r.maxDrawdownPeriod,{});
+ assert.deepEqual(r.curve,[]);
+ assert.equal(r.recentNetPL,null);
+ assert.match(r.notice,/exceed the numerical range/);
+});
+test('paid Journal retains representable metrics when only gross sums or ratios overflow',()=>{
+ const large=Number.MAX_VALUE;
+ const gross=usdAnalytics([{pl:large},{pl:-large},{pl:large}]);
+ assert.equal(gross.netPL,large);
+ assert.equal(gross.profitFactor,null);
+ assert.deepEqual(gross.curve,[large,0,large]);
+ assert.match(gross.notice,/exceed the numerical range/);
+ const ratio=usdAnalytics([{pl:1},{pl:-1e-310}]);
+ assert.equal(ratio.profitFactor,null);
+ assert.equal(ratio.netPL,1);
+ assert.match(ratio.notice,/exceed the numerical range/);
+ const drawdown=usdAnalytics([{pl:large},{pl:-large},{pl:-large}]);
+ assert.equal(drawdown.netPL,-large);
+ assert.equal(drawdown.maxDrawdown,null);
+ assert.deepEqual(drawdown.maxDrawdownPeriod,{});
+ assert.deepEqual(drawdown.curve,[]);
+ assert.match(drawdown.notice,/exceed the numerical range/);
+ const normal=usdAnalytics([{pl:100},{pl:-50}]);
+ assert.equal(normal.profitFactor,2);
+ assert.doesNotMatch(normal.notice,/exceed the numerical range/);
+});
