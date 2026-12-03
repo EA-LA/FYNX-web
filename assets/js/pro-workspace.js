@@ -232,6 +232,42 @@ function redactUnverifiedJournalMoney(result){
  if(Array.isArray(safe.rows))safe.rows=safe.rows.map(row=>Object.hasOwn(row,'netPL')?{...row,netPL:null}:row);
  return safe;
 }
+function renderReviewChecklistDownload(area,result,historical){
+ if(selected!=='review'||!user||!entitled())return;
+ const keys=definitions.review.filter(([, , ,type])=>type==='checkbox');
+ const {completed,missing}=result;
+ if(!Array.isArray(completed)||!Array.isArray(missing)||completed.length+missing.length!==keys.length)return;
+ const done=new Set(completed),todo=new Set(missing);
+ // Older or incomplete results must not be presented as a verified five-item checklist.
+ if(keys.some(([key])=>done.has(key)===todo.has(key)))return;
+ const lines=[
+  'FYNX Pro - Trading Process Review',
+  historical?'Saved checklist result':'Current checklist result',
+  `Checklist: ${done.size} of ${keys.length} complete`,
+  '',
+  ...keys.map(([key,label])=>(done.has(key)?'Complete: ':'Not checked: ')+label),
+  '',
+  'Personal notes and workspace name are not included.',
+  'Self-assessment of your trading process, not a performance rating.',
+  ''
+ ];
+ const uid=user.uid,epoch=authEpoch,revision=inputRevision;
+ const button=node('button','Download checklist (.txt)','secondary');
+ button.type='button';
+ button.onclick=()=>{
+  if(!button.isConnected||!accountIsCurrent(uid,epoch)||revision!==inputRevision||selected!=='review'||!hasCurrentResult||!entitled())return;
+  let url;
+  const link=node('a');
+  try{
+   url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));
+   link.href=url;link.download='fynx-trading-process-checklist.txt';link.hidden=true;
+   document.body.append(link);link.click();
+  }catch{status('Checklist download could not start. Please try again.');}
+  finally{link.remove();if(url)setTimeout(()=>URL.revokeObjectURL(url),5000);}
+ };
+ const help=node('p','Downloads the five checklist statuses. Your notes and workspace name stay out of the file.');
+ area.append(help,button);
+}
 function render(result,simulationInput=null,historical=false){clearExportUrl();hasCurrentResult=true;const area=$('result');area.replaceChildren();if(result.csv!==undefined){if(result.dateRange){const {startDate,endDate}=result.dateRange;const range=startDate&&endDate?startDate+' through '+endDate:startDate?'On or after '+startDate:'On or before '+endDate;area.append(node('p','Recorded dates: '+range+'.'));if(result.rows===0){area.append(node('p','No Journal entries match these recorded dates.'));return;}}const a=node('a',`Download ${result.rows} journal entries (.csv)`,'primary');const url=URL.createObjectURL(new Blob([result.csv],{type:'text/csv;charset=utf-8'}));exportUrl=url;a.href=url;a.download='fynx-journal.csv';a.addEventListener('click',()=>setTimeout(()=>{expireExport(url);},60000),{once:true});area.append(a);return;}
  const unit=selected==='analytics'?journalUnit(result):null;
  let shownNotice=result.notice;
@@ -269,7 +305,7 @@ function render(result,simulationInput=null,historical=false){clearExportUrl();h
  }
  renderPortfolioDrivers(area,result.rows);
  if(result.symbols){const list=node('ul');result.symbols.forEach(symbol=>{const li=node('li'),a=node('a',symbol+' — research news ↗︎');a.href='/tools/symbol-news.html?q='+encodeURIComponent(symbol);li.append(a);list.append(li);});area.append(list);}
- for(const key of ['completed','missing'])if(result[key])area.append(node('p',`${title(key)}: ${result[key].join(', ')||'None'}`));if(result.notes)area.append(node('p',result.notes));if(shownNotice)area.append(node('p',shownNotice));}
+ for(const key of ['completed','missing'])if(result[key])area.append(node('p',`${title(key)}: ${result[key].join(', ')||'None'}`));if(result.notes)area.append(node('p',result.notes));if(shownNotice)area.append(node('p',shownNotice));renderReviewChecklistDownload(area,result,historical);}
 let savedDateFormatter;
 function journalSnapshotDate(createdAt){
  const date=new Date(Number.isFinite(createdAt)?createdAt:NaN);

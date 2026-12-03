@@ -1677,3 +1677,50 @@ test('keyboard-focused paid workspace Save stays available for retry without dup
   assert.match(d.getElementById('status').textContent,/Workspace saved to your account/);
  }finally{h.close();}
 });
+
+test('paid Trade Review downloads an account-bound checklist without notes or extra operations',async()=>{
+ const {resolveObjectURL}=require('node:buffer'),{run}=require('../backend/consumer-core.cjs');
+ const saved=run('review',{plan:true,risk:true,notes:'private saved notes'});
+ const items=[
+  {id:'good',name:'Private workspace name',product:'review',input:{plan:true,risk:true},result:saved},
+  {id:'old',name:'Incomplete legacy record',product:'review',input:{},result:{completed:['plan'],missing:[]}}
+ ];
+ const h=await load({user:true,tier:'starter',query:'?tool=review',handler:d=>d.action==='list'?{items,limit:25}:d.action==='run'?{result:run('review',d.input)}:undefined});
+ const get=()=>[...h.document.querySelectorAll('#result button')].find(e=>e.textContent==='Download checklist (.txt)');
+ const wait=()=>new Promise(resolve=>setImmediate(resolve)),downloads=[];
+ const capture=e=>{if(e.target.download){e.preventDefault();downloads.push([e.target.download,resolveObjectURL(e.target.href)]);}};
+ h.document.body.addEventListener('click',capture);
+ try{
+  h.document.querySelector('#tool-notes').value='private current note';
+  h.document.querySelector('#tool-plan').checked=true;
+  h.document.querySelector('#toolForm').onsubmit({preventDefault(){}});
+  await wait();
+  const button=get();assert.ok(button);
+  const before=h.calls.length;
+  button.click();
+  assert.equal(downloads.length,1);
+  assert.equal(downloads[0][0],'fynx-trading-process-checklist.txt');
+  assert.equal(await downloads[0][1].text(),[
+   'FYNX Pro - Trading Process Review','Current checklist result','Checklist: 1 of 5 complete','',
+   'Complete: Entry plan defined','Not checked: Risk budget checked','Not checked: Scheduled events checked',
+   'Not checked: Execution followed the plan','Not checked: Outcome and lesson recorded','',
+   'Personal notes and workspace name are not included.','Self-assessment of your trading process, not a performance rating.',''
+  ].join('\n'));
+  h.document.querySelector('#tool-notes').dispatchEvent(new h.document.defaultView.Event('input',{bubbles:true}));
+  button.click();assert.equal(get(),undefined);assert.equal(downloads.length,1);
+  const open=h.document.querySelectorAll('#savedItems article button[aria-label^="Open "]');
+  open[0].click();get().click();
+  assert.match(await downloads[1][1].text(),/Saved checklist result\nChecklist: 2 of 5 complete/);
+  assert.doesNotMatch(await downloads[1][1].text(),/private saved notes|Private workspace name/);
+  open[1].click();assert.equal(get(),undefined);
+  open[0].click();h.setFirebaseUser({uid:'new-before-observer'});get().click();
+  assert.equal(downloads.length,2);
+  assert.equal(h.calls.length,before);
+ }finally{h.close();}
+ const denied=await load({user:true,query:'?tool=review'});
+ try{
+  denied.document.querySelector('#toolForm').onsubmit({preventDefault(){}});await wait();
+  assert.equal(denied.document.querySelector('#result button'),null);
+  assert.equal(denied.calls.some(c=>c.action==='run'||c.action==='list'),false);
+ }finally{denied.close();}
+});
