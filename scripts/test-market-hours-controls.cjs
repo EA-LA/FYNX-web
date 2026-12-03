@@ -292,3 +292,46 @@ console.log('Market Hours control semantics and stable renderer: PASS');
   assert.doesNotThrow(() => page.market.rememberMarket('forex'));
   console.log('Market Hours market preference, reload, validation and blocked storage: PASS');
 }
+
+{
+  const { JSDOM } = require('jsdom');
+  const inline = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].find(m => m[1].includes('const MARKETS = {'))[1];
+  const dom = new JSDOM(html, { url: 'https://www.fynxfinanceworld.com/tools/market-hours.html', runScripts: 'outside-only' });
+  try {
+    const { window } = dom;
+    const RealDate = window.Date;
+    let now = RealDate.parse('2026-12-03T22:00:00Z');
+    window.Date = class extends RealDate {
+      constructor(...args) { super(...(args.length ? args : [now])); }
+      static now() { return now; }
+    };
+    window.eval(inline);
+    const doc = window.document;
+    const choose = timezone => {
+      const select = doc.getElementById('tz'); select.value = timezone;
+      select.dispatchEvent(new window.Event('change', {bubbles: true}));
+    };
+    choose('America/Boise');
+    doc.querySelector('button[data-market="crypto"]').click();
+    const verify = (instant, timezone) => {
+      now = RealDate.parse(instant);
+      choose(timezone);
+      const row = doc.querySelector('#list > .row');
+      const fields = Object.fromEntries([...row.querySelectorAll('.kv > b')].map(el => [el.textContent, el.nextElementSibling.textContent]));
+      assert.equal(row.querySelector('.badge').textContent, '24/7 SCHEDULE');
+      assert.equal(fields.LOCAL, '00:00 → 24:00');
+      assert.equal(fields.NEXT, 'No scheduled close in this model');
+      assert.match(fields.MODE, /Typical spot schedule.*maintenance/i);
+      assert.equal(doc.getElementById('nextChange').textContent, 'None in the typical spot schedule');
+      assert.equal(doc.querySelector('#bars .bar small').textContent, '00:00–24:00');
+    };
+    verify('2026-12-03T22:00:00Z', 'America/Boise'); // before the invented 17:00 local close
+    verify('2026-12-04T00:00:01Z', 'America/Boise'); // UTC date rolled over; Boise still Thursday
+    verify('2026-12-04T07:00:01Z', 'America/Boise'); // Boise date rolls over, no reopen
+    verify('2026-12-05T02:00:00Z', 'Asia/Tokyo'); // Saturday morning remains a typical 24/7 schedule
+    doc.querySelector('button[data-market="options"]').click();
+    assert.doesNotMatch(doc.getElementById('list').textContent, /24\/7 SCHEDULE|No scheduled close in this model/);
+    assert.notEqual(doc.getElementById('nextChange').textContent, 'None in the typical spot schedule');
+    console.log('Market Hours continuous spot schedule: timezone, date rollover and tab isolation passed.');
+  } finally { dom.window.close(); }
+}
