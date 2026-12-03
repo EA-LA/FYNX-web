@@ -1,6 +1,14 @@
 {
- "generatedAt": "2026-12-02T05:53:06.967Z",
+ "generatedAt": "2026-12-03T07:41:27.479Z",
  "items": [
+  {
+   "reason": "sensitive subject",
+   "title": "‘The casino has gotten very attractive to people’: Warren Buffett has died at a pivotal moment for the stock market",
+   "sources": [
+    "MarketWatch"
+   ],
+   "at": "2026-12-03T07:41:27.479Z"
+  },
   {
    "reason": "sensitive subject",
    "title": "Investing Legend Warren Buffett Dies At 96",
@@ -44,55 +52,6 @@
     "Investing.com UK"
    ],
    "at": "2026-11-30T15:38:45.466Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "'Absolute bloodbath' tanks Trump crypto token overnight as billionaire cries fraud",
-   "sources": [
-    "Raw Story"
-   ],
-   "at": "2026-11-30T03:30:04.416Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "US lawmakers seek answers from Nvidia chief over alleged China chip smuggling",
-   "sources": [
-    "Anadolu Ajansı"
-   ],
-   "at": "2026-11-30T03:30:04.416Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "‘FTX Moment’—Donald Trump’s Crypto Empire Is Suddenly Crashing Down As ‘Death Spiral’ Fears Spark Bitcoin Price Crash Panic",
-   "sources": [
-    "Forbes"
-   ],
-   "at": "2026-11-30T03:30:04.416Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "US lawmakers to grill Nvidia chief over alleged China chip smuggling",
-   "sources": [
-    "Türkiye Today",
-    "Anadolu Ajansı"
-   ],
-   "at": "2026-11-29T21:48:09.320Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Crypto Billionaire Accuses Donald Trump Venture Team of 'Investor Fraud' After 50% WLFI Token Crash",
-   "sources": [
-    "inkl"
-   ],
-   "at": "2026-11-29T21:48:09.320Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "‘FTX Moment’—Donald Trump’s Crypto Empire Is Suddenly Crashing Down As ‘Death Spiral’ Fears Spark Bitcoin Price Crash Panic",
-   "sources": [
-    "Forbes"
-   ],
-   "at": "2026-11-29T21:48:09.320Z"
   }
  ]
 }
