@@ -69,13 +69,20 @@ function analytics(trades){
  const recent=values.slice(-20),recentTrades=recent.length;
  const recentWinRate=recentTrades?Number((recent.filter(pl=>pl>0).length*100/recentTrades).toFixed(1))+'%':null;
  const recentNetPL=moneyAvailable&&recentTrades?recent.reduce((sum,pl)=>sum+pl,0):null;
+ // Finite recorded P/L can still overflow when accumulated or divided.
+ // Never send or persist Infinity/NaN as a financial result.
+ const finiteOrNull=value=>Number.isFinite(value)?value:null;
+ const finiteCurve=curve.every(Number.isFinite);
+ const curveAvailable=finiteCurve&&Number.isFinite(Math.max(0,...curve)-Math.min(0,...curve));
+ const profitFactor=Number.isFinite(grossWin)&&Number.isFinite(grossLoss)&&grossLoss>0?grossWin/grossLoss:null;
+ const overflow=moneyAvailable&&(!curveAvailable||[equity,drawdown,grossWin,grossLoss,recentNetPL,profitFactor,payoffRatio].some(value=>value!==null&&!Number.isFinite(value)));
  const notice=!values.length?'No trades have valid realized P/L.'
   :unit?'Based on recorded realized P/L in '+unit+'. No starting balance or deposits are assumed. A break-even trade ends a streak. Recent metrics cover up to the last 20 dated trades with valid realized P/L. Payoff ratio divides average win by the size of average loss and requires at least one of each.'
   :'Monetary totals, session P/L and drawdown are withheld because the trades do not have one confirmed currency.'
    +(recorded.length?' Recorded currencies: '+recorded.join(', ')+'.':' No currency is recorded.')
    +(unlabeled?' Trades without a recorded currency: '+unlabeled+'.':'')
    +' Counts, win rates and streaks still use all valid realized P/L. No conversion was applied and no Journal entries were changed.';
- return {trades:values.length,winningTrades:wins.length,losingTrades:losses.length,breakEvenTrades:values.length-wins.length-losses.length,excludedTrades:trades.length-values.length,netPL:moneyAvailable?equity:null,winRate:values.length?wins.length/values.length*100:0,expectancy:moneyAvailable?(values.length?equity/values.length:0):null,profitFactor:grossLoss?grossWin/grossLoss:null,averageWin,averageLoss,payoffRatio:Number.isFinite(payoffRatio)?payoffRatio:null,maxDrawdown:moneyAvailable?drawdown:null,maxDrawdownPeriod:moneyAvailable&&Number.isFinite(drawdown)&&maxDrawdownPeriod?maxDrawdownPeriod:{},longestWinStreak,longestLossStreak,recentTrades,recentWinRate,recentNetPL,...outlierMetrics,curve,journalCurrency,notice:notice+(outlierMetrics?' Net without largest win removes one recorded winning result, even if it is tied. Its share of gross wins uses the sum of positive realized P/L before losses. This describes recorded outcomes, not a forecast.':'')+(values.length<trades.length?' Records with invalid realized P/L were omitted.':'')};
+ return {trades:values.length,winningTrades:wins.length,losingTrades:losses.length,breakEvenTrades:values.length-wins.length-losses.length,excludedTrades:trades.length-values.length,netPL:moneyAvailable?finiteOrNull(equity):null,winRate:values.length?wins.length/values.length*100:0,expectancy:moneyAvailable?finiteOrNull(values.length?equity/values.length:0):null,profitFactor:finiteOrNull(profitFactor),averageWin,averageLoss,payoffRatio:Number.isFinite(payoffRatio)?payoffRatio:null,maxDrawdown:moneyAvailable&&finiteCurve?finiteOrNull(drawdown):null,maxDrawdownPeriod:moneyAvailable&&finiteCurve&&Number.isFinite(drawdown)&&maxDrawdownPeriod?maxDrawdownPeriod:{},longestWinStreak,longestLossStreak,recentTrades,recentWinRate,recentNetPL:finiteOrNull(recentNetPL),...outlierMetrics,curve:curveAvailable?curve:[],journalCurrency,notice:notice+(overflow?' Some monetary statistics or the chart exceed the numerical range of this analysis and are unavailable. Valid trade counts and win rates are retained.':'')+(outlierMetrics?' Net without largest win removes one recorded winning result, even if it is tied. Its share of gross wins uses the sum of positive realized P/L before losses. This describes recorded outcomes, not a forecast.':'')+(values.length<trades.length?' Records with invalid realized P/L were omitted.':'')};
 }
 const MAX_RISK_PCT=100;
 // Validate the customer's base risk before applying an internal scenario multiplier.
