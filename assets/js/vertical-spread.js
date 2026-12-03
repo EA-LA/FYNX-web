@@ -134,9 +134,10 @@
   }
 
   function parseNumber(text) {
-    const cleaned = String(text == null ? '' : text).replace(/[,$\s]/g, '');
-    if (cleaned === '' || !/^\d*\.?\d+$/.test(cleaned)) return NaN;
-    return Number(cleaned);
+    // Check grouping before stripping separators: "1,5" must not become 15.
+    const match = /^(?:\$\s*)?((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)$/.exec(String(text == null ? '' : text).trim());
+    if (!match) return NaN;
+    return Number(match[1].replace(/,/g, ''));
   }
   function parseOptional(text) {
     return String(text == null ? '' : text).trim() === '' ? null : parseNumber(text);

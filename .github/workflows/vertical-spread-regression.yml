@@ -1,0 +1,26 @@
+name: Public vertical spread lesson regression
+on:
+  pull_request:
+    paths:
+      - 'assets/js/vertical-spread.js'
+      - 'content/lesson-tools.cjs'
+      - 'learn/lessons/options/defined-risk-strategies.html'
+      - 'scripts/build-discovery.cjs'
+      - 'scripts/test-vertical-spread.cjs'
+      - '.github/workflows/vertical-spread-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check assets/js/vertical-spread.js
+      - run: node --test scripts/test-vertical-spread.cjs
