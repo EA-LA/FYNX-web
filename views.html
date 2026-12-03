@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><title>Market views | FYNX</title><meta name="description" content="Record a market view before the outcome is known, keep every revision, and grade it at the deadline."><link rel="icon" href="/favicon-32x32.png"><link rel="canonical" href="https://www.fynxfinanceworld.com/views.html"><script src="/assets/js/site-theme-init.js?v=20261127-sync-1"></script><link rel="stylesheet" href="/assets/funded-system.css"><link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2"><script src="/assets/js/journal-theme.js" defer></script><link rel="stylesheet" href="/assets/discovery.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script type="module" src="/assets/js/session-bootstrap.js?v=20261119-guest-1"></script>
+<link rel="stylesheet" href="/assets/css/market-views.css?v=20261203-views-1"><link rel="preconnect" href="https://us-central1-fynx-c7a28.cloudfunctions.net" crossorigin><!-- terminal-design:start -->
+<link rel="stylesheet" href="/assets/css/terminal-shell.css?v=20261028">
+<link rel="stylesheet" href="/assets/css/terminal-workspace.css?v=20261028">
+<script src="/assets/js/news-reader-links.js?v=20261115-intelligence-1" defer></script>
+<script src="/assets/js/newsroom-editions.js?v=20261114-consistency-2" defer></script>
+<script src="/assets/js/news-preferences.js?v=20261123-news-restore-1" defer></script>
+<script src="/assets/js/newsroom-media.js?v=20261120-news-in-site-1" defer></script>
+<link rel="stylesheet" href="/assets/css/terminal-header.css?v=20261120-site-qa-110">
+<script src="/assets/js/market-intelligence-data.js?v=20261114-consistency-2" defer></script>
+<script src="/assets/js/terminal-market-data.js?v=20261114-consistency-2" defer></script>
+<script src="/assets/js/terminal-header.js?v=20261119-signout-1" defer></script>
+<script src="/assets/js/terminal-market-ui.js?v=20261114-consistency-2" defer></script>
+<link rel="stylesheet" href="/assets/css/terminal-pages.css?v=20261030-r1">
+<script src="/assets/js/terminal-pages.js?v=20261030-r1" defer></script>
+<!-- terminal-design:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<script src="/assets/js/fynx-calendar.js?v=20261201-calendar-event-identity-1" defer></script>
+<script src="/assets/js/market-views-store.js?v=20261203-views-1" defer></script>
+<script src="/assets/js/market-views.js?v=20261203-views-1" defer></script>
+</head>
+<body class="discovery-page views-page" data-fynx-layout="standalone" data-fynx-terminal>
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<header class="discovery-header"><a class="discovery-brand" href="/" aria-label="FYNX Finance World home">FYNX<span>FINANCE WORLD</span></a><nav aria-label="Main navigation"><a href="/explore.html">Explore</a><a href="/home.html">Workspace</a><button type="button" id="theme-toggle" data-theme-control aria-label="Switch color theme">◐ <span>Theme</span></button></nav></header>
+<!-- terminal-navigation:start -->
+<nav class="terminal-navigation" aria-label="Workspace navigation"><a href="/home.html">Home</a><a href="/journal.html">Journal</a><a href="/calculator.html">Calculator</a><a href="/news.html">News</a><a href="/calendar.html">Calendar</a><a href="/learn.html">Learn</a><a href="/explore.html">Explore</a><a href="/tools/research-desk.html">Research</a><a href="/quant-analyst.html">Quant Analyst<span class="quant-new-badge">NEW</span></a><a href="/edge-radar/">Edge Radar<span class="quant-new-badge">NEW</span></a><a href="/macro-desk.html">Macro Desk<span class="quant-new-badge">NEW</span></a><a href="/profile.html">Profile</a></nav>
+<!-- terminal-navigation:end -->
+
+<main class="mv-page" id="main">
+<header class="mv-hero"><p class="mv-eyebrow">FYNX Market views · New</p><h1>Write down the view before the market answers.</h1><p class="mv-deck">Record your reasoning, the evidence and what would prove you wrong. FYNX stamps the starting price, keeps every revision, warns you before releases that could change it, and grades it at your deadline — wins, misses and withdrawals all stay on the record.</p>
+<div class="mv-hero-actions"><button type="button" class="mv-btn is-primary" id="mvNew">Record a view</button><button type="button" class="mv-btn" id="mvReportBtn">Weekly report</button><a class="mv-btn" href="/workspace.html">My workspace</a></div>
+<p class="mv-sync" id="mvSync" role="status"></p></header>
+<dl class="mv-summary" id="mvSummary" aria-label="Your views at a glance"></dl>
+<section class="mv-editor" id="mvEditor" hidden aria-labelledby="mvEditorTitle"><h2 id="mvEditorTitle">Record a market view</h2>
+<form id="mvForm" novalidate>
+<div class="mv-grid">
+<label class="mv-wide">Title<input name="title" maxlength="120" placeholder="Fed hike already priced in for EUR/USD" required></label>
+<label>Market<select name="market" id="mvMarket"></select></label>
+<label>I expect it to close<select name="direction"><option value="up">Higher</option><option value="down">Lower</option><option value="range">Range-bound (within ±1%)</option></select></label>
+<label>Deadline<input type="date" name="horizon" required></label>
+<label>Review on<input type="date" name="reviewOn"></label>
+<label>Wrong if price crosses<input name="invalidLevel" inputmode="decimal" placeholder="Optional price"></label>
+<label class="mv-wide">Reasoning<textarea name="question" rows="3" maxlength="4000" placeholder="Why you hold this view" required></textarea></label>
+<label class="mv-wide">Evidence<textarea name="evidence" rows="3" maxlength="4000" placeholder="Data, releases and articles you relied on, with dates"></textarea></label>
+<label class="mv-wide">What argues against it<textarea name="counterEvidence" rows="2" maxlength="4000"></textarea></label>
+<label class="mv-wide">What would change my mind<textarea name="nextCheck" rows="2" maxlength="2000" placeholder="A release, a level or an event"></textarea></label>
+<label class="mv-wide">Main source link<input name="sourceURL" type="url" placeholder="https://"></label>
+<label class="mv-wide" id="mvRevisionRow" hidden>What changed and why<input name="revisionNote" maxlength="500" placeholder="Kept in the view's history"></label>
+</div>
+<p class="mv-error" id="mvFormError" role="alert"></p>
+<div class="mv-form-actions"><button type="submit" class="mv-btn is-primary" id="mvSave">Save view</button><button type="button" class="mv-btn" id="mvCancel">Cancel</button><span class="mv-fine">The live price is recorded as the starting point. Market and direction can't be changed later.</span></div>
+</form></section>
+<section class="mv-report" id="mvReport" hidden aria-labelledby="mvReportTitle"><h2 id="mvReportTitle">Weekly report</h2><p class="mv-fine">Ready to paste into a client note, newsletter or team update.</p><label class="mv-sr" for="mvReportText">Report text</label><textarea id="mvReportText" rows="14" readonly></textarea><div class="mv-form-actions"><button type="button" class="mv-btn is-primary" id="mvCopy">Copy</button><button type="button" class="mv-btn" id="mvDownload">Download .md</button></div></section>
+<nav class="mv-filters" aria-label="Filter views"><button type="button" data-mv-filter="active">Active</button><button type="button" data-mv-filter="review">Need review</button><button type="button" data-mv-filter="closed">Graded</button><button type="button" data-mv-filter="withdrawn">Withdrawn</button><button type="button" data-mv-filter="all">All</button><span class="mv-fine" id="mvQuoteNote"></span></nav>
+<p class="mv-status" id="mvStatus" role="status" aria-live="polite"></p>
+<div id="mvList" class="mv-list"></div>
+</main><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+</body></html>

@@ -887,6 +887,11 @@
                         <label for="fCurrency">Account currency (optional)</label>
                         <input id="fCurrency" type="text" placeholder="e.g. USD, EUR or JPY" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="fCurrencyHelp" />
                         <small id="fCurrencyHelp">Use the currency shown on your closed-trade statement. Leave it blank if unknown.</small>
+                        <label for="fFees">Fees and commissions (optional)</label>
+                        <input id="fFees" type="number" step="0.01" min="0" placeholder="0.00" aria-describedby="fCostHelp" />
+                        <label for="fSwap">Swap or financing (optional)</label>
+                        <input id="fSwap" type="number" step="0.01" placeholder="Negative if you were charged" aria-describedby="fCostHelp" />
+                        <small id="fCostHelp">From your broker statement, in the account currency. Home shows where your trading costs go.</small>
                         <label for="fSession">Session</label>
                         <select id="fSession"><option>London</option><option>New York</option><option>Asia</option><option>Other</option></select>
                         <label>Notes</label>
@@ -1490,6 +1495,7 @@
       fTP.value = "";
       document.getElementById("fRealizedPL").value = "";
       document.getElementById("fCurrency").value = "";
+      for (const id of ["fFees", "fSwap"]) { const input = document.getElementById(id); if (input) input.value = ""; }
       document.getElementById("fNotes").value = "";
       calcStats();
     }
@@ -1529,6 +1535,13 @@
       }
       const currencyInput = document.getElementById("fCurrency").value.trim();
       const currency = resultCurrency({currency: currencyInput});
+      // Optional documented costs; blank means "not recorded", never zero.
+      const feesInput = String(document.getElementById("fFees")?.value ?? "").trim();
+      const swapInput = String(document.getElementById("fSwap")?.value ?? "").trim();
+      const fees = feesInput ? Number(feesInput) : null, swap = swapInput ? Number(swapInput) : null;
+      if ((fees !== null && (!Number.isFinite(fees) || fees < 0)) || (swap !== null && !Number.isFinite(swap))) {
+        throw new Error("Enter fees as a positive amount and swap as a number (negative when charged), or leave them blank.");
+      }
       if (currencyInput && !currency) {
         throw new Error("Enter a three-letter currency code such as USD, EUR or JPY, or leave it blank if unknown.");
       }
@@ -1549,6 +1562,8 @@
         pl,
         pnlSource: "user-reported",
         ...(currency ? {currency} : {}),
+        ...(fees !== null ? {fees} : {}),
+        ...(swap !== null ? {swap} : {}),
         dateTs: dateTs.toDate().getTime(),
         createdAt: new Date().toISOString()
       });
