@@ -11,7 +11,8 @@
   function url(value) {try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&(!u.port||u.port==='443')&&u.hostname.includes('.')&&!u.hostname.endsWith('.local')&&!u.hostname.endsWith('.localhost')&&!/^[\d.]+$/.test(u.hostname)&&!u.hostname.includes(':')?u.href:null;}catch{return null;}}
   // Newest first: today's reporting, then the latest older stories (3 days, a week, a month, then other
   // editions) so the newsroom is never empty. Each story shows its publication time.
-  function recent(want=20) {
+  // 21 fills seven complete rows of the three-column newsroom grid.
+  function recent(want=21) {
     const seen=new Set(),titles=new Set(),out=[],items=briefing?.items||[];
     if(briefing?.schemaVersion===2)return items.filter(item=>{
       const at=Date.parse(item.publishedAt);

@@ -92,16 +92,16 @@ test('failed canonical image requests only the shared selection and retains plac
   assert.equal(card.querySelector('img'),null);assert.match(card.textContent,/Publisher/);assert.equal(card.classList.contains('fx-cardimg-wait'),false);assert.equal(h.requests.length,1);const request=new URL(h.requests[0]);assert.equal(request.searchParams.get('kind'),'preview');assert.equal(request.searchParams.get('imageFailed'),photo);
 });
 
-test('actual landing primary Latest grid renders the first twenty canonical IDs and keeps a separate first-story workspace preview',async t=>{
+test('actual landing primary Latest grid renders the first twenty-one canonical IDs and keeps a separate first-story workspace preview',async t=>{
   const items=Array.from({length:24},(_,i)=>row(i));
   const html=read('index.html');
   const h=setup(t,{html,url:'https://www.fynxfinanceworld.com/',payload:envelope(items)});
   let fallbackCalls=0;h.w.FynxTerminalData={instruments:[],loadBriefing:async()=>{fallbackCalls++;return envelope([row(99)]);},loadQuotes:async()=>({quotes:{}})};
   h.run('assets/js/newsroom-media.js');h.run('assets/js/terminal-landing-live.js');await tick();await tick();h.loaded();
   const rendered=[...h.doc.querySelectorAll('#landingHeadlineGrid .fw-headline')];
-  assert.deepEqual(rendered.map(node=>node.dataset.articleId),items.slice(0,20).map(item=>item.id));
-  assert.equal(h.doc.querySelectorAll('.fw-live-story').length,1);assert.equal(h.doc.querySelector('.fw-live-story').dataset.articleId,items[0].id);assert.equal(h.doc.querySelectorAll('.fw-headline').length,20);assert.equal(fallbackCalls,0);
-  assert.deepEqual(h.images.map(img=>img.getAttribute('src')),items.slice(0,20).filter(item=>item.imageUrl).map(item=>item.imageUrl));
+  assert.deepEqual(rendered.map(node=>node.dataset.articleId),items.slice(0,21).map(item=>item.id));
+  assert.equal(h.doc.querySelectorAll('.fw-live-story').length,1);assert.equal(h.doc.querySelector('.fw-live-story').dataset.articleId,items[0].id);assert.equal(h.doc.querySelectorAll('.fw-headline').length,21);assert.equal(fallbackCalls,0);
+  assert.deepEqual(h.images.map(img=>img.getAttribute('src')),items.slice(0,21).filter(item=>item.imageUrl).map(item=>item.imageUrl));
 });
 
 test('both News entry routes render first twenty IDs unchanged and keep search and pagination usable',async t=>{

@@ -52,7 +52,7 @@
   /* ---------- saved settings (this browser only) ---------- */
   function defaults() {
     return {watch:['AAPL','NVDA','SPY','BTC-USD','EURUSD=X'], alerts:{}, risk:{account:'',currency:'USD',dailyPct:'2',tradePct:'0.5'},
-      checklist:{items:DEFAULT_CHECKLIST.slice(),day:'',done:[]}, size:{entry:'',stop:''}};
+      checklist:{items:DEFAULT_CHECKLIST.slice(),day:'',done:[],history:[],since:localDay()}, size:{entry:'',stop:''}};
   }
   function loadState() {
     try { return parseState(JSON.parse(root.localStorage.getItem(STORE) || 'null')); } catch { return defaults(); }
@@ -69,6 +69,8 @@
       for (const key of ['account','dailyPct','tradePct']) risk[key] = typeof risk[key] === 'string' ? risk[key].slice(0,20) : '';
       const items = Array.isArray(saved.checklist?.items) ? saved.checklist.items.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0,90)).slice(0,10) : base.checklist.items;
       const checklist = {items, day:typeof saved.checklist?.day === 'string' ? saved.checklist.day : '', done:Array.isArray(saved.checklist?.done) ? saved.checklist.done.filter(i => Number.isInteger(i) && i >= 0 && i < items.length) : []};
+      checklist.history = Array.isArray(saved.checklist?.history) ? saved.checklist.history.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-120) : [];
+      checklist.since = typeof saved.checklist?.since === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(saved.checklist.since) ? saved.checklist.since : localDay();
       const size = {entry:typeof saved.size?.entry === 'string' ? saved.size.entry.slice(0,20) : '', stop:typeof saved.size?.stop === 'string' ? saved.size.stop.slice(0,20) : ''};
       return {watch, alerts, risk, checklist, size};
     } catch { return base; }
@@ -130,27 +132,59 @@
     return {symbol, price:q.price, changePercent:finite(q.changePercent) ? q.changePercent : null, asOf:new Date(asOf).toISOString(),
       source:typeof q.source === 'string' ? q.source.slice(0,80) : '', basis:typeof q.basis === 'string' ? q.basis.slice(0,120) : '', delayed:q.delayed === true};
   }
-  // One request covers the watchlist, the risk tone and the market map (the service allows 40).
-  function wantedSymbols() { return SYMBOLS.map(item => item.symbol); }
+  const QUOTE_CACHE = 'fynx.homeDesk.quotes.v1';
+  // The watchlist and risk tone load first; the rest of the market map follows in a second request.
+  function primarySymbols() { return [...new Set([...state.watch, ...TONE.map(t => t.symbol)])]; }
+  function secondarySymbols() { const first = new Set(primarySymbols()); return SYMBOLS.map(item => item.symbol).filter(symbol => !first.has(symbol)); }
+  function restoreQuotes() {
+    // Paint immediately from the last quotes this browser received, clearly dated, while live prices load.
+    try {
+      const saved = JSON.parse(root.localStorage.getItem(QUOTE_CACHE) || 'null'), now = Date.now();
+      if (!saved || typeof saved.data !== 'object' || !Number.isFinite(Date.parse(saved.fetchedAt))) return;
+      const data = {};
+      for (const [symbol, q] of Object.entries(saved.data)) if (BY_SYMBOL.has(symbol)) { const v = validQuote(q, symbol, now); if (v) data[symbol] = v; }
+      if (!Object.keys(data).length) return;
+      quotes.data = data; quotes.fetchedAt = saved.fetchedAt; quotes.status = 'cached';
+      quotes.message = 'Showing quotes saved at ' + clock(saved.fetchedAt) + ' while live prices load.';
+    } catch {}
+  }
+  function storeQuotes() { try { root.localStorage.setItem(QUOTE_CACHE, JSON.stringify({fetchedAt:quotes.fetchedAt, data:quotes.data})); } catch {} }
+  async function fetchQuotes(symbols) {
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 20000);
+    try {
+      const res = await fetch(endpoint + '?' + new URLSearchParams({action:'quotes',symbols:symbols.join(',')}), {signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',headers:{Accept:'application/json'}});
+      if (!res.ok) throw new Error('unavailable');
+      const raw = await res.text();
+      if (raw.length > 2000000) throw new Error('too large');
+      const payload = JSON.parse(raw), now = Date.now(), next = {};
+      for (const symbol of symbols) { const q = validQuote(payload?.quotes?.[symbol], symbol, now); if (q) next[symbol] = q; }
+      return next;
+    } finally { clearTimeout(timer); }
+  }
+  function afterQuotes() {
+    checkAlerts(); if (!editingWatch) drawWatchlist(); drawTone(); drawSize(); drawMap(); drawNews();
+    try { doc.dispatchEvent(new CustomEvent('fynx:desk-quotes', {detail:{status:quotes.status}})); } catch {}
+    emitDesk();
+  }
   async function loadQuotes() {
     if (quoteInflight) return quoteInflight;
     quoteInflight = (async () => {
-      const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 20000);
-      try {
-        const res = await fetch(endpoint + '?' + new URLSearchParams({action:'quotes',symbols:wantedSymbols().join(',')}), {signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',headers:{Accept:'application/json'}});
-        if (!res.ok) throw new Error('unavailable');
-        const raw = await res.text();
-        if (raw.length > 2000000) throw new Error('too large');
-        const payload = JSON.parse(raw), now = Date.now(), next = {};
-        for (const symbol of wantedSymbols()) { const q = validQuote(payload?.quotes?.[symbol], symbol, now); if (q) next[symbol] = q; }
-        if (!Object.keys(next).length) throw new Error('empty');
-        quotes.data = {...quotes.data, ...next}; quotes.fetchedAt = new Date().toISOString(); quotes.status = 'fresh';
-        quotes.message = '';
-      } catch {
+      let received = 0;
+      for (const symbols of [primarySymbols(), secondarySymbols()]) {
+        if (!symbols.length) continue;
+        try {
+          const next = await fetchQuotes(symbols);
+          received += Object.keys(next).length;
+          if (Object.keys(next).length) { quotes.data = {...quotes.data, ...next}; quotes.fetchedAt = new Date().toISOString(); quotes.status = 'fresh'; quotes.message = ''; }
+        } catch {}
+        afterQuotes();
+      }
+      if (!received) {
         quotes.status = Object.keys(quotes.data).length ? 'stale' : 'unavailable';
-        quotes.message = quotes.status === 'stale' ? 'Refresh failed. Showing the last quotes received.' : 'Live quotes are unavailable right now. They retry every minute.';
-      } finally { clearTimeout(timer); quoteInflight = null; }
-      checkAlerts(); if (!editingWatch) drawWatchlist(); drawTone(); drawSize(); drawMap(); drawNews();
+        quotes.message = quotes.status === 'stale' ? 'Refresh failed. Showing the last quotes received at ' + clock(quotes.fetchedAt) + '.' : 'Live quotes are unavailable right now. They retry every minute.';
+        afterQuotes();
+      } else storeQuotes();
+      quoteInflight = null;
     })();
     return quoteInflight;
   }
@@ -362,6 +396,9 @@
     const c = state.checklist, done = c.done.length, total = c.items.length;
     status.setAttribute('role','status');
     status.classList.toggle('is-ready', total > 0 && done === total);
+    // Days with every rule checked feed the streak and discipline score in the top band.
+    const today = localDay(), complete = total > 0 && done === total, had = c.history.includes(today);
+    if (complete !== had) { c.history = complete ? [...c.history, today].slice(-120) : c.history.filter(d => d !== today); save(); emitDesk(); }
     status.textContent = !total ? 'Add the rules you check before every trade.' : done === total ? 'All rules checked. Ready to trade.' : `${done} of ${total} checked · resets tomorrow`;
   }
 
@@ -387,18 +424,21 @@
   }
 
   /* ---------- market pulse: cross-asset risk tone ---------- */
+  let lastTone = null;
   function drawTone() {
     const host = doc.getElementById('hdTone');
     if (!host) return;
     host.replaceChildren();
     const rows = TONE.map(t => ({...t, q:quotes.data[t.symbol]})).filter(t => t.q && t.q.changePercent !== null);
     if (rows.length < 5) {
+      lastTone = null;
       host.append(el('p','hd-muted', quotes.status === 'loading' ? 'Reading cross-asset moves…' : 'Not enough live quotes to measure the tone right now.'));
       return;
     }
     const scores = rows.map(t => Math.max(-1, Math.min(1, t.direction * t.q.changePercent)));
     const score = Math.round(50 + 50 * scores.reduce((a,b) => a + b, 0) / scores.length);
     const label = score >= 60 ? 'Risk-on' : score <= 40 ? 'Risk-off' : 'Mixed';
+    lastTone = {score, label, count:rows.length, at:quotes.fetchedAt};
     const head = el('div','hd-tone-head');
     head.append(el('strong','hd-tone-score',score), el('span','hd-tone-label hd-tone-' + label.toLowerCase().replace('-',''),label));
     const gauge = el('div','hd-gauge'); gauge.setAttribute('role','meter'); gauge.setAttribute('aria-label','FYNX risk tone, 0 risk-off to 100 risk-on');
@@ -591,6 +631,17 @@
     host.append(el('p','hd-note', matched.length ? `Headlines mentioning your watchlist${extra.length ? ', then the next newest stories' : ''}. Edit the watchlist to change the match.` : 'No current headline mentions your watchlist, so these are the next newest stories.'));
   }
 
+
+  /* ---------- shared with the top "Your FYNX edge" band ---------- */
+  function emitDesk() { try { doc.dispatchEvent(new CustomEvent('fynx:desk-state')); } catch {} }
+  root.FynxHomeDesk = Object.freeze({
+    get state() { return JSON.parse(JSON.stringify(state)); },
+    get tone() { return lastTone; },
+    get quotes() { return {...quotes, data:{...quotes.data}}; },
+    get journal() { return {state:journal.state, trades:journal.trades.slice()}; },
+    riskNumbers, localDay, short, symbols:SYMBOLS
+  });
+
   /* ---------- wiring ---------- */
   const bindings = [];
   function syncInputs() { for (const [input, read] of bindings) if (doc.activeElement !== input) input.value = read(); }
@@ -599,7 +650,7 @@
     if (!input) return;
     bindings.push([input, read]);
     input.value = read();
-    input.addEventListener('input', () => { write(input.value); save(); drawRisk(); });
+    input.addEventListener('input', () => { write(input.value); save(); drawRisk(); emitDesk(); });
     input.addEventListener('change', () => { write(input.value); save(); drawRisk(); });
   }
   function init() {
@@ -616,9 +667,10 @@
       const d = e.detail || {};
       journal.state = ['synced','signed-out','unavailable','waiting'].includes(d.state) ? d.state : 'waiting';
       journal.trades = Array.isArray(d.trades) ? d.trades : [];
-      drawRisk();
+      drawRisk(); emitDesk();
     });
     root.addEventListener('storage', e => { if (e.key === STORE) { Object.assign(state, loadState()); syncInputs(); drawWatchlist(); drawRisk(); drawChecklist(); drawEvents(); } });
+    restoreQuotes();
     drawWatchlist(); drawRisk(); drawChecklist(); drawTone(); drawEvents(); drawTerm(); drawMap();
     setTimeout(loadNews, 1200);
     setInterval(() => { if (doc.visibilityState !== 'hidden') loadNews(); }, 5 * 60000);
