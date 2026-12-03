@@ -1026,6 +1026,7 @@ const MARKETS = {
     sessions: [
       {
         id:"crypto247",
+        continuous:true,
         name:"Cryptocurrency Markets",
         venue:"Crypto",
         tz:"UTC",
@@ -1298,6 +1299,7 @@ function breakIntervalsForDisplayDay(session, displayTZ, baseDate){
 }
 
 function isOpenNow(session, displayTZ, now){
+  if(session.continuous) return {state:"continuous", next:null};
   if(session.id === "nyse"){
     const {start, end} = nyseCoreWindow(ymdInTZ(now, NYSE_TZ));
     return {state: start && now >= start && now < end ? "open" : "closed", next: nextNyseEvent(now, displayTZ)};
@@ -1319,6 +1321,7 @@ function isOpenNow(session, displayTZ, now){
 }
 
 function nextEventForSession(session, displayTZ, now){
+  if(session.continuous) return null;
   if(session.id === "nyse") return nextNyseEvent(now, displayTZ);
   const todayInts = sessionIntervalsForDisplayDay(session, displayTZ, now);
   const todayBreaks = breakIntervalsForDisplayDay(session, displayTZ, now);
@@ -1481,8 +1484,8 @@ function renderList(activeKey, displayTZ, now){
     nm.textContent = s.name;
 
     const badge = document.createElement('div');
-    badge.className = 'badge ' + (status.state === 'open' ? 'open' : status.state === 'break' ? 'break' : 'closed');
-    badge.textContent = status.state.toUpperCase();
+    badge.className = 'badge ' + (status.state === 'open' || status.state === 'continuous' ? 'open' : status.state === 'break' ? 'break' : 'closed');
+    badge.textContent = status.state === 'continuous' ? '24/7 SCHEDULE' : status.state.toUpperCase();
 
     top.appendChild(nm);
     top.appendChild(badge);
@@ -1499,7 +1502,7 @@ function renderList(activeKey, displayTZ, now){
     addKV('LOCAL', `${openStr} → ${closeStr}`);
     addKV('EXCHANGE', `${s.tz}`);
 
-    let nextTxt = '—';
+    let nextTxt = s.continuous ? 'No scheduled close in this model' : '—';
     const nx = status.next;
     if(nx){
       const whenMin = nx.atMin + nx.inDays*1440;
@@ -1542,7 +1545,9 @@ function renderList(activeKey, displayTZ, now){
       const kv2 = document.createElement('div');
       kv2.className = 'kv';
       const title = document.createElement('b'); title.textContent = 'MODE';
-      const val = document.createElement('div'); val.textContent = s.id === 'nyse' ? nyseCoreWindow(ymdInTZ(now, NYSE_TZ)).note : 'Continuous session (no break)';
+      const val = document.createElement('div');
+      val.textContent = s.continuous ? 'Typical spot schedule; venue maintenance may vary.'
+        : s.id === 'nyse' ? nyseCoreWindow(ymdInTZ(now, NYSE_TZ)).note : 'Continuous session (no break)';
       kv2.appendChild(title); kv2.appendChild(val);
       right.appendChild(kv2);
     }
@@ -1582,7 +1587,7 @@ function renderSubtitle(displayTZ, now){
 function renderNextChange(activeKey, displayTZ, now){
   const ev = computeNextGlobalChange(activeKey, displayTZ, now);
   if(!ev){
-    nextChangeEl.textContent = '—';
+    nextChangeEl.textContent = MARKETS[activeKey].sessions.every(s => s.continuous) ? 'None in the typical spot schedule' : '—';
     return;
   }
   const whenMin = ev.atMin + ev.inDays*1440;
