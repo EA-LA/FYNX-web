@@ -63,7 +63,7 @@ const PLAN_TEST = `;(() => {
   const plan = window.__OPTIM_TEST_PLAN;
   const svc = {config: {auth: {currentUser: {uid:'fixture'}}}, call: async req => {
     if (req.action === 'status') return {mode:'live', tier: plan.tier === 'free' ? null : plan.tier};
-    if (req.action === 'usage' && req.op === 'read') return {counts: {analysis: plan.used}};
+    if (req.action === 'usage' && req.op === 'read') return {counts: {analysis: plan.used, ai: plan.used}};
     if (req.action === 'usage' && req.op === 'charge') {
       window.__optimCharges.push(req); return {allowed: plan.tier === 'pro', used:plan.used, limit: plan.tier === 'pro' ? null : 5};
     }
@@ -71,9 +71,9 @@ const PLAN_TEST = `;(() => {
   }};
   FYNXPlan._test.set(svc, {tier:plan.tier, uid:'fixture', signedIn:true, verified:true});
 })();`;
-async function boot({storage = {}, kraken, plan, closes, width = 1500, phone = false} = {}) {
+async function boot({storage = {}, kraken, plan, closes, bars, width = 1500, phone = false} = {}) {
   const ctx = await browser.newContext({viewport: {width, height: 1000}, ...(phone ? {isMobile: true, hasTouch: true} : {})}), page = await ctx.newPage();
-  const prices = [];
+  const prices = [], barRequests = [];
   if (plan) await page.addInitScript(p => {
     window.__FYNX_PLAN_TEST__ = true; window.__OPTIM_TEST_PLAN = p; window.__optimCharges = [];
   }, plan);
@@ -85,6 +85,9 @@ async function boot({storage = {}, kraken, plan, closes, width = 1500, phone = f
     if (url.origin === ORIGIN && url.pathname === '/fn/market.js') {
       if (closes && url.searchParams.get('op') === 'closes') {
         prices.push(url.searchParams.get('symbols')); return route.fulfill({contentType: 'application/json', body: JSON.stringify(closes)});
+      }
+      if (bars && url.searchParams.get('op') === 'bars') {
+        barRequests.push(url.searchParams.get('symbol')); return route.fulfill({contentType: 'application/json', body: JSON.stringify(bars)});
       }
       const sym = url.searchParams.get('symbol');
       return route.fulfill({contentType: 'application/json', body: JSON.stringify(url.searchParams.get('op') === 'chart' && sym ? chartRows(sym, sym === 'SPY' ? 0.0004 : sym === 'AAA' ? 0.001 : -0.0002) : {})});
@@ -105,7 +108,7 @@ async function boot({storage = {}, kraken, plan, closes, width = 1500, phone = f
   await page.goto(ORIGIN + '/terminal.html');
   await page.clock.runFor(2000);
   await page.waitForFunction(() => document.querySelector('#fx-main')?.getAttribute('aria-busy') === 'false', null, {timeout: 20000});
-  return {ctx, page, errors, prices};
+  return {ctx, page, errors, prices, barRequests};
 }
 const command = async (page, text) => { await page.fill('#fx-command', text); await page.press('#fx-command', 'Enter'); await page.clock.runFor(500); };
 const shot = (page, name) => SHOTS ? page.screenshot({path: path.join(SHOTS, name), fullPage: false}) : null;
@@ -255,3 +258,69 @@ for (const width of [1365, 390]) {
     } finally { await ctx.close(); }
   });
 }
+
+function fcastBandFixture(n) {
+  const B = {name: 'Synthetic SPY', o: [], h: [], l: [], c: [], v: [], t: [], day: []};
+  let close = 100, seed = 314159;
+  for (let i = 0; i < n; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const open = close, ret = (seed / 2 ** 32 - .5) * (i > 300 ? .08 : .04) + .007 * Math.sin(i / 11);
+    close = open * Math.exp(ret);
+    const ms = Date.UTC(2024, 0, 1 + i);
+    B.o.push(open); B.h.push(Math.max(open, close) * 1.002); B.l.push(Math.min(open, close) * .998);
+    B.c.push(close); B.v.push(1000 + i); B.t.push(ms / 1000); B.day.push(new Date(ms).toISOString().slice(0, 10));
+  }
+  return B;
+}
+for (const width of [1365, 390]) {
+  const phone = width === 390;
+  test(`FCAST explains both historical band tails using existing tests at ${width}px`, async () => {
+    const {ctx, page, barRequests, errors} = await boot({width, phone, bars: fcastBandFixture(480),
+      plan: {tier: 'pro', used: 0}, storage: {'fx-term-fcast': JSON.stringify({sym: 'SPY', W: 20, H: 5, K: 15})}});
+    try {
+      await command(page, phone ? 'FORECAST' : 'FCAST');
+      const old = page.locator('.fx-ql-kpi').filter({hasText:'80% BAND COVERAGE'}), details = page.locator('.fx-sl-fcast-bands');
+      await old.waitFor({timeout: 8000});
+      const initialUsage = await page.evaluate(() => window.__optimCharges);
+      assert.equal(initialUsage.filter(c => c.cat === 'ai').length, 1);
+      assert.deepEqual(barRequests, ['SPY']);
+      const toggle = details.getByText('Inspect historical band misses', {exact:true});
+      await toggle.waitFor({timeout: 3500});
+      await (phone ? toggle.tap() : toggle.press('Enter'));
+      const lines = (await details.getByRole('listitem').allTextContents()).map(s => s.match(/^(.*): (\d+) of (\d+) \(([\d.]+)%\)$/));
+      assert.deepEqual(lines.map(m => m?.[1]), ['Below the band', 'Inside the band', 'Above the band']);
+      assert.deepEqual(lines.map(m => Number(m[3])), [39, 39, 39]);
+      assert.deepEqual(lines.map(m => Number(m[2])), [2, 33, 4]);
+      assert.deepEqual(lines.map(m => m[4]), ['5.1', '84.6', '10.3']);
+      assert.equal((await old.locator('b').textContent()).trim(), Math.round(Number(lines[1][2]) / 39 * 100) + '%');
+      assert.ok((await details.innerText()).includes('Touching either edge counts as inside.'));
+      assert.equal(await details.evaluate(n => n.scrollWidth <= n.clientWidth + 1), true);
+      await (phone ? toggle.tap() : toggle.press('Enter'));
+      assert.deepEqual(barRequests, ['SPY']);
+      assert.deepEqual(await page.evaluate(() => window.__optimCharges), initialUsage);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+  test(`FCAST with exhausted access does not expose band results or load bars at ${width}px`, async () => {
+    const {ctx, page, barRequests} = await boot({width, phone, bars: fcastBandFixture(480), plan: {tier: 'free', used: 5}});
+    try {
+      await command(page, phone ? 'FORECAST' : 'FCAST');
+      await page.locator('#fx-page-body .fxp-lock').waitFor({timeout: 5000});
+      assert.equal(await page.locator('.fx-sl-fcast-bands').count(), 0);
+      assert.deepEqual(barRequests, []);
+    } finally { await ctx.close(); }
+  });
+}
+
+test('FCAST with candles but no held-out tests does not report zero coverage', async () => {
+  const {ctx, page, errors} = await boot({width: 1365, bars: fcastBandFixture(300), plan: {tier: 'pro', used: 0},
+    storage: {'fx-term-fcast': JSON.stringify({sym: 'SPY', W: 40, H: 20, K: 15})}});
+  try {
+    await command(page, 'FCAST');
+    const details = page.locator('.fx-sl-fcast-bands');
+    await details.getByText('Inspect historical band misses', {exact:true}).click({timeout: 6000});
+    assert.equal(await details.getByText('No held-out tests are available for this setup.').isVisible(), true);
+    assert.equal(await details.getByRole('listitem').count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});

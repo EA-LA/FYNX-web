@@ -43,6 +43,8 @@
 .fx-sl-rebalance summary:focus-visible{outline:2px solid var(--am,#ffb000);outline-offset:2px}
 .fx-sl-rebalance select{min-height:44px;margin-inline-start:8px}
 .fx-sl-rebalance ol{padding-inline-start:24px}
+.fx-sl-band-summary{cursor:pointer;min-height:44px;box-sizing:border-box;padding:12px 0;font-weight:600}
+.fx-sl-band-summary:focus-visible{outline:2px solid var(--am,#ffb000);outline-offset:2px}
 .fx-fcast-evidence{min-width:0;max-width:100%;overflow-x:auto}
 .fx-fcast-evidence table{width:100%;min-width:300px;border-collapse:collapse;font-size:12px}
 .fx-fcast-evidence th,.fx-fcast-evidence td{padding:7px 4px;border-bottom:1px solid var(--ln2);text-align:left}
@@ -840,6 +842,34 @@
     head.append(row); table.append(head, body); scroller.append(table);
     return card(title, scroller, note(`Showing up to five of the closest matches by candle shape. Actual return is the close-to-close move after each match over ${r.H} candles. Fan input rescales that move to the latest window’s volatility.${r.tf === '1h' ? ' Times are UTC.' : ''} Matches can overlap and are not independent.`));
   }
+  function fcastBandOutcomes(tests) {
+    const counts = {below: 0, inside: 0, above: 0, unavailable: 0};
+    for (const {actual, lo, hi} of tests) {
+      if (![actual, lo, hi].every(finite) || lo > hi) counts.unavailable++;
+      else if (actual < lo) counts.below++;
+      else if (actual > hi) counts.above++;
+      else counts.inside++;
+    }
+    return {...counts, usable: tests.length - counts.unavailable};
+  }
+  function fcastBandAudit(r) {
+    const counts = fcastBandOutcomes(r.tests);
+    const details = el('details', 'fx-sl-fcast-bands'), summary = el('summary', '', 'Inspect historical band misses');
+    summary.className = 'fx-sl-band-summary';
+    details.append(summary);
+    if (!counts.usable) {
+      details.append(note(r.tests.length ? 'No complete forecast bands and outcomes are available in these tests.' : 'No held-out tests are available for this setup.'));
+      return details;
+    }
+    const list = el('ul');
+    for (const [key, label] of [['below', 'Below the band'], ['inside', 'Inside the band'], ['above', 'Above the band']]) {
+      list.append(el('li', '', `${label}: ${counts[key]} of ${counts.usable} (${pct(counts[key] / counts.usable, 1)})`));
+    }
+    details.append(list);
+    if (counts.unavailable) details.append(note(`${counts.unavailable} of ${r.tests.length} tests were left out of this breakdown because the band or outcome was unavailable.`));
+    details.append(note(`Each result compares the actual return at the end of its ${r.H}-candle test with that test’s own 80% band. Touching either edge counts as inside. Past coverage does not guarantee future coverage.`));
+    return details;
+  }
   async function renderFcastPage(host, arg) {
     if (arg && SYM_RE.test(String(arg).toUpperCase())) { FV.sym = String(arg).toUpperCase(); saveF(); }
     PG.setHead('FCAST', 'K-line pattern forecaster', 'Find the past candle patterns most like today, see what happened next, and check honestly whether that has ever worked');
@@ -867,6 +897,7 @@
     out.append(v);
     const cb = chartBox(360); out.append(card(`LAST 120 CANDLES + ${r.H}-CANDLE FORECAST FAN (80% AND 50% BANDS) · HOLLOW = CLOSEST PAST MATCH`, cb, note('The hollow candles replay what followed the single closest match, rebased to the current price. The fan separately scales returns by volatility.')));
     out.append(fcastAnalogCard(r));
+    out.append(card('80% BAND · WHERE HISTORICAL TESTS FINISHED', fcastBandAudit(r)));
     const two = el('div', 'fx-sl-grid'), pc = chartBox(260), cc = chartBox(260);
     two.append(card(`OUT-OF-SAMPLE TEST · PREDICTED MEDIAN VS WHAT HAPPENED (${r.ev.n} NON-OVERLAPPING TESTS)`, pc, note(`Each dot is one test made with data available at the time. Dots in the top-right and bottom-left quadrants were right about direction. Correlation (IC) ${num(r.ev.ic, 2)}.`)), card('CALIBRATION · PREDICTED P(UP) VS ACTUAL SHARE UP', cc, note('If the probabilities are honest, the bars sit on the diagonal.')));
     out.append(two);
@@ -907,5 +938,5 @@
       grid: {cols: '1fr 1fr 1fr 1fr 1fr 1fr', areas: ['s1 s1 s1 s2 s2 s2', 's1 s1 s1 s2 s2 s2', 's3 s3 s3 s4 s4 s4']}};
     const qi = T.DESK_ORDER.indexOf('quant'); T.DESK_ORDER.splice(qi >= 0 ? qi + 1 : 1, 0, 'strategy');
   }
-  T.StrategyLab = {optimizerConcentration, optimizerRiskShares, tradeCsv, worstDrawdownEpisode, significance, parseRules, normalizeText, backtest, perf, covEstimate, hrp, erc, minVarLambda, projCapped, weightsFor, features, forecastAt, fcastAnalogRows, smaArr, emaArr, rsiArr, atrArr, candleChart};
+  T.StrategyLab = {optimizerConcentration, optimizerRiskShares, tradeCsv, worstDrawdownEpisode, significance, parseRules, normalizeText, backtest, perf, covEstimate, hrp, erc, minVarLambda, projCapped, weightsFor, features, forecastAt, fcastAnalogRows, fcastBandOutcomes, smaArr, emaArr, rsiArr, atrArr, candleChart};
 });
