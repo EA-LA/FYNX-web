@@ -102,3 +102,12 @@ body.dark-mode .lesson-tool-table.sm-table td.sm-open{color:#f97066}
 @media(max-width:400px){.lesson-tool-table.ob-table th:nth-child(4),.lesson-tool-table.ob-table td:nth-child(4){display:table-cell}}
 @media(max-width:520px){.lesson-tool-table.ob-table tbody th{white-space:normal}}
 @media(max-width:360px){.lesson-tool-table.ob-table{font-size:12px}.lesson-tool-table.ob-table th,.lesson-tool-table.ob-table td{padding:8px 2px}.lesson-tool-table.ob-table thead th{font-size:11px}}
+/* site-qa run 130: crypto stress test (price, collateral, gap) */
+.lesson-tool-table.cx-table thead th{white-space:normal;vertical-align:bottom}
+.lesson-tool-table.cx-table .cx-tag{display:block;font-size:12px;font-weight:500;white-space:normal;color:var(--fynx-muted,#5c5c5c)}
+.lesson-tool-table.cx-table tr.lesson-yours .cx-tag{font-weight:600}
+@media(max-width:400px){.lesson-tool-table.cx-table th:nth-child(4),.lesson-tool-table.cx-table td:nth-child(4){display:table-cell}}
+@media(max-width:520px){.lesson-tool-table.cx-table tbody th{white-space:normal;min-width:5em}.lesson-tool-table.cx-table:not(.cx-3) th:nth-child(2),.lesson-tool-table.cx-table:not(.cx-3) td:nth-child(2){display:none}}
+@media(max-width:360px){.lesson-tool-table.cx-table{font-size:12px}.lesson-tool-table.cx-table th,.lesson-tool-table.cx-table td{padding:8px 3px}.lesson-tool-table.cx-table thead th{font-size:11px}}
+.lesson-tool .cx-h3{margin:20px 0 6px;font-size:15px}
+.lesson-tool .cx-list{margin:0;padding-left:20px;font-size:14px;line-height:1.6}
