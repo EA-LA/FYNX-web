@@ -62,7 +62,7 @@ module.exports = {
   '/learn/lessons/funds/volatility-etfs-risks-and-uses.html': {
     toc: ['levBox', 'Try the numbers'],
     html: levPathHTML,
-    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261128-site-qa-123"><script src="/assets/js/leveraged-path.js?v=20261127-site-qa-122" defer></script>',
+    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261128-site-qa-123"><script src="/assets/js/leveraged-path.js?v=20261203-start-grouping-1" defer></script>',
   },
   '/learn/lessons/funds/building-a-core-satellite-plan.html': {
     toc: ['csBox', 'Try the numbers'],
