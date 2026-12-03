@@ -115,9 +115,11 @@
   }
 
   function parseNumber(text) {
-    const cleaned = String(text == null ? '' : text).replace(/[,$%\s]/g, '');
-    if (cleaned === '' || !/^\d*\.?\d+$/.test(cleaned)) return NaN;
-    return Number(cleaned);
+    // Validate grouping and affixes before stripping formatting: "1,5" is not 15.
+    const raw = String(text == null ? '' : text).trim();
+    const value = raw.startsWith('$') ? raw.slice(1).trim() : raw.endsWith('%') ? raw.slice(0, -1).trim() : raw;
+    if (!/^(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)$/.test(value)) return NaN;
+    return Number(value.replace(/,/g, ''));
   }
   function parseOptional(text, fallback) {
     return String(text == null ? '' : text).trim() === '' ? fallback : parseNumber(text);
