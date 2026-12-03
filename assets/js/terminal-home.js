@@ -82,7 +82,8 @@
   async function refreshBriefing(force = false) {
     const code = edition(); if (briefingPending === code) return;
     const request = ++briefingRequest; briefingPending = code; lastAttempt = Date.now();
-    const button = $('homeBriefingRefresh'); button.disabled = true; button.textContent = 'Refreshing…';
+    const button = $('homeBriefingRefresh');
+    button.setAttribute('aria-disabled','true'); button.textContent = 'Refreshing…';
     const cached=window.FYNXMarketIntelligenceData?.getCachedHeadlines?.('all',{edition:code});
     if(!briefing&&cached&&(!cached.edition||cached.edition===code)){briefing=cached;renderBriefing(cached);}
     try {
@@ -96,7 +97,7 @@
       else briefing = {...briefing, message:'Refresh unavailable. Dated saved coverage is shown.'};
       renderBriefing(briefing);
     } finally {
-      if (request === briefingRequest) {briefingPending = ''; button.disabled = false; button.textContent = '↻ Refresh';}
+      if (request === briefingRequest) {briefingPending = ''; button.removeAttribute('aria-disabled'); button.textContent = '↻ Refresh';}
     }
   }
   function renderTopics() {
@@ -204,7 +205,12 @@
     refreshQuotes();document.addEventListener('fynx:terminal-quotes',event=>renderQuotes(event.detail));
     window.FynxTerminalData.loadHistory().then(drawHistory).catch(()=>{$('homeChartSource').textContent='Daily price history is temporarily unavailable.';});
     mountCalendar();mirrorSessions();
-    $('homeBriefingRefresh').addEventListener('click',()=>{refreshBriefing(true);refreshTopics(true);});
+    $('homeBriefingRefresh').addEventListener('click',event=>{
+      // Keep the button in the tab order while requests settle, but ignore
+      // activation during the same pending interval as native disabled.
+      if(event.currentTarget.getAttribute('aria-disabled')==='true')return;
+      refreshBriefing(true);refreshTopics(true);
+    });
     document.addEventListener('fynx:terminal-header',mirrorSessions);
     document.addEventListener('fynx:edition-change',switchEdition);
     function checkCoverage() {
