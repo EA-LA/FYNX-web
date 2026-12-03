@@ -271,3 +271,40 @@ test('reference rates reject malformed numbers, future and impossible dates with
   assert.equal(read(f.dom).your, '7.90 GBP');
   assert.match(f.get('rateStatus').textContent, /observed 2026-12-01/);
 });
+
+
+test('finite inputs cannot render overflowing or underflowed pip and risk results', () => {
+  for (const values of [
+    { price: '1e308' },
+    { lots: '1e308' },
+    { lots: '1e306' },
+    { price: '5e-324', lots: '0.001' },
+    { price: '1e-200', riskAmount: '1e200' },
+    { riskAmount: '1e308', pipMove: '0.1' },
+  ]) {
+    const r = calc({ price: '1', lots: '1', pipIncrement: '0.0001', pipMove: '', riskAmount: '', ...values });
+    assert.equal(r.shown, false, JSON.stringify(values));
+    assert.match(r.error, /supported calculation range/);
+    assert.equal(r.your, '—');
+    assert.deepEqual(r.rows, []);
+    assert.equal(r.risk, null);
+  }
+});
+
+test('editing an overflowing input clears old output and normal inputs recover', t => {
+  const dom = open(); t.after(() => dom.window.close());
+  const doc = dom.window.document, lots = doc.getElementById('lots');
+  set(dom, { price: '1', lots: '1', pipIncrement: '0.0001', pipMove: '25', riskAmount: '100' });
+  doc.getElementById('calcBtn').click();
+  assert.equal(read(dom).your, '10.00 USD');
+  lots.value = '1e308';
+  lots.dispatchEvent(new dom.window.Event('input'));
+  assert.equal(read(dom).shown, false);
+  assert.deepEqual(read(dom).rows, []);
+  assert.equal(read(dom).risk, null);
+  lots.value = '0.5';
+  lots.dispatchEvent(new dom.window.Event('input'));
+  assert.equal(read(dom).error, '');
+  assert.equal(read(dom).your, '5.00 USD');
+  assert.match(read(dom).risk, /covers a stop of 20 pips/);
+});
