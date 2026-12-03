@@ -1938,6 +1938,12 @@
   const KEYS = [['F1', 'Help', 'help'], ['F2', 'News', 'news'], ['F3', 'Markets', 'mkts'], ['F4', 'Macro', 'macro'], ['F5', 'Edge', 'edge'], ['F6', 'Intel', 'intel'], ['F7', 'Research', 'research'], ['F8', 'Journal', 'journal'], ['F9', 'Calc', 'calc'], ['F10', 'Calendar', 'cal'], ['F11', 'Options', 'options'], ['F12', 'Vol', 'vol']];
   function renderKeys() { const host = $('fx-keys'); host.replaceChildren(); KEYS.forEach(([k, l, p]) => { const b = btn('', 'fx-key', () => openPage(p), `${k} ${l}`); b.append(el('b', '', k), document.createTextNode(l)); host.append(b); }); if (window.FynxBuilderKey) { const b = btn('', 'fx-key', () => openPage('builder'), 'Build your own'); b.append(el('b', '', 'BLD'), document.createTextNode('Build')); host.append(b); } }
   document.addEventListener('keydown', e => {
+    const finder = $('fx-finder');
+    if (finder.open) {
+      // Dismiss the active picker, not the terminal page behind it.
+      if (e.key === 'Escape' && !e.isComposing && !e.defaultPrevented) { e.preventDefault(); finder.close(); }
+      return;
+    }
     const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName);
     if (e.key === 'Escape') { if (!$('fx-inspect').hidden) { $('fx-inspect').hidden = true; return; } if (PG?.isOpen()) { PG.back(); return; } }
     if (e.key === '/' && !typing) { e.preventDefault(); $('fx-command').focus(); }
