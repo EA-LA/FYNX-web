@@ -1300,6 +1300,9 @@
       const grid = document.getElementById('challengeGrid');
       const emptyState = document.getElementById('emptyState');
       const filtered = getFilteredChallenges();
+      const active = document.activeElement;
+      const focusedAction = active && grid.contains(active) && active.matches('.mini-btn')
+        ? { id: active.dataset.id, action: active.dataset.action } : null;
 
       grid.innerHTML = '';
 
@@ -1366,6 +1369,14 @@
       const message = count === 0 ? 'No matching challenges.'
         : count === 1 ? '1 matching challenge.' : `${count} matching challenges.`;
       if (status.textContent !== message) status.textContent = message;
+
+      // Rebuilding the cards removes their buttons, including keyboard focus.
+      if (focusedAction) {
+        const replacement = Array.from(grid.querySelectorAll('.mini-btn')).find(btn =>
+          btn.dataset.id === focusedAction.id && btn.dataset.action === focusedAction.action);
+        if (replacement) replacement.focus({ preventScroll: true });
+        else document.querySelector('#statusFilters .segment-btn[aria-pressed="true"]')?.focus();
+      }
     }
 
     function updateStats() {
