@@ -61,3 +61,18 @@ test('progress follows check, uncheck and reset without making a trade recommend
   assert.equal(document.activeElement, reset);
   assert.doesNotMatch(script, /localStorage|sessionStorage|FynxPreferences|fetch\s*\(|sendBeacon/);
 });
+
+test('the guide’s existing jump links target named, focusable sections without adding tab stops', (t) => {
+  const { document } = page(t);
+  const sections = ['core-framework', 'pre-trade-checklist', 'journal'];
+  for (const id of sections) {
+    assert.ok(document.querySelector(`.hero-actions a[href="#${id}"]`), id);
+    const section = document.getElementById(id);
+    assert.equal(section.tagName, 'SECTION', id);
+    assert.equal(section.getAttribute('tabindex'), '-1', id);
+    const title = document.getElementById(section.getAttribute('aria-labelledby'));
+    assert.ok(title?.matches('h2') && section.contains(title), id);
+    section.focus();
+    assert.equal(document.activeElement, section, id);
+  }
+});
