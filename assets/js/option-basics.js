@@ -71,15 +71,17 @@
       writerMaxLoss: call ? null : clean((K - P) * units + F),
       assignment: clean(K * units),
     };
-    // A put buyer's break-even can fall below 0 once fees are counted: no price pays.
-    if (res.buyerBreakEven <= 0) res.buyerBreakEven = null;
+    // A put buyer can break even at zero; beyond that, fees exceed the maximum gross gain.
+    if (!call && F > (K - P) * units) res.buyerBreakEven = null;
+    // The writer cannot break even at any price if fees exceed the premium received.
+    if (F > P * units) res.writerBreakEven = null;
     // Rows: around the strike in premium-sized steps, the break-evens and the reader's price.
     const pts = [-2, -1, -0.5, 0, 0.5, 1, 2].map((k) => ({ price: clean(K + k * P), label: k === 0 ? 'strike' : '' }))
       .filter((p) => p.price >= 0);
     pts.push({ price: res.breakEven, label: 'break-even' });
     if (F > 0) {
       if (res.buyerBreakEven != null) pts.push({ price: res.buyerBreakEven, label: 'buyer break-even' });
-      if (res.writerBreakEven >= 0) pts.push({ price: res.writerBreakEven, label: 'writer break-even' });
+      if (res.writerBreakEven != null && res.writerBreakEven >= 0) pts.push({ price: res.writerBreakEven, label: 'writer break-even' });
     }
     if (input.price != null) pts.push({ price: input.price, label: '', yours: true });
     const map = new Map();
@@ -158,7 +160,7 @@
         : `If the price fell to 0 (strike − premium${fees ? ' + fees' : ''})`;
       f('obBe').textContent = num(res.breakEven);
       f('obBeSub').textContent = fees
-        ? `Before fees. Buyer needs ${res.buyerBreakEven == null ? 'a price below 0 (never)' : num(res.buyerBreakEven)}, writer ${num(res.writerBreakEven)}`
+        ? `Before fees. Buyer needs ${res.buyerBreakEven == null ? 'no attainable price' : num(res.buyerBreakEven)}, writer ${res.writerBreakEven == null ? 'no attainable price' : num(res.writerBreakEven)}`
         : `Strike ${call ? '+' : '−'} premium, before fees`;
       f('obUnitsHead').textContent = `Buyer (× ${count(input.multiplier)} × ${count(input.contracts)})`;
       for (const r of res.rows) {
