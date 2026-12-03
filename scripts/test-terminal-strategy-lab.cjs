@@ -93,6 +93,15 @@ ok(analogRows.every((x, i) => Math.abs(x.actual - (P.c[x.outcome] / P.c[x.match]
 const sparseRows = S.fcastAnalogRows({c: [100, 90]}, {analogs: [0], paths: [[Math.log(0.8)]]}, 1);
 ok(sparseRows.length === 1 && Math.abs(sparseRows[0].actual + 0.1) < 1e-12 && Math.abs(sparseRows[0].scaled + 0.2) < 1e-12, 'a short ranking cannot invent rows or replace a real scaled return with actual return');
 
+const outcomes = S.fcastBandOutcomes([
+  {actual: -.05, lo: -.03, hi: .03}, {actual: -.03, lo: -.03, hi: .03}, {actual: 0, lo: 0, hi: 0},
+  {actual: .03, lo: -.03, hi: .03}, {actual: .031, lo: -.03, hi: .03},
+  {actual: .01, lo: NaN, hi: .03}, {actual: .01, lo: .03, hi: -.03}, {actual: Infinity, lo: -.03, hi: .03}
+]);
+ok(outcomes.below === 1 && outcomes.inside === 3 && outcomes.above === 1 && outcomes.unavailable === 3 &&
+  outcomes.usable === 5, 'forecast band audit preserves both signed tails, exact inclusive edges, and unavailable data');
+ok(S.fcastBandOutcomes([]).usable === 0, 'no forecast trials do not become zero coverage');
+
 let hits = 0, n = 0; for (let t = 600; t <= 1489; t += 10) { const g = S.forecastAt(P, FE, t, 20, 10, 30); if (!g) continue; n++; if ((g.q50[9] > 0) === (Math.log(P.c[t + 10] / P.c[t]) > 0)) hits++; }
 ok(hits / n > 0.9, 'periodic pattern forecast hit rate ' + (hits / n).toFixed(2));
 // FINSABER-style significance: identical to buy & hold, a planted edge, random positions
