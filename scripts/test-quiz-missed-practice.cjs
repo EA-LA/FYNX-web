@@ -122,3 +122,47 @@ test('adding a question to the bank automatically updates total and category cop
   assert.equal(cardCount(added, 'forex'), cardCount(original, 'forex'));
   assert.equal(added.get('quizBankTotal').textContent, cardCount(added, 'all').toLocaleString());
 });
+
+test('filtering to missed explanations leaves question order, score, practice and focus unchanged', t => {
+  const q = open(t);
+  const get = q.get, check = get('reviewMissedOnly');
+  const cards = [...Array(10).keys()];
+  get('startQuizBtn').click();
+  for (const i of cards) q.answer(i !== 1 && i !== 7);
+  const review = [...get('reviewList').children];
+  assert.equal(get('reviewFilter').hidden, false);
+  assert.equal(check.checked, false);
+  assert.equal(get('reviewFilterStatus').textContent, 'Showing all 10 explanations.');
+  check.focus();
+  check.click();
+  assert.equal(q.document.activeElement, check);
+  assert.deepEqual(review.filter(card => !card.hidden), [review[1], review[7]]);
+  assert.match(review[1].textContent, /Explanation:/);
+  assert.equal(get('reviewFilterStatus').textContent, 'Showing 2 of 10 explanations.');
+  assert.equal(get('scoreValue').textContent, '8/10');
+  assert.equal(q.events.length, 2);
+  check.click();
+  assert.deepEqual([...get('reviewList').children].filter(card => !card.hidden), review);
+  check.click();
+  get('practiceMissedBtn').click();
+  q.answer(true);q.answer(false);
+  assert.equal(get('quizResultsHeading').textContent, 'Practice results');
+  assert.equal(get('practiceMissedBtn').textContent, 'Practice 1 missed question');
+  assert.equal(check.checked, false);
+  assert.equal(get('reviewFilterStatus').textContent, 'Showing all 2 explanations.');
+  check.click();
+  assert.equal(q.document.querySelectorAll('#reviewList .review-card:not([hidden])').length, 1);
+  assert.equal(q.events.length, 2, 'practice and review do not emit saved quiz events');
+});
+
+test('all-correct or all-missed results omit the no-op filter and show every explanation', t => {
+  const q = open(t);
+  for (const correct of [true,false]) {
+    q.get('startQuizBtn').click();
+    for (let i=0;i<10;i++) q.answer(correct);
+    assert.equal(q.get('reviewFilter').hidden, true);
+    assert.equal(q.get('reviewMissedOnly').checked, false);
+    assert.equal(q.document.querySelectorAll('#reviewList .review-card:not([hidden])').length,10);
+    assert.equal(q.get('practiceMissedBtn').hidden, correct);
+  }
+});
