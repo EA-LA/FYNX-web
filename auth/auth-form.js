@@ -96,12 +96,12 @@
     status.textContent = '';
     try {
       const sdk = await loadSdk();
-      const wait = sdk.security.lockedSeconds();
-      if (wait && !reset) { report(`Too many failed attempts on this device. Try again in ${wait} seconds, or reset your password.`); return; }
+      const wait = reset ? 0 : sdk.security?.lockedSeconds?.() || 0;
+      if (wait) { report(`Too many failed attempts on this device. Try again in ${wait} seconds, or reset your password.`); return; }
       await operation(sdk);
     } catch (error) {
       window.FynxMonitor?.report('auth', reset ? 'auth-reset' : signup ? 'auth-signup' : 'auth-login', error);
-      if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found'].includes(error?.code)) { try { (await loadSdk()).security.noteFailedSignIn(); } catch {} }
+      if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found'].includes(error?.code)) { try { (await loadSdk()).security?.noteFailedSignIn?.(); } catch {} }
       // Unknown problems name their code, so support can see exactly what went wrong.
       report(messages[error?.code] || error?.fynxMessage || `We couldn’t complete this request. Please try again.${error?.code ? ` (${error.code})` : ''}`);
     } finally {
@@ -111,9 +111,9 @@
   }
   function enter(sdk) {
     try { localStorage.setItem('mode', 'live'); localStorage.setItem('fynx_auth_email', sdk.auth.currentUser?.email || ''); } catch {}
-    sdk.security.clearFailedSignIns();
+    sdk.security?.clearFailedSignIns?.();
     // Email accounts confirm their address before they can use FYNX.
-    const target = sdk.security.needsVerification(sdk.auth.currentUser) ? sdk.security.verifyUrl(sdk.safeReturnTo(returnTo)) : sdk.safeReturnTo(returnTo);
+    const target = sdk.security?.needsVerification?.(sdk.auth.currentUser) ? sdk.security.verifyUrl(sdk.safeReturnTo(returnTo)) : sdk.safeReturnTo(returnTo);
     // Inside the site-wide sign-in window: continue on the page the reader was on.
     let framed = false; try { framed = window.top !== window && window.top.location.origin === location.origin; } catch {}
     if (framed) { window.top.location.assign(target); return; }
@@ -137,14 +137,14 @@
         return;
       }
       if (signup) {
-        const emailIssue = sdk.security.emailProblem(email), passwordIssue = sdk.security.passwordProblem(password, email);
+        const emailIssue = sdk.security?.emailProblem?.(email) || '', passwordIssue = sdk.security?.passwordProblem?.(password, email) || '';
         if (emailIssue || passwordIssue) throw {fynxMessage: emailIssue || passwordIssue};
         const credential = await sdk.api.createUserWithEmailAndPassword(sdk.auth, email, password);
         try { await sdk.api.updateProfile(credential.user, { displayName: form.elements.name.value.trim() }); }
         catch { report('Your account was created. You can finish setting your name in Profile.', true); }
         // Same verification email the Terminal sign-up sends; failure to send never blocks the new account.
         // The verify page explains the next step; it re-sends if this first email fails.
-        try { await sdk.security.sendVerification(sdk.api, credential.user, location.origin + sdk.security.verifyUrl(sdk.safeReturnTo(returnTo))); } catch {}
+        try { if (sdk.security?.sendVerification) await sdk.security.sendVerification(sdk.api, credential.user, location.origin + sdk.security.verifyUrl(sdk.safeReturnTo(returnTo))); else if (sdk.api.sendEmailVerification) await sdk.api.sendEmailVerification(credential.user, {url: location.origin + '/auth/verify.html'}); } catch {}
       } else await sdk.withMfa(() => sdk.api.signInWithEmailAndPassword(sdk.auth, email, password));
       enter(sdk);
     });
