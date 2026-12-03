@@ -35,6 +35,11 @@
 .fx-an-tbl td{text-align:right;padding:3px 6px;border-bottom:1px solid #141b19;white-space:nowrap}
 .fx-an-tbl th:first-child,.fx-an-tbl td:first-child{text-align:left}
 .fx-an-scroll{overflow:auto;max-height:340px}
+.fx-an-peer-coverage summary{cursor:pointer;min-height:44px;padding:12px 0;box-sizing:border-box;font-weight:600}
+.fx-an-peer-coverage summary:focus-visible{outline:2px solid var(--am,#ffb000);outline-offset:2px}
+.fx-an-peer-coverage select{min-height:44px;margin-inline-start:8px}
+.fx-an-peer-coverage p{margin-block:6px;overflow-wrap:anywhere}
+
 .fx-an-agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .fx-an-agent{padding:10px 12px;background:#0d1312;border:1px solid var(--ln);border-top:3px solid var(--c,#7d8a83)}
 .fx-an-agent h4{margin:0 0 4px;font:700 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#e8ecea;display:flex;justify-content:space-between;gap:8px}
@@ -149,7 +154,7 @@
     // buyout check with the base-case cash flows
     const bo = lbo({mcap: sc.mcap, netDebt: pf.netDebt, fcf0: pf.fcf[0], fcfPath: sc.cases.base.path.slice(0, 5).map(p => p.fcf)});
     const hi52 = Math.max(...B.c.slice(-252)), lo52 = Math.min(...B.c.slice(-252));
-    return {sym, pf, B, price, sc, grid, comps, self, med, implied, bo, hi52, lo52, beta, spy: spyB};
+    return {sym, pf, B, price, sc, grid, peers, comps, self, med, implied, bo, hi52, lo52, beta, spy: spyB};
   }
   const valueGet = (sym, peers) => cached(['value', sym, (peers || []).join(',')].join('|'), () => valueRun(sym, peers));
 
@@ -229,6 +234,45 @@
     update();
     return card('CUSTOM DCF SCENARIO', note('Starts with this company’s base-case assumptions. Changes apply only here, not to the standard cases, charts or saved data.'), form);
   }
+  function peerCoverage(r) {
+    if (!r.peers.length) return note('No peer symbols in this comparison.');
+    const metrics = new Map([['pe', 'P/E'], ['ps', 'P/S'], ['pfcf', 'P/FCF']]);
+    const comparable = new Map(r.comps.map(c => [c.sym, c]));
+    const details = el('details', 'fx-an-peer-coverage');
+    const label = el('label', '', 'Valuation multiple'), select = el('select');
+    for (const [key, text] of metrics) { const option = el('option', '', text); option.value = key; select.append(option); }
+    label.append(select);
+    const status = note(''); status.setAttribute('role', 'status');
+    const currently = el('div');
+    const refresh = () => {
+      const key = select.value, metric = metrics.get(key);
+      const included = [], excluded = [], missing = [];
+      for (const sym of r.peers) {
+        const c = comparable.get(sym);
+        if (!c) missing.push(sym);
+        else if (finite(c[key])) included.push(sym);
+        else excluded.push(sym);
+      }
+      status.textContent = `${metric} uses ${included.length} of ${r.peers.length} selected peers.${included.length ? '' : ' No median is available.'}`;
+      const line = (text, syms, state) => {
+        const row = note(text + ' ');
+        if (!syms.length) { row.append(el('span', '', 'None')); return row; }
+        syms.forEach((sym, i) => {
+          if (i) row.append(document.createTextNode(', '));
+          const name = el('span', '', sym); name.dataset.peerState = state; row.append(name);
+        });
+        return row;
+      };
+      currently.replaceChildren(line('Used in this median:', included, 'included'),
+        line('Has a row but no finite value for this multiple:', excluded, 'excluded'),
+        line('No usable comparable row:', missing, 'missing'));
+    };
+    select.addEventListener('change', refresh);
+    details.append(el('summary', '', 'Inspect peer coverage'),
+      note(`${r.comps.length} of ${r.peers.length} selected peers have comparable rows.`), label, status, currently);
+    refresh();
+    return details;
+  }
   async function renderValue(host, arg) {
     if (arg && SYM_RE.test(String(arg).toUpperCase())) { VV.sym = String(arg).toUpperCase(); saveV(); }
     PG.setHead('VALUE', 'Valuation workbench', 'DCF bear/base/bull, the growth the price implies, sensitivity, trading comparables and a buyout check, from SEC filings');
@@ -237,7 +281,8 @@
     ic.append(symbolBox(VV.sym, s => { VV.sym = s; VV.peers = ''; saveV(); rerun(); }, 'US stock: AAPL, MSFT, NVDA, KO, XOM'));
     ic.append(chips([['AAPL', 'Apple'], ['MSFT', 'Microsoft'], ['NVDA', 'Nvidia'], ['AMZN', 'Amazon'], ['GOOGL', 'Alphabet'], ['KO', 'Coca-Cola'], ['XOM', 'Exxon'], ['COST', 'Costco']], VV.sym, s => { VV.sym = s; VV.peers = ''; saveV(); rerun(); }));
     const pf = el('form', 'fx-ql-row'), pi = el('input', 'fx-an-in'); pi.style.width = '320px'; pi.value = VV.peers || peersOf(VV.sym).join(' '); pi.placeholder = 'Peers, e.g. MSFT GOOGL META'; pi.setAttribute('aria-label', 'Peers');
-    pf.style.marginTop = '8px'; pf.append(el('label', '', 'Peers'), pi, btn('Use peers', 'fx-ql-btn')); pf.addEventListener('submit', e => { e.preventDefault(); VV.peers = pi.value; saveV(); rerun(); }); ic.append(pf); wrap.append(ic);
+    const usePeers = el('button', 'fx-ql-btn', 'Use peers'); usePeers.type = 'submit';
+    pf.style.marginTop = '8px'; pf.append(el('label', '', 'Peers'), pi, usePeers); pf.addEventListener('submit', e => { e.preventDefault(); VV.peers = pi.value; saveV(); rerun(); }); ic.append(pf); wrap.append(ic);
     const out = el('div'); out.style.cssText = 'display:flex;flex-direction:column;gap:12px'; wrap.append(out); out.append(note(`Reading ${VV.sym}’s 10-K data from SEC EDGAR, prices and peers…`));
     let r; try { r = await valueGet(VV.sym, peerArr()); } catch (e) { report('value', e); return out.replaceChildren(el('div', 'fx-sl-err', e.message || 'Valuation data unavailable.')); }
     if (!out.isConnected) return; out.replaceChildren();
@@ -259,7 +304,8 @@
       const m = r.med, rows = [r.self, ...r.comps].map(c => [c.sym, big(c.cap), x(c.pe), x(c.ps), x(c.pfcf), pct(c.margin, 0), spct(c.growth, 0)]);
       rows.push(['Peer median', '', x(m('pe')), x(m('ps')), x(m('pfcf')), pct(m('margin'), 0), spct(m('growth'), 0)]);
       out.append(card(`TRADING COMPARABLES · ${r.comps.length} PEERS`, table(['Company', 'Market cap', 'P/E', 'P/S', 'P/FCF', 'Net margin', 'Revenue growth'], rows, (i, j) => i === 0 ? AMBER : i === rows.length - 1 ? '#aeb9b3' : null), note(`At the peer median multiples ${r.sym} would be worth ${usd(r.implied.pe.mid)} on earnings, ${usd(r.implied.ps.mid)} on sales and ${usd(r.implied.pfcf.mid)} on free cash flow. Peers default to the same sector; edit them above.`)));
-    } else out.append(note('No peers with SEC data were found for comparables. Add peers above.'));
+    } else if (r.peers.length) out.append(note('No comparable rows are available for the selected peers.'));
+    out.append(peerCoverage(r));
     if (r.bo) out.append(card('BUYOUT CHECK (SIMPLE LBO)', table(['Item', 'Value'], [['Entry value (25% premium + net debt)', big(r.bo.entryEv)], ['Debt raised (≤ 5× FCF, ≤ 65% of price)', big(r.bo.debt0)], ['Sponsor equity', big(r.bo.equity0)], ['Debt left after 5 years', big(r.bo.debt1)], ['Exit value (same FCF multiple)', big(r.bo.exitEv)], ['Equity multiple', x(r.bo.moic)], ['IRR', pct(r.bo.irr, 1)]], (i, j) => i === 6 && j === 1 ? (r.bo.irr >= 0.2 ? GREEN : r.bo.irr >= 0.12 ? AMBER : RED) : null), note(`Private-equity buyers usually want 20%+ a year. ${r.bo.irr >= 0.2 ? 'At this price a leveraged buyer could make that work, a sign the shares are not expensive.' : r.bo.irr >= 0.12 ? 'A buyer would earn a modest return.' : 'A leveraged buyer could not earn a typical return at this price.'} Base-case cash flows, 8% interest, all spare cash repays debt.`)));
     out.append(card('METHOD', ...['Free cash flow = operating cash flow − capital expenditure, from 10-K XBRL facts on SEC EDGAR. Shares = net income ÷ diluted EPS. Net debt = long-term debt (incl. current portion) − cash.', 'Base case: revenue growth starts at the 3-year average (capped at −5% to 25%) and fades in a straight line to 2.5% by year 10; free-cash-flow margin is the 3-year median; WACC uses CAPM (4.3% risk-free + beta × 5% equity premium, beta from 2 years of daily returns vs the S&P 500, bounded 0.6–2) and 5.5% pre-tax debt cost. Bear: growth −4 pts, margin −15%, WACC +1 pt, 2% terminal growth. Bull: growth +4 pts, margin +10%, WACC −0.75 pt, 3% terminal growth.', 'Reverse DCF solves for the starting growth that makes the base-case value equal the price. Comparables use the latest annual figures and 1-year prices. Not advice.'].map(note)));
     requestAnimationFrame(() => {

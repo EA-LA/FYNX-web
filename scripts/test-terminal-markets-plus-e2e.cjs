@@ -1623,3 +1623,98 @@ for (const width of [1365, 390]) {
     } finally { await ctx.close(); }
   });
 }
+
+function valuePeerFixture() {
+  const ids = {AAPL: 320193, AAA: 101, BBB: 102, ZERO: 103, NOPX: 104, NOSEC: 105};
+  const periods = ['2025-12-31', '2024-12-31'];
+  const facts = (name, rev, income, eps, fcf) => ({name, periods, annual: Object.fromEntries(periods.map(d =>
+    [d, Object.fromEntries(Object.entries({revenue: rev, income, eps, operatingCash: fcf + 1, capex: 1}).map(([k, v]) => [k, {value: v}]))]))});
+  const filing = {320193: facts('Subject', 200, 20, 2, 30), 101: facts('A', 100, 20, 2, -4), 102: facts('B', 200, -10, -1, 8),
+    103: facts('Zero sales', 0, 20, 2, 10), 104: facts('No close', 150, 20, 2, 15)};
+  const closes = {AAA: [20, 20], BBB: [30, 30], ZERO: [15, 15], NOSEC: [25, 25]};
+  const seen = [];
+  function intercept(url, route, json) {
+    if (url.pathname.endsWith('/webResearchData') && url.searchParams.get('action') === 'directory') {
+      return json(route, {companies: Object.entries(ids).map(([symbol, cik]) => ({symbol, cik}))});
+    }
+    if (url.pathname.endsWith('/webResearchData') && url.searchParams.get('action') === 'financials') {
+      const cik = url.searchParams.get('cik'); seen.push('filings:' + cik); return json(route, filing[cik] || {});
+    }
+    if (url.pathname === '/fn/market.js' && url.searchParams.get('op') === 'bars') {
+      const symbol = url.searchParams.get('symbol'); seen.push('bars:' + symbol);
+      return json(route, {c: Array.from({length: 280}, (_, i) => 100 + i / 50 + Math.sin(i / (symbol === 'SPY' ? 4 : 3)))});
+    }
+    if (url.pathname === '/fn/market.js' && url.searchParams.get('op') === 'closes') {
+      const list = url.searchParams.get('symbols').split(','); seen.push('closes:' + list.join(','));
+      return json(route, {dates: ['2026-11-18', '2026-11-19'], series: Object.fromEntries(list.filter(s => closes[s]).map(s => [s, closes[s]]))});
+    }
+  }
+  return {seen, intercept};
+}
+
+for (const width of [1365, 390]) {
+  test(`VALUE explains which peers are in each existing median at ${width}px`, async () => {
+    const fixture = valuePeerFixture(), phone = width === 390;
+    const {ctx, page, errors} = await boot({width, phone, plan: {tier: 'pro'}, intercept: fixture.intercept,
+      seed: {'fx-term-value': JSON.stringify({sym: 'AAPL', peers: 'AAPL AAA BBB ZERO NOPX NOSEC AAA'})}});
+    try {
+      await command(page, phone ? 'COMPS' : 'VALUE');
+      const peerMedian = page.getByRole('row').filter({hasText: 'Peer median'});
+      await peerMedian.waitFor({timeout: 4000}).catch(async e => {
+        e.message += '\n' + (await page.locator('#fx-page-body').textContent())?.slice(0, 1800) + '\n' + JSON.stringify({calls: fixture.seen, errors});
+        throw e;
+      });
+      assert.deepEqual((await peerMedian.getByRole('cell').allTextContents()).slice(2, 5), ['8.8×', '1.8×', '26.3×']);
+      const calls = [...fixture.seen], charges = await usageCharges(page);
+      assert.equal(calls.filter(x => x === 'closes:AAA,BBB,ZERO,NOPX,NOSEC').length, 1);
+      assert.equal(charges.filter(x => x.key.startsWith('Valuation workbench|')).length, 1);
+      const details = page.locator('.fx-an-peer-coverage'), summary = details.getByText('Inspect peer coverage', {exact: true});
+      await summary.waitFor({timeout: 3500});
+      await (phone ? summary.tap() : summary.press('Enter'));
+      await details.getByText('3 of 5 selected peers have comparable rows.', {exact: true}).waitFor();
+      const select = details.getByLabel('Valuation multiple');
+      for (const [metric, label, included, excluded] of [['pe', 'P/E', ['AAA', 'ZERO'], 'BBB'],
+        ['ps', 'P/S', ['AAA', 'BBB'], 'ZERO'], ['pfcf', 'P/FCF', ['BBB', 'ZERO'], 'AAA']]) {
+        await select.selectOption(metric);
+        assert.equal(await details.getByRole('status').innerText(), label + ' uses 2 of 5 selected peers.');
+        assert.deepEqual(await details.locator('[data-peer-state="included"]').allTextContents(), included);
+        assert.deepEqual(await details.locator('[data-peer-state="excluded"]').allTextContents(), [excluded]);
+        assert.deepEqual(await details.locator('[data-peer-state="missing"]').allTextContents(), ['NOPX', 'NOSEC']);
+      }
+      assert.equal(await details.evaluate(n => n.scrollWidth <= n.clientWidth + 1), true);
+      assert.deepEqual(fixture.seen, calls);
+      assert.deepEqual(await usageCharges(page), charges);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+  test(`VALUE retains the exhausted analysis gate at ${width}px`, async () => {
+    const fixture = valuePeerFixture(), phone = width === 390;
+    const {ctx, page} = await boot({width, phone, plan: {tier: 'free', used: 5}, intercept: fixture.intercept});
+    try {
+      const initialCalls = [...fixture.seen];
+      await command(page, phone ? 'COMPS' : 'VALUE');
+      await page.locator('#fx-page-body .fxp-lock').waitFor();
+      assert.equal(await page.locator('.fx-an-peer-coverage').count(), 0);
+      assert.deepEqual(fixture.seen, initialCalls);
+    } finally { await ctx.close(); }
+  });
+}
+
+test('VALUE explains selected peers when none qualify, and distinguishes no selected peers', async () => {
+  const fixture = valuePeerFixture();
+  const {ctx, page} = await boot({width: 1365, plan: {tier: 'pro'}, intercept: fixture.intercept,
+    seed: {'fx-term-value': JSON.stringify({sym: 'AAPL', peers: 'NOPX NOSEC'})}});
+  try {
+    await command(page, 'VALUE');
+    const details = page.locator('.fx-an-peer-coverage');
+    const summary = details.getByText('Inspect peer coverage', {exact: true});
+    await summary.click({timeout: 3500});
+    assert.equal(await details.getByRole('status').innerText(), 'P/E uses 0 of 2 selected peers. No median is available.');
+    assert.deepEqual(await details.locator('[data-peer-state="missing"]').allTextContents(), ['NOPX', 'NOSEC']);
+    await page.getByRole('textbox', {name: 'Peers', exact: true}).fill('AAPL');
+    await page.getByRole('button', {name: 'Use peers', exact: true}).click();
+    await page.clock.runFor(600);
+    await page.getByText('No peer symbols in this comparison.', {exact: true}).waitFor();
+    assert.equal(await details.count(), 0);
+  } finally { await ctx.close(); }
+});
