@@ -24,6 +24,10 @@ function render(trades,available=false){
  if(mixedCurrency)return 'Trades use different currencies. Combined P/L is unavailable. Review your trades in Journal.';
  return null;
 }
+// Shares the same snapshot with the Home desk rail so it never opens a second subscription.
+function share(state,trades=[]){
+ try{if(typeof CustomEvent==='function'&&document.dispatchEvent)document.dispatchEvent(new CustomEvent('fynx:home-journal',{detail:{state,trades}}));}catch{}
+}
 const retry = document.getElementById('homeJournalRetry');
 let stop, epoch = 0, userForView = null, verifiedUid = null;
 
@@ -49,6 +53,7 @@ function connect(user, manual = false) {
  }
  if (!user) {
   status.textContent = 'Sign in to load your results.';
+  share('signed-out');
   return;
  }
  status.textContent = manual
@@ -61,13 +66,16 @@ function connect(user, manual = false) {
   // Preserve the last verified figures, but label them as potentially stale.
   status.textContent = 'Journal sync unavailable. Displayed figures may be out of date. Retry to reconnect.';
   showRetry(true);
+  share('unavailable');
  };
  try {
   stop = onSnapshot(
    collection(getFirestore(app), 'users', user.uid, 'trades'),
    snapshot => {
     if (request !== epoch) return;
-    const note = render(snapshot.docs.map(d => d.data()), true);
+    const trades = snapshot.docs.map(d => d.data());
+    const note = render(trades, true);
+    share('synced', trades);
     verifiedUid = user.uid;
     status.textContent = note || (snapshot.empty ? 'Record your first trade in Journal.' : 'Synced with your saved journal');
     showRetry(false);
