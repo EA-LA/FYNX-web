@@ -447,7 +447,7 @@
     <div class="nav">
       <div class="brand"><i class="fa-solid fa-newspaper"></i> FYNX Tools</div>
       <div class="nav-actions">
-        <a class="btn" href="javascript:history.back()"><i class="fa-solid fa-arrow-left"></i> Back</a>
+        <a class="btn" id="symbolNewsBack" href="/news.html"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back</a>
         <a class="btn" href="../index.html"><i class="fa-solid fa-house"></i> Home</a>
       </div>
     </div>
@@ -502,6 +502,18 @@
 
   <script src="/assets/js/news-reader-links.js?v=20261202-news-quality-1"></script>
   <script>
+    document.getElementById("symbolNewsBack").addEventListener("click", event => {
+      // Preserve browser Back for an in-site visit. A shared or bookmarked URL
+      // should lead to News, not to a blank tab or a site the reader left.
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!document.referrer || history.length < 2 || window.navigation?.canGoBack === false) return;
+      try {
+        if (new URL(document.referrer).origin !== location.origin) return;
+      } catch (_) { return; }
+      event.preventDefault();
+      history.back();
+    });
+
     const el = {
       q: document.getElementById("query"),
       searchBtn: document.getElementById("searchBtn"),
