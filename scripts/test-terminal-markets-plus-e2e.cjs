@@ -193,8 +193,9 @@ function fakeBridge(cfg) {
     terminalList: () => [...st.followed], saveTerminalList: async l => { st.saved.push(l); st.followed = l; acb.forEach(cb => cb(acct())); }
   };
 }
-async function boot({time = NOW, width = 1600, height = 1100, filingsDown = false, plan = null, bridge = null, url = '', phone = false, account = null, seed = null, intercept = null, init = null} = {}) {
-  const ctx = await browser.newContext(phone ? {viewport: {width, height}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'} : {viewport: {width, height}}), page = await ctx.newPage();
+async function boot({time = NOW, width = 1600, height = 1100, filingsDown = false, plan = null, bridge = null, url = '', phone = false, account = null, seed = null, intercept = null, init = null, blockSockets = false} = {}) {
+  const ctx = await browser.newContext({...(phone ? {viewport: {width, height}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'} : {viewport: {width, height}}), ...(blockSockets ? {serviceWorkers: 'block'} : {})}), page = await ctx.newPage();
+  if (blockSockets) await page.routeWebSocket('**/*', ws => ws.close());
   await page.clock.install({time: new Date(time)});
   if (bridge) await page.addInitScript(fakeBridge, bridge);
   if (init) await page.addInitScript(init);
@@ -1718,3 +1719,56 @@ test('VALUE explains selected peers when none qualify, and distinguishes no sele
     assert.equal(await details.count(), 0);
   } finally { await ctx.close(); }
 });
+
+for (const width of [1365, 390]) {
+  test(`Chart toolbar: range, tool and compare preserve keyboard focus after redraw at ${width}px`, async () => {
+    const phone = width === 390;
+    const {ctx, page, errors} = await boot({width, height: phone ? 844 : 980, phone, blockSockets: true, url: '#chart/AAPL'});
+    try {
+      const pageView = page.locator('#fx-page');
+      const control = name => pageView.getByRole('button', {name, exact: true});
+      const focused = locator => locator.evaluate(btn => btn === document.activeElement);
+      const activate = async locator => { await locator.focus(); await page.keyboard.press('Enter'); };
+      const route = () => new URL(page.url()).hash;
+      const short = control('1M');
+      await activate(short);
+      assert.equal(await short.getAttribute('aria-pressed'), 'true');
+      assert.equal(await focused(short), true, 'range redraw holds the same keyboard control');
+      assert.match(await pageView.locator('.pg-note').first().textContent(), /21 sessions/);
+      await page.keyboard.press('Tab');
+      assert.equal(await focused(control('3M')), true, 'Tab goes to the next range instead of restarting the page');
+
+      const measure = control('Measure');
+      await activate(measure);
+      assert.equal(await measure.getAttribute('aria-pressed'), 'true');
+      assert.equal(await focused(measure), true, 'tool redraw holds the same keyboard control');
+
+      const compare = control('Compare %');
+      if (phone) await compare.tap(); else await activate(compare);
+      assert.equal(await compare.getAttribute('aria-pressed'), 'true');
+      if (!phone) assert.equal(await focused(compare), true, 'button retains focus immediately and after the comparison arrives');
+      await pageView.getByText('Each line starts at 0%', {exact: false}).waitFor();
+      if (!phone) assert.equal(await focused(compare), true);
+
+      const remove = control('Remove SPY'), add = control('+ Add market');
+      await activate(remove);
+      assert.equal(await remove.count(), 0, 'the comparison was removed');
+      assert.equal(await focused(add), true, 'removing the focused comparison leaves focus on Add market');
+      assert.equal(route(), '#chart/AAPL');
+      await page.keyboard.press('Enter');
+      await page.getByRole('dialog',{name:'Compare with…'}).waitFor();
+      await page.locator('#fx-finder-close').click();
+      assert.equal(route(), '#chart/AAPL');
+      const price=control('Price'); await activate(price);
+      assert.equal(await focused(price), true);
+      assert.equal(await price.getAttribute('aria-pressed'), 'true');
+      assert.equal(await pageView.locator('.pg-chart svg').count(), 1);
+      const outside = control('Change market ▸');
+      await outside.focus();
+      await control('3M').evaluate(button => button.click());
+      assert.equal(await focused(outside), true, 'redraw cannot steal focus from outside the toolbar');
+      assert.equal(await control('3M').getAttribute('aria-pressed'), 'true');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+}

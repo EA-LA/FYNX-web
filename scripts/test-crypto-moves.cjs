@@ -111,3 +111,28 @@ test('stop on the wrong side or a non-positive target explains instead of calcul
   assert.ok(!losing.rows['Reward to risk']);
   assert.match(losing.notes[0], /needs an exit that ends in profit/);
 });
+
+test('unrepresentable main calculations and price-move rows do not render a result table', () => {
+  for (const values of [
+    { capital: '1e308', entryPrice: '1', exitPrice: '2' },
+    { capital: '1e-300', entryPrice: '1e300', exitPrice: '1e300' },
+    { capital: '1e308', entryPrice: '10', exitPrice: '10' },
+    { capital: '1e-100', entryPrice: '1', exitPrice: '1e308' }
+  ]) {
+    const { rows, text } = run({ ...btc, ...values });
+    assert.equal(rows.length, 0);
+    assert.match(text, /supported calculation range/);
+  }
+});
+
+test('unrepresentable optional target and stop show warnings without hiding the main result', () => {
+  const target = { ...btc, targetProfit: '1e308' };
+  const stop = { ...btc, capital: '1000000', entryPrice: '1', exitPrice: '0.9', tradeType: 'short', stopPrice: '1e308' };
+  for (const [values, warning] of [[target, /Target profit exceeds/], [stop, /Stop price exceeds/]]) {
+    const { rows, text } = run(values);
+    assert.equal(rows.length, 9);
+    assert.match(text, warning);
+    assert.doesNotMatch(text, /NaN|∞|Infinity/);
+    assert.equal(Object.keys(plan(values).rows).length, 0);
+  }
+});

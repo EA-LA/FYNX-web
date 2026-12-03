@@ -232,6 +232,74 @@ function redactUnverifiedJournalMoney(result){
  if(Array.isArray(safe.rows))safe.rows=safe.rows.map(row=>Object.hasOwn(row,'netPL')?{...row,netPL:null}:row);
  return safe;
 }
+function renderReviewChecklistDownload(area,result,historical){
+ if(selected!=='review'||!user||!entitled())return;
+ const keys=definitions.review.filter(([, , ,type])=>type==='checkbox');
+ const {completed,missing}=result;
+ if(!Array.isArray(completed)||!Array.isArray(missing)||completed.length+missing.length!==keys.length)return;
+ const done=new Set(completed),todo=new Set(missing);
+ // Older or incomplete results must not be presented as a verified five-item checklist.
+ if(keys.some(([key])=>done.has(key)===todo.has(key)))return;
+ const lines=[
+  'FYNX Pro - Trading Process Review',
+  historical?'Saved checklist result':'Current checklist result',
+  `Checklist: ${done.size} of ${keys.length} complete`,
+  '',
+  ...keys.map(([key,label])=>(done.has(key)?'Complete: ':'Not checked: ')+label),
+  '',
+  'Personal notes and workspace name are not included.',
+  'Self-assessment of your trading process, not a performance rating.',
+  ''
+ ];
+ const uid=user.uid,epoch=authEpoch,revision=inputRevision;
+ const button=node('button','Download checklist (.txt)','secondary');
+ button.type='button';
+ button.onclick=()=>{
+  if(!button.isConnected||!accountIsCurrent(uid,epoch)||revision!==inputRevision||selected!=='review'||!hasCurrentResult||!entitled())return;
+  let url;
+  const link=node('a');
+  try{
+   url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));
+   link.href=url;link.download='fynx-trading-process-checklist.txt';link.hidden=true;
+   document.body.append(link);link.click();
+  }catch{status('Checklist download could not start. Please try again.');}
+  finally{link.remove();if(url)setTimeout(()=>URL.revokeObjectURL(url),5000);}
+ };
+ const help=node('p','Downloads the five checklist statuses. Your notes and workspace name stay out of the file.');
+ area.append(help,button);
+}
+function renderScenarioDelta(area,rows,historical){
+ if(selected!=='scenarios'||!user||!entitled()||!Array.isArray(rows))return;
+ const metrics=[['units','Position units'],['lossAtStop','Modeled stop loss'],['profitAtTarget','Modeled target gain']];
+ const byMultiplier=new Map();
+ for(const row of rows){
+  if(![0.5,1,1.5,2].includes(row?.riskMultiplier))continue;
+  const multiplier=row.riskMultiplier;
+  if(byMultiplier.has(multiplier)){byMultiplier.set(multiplier,null);continue;}
+  byMultiplier.set(multiplier,metrics.every(([key])=>Number.isFinite(row[key])&&row[key]>=0)?row:null);
+ }
+ const reference=byMultiplier.get(1),choices=[0.5,1.5,2].filter(n=>byMultiplier.get(n));
+ if(!reference||!choices.length)return;
+ const uid=user.uid,epoch=authEpoch,revision=inputRevision;
+ const panel=node('details',undefined,'scenario-delta');
+ panel.append(node('summary','Compare with the 1× scenario'),node('p',(historical?'Saved scenario result. ':'')+'Differences are the selected scenario minus 1×. Stop and target amounts use your account currency. These are model estimates before fees and slippage, not advice.'));
+ const field=node('label','Scenario to compare with 1×','saved-tool-filter'),select=node('select');
+ const placeholder=node('option','Choose a scenario');placeholder.value='';select.append(placeholder);
+ for(const n of [0.5,1.5,2]){const available=choices.includes(n),o=node('option',n+'× requested risk'+(available?'':' (comparison unavailable)'));o.value=String(n);o.disabled=!available;select.append(o);}
+ field.append(select);panel.append(field);
+ const comparison=node('div',undefined,'metric-grid');comparison.setAttribute('aria-live','polite');panel.append(comparison);
+ select.onchange=()=>{
+  comparison.replaceChildren();
+  if(!accountIsCurrent(uid,epoch)||revision!==inputRevision||selected!=='scenarios'||!hasCurrentResult||!entitled()){panel.remove();return;}
+  const row=byMultiplier.get(Number(select.value));
+  if(!row||row===reference)return;
+  for(const [key,label] of metrics){
+   const delta=row[key]-reference[key],value=delta===0?'0 (no change)':(delta>0?'+':'')+fmt(delta,key);
+   const metric=node('div',undefined,'metric');metric.append(node('small',label+' difference'),node('strong',value));comparison.append(metric);
+  }
+ };
+ area.append(panel);
+}
 function render(result,simulationInput=null,historical=false){clearExportUrl();hasCurrentResult=true;const area=$('result');area.replaceChildren();if(result.csv!==undefined){if(result.dateRange){const {startDate,endDate}=result.dateRange;const range=startDate&&endDate?startDate+' through '+endDate:startDate?'On or after '+startDate:'On or before '+endDate;area.append(node('p','Recorded dates: '+range+'.'));if(result.rows===0){area.append(node('p','No Journal entries match these recorded dates.'));return;}}const a=node('a',`Download ${result.rows} journal entries (.csv)`,'primary');const url=URL.createObjectURL(new Blob([result.csv],{type:'text/csv;charset=utf-8'}));exportUrl=url;a.href=url;a.download='fynx-journal.csv';a.addEventListener('click',()=>setTimeout(()=>{expireExport(url);},60000),{once:true});area.append(a);return;}
  const unit=selected==='analytics'?journalUnit(result):null;
  let shownNotice=result.notice;
@@ -268,8 +336,9 @@ function render(result,simulationInput=null,historical=false){clearExportUrl();h
   table.append(tbody);wrap.append(table);area.append(wrap);
  }
  renderPortfolioDrivers(area,result.rows);
+ renderScenarioDelta(area,result.scenarios,historical);
  if(result.symbols){const list=node('ul');result.symbols.forEach(symbol=>{const li=node('li'),a=node('a',symbol+' — research news ↗︎');a.href='/tools/symbol-news.html?q='+encodeURIComponent(symbol);li.append(a);list.append(li);});area.append(list);}
- for(const key of ['completed','missing'])if(result[key])area.append(node('p',`${title(key)}: ${result[key].join(', ')||'None'}`));if(result.notes)area.append(node('p',result.notes));if(shownNotice)area.append(node('p',shownNotice));}
+ for(const key of ['completed','missing'])if(result[key])area.append(node('p',`${title(key)}: ${result[key].join(', ')||'None'}`));if(result.notes)area.append(node('p',result.notes));if(shownNotice)area.append(node('p',shownNotice));renderReviewChecklistDownload(area,result,historical);}
 let savedDateFormatter;
 function journalSnapshotDate(createdAt){
  const date=new Date(Number.isFinite(createdAt)?createdAt:NaN);
@@ -504,14 +573,20 @@ $('saveTool').onclick=()=>perform(async()=>{if(!entitled())throw Error('Sign in 
  if(!saveAttempt||saveAttempt.key!==key)saveAttempt={key,requestId:freshSaveRequestId()};
  // Reuse the same requestId after a lost response, preventing duplicate saved records/quota use.
  const d=(await call({action:'save',accountUid,product,name,input,requestId:saveAttempt.requestId})).data;
- const changed=revision!==inputRevision||product!==selected;
+ const inputsChanged=()=>revision!==inputRevision||product!==selected;
  // A confirmed save returns the analysis for these submitted inputs, just like Run.
- if(!changed)render(d.result,product==='simulation'?input:null);
+ if(!inputsChanged())render(d.result,product==='simulation'?input:null);
  // The write is acknowledged; a failed list refresh is not a failed save.
  saveAttempt=null;
- let message=changed?'Workspace saved with the submitted inputs. Run the current inputs again.':'Workspace saved to your account.';
- try{await loadSaved();}catch(e){if(epoch!==authEpoch)throw e;message+=' '+e.message;}
- if(epoch===authEpoch)status(message);
+ let refreshMessage='';
+ try{await loadSaved();}catch(e){if(epoch!==authEpoch)throw e;refreshMessage=' '+e.message;}
+ if(epoch===authEpoch){
+  // Edits can occur both while saving and while the saved list reloads.
+  const nameChanged=name.trim()!==$('workspaceName').value.trim();
+  const changed=inputsChanged();
+  const message=changed?'Workspace saved with the submitted inputs. Run the current inputs again.':'Workspace saved to your account.';
+  status(message+(nameChanged?' It was saved under the submitted name. The current name is not saved.':'')+refreshMessage);
+ }
 },entitled()&&document.activeElement===$('saveTool')?$('saveTool'):null);
 function navigateStripe(url,checkoutTool){const u=new URL(url);if(u.protocol!=='https:'||!['checkout.stripe.com','billing.stripe.com'].includes(u.hostname))throw Error('Invalid checkout destination.');if(checkoutTool)rememberTool(checkoutTool);location.href=u.href;}
 async function openBilling(action,tier){

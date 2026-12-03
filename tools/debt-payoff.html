@@ -853,13 +853,21 @@
     }
 
     function calculatePayoff(){
-      const originalLoan = parseFloat(document.getElementById("loanAmount").value) || 0;
-      const annualRate = parseFloat(document.getElementById("interestRate").value) || 0;
-      const basePayment = parseFloat(document.getElementById("monthlyPayment").value) || 0;
-      const extraRaw = document.getElementById("extraPayment").value;
-      const extraPayment = extraRaw === "" ? 0 : parseFloat(extraRaw);
-      const monthlyPaymentInput = basePayment + (Number.isFinite(extraPayment) && extraPayment > 0 ? extraPayment : 0);
-      const targetMonths = readTargetMonths(document.getElementById("targetMonths").value);
+      // A missing annual rate is not a confirmed 0% loan. Browsers also expose
+      // incomplete number input as an empty value with validity.badInput set.
+      const readNumber = (id, optional = false) => {
+        const input = document.getElementById(id);
+        const raw = input.value.trim();
+        if (input.validity?.badInput) return NaN;
+        return raw === "" ? (optional ? 0 : NaN) : Number(raw);
+      };
+      const originalLoan = readNumber("loanAmount");
+      const annualRate = readNumber("interestRate");
+      const basePayment = readNumber("monthlyPayment");
+      const extraPayment = readNumber("extraPayment", true);
+      const monthlyPaymentInput = basePayment + extraPayment;
+      const targetInput = document.getElementById("targetMonths");
+      const targetMonths = targetInput.validity?.badInput ? NaN : readTargetMonths(targetInput.value);
 
       const statusEl = document.getElementById("resultStatus");
       const monthsEl = document.getElementById("monthsValue");
@@ -870,12 +878,11 @@
       const summaryEl = document.getElementById("summaryText");
       const scheduleBody = document.getElementById("scheduleBody");
 
-      if (originalLoan <= 0 || basePayment <= 0 || annualRate < 0 || !Number.isFinite(extraPayment) || extraPayment < 0) {
-        statusEl.className = "result-status error";
-        statusEl.textContent = "Please enter valid positive values.";
+      if (![originalLoan, annualRate, basePayment, extraPayment, monthlyPaymentInput].every(Number.isFinite)
+          || originalLoan <= 0 || basePayment <= 0 || annualRate < 0 || extraPayment < 0) {
         resetOutput();
         statusEl.className = "result-status error";
-        statusEl.textContent = "Please enter valid positive values.";
+        statusEl.textContent = "Enter a positive loan balance and monthly payment, an annual interest rate of 0% or more, and a valid non-negative extra payment if used.";
         return;
       }
       if (Number.isNaN(targetMonths)) {
@@ -887,6 +894,12 @@
 
       const monthlyRate = annualRate / 100 / 12;
       const firstMonthInterest = originalLoan * monthlyRate;
+      if (!Number.isFinite(firstMonthInterest)) {
+        resetOutput();
+        statusEl.className = "result-status error";
+        statusEl.textContent = "The loan and interest rate exceed the supported calculation range.";
+        return;
+      }
 
       if (monthlyPaymentInput <= firstMonthInterest && monthlyRate > 0) {
         resetOutput();
