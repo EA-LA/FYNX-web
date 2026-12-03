@@ -11,7 +11,7 @@
  ];
  const metrics=[['NY.GDP.MKTP.KD.ZG','Real GDP growth'],['FP.CPI.TOTL.ZG','Consumer inflation'],['SL.UEM.TOTL.ZS','Unemployment']];
  const kind=document.body.dataset.macroKind,rows=document.getElementById('macroRows'),status=document.getElementById('macroStatus'),refresh=document.getElementById('refreshData');
- let dataset=null;
+ let dataset=null, refreshFailed=false;
  const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;};
  const link=(text,url)=>{const a=el('a',text);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;};
  const pct=(value,precision=2)=>Number.isFinite(value)?value.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:precision})+'%':'Unavailable';
@@ -44,10 +44,12 @@
  function difference(){
   const base=economies.find(e=>e.currency===document.getElementById('baseCurrency').value),quote=economies.find(e=>e.currency===document.getElementById('quoteCurrency').value);
   const a=dataset?.rows.find(r=>r.area===base.area),b=dataset?.rows.find(r=>r.area===quote.area);
-  document.getElementById('rateDifference').textContent=a&&b?`${(a.value-b.value).toFixed(3)} percentage points`:'Comparison unavailable';
-  document.getElementById('differenceDates').textContent=a&&b?`${base.currency}: ${a.observationDate} · ${quote.currency}: ${b.observationDate}. Reported policy instruments may differ.`:'Both published observations are required.';
+  const valid=Number.isFinite(a?.value)&&Number.isFinite(b?.value)&&Number.isFinite(a.value-b.value);
+  const stale=refreshFailed||dataset?.cacheStatus==='stale';
+  document.getElementById('rateDifference').textContent=valid?`${(a.value-b.value).toFixed(3)} percentage points`:'Comparison unavailable';
+  document.getElementById('differenceDates').textContent=valid?`${base.currency}: ${a.observationDate} · ${quote.currency}: ${b.observationDate}. Reported policy instruments may differ.${stale?' Refresh unavailable; comparison uses previously retrieved observations.':''}`:'Both published numerical observations are required.';
   // Carry estimate widget (assets/js/rate-carry.js) listens for this.
-  document.dispatchEvent(new CustomEvent('fynx:rate-difference',{detail:{base:base.currency,quote:quote.currency,baseRate:a?.value,quoteRate:b?.value}}));
+  document.dispatchEvent(new CustomEvent('fynx:rate-difference',{detail:{base:base.currency,quote:quote.currency,baseRate:valid?a.value:undefined,quoteRate:valid?b.value:undefined}}));
  }
  async function load(){
   // Keep keyboard focus on Check data while a retry is in progress.
@@ -56,7 +58,7 @@
   try{
    const response=await fetch(`https://us-central1-fynx-c7a28.cloudfunctions.net/webMacroData?kind=${kind}`,{signal:AbortSignal.timeout(55000)});
    if(!response.ok)throw new Error('Source unavailable');
-   const data=await response.json();if(!Array.isArray(data.rows)||!data.fetchedAt)throw new Error('Invalid response');dataset=data;render();
+   const data=await response.json();if(!Array.isArray(data.rows)||!data.fetchedAt)throw new Error('Invalid response');dataset=data;refreshFailed=false;render();
    status.textContent=`${data.cacheStatus==='stale'?'Refresh unavailable. Showing saved observations. ':''}Retrieved ${new Date(data.fetchedAt).toLocaleString()}. Observation dates are shown on each card.`;
    status.classList.toggle('macro-warning',data.cacheStatus==='stale');
    const details=document.getElementById('sourceDetails');details.replaceChildren(link(kind==='rates'?'Bank for International Settlements':'World Bank — World Development Indicators',kind==='rates'?'https://data.bis.org/topics/CBPOL':'https://data.worldbank.org/'));
@@ -64,7 +66,9 @@
   }catch(error){window.FynxMonitor?.report('feed','macro-load',error);
    status.textContent=dataset?`Refresh failed. Previously retrieved data from ${new Date(dataset.fetchedAt).toLocaleString()} remains displayed. Check the official source.`:'Published data is temporarily unavailable. No estimated values are displayed. Use the official source links or try again.';
    status.classList.add('macro-warning');
+   refreshFailed=true;
    if(!dataset){rows.replaceChildren();rows.append(el('p','Data unavailable','macro-empty'));}
+   if(kind==='rates')difference();
   }finally{refresh.removeAttribute('aria-disabled');rows.setAttribute('aria-busy','false');}
  }
  document.getElementById('macroSearch').addEventListener('input',render);refresh.addEventListener('click',load);
