@@ -117,10 +117,34 @@
     if (!data?.rows?.length) { box.append(el('p', 'fx-empty', 'Daily history is not available for this market.')); return; }
     const compareList = () => read(cmpKey, ['SPY']).filter(s => typeof s === 'string' && /^[A-Za-z0-9.\-=^&]{1,24}$/.test(s));
     const cmpList = () => compareList().filter(s => s !== sym).slice(0, 5);
+    const chartControl = (control, key) => { control.dataset.chartControl = key; return control; };
+    const chartTabs = (group, items, current, onPick) => {
+      const tabs = PG.pageTabs(items, current, onPick);
+      items.forEach(([key], i) => chartControl(tabs.children[i], group + ':' + key));
+      return tabs;
+    };
     const drawBar = () => {
-      bar.replaceChildren(PG.pageTabs(RANGES.filter(([k], i) => i === 0 || data.rows.length > RANGES[i - 1][0]), range, v => { range = v; drawBar(); render(); }), PG.pageTabs([['price', 'Price'], ['compare', 'Compare %']], mode, v => { mode = v; drawBar(); render(); }));
-      if (mode === 'price') bar.append(PG.pageTabs([['none', 'Pointer'], ['trend', 'Trend line'], ['h', 'Level'], ['measure', 'Measure']], tool, v => { tool = v; drawBar(); }), btn('Undo last', 'fx-chip', () => { const l = drawingList(drawKey); if (!l.length) { msg.textContent = 'No drawings to undo.'; return; } l.pop(); write(drawKey, l); render(); msg.textContent = 'Removed the last drawing.'; }), btn('Clear drawings', 'fx-chip', () => { write(drawKey, []); render(); }));
-      else { const c = el('div', 'fx-chips'); cmpList().forEach(s => c.append(btn(`${shortOf(s)} ✕`, 'fx-chip', () => { write(cmpKey, compareList().filter(x => x !== s)); drawBar(); render(); }, `Remove ${s}`))); c.append(btn('+ Add market', 'fx-chip fx-chip-link', () => T.openFinder({title: 'Compare with…', onPick: m => { const l = compareList(); if (!l.includes(m.symbol)) l.push(m.symbol); write(cmpKey, l.slice(-5)); drawBar(); render(); }}))); bar.append(c); }
+      const active = bar.ownerDocument?.activeElement, key = active && bar.contains(active) ? active.dataset.chartControl : null;
+      bar.replaceChildren(
+        chartTabs('range', RANGES.filter(([k], i) => i === 0 || data.rows.length > RANGES[i - 1][0]), range, v => { range = v; drawBar(); render(); }),
+        chartTabs('mode', [['price', 'Price'], ['compare', 'Compare %']], mode, v => { mode = v; drawBar(); render(); })
+      );
+      if (mode === 'price') {
+        bar.append(chartTabs('tool', [['none', 'Pointer'], ['trend', 'Trend line'], ['h', 'Level'], ['measure', 'Measure']], tool, v => { tool = v; drawBar(); }),
+          btn('Undo last', 'fx-chip', () => { const l = drawingList(drawKey); if (!l.length) { msg.textContent = 'No drawings to undo.'; return; } l.pop(); write(drawKey, l); render(); msg.textContent = 'Removed the last drawing.'; }),
+          btn('Clear drawings', 'fx-chip', () => { write(drawKey, []); render(); }));
+      } else {
+        const c = el('div', 'fx-chips');
+        cmpList().forEach(s => c.append(chartControl(btn(`${shortOf(s)} ✕`, 'fx-chip', () => { write(cmpKey, compareList().filter(x => x !== s)); drawBar(); render(); }, `Remove ${s}`), 'remove:' + s)));
+        c.append(chartControl(btn('+ Add market', 'fx-chip fx-chip-link', () => T.openFinder({title: 'Compare with…', onPick: m => { const l = compareList(); if (!l.includes(m.symbol)) l.push(m.symbol); write(cmpKey, l.slice(-5)); drawBar(); render(); }})), 'add'));
+        bar.append(c);
+      }
+      if (key) {
+        const controls = [...bar.querySelectorAll('[data-chart-control]')];
+        const next = controls.find(b => b.dataset.chartControl === key)
+          || (key.startsWith('remove:') ? controls.find(b => b.dataset.chartControl === 'add') : null);
+        next?.focus({preventScroll: true});
+      }
     };
     let renderVersion = 0;
     const render = async () => {
