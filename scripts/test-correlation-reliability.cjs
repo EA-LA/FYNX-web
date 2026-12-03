@@ -129,3 +129,56 @@ test('unrepresentable variance is not reported as a correlation', () => {
   });
   assert.equal(out.hidden, true);
 });
+
+test('scenario links reject unequal pairs and malformed incoming observations without importing them', () => {
+  for (const [query, expected] of [
+    ['?a=1,2,3&b=1,2', /same number of observations/],
+    ['?a=1,2', /Could not open the shared scenario/],
+    ['?a=1,x&b=1,2', /Could not open the shared scenario/],
+    ['?a=&b=', /Could not open the shared scenario/],
+    ['?a=1,,2&b=1,2,3', /blank observation/],
+    ['?utm_source=test', /^$/]
+  ]) {
+    const dom = new JSDOM(page, { url: 'https://www.fynxfinanceworld.com/tools/correlation.html' + query, runScripts: 'outside-only' });
+    try {
+      const doc = dom.window.document;
+      const original = [doc.getElementById('seriesA').value, doc.getElementById('seriesB').value];
+      dom.window.eval(inline);
+      assert.match(doc.getElementById('shareStatus').textContent, expected);
+      assert.deepEqual([doc.getElementById('seriesA').value, doc.getElementById('seriesB').value], original);
+    } finally { dom.window.close(); }
+  }
+});
+
+test('scenario sharing blocks unequal pairs and still copies valid paired observations', async () => {
+  const dom = new JSDOM(page, { url: 'https://www.fynxfinanceworld.com/tools/correlation.html', runScripts: 'outside-only' });
+  try {
+    const { window } = dom;
+    const doc = window.document;
+    const copies = [];
+    Object.defineProperty(window.navigator, 'clipboard', { value: { writeText: async link => { copies.push(link); } } });
+    window.eval(inline);
+    doc.getElementById('seriesA').value = '0, -1, 2e-2';
+    doc.getElementById('seriesB').value = '2, 1';
+    doc.getElementById('shareScenarioBtn').click();
+    assert.equal(copies.length, 0);
+    assert.match(doc.getElementById('shareStatus').textContent, /same number of observations/);
+    doc.getElementById('seriesB').value = '2, 1, 0';
+    doc.getElementById('shareScenarioBtn').click();
+    await Promise.resolve();
+    assert.equal(copies.length, 1);
+    const url = new URL(copies[0]);
+    assert.equal(url.searchParams.get('a'), '0,-1,2e-2');
+    assert.equal(url.searchParams.get('b'), '2,1,0');
+    assert.match(doc.getElementById('shareStatus').textContent, /Link copied/);
+    const recipient = new JSDOM(page, { url: copies[0], runScripts: 'outside-only' });
+    try {
+      recipient.window.eval(inline);
+      const received = recipient.window.document;
+      assert.equal(received.getElementById('seriesA').value, '0, -1, 2e-2');
+      assert.equal(received.getElementById('seriesB').value, '2, 1, 0');
+      assert.match(received.getElementById('shareStatus').textContent, /Opened a shared scenario/);
+      assert.equal(received.getElementById('exportCsvBtn').disabled, false);
+    } finally { recipient.window.close(); }
+  } finally { dom.window.close(); }
+});
