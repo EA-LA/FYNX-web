@@ -196,6 +196,7 @@ function fakeBridge(cfg) {
 async function boot({time = NOW, width = 1600, height = 1100, filingsDown = false, plan = null, bridge = null, url = '', phone = false, account = null, seed = null, intercept = null, init = null, blockSockets = false} = {}) {
   const ctx = await browser.newContext({...(phone ? {viewport: {width, height}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'} : {viewport: {width, height}}), ...(blockSockets ? {serviceWorkers: 'block'} : {})}), page = await ctx.newPage();
   if (blockSockets) await page.routeWebSocket('**/*', ws => ws.close());
+  if (account) await page.routeWebSocket('**/*', ws => ws.close());
   await page.clock.install({time: new Date(time)});
   if (bridge) await page.addInitScript(fakeBridge, bridge);
   if (init) await page.addInitScript(init);
@@ -1840,3 +1841,92 @@ for (const width of [1365, 390]) {
     } finally { await ctx.close(); }
   });
 }
+
+for (const width of [1365, 390]) {
+  test(`account sync: layout restore does not claim an account save at ${width}px`, async () => {
+    const phone = width === 390, server = accountServer(), uid = 'layout-fixture';
+    const sharedLayout = '["heat","top","eco"]', oldLayout = '["cb","curve"]', savedKey = 'fx-term-layout-all';
+    const seed = {[savedKey]:sharedLayout};
+    const A = await boot({width:1365, account:{server,uid}, seed});
+    let B, release;
+    try {
+      assert.ok(await synced(A.page));
+      for (let i=0; i<30 && !(await server.settings(uid))[savedKey]; i++) {
+        await A.page.clock.runFor(1000); await new Promise(resolve => setTimeout(resolve, 30));
+      }
+      assert.equal((await server.settings(uid))[savedKey].v,sharedLayout);
+      B = await boot({width,height:phone?844:980,phone,time:(await pageNow(A.page))+5000,account:{server,uid},seed:{[savedKey]:oldLayout}});
+      assert.ok(await synced(B.page));
+      assert.equal(await layoutOf(B.page),sharedLayout);
+      const banner=B.page.locator('.fx-syncnote');
+      await banner.waitFor();
+      const handler=server.handle;
+      let pushStarted=false;
+      server.handle=async (accountId, payload)=>{
+        if (payload.action !== 'mutate') return handler(accountId, payload);
+        pushStarted=true;
+        if (phone) return {ok:false,error:{message:'Fixture offline',code:'unavailable'}};
+        await new Promise(resolve=>{release=resolve;});
+        return handler(accountId,payload);
+      };
+      const restore=banner.locator('.fx-chip-link');
+      if (phone) await restore.tap();
+      else { await restore.focus(); await B.page.keyboard.press('Enter'); }
+      assert.equal(await layoutOf(B.page),oldLayout,'local layout changes at once');
+      assert.deepEqual(await boxesOf(B.page),['tp-cb','tp-curve']);
+      assert.doesNotMatch(await B.page.locator('#fx-cmd-msg').textContent(), /now saved to your account/i, 'the command status must not claim an unverified account save');
+      assert.match(await banner.textContent(),/restored in this browser.*account sync is not confirmed/i);
+      assert.doesNotMatch(await banner.textContent(),/same on every device|now saved to your account/i);
+      assert.equal((await server.settings(uid))[savedKey].v,sharedLayout,'transport has not yet acknowledged this change');
+      for (let i=0; i<15 && !pushStarted; i++) {
+        await B.page.clock.runFor(500); await new Promise(resolve => setTimeout(resolve, 30));
+      }
+      assert.ok(pushStarted,'existing sync path still attempts upload');
+      if (phone) {
+        await B.page.clock.runFor(1000);
+        assert.match(await banner.textContent(), /account sync is not confirmed/i);
+        assert.equal((await server.settings(uid))[savedKey].v,sharedLayout);
+        assert.equal(await layoutOf(B.page),oldLayout);
+      } else {
+        assert.equal(await banner.getByRole('button',{name:'Dismiss'}).evaluate(b=>document.activeElement===b),true);
+        release();
+        for (let i=0; i<10 && (await server.settings(uid))[savedKey].v!==oldLayout; i++) {
+          await B.page.clock.runFor(500); await new Promise(resolve=>setTimeout(resolve,30));
+        }
+        assert.equal((await server.settings(uid))[savedKey].v,oldLayout,'existing push succeeds after the delayed acknowledgement');
+        await B.page.keyboard.press('Enter');
+        assert.equal(await banner.count(),0);
+      }
+      assert.deepEqual(B.errors, []);
+    } finally { release?.(); await B?.ctx.close(); await A.ctx.close(); }
+  });
+}
+
+test('account sync: layout restore reports when the device write cannot be confirmed', async () => {
+  const server=accountServer(), uid='storage-fixture', key='fx-term-layout-all';
+  const sharedValue='["heat","top"]', deviceValue='["cb","curve"]';
+  const A=await boot({width:1365,account:{server,uid},seed:{[key]:sharedValue}});
+  let B;
+  try {
+    assert.ok(await synced(A.page));
+    for(let i=0;i<30 && !(await server.settings(uid))[key];i++){
+      await A.page.clock.runFor(1000); await new Promise(resolve=>setTimeout(resolve,30));
+    }
+    B=await boot({width:1365,time:(await pageNow(A.page))+5000,account:{server,uid},seed:{[key]:deviceValue}});
+    assert.ok(await synced(B.page));
+    assert.equal(await layoutOf(B.page),sharedValue);
+    const banner=B.page.locator('.fx-syncnote'); await banner.waitFor();
+    await B.page.evaluate(layoutKey=>{
+      const put=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(k,v) {
+        if(k===layoutKey) throw new DOMException('Fixture storage full','QuotaExceededError');
+        return put.call(this,k,v);
+      };
+    },key);
+    await banner.locator('.fx-chip-link').click();
+    assert.equal(await layoutOf(B.page),sharedValue);
+    assert.match(await banner.textContent(),/could not confirm a layout restore in this browser/i);
+    assert.doesNotMatch(await banner.textContent(),/layout restored|saved to your account/i);
+    assert.deepEqual(B.errors,[]);
+  } finally { await B?.ctx.close(); await A.ctx.close(); }
+});
