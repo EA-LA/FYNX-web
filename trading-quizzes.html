@@ -135,6 +135,11 @@
     .result-stat{padding:16px; border-radius:18px; border:1px solid var(--line); background:var(--panel-strong)}
     .result-stat strong{display:block; font-size:1.2rem; margin-bottom:6px}
     .review-list{display:grid; gap:14px}
+    .review-filter{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;margin:0 0 14px}
+    .review-filter label{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+    .review-filter input{inline-size:18px;block-size:18px;accent-color:currentColor}
+    .review-filter input:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+    .review-filter[hidden],.review-card[hidden]{display:none}
     .review-card{padding:18px; border-radius:20px; border:1px solid var(--line); background:var(--panel-strong)}
     .review-card.good{border-color:rgba(113, 113, 113, .35)}
     .review-card.bad{border-color:rgba(117, 117, 117, .35)}
@@ -293,6 +298,10 @@
         <button id="newSetupBtn" class="btn">Choose New Category</button>
       </div>
 
+      <div id="reviewFilter" class="review-filter" hidden>
+        <label for="reviewMissedOnly"><input id="reviewMissedOnly" type="checkbox" aria-controls="reviewList"> Show missed answers only</label>
+        <p id="reviewFilterStatus" class="secondary-text" role="status"></p>
+      </div>
       <div id="reviewList" class="review-list"></div>
     </section>
 
@@ -489,6 +498,9 @@
     const correctValue = document.getElementById("correctValue");
     const wrongValue = document.getElementById("wrongValue");
     const reviewList = document.getElementById("reviewList");
+    const reviewFilter = document.getElementById("reviewFilter");
+    const reviewMissedOnly = document.getElementById("reviewMissedOnly");
+    const reviewFilterStatus = document.getElementById("reviewFilterStatus");
     const retryBtn = document.getElementById("retryBtn");
     const practiceMissedBtn = document.getElementById("practiceMissedBtn");
     const quizResultsHeading = document.getElementById("quizResultsHeading");
@@ -644,10 +656,24 @@
         `;
       }).join("");
 
+      reviewMissedOnly.checked = false;
+      reviewFilter.hidden = correct === 0 || missedQuestions.length === 0;
+      applyReviewFilter();
       quizSection.classList.remove("active");
       resultsSection.classList.add("active");
       focusQuizStage(quizResultsHeading);
     }
+
+    function applyReviewFilter(){
+      const missedOnly = reviewMissedOnly.checked;
+      for (const card of reviewList.querySelectorAll(".review-card")) {
+        card.hidden = missedOnly && card.classList.contains("good");
+      }
+      reviewFilterStatus.textContent = reviewFilter.hidden ? "" : missedOnly
+        ? `Showing ${missedQuestions.length} of ${activeQuestions.length} explanations.`
+        : `Showing all ${activeQuestions.length} explanations.`;
+    }
+    reviewMissedOnly.addEventListener("change", applyReviewFilter);
 
     startQuizBtn.addEventListener("click", startQuiz);
 
