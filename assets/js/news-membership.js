@@ -217,7 +217,11 @@
           status('The submitted version was saved. Your newer edits are still unsaved. Save again to create a separate research entry.');
           return;
         }
-        clearDraft(); renderActions('checking'); addLink(dialog.querySelector('#newsMembershipActions'), 'View saved research', '/pro.html?tool=watchlist#workbench', 'news-member-primary'); status('Saved to your account. The original source and your note are together in Research watchlists.');
+        const focusSavedLink = saveButton && doc.activeElement === saveButton;
+        clearDraft(); renderActions('checking');
+        const savedLink = addLink(dialog.querySelector('#newsMembershipActions'), 'View saved research', '/pro.html?tool=watchlist#workbench', 'news-member-primary');
+        status('Saved to your account. The original source and your note are together in Research watchlists.');
+        if (focusSavedLink) savedLink.focus({ preventScroll: true });
       } catch (error) { if (run === version) { pending = false; if (/permission-denied|unauthenticated/.test(error.code || '')) { state = null; renderActions('error'); } status(error.message || 'Unable to save. Your note is still here.'); } }
       finally { if (run === version) { pending = false; saveButton?.removeAttribute('aria-disabled'); } }
     }
