@@ -112,3 +112,19 @@ test('lesson page and generator config both carry the widget', () => {
   const i = html.indexOf('<form class="lesson-tool" id="vsBox"');
   assert.equal(html.slice(i, html.indexOf('</form>', i) + 7), cfg.html);
 });
+
+test('reject ambiguous separators instead of silently changing a spread input', () => {
+  for (const text of ['1,5', '1 0', '2$5', '1,00', '1,,000', '$$2', '1.2.3', '1,000 000']) {
+    assert.ok(Number.isNaN(V.parseNumber(text)), text);
+    assert.ok(Number.isNaN(V.parseOptional(text)), text);
+  }
+  for (const [text, value] of [['$1,000.50', 1000.5], [' $ 2.5 ', 2.5], ['.5', 0.5], ['0', 0], ['1000', 1000], ['12,345,678.9', 12345678.9]]) {
+    assert.equal(V.parseNumber(text), value, text);
+  }
+  assert.equal(V.parseOptional('  '), null);
+  assert.equal(V.parseOptional('0'), 0);
+  assert.match(V.analyse({ ...base, premium: V.parseNumber('0,2') }).error, /debit/);
+  assert.match(V.analyse({ ...base, fees: V.parseOptional('1,5') ?? 0 }).error, /fees/);
+  assert.match(V.analyse({ ...base, price: V.parseOptional('10 2') }).error, /price at expiration/);
+  close(V.analyse({ ...base, premium: V.parseNumber('0.2') }).maxLoss, 20);
+});
