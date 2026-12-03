@@ -3,6 +3,11 @@
    unchanged; this file only rearranges and labels the markup. */
 (function () {
   'use strict';
+  // Clickjacking protection: sign-in pages may only be framed by FYNX itself.
+  if (window.top !== window) {
+    let sameOrigin = false; try { sameOrigin = window.top.location.origin === location.origin; } catch (_) {}
+    if (!sameOrigin) { document.documentElement.style.display = 'none'; try { window.top.location = location.href; } catch (_) {} return; }
+  }
   const params = new URLSearchParams(location.search);
   const embed = params.get('embed') === '1' && window.parent !== window;
   const page = /signup/.test(location.pathname) ? 'signup' : /forgot/.test(location.pathname) ? 'forgot' : 'login';

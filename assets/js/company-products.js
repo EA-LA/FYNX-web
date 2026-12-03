@@ -80,9 +80,19 @@
  document.head.append(s);
 })();
 
+/* Site-wide: an email account must verify its address before using FYNX. The check loads only in
+   browsers that have signed in before, so guests never download the sign-in SDK for it. */
+(function () {
+ if (typeof document === 'undefined' || /^\/auth\//.test(location.pathname) || document.querySelector('script[data-fx-verify-guard]')) return;
+ let hint = false; try { hint = !!localStorage.getItem('fynx_auth_email') || localStorage.getItem('mode') === 'live'; } catch (_) {}
+ if (!hint) return;
+ const s = document.createElement('script'); s.type = 'module'; s.src = '/assets/js/email-verify-guard.js?v=20261203-security-1'; s.dataset.fxVerifyGuard = '1';
+ document.head.append(s);
+})();
+
 /* Site-wide: "Sign in" / "Create account" links open the sign-in window over the current page. */
 (function () {
  if (typeof document === 'undefined' || /^\/auth\//.test(location.pathname) || document.querySelector('script[data-fx-auth-launcher]')) return;
- const s = document.createElement('script'); s.src = '/assets/js/auth-launcher.js?v=20261112-signin-1'; s.defer = true; s.dataset.fxAuthLauncher = '1';
+ const s = document.createElement('script'); s.src = '/assets/js/auth-launcher.js?v=20261203-signin-2'; s.defer = true; s.dataset.fxAuthLauncher = '1';
  document.head.append(s);
 })();

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Verify your email | FYNX</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #f2f4f3; color: #0f1512; font: 15px/1.55 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+    .bar { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: #0f1512; color: #fff; }
+    .bar a { color: #fff; text-decoration: none; }
+    .logo strong { display: block; font-size: 20px; letter-spacing: -.02em; }
+    .logo span { display: block; font-size: 9px; letter-spacing: .28em; opacity: .75; }
+    .bar .back { font-size: 13px; font-weight: 600; }
+    main { display: flex; justify-content: center; padding: clamp(24px, 7vh, 72px) 16px 48px; }
+    .card { width: min(460px, 100%); background: #fff; border: 1px solid #e1e6e3; border-radius: 16px; box-shadow: 0 18px 50px rgba(8, 14, 11, .08); padding: 36px 36px 28px; display: grid; gap: 14px; }
+    .icon { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: #e7f3ec; color: #174c3b; font-size: 24px; }
+    h1 { margin: 0; font-size: 26px; line-height: 1.15; letter-spacing: -.03em; }
+    p { margin: 0; }
+    .lead { color: #4c5a53; }
+    .email { font-weight: 700; overflow-wrap: anywhere; color: #0f1512; }
+    .steps { margin: 0; padding-left: 20px; color: #4c5a53; font-size: 14px; }
+    .btn { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 16px; border-radius: 10px; border: 1px solid #d3dbd7; background: #fff; color: #0f1512; font: 700 15px inherit; font-family: inherit; cursor: pointer; text-decoration: none; }
+    .btn.primary { background: #0f1512; border-color: #0f1512; color: #fff; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn:focus-visible, .link:focus-visible { outline: 3px solid #2f7d5b; outline-offset: 2px; }
+    .status { min-height: 1.2em; padding: 0; font-size: 14px; font-weight: 600; }
+    .status[data-kind=error] { padding: 10px 12px; border-radius: 10px; background: #fbeaea; color: #9d1f27; }
+    .status[data-kind=ok] { padding: 10px 12px; border-radius: 10px; background: #e7f3ec; color: #174c3b; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; font-size: 13px; }
+    .link { padding: 0; border: 0; background: none; color: #174c3b; font: 700 13px inherit; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .fine { font-size: 12px; color: #66736c; }
+    @media (max-width: 480px) { .card { padding: 28px 22px 22px; } }
+  </style>
+</head>
+<body>
+  <header class="bar"><a class="logo" href="/" aria-label="FYNX Finance World home"><strong>FYNX</strong><span>FINANCE WORLD</span></a><a class="back" href="/">Back to FYNX</a></header>
+  <main>
+    <section class="card" aria-labelledby="title">
+      <div class="icon" aria-hidden="true">✉</div>
+      <h1 id="title">Verify your email</h1>
+      <p class="lead" id="lead">Checking your account…</p>
+      <ol class="steps" id="steps" hidden>
+        <li>Open the email from FYNX (check spam and promotions too).</li>
+        <li>Click the verification link.</li>
+        <li>Come back here — this page continues by itself.</li>
+      </ol>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <button type="button" class="btn primary" id="check" hidden>I’ve verified my email</button>
+      <button type="button" class="btn" id="resend" hidden>Resend verification email</button>
+      <div class="row" id="other" hidden><button type="button" class="link" id="signout">Use a different account</button><a class="link" href="/contact.html">Need help?</a></div>
+      <p class="fine">FYNX asks every email account to confirm its address before it can save a journal, vote or sync data. Google and Apple sign-ins are already verified.</p>
+    </section>
+  </main>
+  <script type="module" src="./verify.js?v=20261203-verify-1"></script>
+</body>
+</html>

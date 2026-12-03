@@ -68,6 +68,8 @@
       if (e.origin !== location.origin || !e.data || !e.data.fynxAuth) return;
       if (e.data.fynxAuth === 'size' && e.data.height) frame.style.height = Math.min(Math.max(e.data.height, 360), 1200) + 'px';
       if (e.data.fynxAuth === 'close') hide();
+      // Google and Apple continue on the full sign-in page (pop-ups from inside a frame are unreliable).
+      if (e.data.fynxAuth === 'navigate' && typeof e.data.url === 'string' && /^\/auth\/(login|signup)\.html\?/.test(e.data.url)) location.assign(e.data.url);
     });
   }
   function open(mode, returnTo) {
