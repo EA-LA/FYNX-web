@@ -90,3 +90,41 @@ test('lesson page and generator config both carry the widget', () => {
   assert.ok(tools[route].html.includes('id="levBox"'));
   assert.match(tools[route].head, /leveraged-path\.js/);
 });
+
+test('only correctly grouped starting amounts render; invalid edits hide the result', () => {
+  const {JSDOM} = require('jsdom');
+  const root = join(__dirname, '..');
+  const route = '/learn/lessons/funds/volatility-etfs-risks-and-uses.html';
+  const page = readFileSync(join(root, route.slice(1)), 'utf8');
+  const source = readFileSync(join(root, 'assets/js/leveraged-path.js'), 'utf8');
+  const pin = /leveraged-path\.js\?v=20261203-start-grouping-1/;
+  assert.match(page, pin);
+  assert.match(require('../content/lesson-tools.cjs')[route].head, pin, 'regenerating the lesson keeps its cache version');
+  const dom = new JSDOM(page, {runScripts: 'outside-only'});
+  try {
+    const {window} = dom, doc = window.document, f = id => doc.getElementById(id);
+    window.eval(source);
+    if (doc.readyState === 'loading') doc.dispatchEvent(new window.Event('DOMContentLoaded'));
+    const input = (id, value) => {
+      f(id).value = value;
+      f(id).dispatchEvent(new window.Event('input', {bubbles:true}));
+    };
+    assert.equal(f('levProdSub').textContent, '100.00 → 96.00');
+    for (const [value,text] of [['1,000.50','1,000.50 → 960.48'],['$1,000.50','1,000.50 → 960.48'],['1000.50','1,000.50 → 960.48'],['.5','0.50 → 0.48']]) {
+      input('levStart', value);
+      assert.equal(f('levResult').hidden, false, value);
+      assert.equal(f('levProdSub').textContent, text);
+    }
+    for (const value of ['1,5','1,00','1,,000','1.000,50','0']) {
+      input('levStart', value);
+      assert.ok(f('levResult').hidden, value);
+      assert.equal(f('levBody').children.length, 0);
+      assert.match(f('levStatus').textContent, /commas only for thousands/);
+    }
+    input('levStart','1,000.50');
+    input('levMoves','10, -10, 0');
+    assert.equal(f('levResult').hidden, false);
+    assert.equal(f('levBody').children.length, 3);
+    assert.equal(f('levProdSub').textContent,'1,000.50 → 960.48');
+  } finally {dom.window.close();}
+});
