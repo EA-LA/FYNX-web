@@ -124,3 +124,20 @@ html[data-theme=dark] .hd-countdown { color: #ff8e96; }
   .hd-check input[type=checkbox] { width: 20px; height: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .hd-bar span { transition: none; } }
+
+/* Keep the home desk controls readable and operable in narrow rails and at larger text sizes. */
+.hd-rail-title { flex-wrap: wrap; overflow-wrap: anywhere; }
+.hd-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hd-field span { overflow-wrap: anywhere; }
+.hd-check li { grid-template-columns: auto minmax(0, 1fr) auto; }
+.hd-check input[type=checkbox] { width: 24px; height: 24px; }
+.hd-check label { font-size: .8125rem; overflow-wrap: anywhere; }
+.hd-check .hd-remove { height: 28px; min-width: 28px; }
+.hd-card :is(.hd-mini, .hd-head-btn, .hd-link-btn):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (pointer: coarse) {
+  .hd-card input:not([type=checkbox]), .hd-card select, .hd-mini { min-height: 44px; }
+  .hd-mini, .hd-check .hd-remove { min-width: 44px; }
+  .hd-check .hd-remove, .hd-head-btn, .hd-link-btn { min-height: 44px; }
+  .hd-head-btn, .hd-link-btn { padding-inline: 8px; }
+  .hd-check label { min-height: 44px; }
+}
