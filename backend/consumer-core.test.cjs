@@ -809,3 +809,16 @@ test('paid Journal retains representable metrics when only gross sums or ratios 
  assert.equal(normal.profitFactor,2);
  assert.doesNotMatch(normal.notice,/exceed the numerical range/);
 });
+
+
+test('Professional simulation separates loss, profit and break-even ending paths',()=>{
+ const input={balance:12345.67,riskPct:5,winRate:50,rewardRisk:1/0.95,trades:2};
+ const frequencies=result=>[result.lossFrequency,result.profitFrequency,result.breakEvenFrequency];
+ for(const balance of [1,12345.67,1e9])assert.deepEqual(frequencies(run('simulation',{...input,balance})),[25.4,27.6,47]);
+ assert.deepEqual(frequencies(run('simulation',{...input,winRate:0})),[100,0,0]);
+ assert.deepEqual(frequencies(run('simulation',{...input,winRate:100})),[0,100,0]);
+ assert.deepEqual(frequencies(run('simulation',{...input,rewardRisk:input.rewardRisk-1e-8})),[72.4,27.6,0]);
+ assert.deepEqual(frequencies(run('simulation',{...input,rewardRisk:input.rewardRisk+1e-8})),[25.4,74.6,0]);
+ const result=run('simulation',{...input,trades:500});
+ assert.ok(Math.abs(frequencies(result).reduce((sum,value)=>sum+value,0)-100)<1e-9);
+});
