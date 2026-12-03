@@ -118,3 +118,41 @@ test("primary projection clears unrepresentable balances, totals and schedules",
     assert.equal(get("goalBox").hidden, true);
   }
 });
+
+test("malformed optional number edits show warnings without discarding the primary projection", () => {
+  const { run, get } = projectionHarness(html);
+  for (const [id, warning, validId, validValue, validResult] of [
+    ["goalAmount", /Enter a goal above/, "inflationRate", "3", /In today's money: \$36,689\.88/],
+    ["inflationRate", /Enter inflation between/, "goalAmount", "100000", /\$420\.37\/month reaches it/]
+  ]) {
+    get(id).value = "";
+    get(id).validity.badInput = true;
+    get(validId).value = validValue;
+    run();
+    assert.equal(get("goalBox").hidden, false, id);
+    assert.match(get("goalList").innerHTML, warning);
+    assert.match(get("goalList").innerHTML, validResult);
+    assert.equal(get("endingBalance").textContent, "$49,308.12");
+    assert.equal(get("downloadCompoundCsv").disabled, false);
+    get(id).validity.badInput = false;
+    get(validId).value = "";
+    run();
+    assert.equal(get("goalBox").hidden, true, id);
+  }
+});
+
+test("optional goal and inflation warnings clear when corrected, including explicit zero inflation", () => {
+  const { run, get } = projectionHarness(html);
+  for (const id of ["goalAmount", "inflationRate"]) get(id).validity.badInput = true;
+  run();
+  assert.match(get("goalList").innerHTML, /Enter a goal above/);
+  assert.match(get("goalList").innerHTML, /Enter inflation between/);
+  get("goalAmount").validity.badInput = false;
+  get("inflationRate").validity.badInput = false;
+  get("goalAmount").value = "100000";
+  get("inflationRate").value = "0";
+  run();
+  assert.match(get("goalList").innerHTML, /\$420\.37\/month reaches it/);
+  assert.match(get("goalList").innerHTML, /In today's money: \$49,308\.12/);
+  assert.doesNotMatch(get("goalList").innerHTML, /Enter a goal above|Enter inflation between/);
+});
