@@ -88,7 +88,8 @@ test('paid Journal Intelligence excludes coercion-only P/L but counts genuine br
  const malformed=[{pl:null},{pl:''},{pl:'  '},{pl:false},{pl:true},{pl:[]},{pl:[50]},{pl:'0x10'},{pl:'0b10'},{pl:{}},{pl:Infinity},{pl:'NaN'},{},null];
  const r=usdAnalytics([...valid.slice(0,1),...malformed,...valid.slice(1)]);
  const expected=usdAnalytics(valid);
- assert.deepEqual({...r,notice:expected.notice},expected);
+ assert.equal(r.excludedTrades,malformed.length);
+ assert.deepEqual({...r,notice:expected.notice,excludedTrades:expected.excludedTrades},expected);
  assert.equal(r.trades,5);
  assert.equal(r.netPL,69.5);
  assert.equal(r.winRate,40);
@@ -755,4 +756,21 @@ test('paid watchlist rejects supplied non-text notes instead of silently discard
   assert.throws(()=>run('watchlist',{symbols,notes}),/Research notes must be text/);
  }
  for(const notes of [undefined,'','  preserve spacing\n'])assert.equal(run('watchlist',{symbols,notes}).notes,notes??'');
+});
+
+test('paid Journal outcome counts reconcile the valid sample and excluded P/L',()=>{
+ const result=usdAnalytics([100,'+20',-10,'-5',0,'0.00',null,'',false,[]].map(pl=>({pl})));
+ assert.deepEqual([result.trades,result.winningTrades,result.losingTrades,result.breakEvenTrades,result.excludedTrades],[6,2,2,2,4]);
+ assert.equal(result.winningTrades+result.losingTrades+result.breakEvenTrades,result.trades);
+ assert.equal(result.netPL,105);
+ assert.equal(result.winRate,2/6*100);
+});
+test('paid Journal outcome counts remain valid without a common currency and for an empty sample',()=>{
+ const mixed=run('analytics',{},[{pl:3,currency:'USD'},{pl:-2,currency:'EUR'},{pl:0},{pl:null}]);
+ assert.deepEqual([mixed.trades,mixed.winningTrades,mixed.losingTrades,mixed.breakEvenTrades,mixed.excludedTrades],[3,1,1,1,1]);
+ assert.equal(mixed.netPL,null);
+ const empty=run('analytics',{},[]);
+ assert.deepEqual([empty.trades,empty.winningTrades,empty.losingTrades,empty.breakEvenTrades,empty.excludedTrades],[0,0,0,0,0]);
+ const invalid=run('analytics',{},[{pl:' '},{pl:false}]);
+ assert.deepEqual([invalid.trades,invalid.winningTrades,invalid.losingTrades,invalid.breakEvenTrades,invalid.excludedTrades],[0,0,0,0,2]);
 });
