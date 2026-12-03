@@ -13,8 +13,9 @@ const moduleSource = readFileSync(path.join(root, 'assets/js/research/markets.js
 const escapeHTML = value => String(value).replace(/[&<>"']/g, ch =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
 
-function workspace() {
+function workspace(fetch) {
   const dom = new JSDOM(`<!doctype html><html><body>
+    <form id="heat-search"><input id="heat-search-input" type="search"><div id="heat-search-results" role="listbox" hidden></div></form>
     <div id="heatmap-output"></div><div id="watchlist-controls"></div><div id="watch-chips"></div>
     <div id="heatmap-groups"></div><button id="refresh-heatmap"></button>
     <select id="heatmap-sort"><option value="symbol">Symbol</option></select>
@@ -41,7 +42,7 @@ function workspace() {
     percent:value=>Number(value).toFixed(1)+'%',time:value=>value,
     ageLabel:()=> 'Previous session',errorHTML:()=>'',loading:()=>'',empty:()=>'',toast:()=>{},
     options:()=>{},quotes:async()=>({errors:{}}),quoteCache,store,
-    location:dom.window.location, URL,encodeURIComponent
+    location:dom.window.location, URL, URLSearchParams, AbortSignal, encodeURIComponent, fetch
   });
   vm.runInContext(moduleSource, context, {timeout:1000});
   const render=()=>vm.runInContext('render()',context,{timeout:1000});
@@ -98,4 +99,58 @@ test('mobile actions remain available as 44px keyboard-focusable targets',()=>{
   assert.match(styles,/\.heat-actions a\s*\{[^}]*min-height:44px/);
   assert.match(styles,/\.heat-actions a:focus-visible\s*\{/);
   assert.match(styles,/@media\(max-width:520px\)\{\.heat-actions a/);
+});
+
+test('Research heatmap only exposes matches or errors for the most recently submitted, unedited query', async()=>{
+  const pending=[];
+  const {dom}=workspace(url=>new Promise(resolve=>pending.push({url:new URL(url),resolve})));
+  try {
+    const doc=dom.window.document, form=doc.getElementById('heat-search');
+    const input=doc.getElementById('heat-search-input'), box=doc.getElementById('heat-search-results');
+    const pick=()=>box.querySelector('[data-heat-pick]')?.dataset.heatPick;
+    const edit=q=>{input.value=q;input.dispatchEvent(new dom.window.Event('input',{bubbles:true}));};
+    const submit=q=>{edit(q);form.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));};
+    const settle=async(q,body)=>{const at=pending.findIndex(item=>item.url.searchParams.get('q')===q);assert.ok(at>=0,q);
+      pending.splice(at,1)[0].resolve({ok:!body.error,json:async()=>body});
+      await new Promise(resolve=>setImmediate(resolve));
+    };
+    const response=q=>({quotes:[{symbol:q,name:'Fixture '+q}]});
+    // Same-query resubmissions also need distinct revisions, not just a value check.
+    submit('AAPL');submit('MSFT');
+    await settle('MSFT',response('MSFT'));await settle('AAPL',response('AAPL'));
+    assert.equal(pick(),'MSFT');
+    submit('OLD');submit('NEW');
+    await settle('NEW',response('NEW'));await settle('OLD',{error:'Outdated failure'});
+    assert.equal(pick(),'NEW');assert.doesNotMatch(box.textContent,/Outdated failure/);
+    submit('SAME');submit('SAME');
+    const old=pending.shift();
+    await settle('SAME',response('RECENT'));
+    old.resolve({ok:true,json:async()=>response('OUTDATED')});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(pick(),'RECENT');
+    for(const next of ['', 'unsubmitted edit']){
+      submit('PENDING');edit(next);await settle('PENDING',response('PENDING'));
+      assert.equal(box.hidden,true);
+      assert.equal(pick(),undefined);
+    }
+    submit('CURRENT');await settle('CURRENT',{error:'Current failure'});
+    assert.equal(box.hidden,false);assert.match(box.textContent,/Current failure/);
+    submit('NONE');await settle('NONE',{quotes:[]});
+    assert.equal(box.hidden,false);assert.match(box.textContent,/No market matches/);
+  } finally {dom.window.close();}
+});
+
+test('Every public Research Desk route loads the cache-pinned app and search module',()=>{
+ const {ASSET_VERSIONS,ASSETS,rewriteReferences}=require('./build-release-assets.cjs');
+ const entry='assets/js/research/app.js', market='assets/js/research/markets.js';
+ const pins=new Set([entry,market]);
+ assert(ASSETS.includes(market));
+ assert.equal(ASSET_VERSIONS[market],ASSET_VERSIONS[entry]);
+ const files=['tools/research-desk.html',...require('../content/research-pages.cjs').map(([,slug])=>'tools/'+slug+'.html')];
+ for(const file of [...files,entry]){
+  const source=readFileSync(path.join(root,file),'utf8');
+  const asset=file===entry?'./markets.js':'/'+entry;
+  assert(source.includes(asset+'?v='+ASSET_VERSIONS[file===entry?market:entry]),file);
+  assert.equal(rewriteReferences(source,file,pins),source,file);
+ }
 });

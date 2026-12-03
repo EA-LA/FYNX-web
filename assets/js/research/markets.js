@@ -35,14 +35,31 @@ function addSearched(symbol,name){
   group='Search';for(const item of $('#heatmap-groups').querySelectorAll('button'))item.setAttribute('aria-pressed',String(item.dataset.group==='Search'));
   $('#heat-search-results').hidden=true;refreshHeatmap();
 }
+const searchInput=$('#heat-search-input'), searchResults=$('#heat-search-results');
+let searchRevision=0;
+function clearSearchResults(){
+  searchResults.hidden=true;
+  searchResults.replaceChildren();
+}
+searchInput?.addEventListener('input',()=>{
+  ++searchRevision;
+  clearSearchResults();
+});
 $('#heat-search')?.addEventListener('submit',async event=>{
-  event.preventDefault();const q=$('#heat-search-input').value.trim(),box=$('#heat-search-results');if(!q)return;
+  event.preventDefault();
+  const revision=++searchRevision, q=searchInput.value.trim(), box=searchResults;
+  if(!q){clearSearchResults();return;}
+  const isCurrent=()=>revision===searchRevision&&q===searchInput.value.trim();
   box.hidden=false;box.innerHTML='<p class="heat-search-note">Searching markets…</p>';
   try{
-    const d=await market({op:'search',q}),list=(d.quotes||[]).slice(0,10);
+    const d=await market({op:'search',q});
+    if(!isCurrent())return;
+    const list=(d.quotes||[]).slice(0,10);
     if(!list.length){box.innerHTML='<p class="heat-search-note">No market matches “'+escape(q)+'”. Try a ticker (TSLA, SAP.DE, GC=F, EURUSD=X, BTC-USD).</p>';return;}
     box.innerHTML=list.map(x=>`<button type="button" role="option" data-heat-pick="${escape(x.symbol)}" data-name="${escape(x.name||x.symbol)}"><b>${escape(x.symbol)}</b><span>${escape(x.name||'')}</span><small>${escape([x.type,x.exchange].filter(Boolean).join(' · '))}</small></button>`).join('');
-  }catch(error){box.innerHTML='<p class="heat-search-note">'+escape(error.message)+'</p>';}
+  }catch(error){
+    if(isCurrent())box.innerHTML='<p class="heat-search-note">'+escape(error.message)+'</p>';
+  }
 });
 $('#heat-search-results')?.addEventListener('click',event=>{const b=event.target.closest('[data-heat-pick]');if(b)addSearched(b.dataset.heatPick,b.dataset.name);});
 globalThis.document?.addEventListener('click',event=>{const box=$('#heat-search-results');if(box&&!event.target.closest('#heat-search'))box.hidden=true;});
