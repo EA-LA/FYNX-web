@@ -103,3 +103,23 @@ test('reject ambiguous grouping and misplaced or mismatched units', () => {
   }
   assert.match(analyse(bond(1000, 4, 10, 2, parseNumber('0,05%', 'percent'))).error, /market yield/);
 });
+
+
+test('scheduled coupon and principal cash flows are independent of market yield', () => {
+  for (const yieldPct of [0, 5, 12]) {
+    const r = analyse(bond(1000, 4, 10, 2, yieldPct));
+    assert.equal(r.periods, 20);
+    near(r.couponPerPeriod, 20);
+    near(r.totalCoupons, 400);
+    near(r.totalCashFlows, 1400);
+  }
+  const quarterly = analyse(bond(2500, 6, 2.5, 4, 8));
+  assert.equal(quarterly.periods, 10);
+  near(quarterly.couponPerPeriod, 37.5);
+  near(quarterly.totalCoupons, 375);
+  near(quarterly.totalCashFlows, 2875);
+  const zero = analyse(bond(1000, 0, 1, 1, 5));
+  near(zero.couponPerPeriod, 0);
+  near(zero.totalCoupons, 0);
+  near(zero.totalCashFlows, 1000);
+});
