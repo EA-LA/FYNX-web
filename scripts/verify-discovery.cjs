@@ -88,6 +88,28 @@ for(const [file,targets] of [
  dom.window.close();
 }
 
+// The forex release-risk practice should survive generation and open the
+// same-origin public calendar without preselecting an announcement.
+{
+ const file='learn/lessons/forex/news-event-risk-control.html';
+ const lesson=new JSDOM(fs.readFileSync(path.join(root,file),'utf8'),{url:base+'/'+file});
+ const doc=lesson.window.document;
+ const route=doc.querySelector('.lesson-article .lesson-toc a[href="#check-release-time"]');
+ const section=doc.getElementById('check-release-time');
+ assert(route&&section,'The forex lesson should expose its release-time practice');
+ assert.equal(section.previousElementSibling.id,'example');
+ assert.equal(section.nextElementSibling.id,'practice');
+ const [link]=section.querySelectorAll('a[href]');
+ assert.equal(section.querySelectorAll('a[href]').length,1);
+ assert.equal(link.getAttribute('href'),'/tools/economic-calendar.html');
+ assert.equal(link.origin,base);
+ assert.equal(link.search+link.hash,'');
+ assert(!link.hasAttribute('target')&&!link.hasAttribute('onclick'),'Use native same-tab navigation');
+ assert(fs.existsSync(path.join(root,link.pathname.slice(1))),'The public calendar destination is missing');
+ assert.match(section.textContent,/missing or tentative, confirm it with the official source/);
+ lesson.window.close();
+}
+
 const links=new Set([...library.window.document.querySelectorAll('a[href]')].map(a=>a.pathname));
 const plainLinks=new Set([...directory.window.document.querySelectorAll('a[href]')].map(a=>a.pathname));
 // The no-script directory must outlive the rolling article inventory.
