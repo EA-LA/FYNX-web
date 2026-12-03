@@ -151,7 +151,12 @@ test('custom exit estimates net profit or loss for the current valid trade only'
     window.calc();
     assert.equal(get('beMoves').hidden, false);
     assert.match(result.textContent, /\+\$83\.00 \(profit\)/);
+    assert.match(result.textContent, /Price move: 10 pips in your favor/);
+    assert.match(enter('1.1001'), /−\$7\.00 \(loss\).*Price move: 1 pip in your favor/);
+    assert.match(enter('1.1'), /Price move: 0 pips \(unchanged\)/);
+    assert.match(enter('1.1000001'), /Price move: less than 0.01 pips in your favor/);
     assert.match(enter('1.099'), /−\$117\.00 \(loss\)/);
+    assert.match(result.textContent, /Price move: 10 pips against your trade/);
     assert.match(enter('1.10017'), /\$0\.00 \(break-even at cent precision\)/);
     assert.match(enter('0'), /positive, finite/);
     assert.match(enter('-1'), /positive, finite/);
@@ -165,11 +170,13 @@ test('custom exit estimates net profit or loss for the current valid trade only'
     window.calc();
     assert.match(result.textContent, /−\$117\.00 \(loss\)/);
     assert.match(enter('1.099'), /\+\$83\.00 \(profit\)/);
+    assert.match(result.textContent, /Price move: 10 pips in your favor/);
     get('pipSize').value = '0.01';
     get('entry').value = '150';
     get('pipValue').value = '6.67';
     window.calc();
     assert.match(enter('149.9'), /\+\$53\.03 \(profit\)/);
+    assert.match(result.textContent, /Price move: 10 pips in your favor/);
     get('lot').value = '0';
     window.calc();
     assert.equal(get('beMoves').hidden, true);
