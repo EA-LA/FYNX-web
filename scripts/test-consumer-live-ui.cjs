@@ -1805,3 +1805,15 @@ test('paid scenario comparison keeps tiny modeled changes nonzero and provides n
   }finally{h.close();}
  }
 });
+
+
+test('Professional simulation renders each ending outcome frequency as a percentage',async()=>{
+ const h=await load({user:true,tier:'pro',query:'?tool=simulation',handler:d=>d.action==='run'?{result:{lossFrequency:25.4,profitFrequency:27.6,breakEvenFrequency:47}}:undefined});
+ try{
+  h.document.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+  const metrics=Object.fromEntries([...h.document.querySelectorAll('#result .metric')].map(card=>[card.querySelector('small').textContent,card.querySelector('strong').textContent]));
+  assert.equal(metrics['Loss Frequency'],(25.4).toLocaleString()+'%');
+  assert.equal(metrics['Profit Frequency'],(27.6).toLocaleString()+'%');
+  assert.equal(metrics['Break Even Frequency'],'47%');
+ }finally{h.close();}
+});
