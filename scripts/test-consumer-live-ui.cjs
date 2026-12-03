@@ -1557,3 +1557,55 @@ for(const newTier of [null,'plus'])test('manual paid refresh discards a stale sa
   assert.match(h.document.getElementById('status').textContent,/refreshed/);
  }finally{h.close();}
 });
+
+test('paid saved watchlist comparison uses only distinct eligible saved results from the current account',async()=>{
+ const watch=(id,name,symbols,extra={})=>({id,name,product:'watchlist',input:{symbols:['DRAFT'],notes:'input notes are private'},result:{symbols,notes:'result notes are private'},...extra});
+ const items=[
+  watch('one','FX research',[' eurusd ','AAPL','aapl','USDJPY']),
+  watch('two','FX research',['EURUSD','MSFT','AAPL']),
+  watch('three','Second snapshot',['EURUSD','AAPL','USDJPY']),
+  watch('duplicate-id','Duplicate record',['MSFT'],{id:'one'}),
+  watch('locked','Locked',['SECRET'],{locked:true}),
+  watch('malformed','Malformed',['SEND',123]),
+  watch('empty','Empty',[]),
+  watch('legacy','Legacy',['DRAFT'],{result:{}}),
+  {id:'other',name:'Different tool',product:'review',result:{symbols:['OTHER']}}
+ ];
+ const h=await load({user:true,tier:'starter',query:'?tool=watchlist',handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const panel=h.document.querySelector('.saved-watchlist-compare');
+  assert.ok(panel);
+  assert.equal(panel.querySelector('summary').textContent,'Compare saved watchlists');
+  const [first,second]=panel.querySelectorAll('select');
+  assert.deepEqual([...first.options].map(o=>o.value),['','one','two','three']);
+  assert.match(first.options[1].textContent,/1 of 2/);
+  assert.match(first.options[2].textContent,/2 of 2/);
+  assert.equal(h.document.querySelectorAll('#savedItems article').length,items.length);
+  const before=h.calls.length;
+  const choose=(control,value)=>{control.value=value;control.dispatchEvent(new h.document.defaultView.Event('change'));};
+  const groups=()=>[...panel.querySelectorAll('.saved-watchlist-results section')].map(group=>[group.querySelector('h4').textContent,[...group.querySelectorAll('li')].map(li=>li.textContent)]);
+  choose(first,'one');choose(second,'two');
+  assert.deepEqual(groups(),[['Shared (2)',['AAPL','EURUSD']],['Only in first (1)',['USDJPY']],['Only in second (1)',['MSFT']]]);
+  assert.match(panel.querySelector('[role="status"]').textContent,/Shared: 2/);
+  choose(first,'two');assert.deepEqual(groups(),[]);
+  choose(second,'one');
+  assert.deepEqual(groups(),[['Shared (2)',['AAPL','EURUSD']],['Only in first (1)',['MSFT']],['Only in second (1)',['USDJPY']]]);
+  choose(first,'three');assert.equal(panel.querySelectorAll('.saved-watchlist-results section p').length,2);
+  assert.doesNotMatch(panel.textContent,/DRAFT|private|SECRET|Duplicate record/);
+  h.setFirebaseUser({uid:'switched-before-observer'});
+  choose(first,'two');
+  assert.equal(h.document.querySelector('.saved-watchlist-compare'),null);
+  assert.equal(h.calls.length,before);
+ }finally{h.close();}
+});
+
+test('no comparison panel for guest, unpaid or only one usable saved watchlist',async()=>{
+ const items=[{id:'one',name:'A list',product:'watchlist',result:{symbols:['AAPL']}},{id:'two',name:'Missing results',product:'watchlist',input:{symbols:['EURUSD']}}];
+ for(const options of [{},{user:true},{user:true,tier:'starter'}]){
+  const h=await load({...options,handler:d=>d.action==='list'?{items,limit:25}:undefined});
+  try{
+   assert.equal(h.document.querySelector('.saved-watchlist-compare'),null);
+   assert.equal(h.calls.some(d=>d.action==='list'),options.tier==='starter');
+  }finally{h.close();}
+ }
+});

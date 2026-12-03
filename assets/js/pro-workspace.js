@@ -380,6 +380,52 @@ function savedActionContexts(items){
   return label+' ('+index+' of '+count+')';
  });
 }
+function compareSavedWatchlists(items,labels,isCurrent){
+ const allowed=()=>isCurrent()&&state.plans[state.tier]?.products?.includes('watchlist');
+ if(!allowed())return null;
+ const records=new Map();
+ for(const [index,item] of items.entries()){
+  if(item.product!=='watchlist'||item.locked===true||typeof item.id!=='string'||!item.id||records.has(item.id))continue;
+  const symbols=item.result?.symbols;
+  if(!Array.isArray(symbols)||!symbols.length||symbols.length>30||symbols.some(value=>typeof value!=='string'||!value.trim()))continue;
+  records.set(item.id,{label:labels[index],symbols:[...new Set(symbols.map(value=>value.trim().toUpperCase()))].sort()});
+ }
+ if(records.size<2)return null;
+ const panel=node('details',null,'saved-watchlist-compare');
+ panel.append(node('summary','Compare saved watchlists'),node('p','See which symbols are shared or unique. This uses the saved lists already loaded here, not live prices.'));
+ const controls=['First saved watchlist','Second saved watchlist'].map(label=>{
+  const field=node('label',label,'saved-tool-filter'),select=node('select');
+  const placeholder=node('option','Choose a watchlist');placeholder.value='';select.append(placeholder);
+  for(const [id,record] of records){const option=node('option',record.label);option.value=id;select.append(option);}
+  field.append(select);panel.append(field);return select;
+ });
+ const status=node('p','Choose two different watchlists.');
+ status.setAttribute('role','status');status.setAttribute('aria-atomic','true');
+ const results=node('div',null,'saved-watchlist-results');
+ panel.append(status,results);
+ const update=()=>{
+  results.replaceChildren();
+  if(!allowed()){panel.remove();return;}
+  const [a,b]=controls.map(control=>records.get(control.value));
+  if(!a||!b||a===b){status.textContent='Choose two different watchlists.';return;}
+  const first=new Set(a.symbols),second=new Set(b.symbols);
+  const groups=[
+   ['Shared',a.symbols.filter(symbol=>second.has(symbol))],
+   ['Only in first',a.symbols.filter(symbol=>!second.has(symbol))],
+   ['Only in second',b.symbols.filter(symbol=>!first.has(symbol))]
+  ];
+  for(const [label,symbols] of groups){
+   const group=node('section');
+   group.append(node('h4',label+' ('+symbols.length+')'));
+   if(!symbols.length)group.append(node('p','None'));
+   else{const list=node('ul');list.append(...symbols.map(symbol=>node('li',symbol)));group.append(list);}
+   results.append(group);
+  }
+  status.textContent=groups.map(([label,symbols])=>label+': '+symbols.length).join('. ')+'.';
+ };
+ for(const control of controls)control.addEventListener('change',update);
+ return panel;
+}
 async function loadSaved(revision=membershipRevision){
  if(revision!==membershipRevision)return false;
  const listRevision=++savedListRevision;
@@ -399,7 +445,10 @@ async function loadSaved(revision=membershipRevision){
  }
  if(epoch!==authEpoch)throw Error('Account changed. Please retry.');
  if(!current())return false;
- $('savedSearchControls').hidden=false;$('savedItems').replaceChildren(node('p',`${d.items.length} / ${d.limit} saved`));const actionContexts=savedActionContexts(d.items);for(const [index,item] of d.items.entries()){const el=node('article');el.dataset.product=String(item.product||'');el.dataset.search=(String(item.name||'')+' '+(catalog[item.product]?.[0]||item.product||'')).toLocaleLowerCase();el.append(node('strong',item.name),node('p',catalog[item.product]?.[0]||item.product));const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!accountIsCurrent(uid,epoch)){status('Account changed. Please retry.');return;}if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;render(item.result,null,true);if(item.product==='analytics')renderJournalSnapshot(item.result,item.createdAt);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
+ $('savedSearchControls').hidden=false;$('savedItems').replaceChildren(node('p',`${d.items.length} / ${d.limit} saved`));const actionContexts=savedActionContexts(d.items);
+ const comparison=compareSavedWatchlists(d.items,actionContexts,()=>current()&&accountIsCurrent(uid,epoch));
+ if(comparison)$('savedItems').append(comparison);
+ for(const [index,item] of d.items.entries()){const el=node('article');el.dataset.product=String(item.product||'');el.dataset.search=(String(item.name||'')+' '+(catalog[item.product]?.[0]||item.product||'')).toLocaleLowerCase();el.append(node('strong',item.name),node('p',catalog[item.product]?.[0]||item.product));const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!accountIsCurrent(uid,epoch)){status('Account changed. Please retry.');return;}if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;render(item.result,null,true);if(item.product==='analytics')renderJournalSnapshot(item.result,item.createdAt);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
  // Include the saved record context in each action's accessible name; the short visible labels stay unchanged.
  const actionContext=actionContexts[index];
  for(const [button,label] of [[open,'Open'],[remove,'Delete'],[confirmDelete,'Confirm delete'],[cancelDelete,'Cancel deletion of']])button.setAttribute('aria-label',label+' '+actionContext);
