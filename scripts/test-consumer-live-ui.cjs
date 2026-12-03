@@ -1756,3 +1756,52 @@ for(const stage of ['save','refresh','refresh and edit inputs','failed refresh']
   assert.equal(h.calls.filter(data=>data.action==='save').length,1);
  }finally{h.close();}
 });
+
+test('paid scenario comparison shows actual signed differences from 1× and resets for new inputs',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const h=await load({user:true,tier:'starter',query:'?tool=scenarios',handler:d=>{
+  if(d.action!=='run')return;
+  const result=run('scenarios',d.input);
+  result.scenarios=result.scenarios.map(r=>r.riskMultiplier===1.5?{...r,lossAtStop:null}:r);
+  return {result};
+ }});
+ const doc=h.document,$=id=>doc.getElementById(id),panel=()=>doc.querySelector('.scenario-delta');
+ const submit=async()=>{$('toolForm').onsubmit({preventDefault(){}});await new Promise(resolve=>setImmediate(resolve));};
+ const change=(select,value)=>{select.value=value;select.dispatchEvent(new doc.defaultView.Event('change'));};
+ const values=()=>[...panel().querySelectorAll('.metric strong')].map(x=>x.textContent);
+ try{
+  assert.equal(panel(),null);
+  await submit();
+  const first=panel(),select=first.querySelector('select'),before=h.calls.length;
+  assert.equal(select.value,'');assert.deepEqual(values(),[]);
+  assert.equal(select.querySelector('option[value="1.5"]').disabled,true);
+  assert.match(select.querySelector('option[value="1.5"]').textContent,/unavailable/);
+  change(select,'0.5');assert.deepEqual(values(),['-25','-50','-100']);
+  change(select,'2');assert.deepEqual(values(),['+50','+100','+200']);
+  assert.equal(h.calls.length,before);
+  $('tool-riskPct').value='100';$('tool-riskPct').dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));
+  assert.equal(panel(),null);await submit();
+  assert.notEqual(panel(),first);assert.equal(panel().querySelector('select').value,'');assert.deepEqual(values(),[]);
+  change(panel().querySelector('select'),'2');assert.deepEqual(values(),['0 (no change)','0 (no change)','0 (no change)']);
+  assert.match($('result').textContent,/capped at 100%/);
+  h.setFirebaseUser({uid:'other-before-observer'});
+  change(panel().querySelector('select'),'0.5');assert.equal(panel(),null);
+  assert.equal(h.calls.filter(c=>c.action==='run').length,2);
+ }finally{h.close();}
+});
+
+test('paid scenario comparison keeps tiny modeled changes nonzero and provides no panel without a finite reference',async()=>{
+ const rows=[{riskMultiplier:1,units:0,lossAtStop:0,profitAtTarget:0},{riskMultiplier:2,units:0.000001,lossAtStop:0.000000000003,profitAtTarget:0.0000008}];
+ for(const mode of ['valid','duplicate','malformed','unpaid']){
+  const scenarios=mode==='duplicate'?[...rows,rows[0]]:mode==='malformed'?[{...rows[0],units:null},rows[1]]:rows;
+  const h=await load({user:true,tier:mode==='unpaid'?null:'starter',query:'?tool=scenarios',handler:d=>d.action==='run'?{result:{scenarios}}:undefined});
+  try{
+   h.document.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(resolve=>setImmediate(resolve));
+   const panel=h.document.querySelector('.scenario-delta');
+   if(mode!=='valid'){assert.equal(panel,null);continue;}
+   const select=panel.querySelector('select');select.value='2';select.dispatchEvent(new h.document.defaultView.Event('change'));
+   const values=[...panel.querySelectorAll('.metric strong')].map(x=>x.textContent);
+   assert.deepEqual(values,['+0.000001','+3E-12','+8E-7']);
+  }finally{h.close();}
+ }
+});
