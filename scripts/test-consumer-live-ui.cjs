@@ -1724,3 +1724,35 @@ test('paid Trade Review downloads an account-bound checklist without notes or ex
   assert.equal(denied.calls.some(c=>c.action==='run'||c.action==='list'),false);
  }finally{denied.close();}
 });
+
+for(const stage of ['save','refresh','refresh and edit inputs','failed refresh'])test('paid Save acknowledges only the submitted workspace name during '+stage,async()=>{
+ let reply,refresh,listCalls=0;
+ const h=await load({user:true,tier:'starter',query:'?tool=risk',handler:data=>{
+  if(data.action==='save')return new Promise(resolve=>{reply=resolve;});
+  if(data.action==='list'&&listCalls++)return new Promise((resolve,reject)=>{refresh={resolve,reject};});
+ }});
+ const tick=()=>new Promise(resolve=>setImmediate(resolve));
+ try{
+  const d=h.document,name=d.getElementById('workspaceName'),$=id=>d.getElementById(id);
+  name.value='Submitted name';
+  const saving=$('saveTool').onclick();
+  await tick();
+  assert.equal(h.calls.find(data=>data.action==='save').name,'Submitted name');
+  if(stage==='save')name.value='Changed while saving';
+  reply({result:{units:5}});await tick();
+  assert.equal(typeof refresh?.resolve,'function');
+  if(stage!=='save')name.value='Changed while refreshing';
+  if(stage==='refresh and edit inputs'){
+   $('tool-balance').value='12345';
+   $('tool-balance').dispatchEvent(new d.defaultView.Event('input',{bubbles:true}));
+  }
+  if(stage==='failed refresh')refresh.reject(Error('Synthetic refresh failure'));
+  else refresh.resolve({items:[],limit:25});
+  await saving;
+  assert.match($('status').textContent,/Workspace saved.*submitted name.*current name is not saved/i);
+  if(stage==='refresh and edit inputs')assert.match($('status').textContent,/Run the current inputs again/);
+  if(stage==='failed refresh')assert.match($('status').textContent,/could not be refreshed/);
+  assert.match(name.value,/^Changed while/);
+  assert.equal(h.calls.filter(data=>data.action==='save').length,1);
+ }finally{h.close();}
+});
