@@ -47,6 +47,7 @@
   function create(options = {}) {
     const win = options.window, doc = win.document;
     let servicePromise, services, dialog, current, version = 0, accountUid = null, requestId, state, pending = false, trigger, budgetMessage;
+    let bookmarkDraft = null;
     const node = (tag, text, className) => { const el = doc.createElement(tag); if (text !== undefined) el.textContent = text; if (className) el.className = className; return el; };
     const timeout = (promise, message) => { let timer; return Promise.race([promise, new Promise((_, reject) => { timer = win.setTimeout(() => reject(Error(message)), 8500); })]).finally(() => win.clearTimeout(timer)); };
     function draftPath() { return ['/news.html', '/news/news.html', '/market-analysis.html'].includes(win.location.pathname) ? win.location.pathname : '/news.html'; }
@@ -60,7 +61,30 @@
         ownerUid: accountUid, claimOnSignIn, requestId, createdAt: Date.now(), returnPath: draftPath() })); } catch {}
     }
     function status(text) { dialog.querySelector('[role="status"]').textContent = text; }
-    function close() { version++; pending = false; dialog.close(); trigger?.focus?.(); }
+    function close() { version++; pending = false; bookmarkDraft = null; dialog.close(); trigger?.focus?.(); }
+    function renderSource() {
+      dialog.querySelector('#newsMembershipSource').replaceChildren(node('strong', current.title), node('span', current.source + (current.publishedAt ? ' · ' + new Date(current.publishedAt).toLocaleDateString() : '')));
+    }
+    function restoreBookmarkDraft(uid) {
+      const saved = bookmarkDraft;
+      bookmarkDraft = null;
+      // Recheck expiry and storage after verification; the opening nonce changes on any input.
+      if (!saved || saved.openingId !== requestId || saved.draft.ownerUid !== uid ||
+          JSON.stringify(readDraft()) !== JSON.stringify(saved.draft)) return false;
+      const draft = saved.draft;
+      if (!draft.requestId || typeof draft.requestId !== 'string' ||
+          typeof draft.labels !== 'string' || typeof draft.notes !== 'string') return false;
+      let article;
+      try { article = normalizeArticle(draft.article); } catch { return false; }
+      if (article.url !== current.url) return false;
+      // The original citation and request ID represent the same save payload.
+      current = article;
+      requestId = draft.requestId;
+      dialog.querySelector('[name="labels"]').value = draft.labels;
+      dialog.querySelector('[name="notes"]').value = draft.notes;
+      renderSource();
+      return true;
+    }
     function addLink(parent, label, href, className) { const a = node('a', label, className); a.href = href; parent.append(a); return a; }
     function updateNoteBudget(show) {
       const field = dialog.querySelector('[name="notes"]');
@@ -126,7 +150,7 @@
         value.onAccountChange?.(user => {
           const next = user?.uid || null;
           if (next === accountUid) return;
-          accountUid = next; state = null; version++; pending = false;
+          accountUid = next; state = null; version++; pending = false; bookmarkDraft = null;
           const draft = readDraft(); if (draft?.ownerUid && draft.ownerUid !== next) clearDraft();
           if (dialog?.open) { dialog.querySelector('[name="notes"]').value = ''; dialog.querySelector('[name="labels"]').value = current?.symbols.join(', ') || 'Market news'; requestId = win.crypto.randomUUID(); renderActions('checking'); status('Your account changed. Refresh membership before saving.'); renderActions('error'); }
         }); return value;
@@ -165,8 +189,11 @@
         state = result;
         if (result.features?.researchNotesVersion !== 1) throw Error('Research saving is being updated. Open your existing workspace or retry shortly; public coverage remains free.');
         if (result.billingUnavailable) throw Error('Membership verification is temporarily unavailable. You can still manage billing in your workspace.');
-        renderActions(entitled(result) ? 'member' : 'free');
-        status(entitled(result) ? result.plans[result.tier].name + ' includes this research save. Your plan allows ' + result.plans[result.tier].saved + ' saved workspaces.' : 'Add Essential for research saves and the six advanced tools. $5.99/month in USD until canceled; public coverage stays free.');
+        const member = entitled(result);
+        const restored = member && restoreBookmarkDraft(user.uid);
+        if (!member) bookmarkDraft = null;
+        renderActions(member ? 'member' : 'free');
+        status(member ? (restored ? 'Restored the unsaved research draft from this tab. ' : '') + result.plans[result.tier].name + ' includes this research save. Your plan allows ' + result.plans[result.tier].saved + ' saved workspaces.' : 'Add Essential for research saves and the six advanced tools. $5.99/month in USD until canceled; public coverage stays free.');
         return result;
       } catch (error) { if (run === version) { renderActions('error'); status(error.message || 'Unable to verify membership. Please retry.'); } return null; }
     }
@@ -196,7 +223,10 @@
     }
     async function saveResearch(input, draft) {
       build(); trigger = doc.activeElement; current = normalizeArticle(input); requestId = draft?.requestId || win.crypto.randomUUID(); state = null; pending = false;
-      const source = dialog.querySelector('#newsMembershipSource'); source.replaceChildren(node('strong', current.title), node('span', current.source + (current.publishedAt ? ' · ' + new Date(current.publishedAt).toLocaleDateString() : '')));
+      // Capture ownership before verification can claim an anonymous sign-in draft.
+      const candidate = draft ? null : readDraft();
+      bookmarkDraft = candidate?.ownerUid ? { openingId: requestId, draft: candidate } : null;
+      renderSource();
       dialog.querySelector('[name="labels"]').value = draft?.labels || current.symbols.join(', ') || 'Market news';
       dialog.querySelector('[name="notes"]').value = draft?.notes || '';
       if (!dialog.open) dialog.showModal();
