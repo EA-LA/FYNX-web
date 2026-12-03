@@ -110,7 +110,7 @@ function harness() {
 let browser;
 test.before(async () => { browser = await chromium.launch({executablePath, args: ['--no-sandbox']}); });
 test.after(async () => { await browser?.close(); });
-async function boot({time = NOW, width = 1600, height = 1100, phone = false, equityData = equities, calendar, omitCalendarViewExport = false, finder = null} = {}) {
+async function boot({time = NOW, width = 1600, height = 1100, phone = false, equityData = equities, calendar, omitCalendarViewExport = false, finder = null, hash = ''} = {}) {
   const ctx = await browser.newContext({viewport: {width, height}, isMobile: phone, hasTouch: phone, serviceWorkers: finder ? 'block' : 'allow'}), page = await ctx.newPage();
   if (finder) await page.routeWebSocket('**/*', ws => ws.close());
   await page.clock.install({time: new Date(time)});
@@ -146,7 +146,7 @@ async function boot({time = NOW, width = 1600, height = 1100, phone = false, equ
     return route.fulfill({status: 404, contentType: 'application/json', body: '{}'});
   });
   const errors = []; page.on('pageerror', e => errors.push(String(e)));
-  await page.goto(ORIGIN + '/terminal.html');
+  await page.goto(ORIGIN + '/terminal.html' + hash);
   await page.clock.runFor(2000);
   await page.waitForFunction(() => document.querySelector('#fx-main')?.getAttribute('aria-busy') === 'false', null, {timeout: 20000});
   return {ctx, page, errors};
@@ -664,3 +664,38 @@ test('Finder: phone Compare reopening cannot pick an old result, and Market Card
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });
+
+for (const width of [1365, 390]) {
+  test(`Finder owns terminal keyboard shortcuts while a chart is underneath at ${width}px`, async () => {
+    const phone = width === 390, net = finderNetwork();
+    const {ctx, page, errors} = await boot({width, height: phone ? 844 : 1000, phone, finder: net, hash: '#chart/AAPL'});
+    try {
+      const chart = new URL(page.url()).hash;
+      assert.equal(chart, '#chart/AAPL');
+      const trigger = page.getByRole('button', {name: 'Change market ▸', exact: true});
+      const open = async () => {
+        if (phone) await trigger.tap(); else { await trigger.focus(); await page.keyboard.press('Enter'); }
+        assert.equal(await page.locator(finderInput).evaluate(node => node === document.activeElement), true);
+      };
+      await open();
+      await page.fill(finderInput, 'QATESTESC');
+      await page.keyboard.press('Escape');
+      await page.clock.runFor(400);
+      assert.equal(new URL(page.url()).hash, chart, 'Escape must not navigate the chart underneath');
+      assert.equal(await page.locator('#fx-finder').isVisible(), false, 'one Escape dismisses a Finder with a typed query');
+      assert.equal(await trigger.evaluate(node => node === document.activeElement), true, 'focus returns to the chart button');
+      assert.equal(net.searches.length, 0, 'closing cancels the queued search');
+
+      await open();
+      await page.keyboard.press('F2');
+      await page.keyboard.press('Slash');
+      assert.equal(new URL(page.url()).hash, chart, 'News shortcut cannot change the background route');
+      assert.equal(await page.locator(finderInput).evaluate(node => node === document.activeElement), true);
+      assert.equal(await page.locator(finderInput).inputValue(), '/', 'local input still receives printable keys');
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('F2');
+      assert.equal(new URL(page.url()).hash, '#news', 'the normal News shortcut returns after dismissal');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+}
