@@ -14,8 +14,8 @@ const existing = Array.from(html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/scri
   .find(code => code.includes('function calculate(){') && code.includes('const el = {'));
 const outputs = ['netStopLoss', 'netTargetResult', 'netCostRatio', 'netCostBreakEven'];
 
-function open(t, locale = "en-US") {
-  const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'https://www.fynxfinanceworld.com/tools/risk-reward.html' });
+function open(t, locale = "en-US", page = html) {
+  const dom = new JSDOM(page, { runScripts: 'outside-only', url: 'https://www.fynxfinanceworld.com/tools/risk-reward.html' });
   t.after(() => dom.window.close());
   const el = id => dom.window.document.getElementById(id);
   assert.equal(el('compareRiskRewardCosts').disabled, true);
@@ -47,7 +47,7 @@ test('public page mounts the comparison after Decimal and does not change the gr
   const doc = p.el('riskRewardCosts').ownerDocument;
   const sources = Array.from(doc.scripts, s => s.getAttribute('src') || '');
   assert.ok(sources.findIndex(src => src.includes('/decimal.js')) <
-    sources.findIndex(src => src === '/assets/js/risk-reward-costs.js?v=20261129-1'));
+    sources.findIndex(src => src === '/assets/js/risk-reward-costs.js?v=20261203-expectancy'));
   assert.equal(sources.filter(src => src.includes('risk-reward-costs.js')).length, 1);
   p.setup();
   p.el('calcBtn').click();
@@ -119,4 +119,59 @@ test('decimal comma uses the same values in the gross and after-cost results', t
   p.el('calcBtn').click();
   assert.equal(p.el('rrOut').textContent,'—');
   assert.equal(p.el('riskRewardCostResults').hidden,true);
+});
+
+test('modeled average uses existing win rate and shows a positive gross outcome turning negative after cost', t => {
+  const p=open(t);
+  p.setup();
+  p.compare();
+  assert.equal(p.el('netCostExpectancyRow').hidden,true);
+  p.set('winRate','30%');
+  assert.equal(p.el('riskRewardCostResults').hidden,true);
+  p.compare();
+  assert.equal(p.el('netCostExpectancyRow').hidden,false);
+  assert.equal(p.el('netCostExpectancy').textContent,'+0.40 before → -0.10 after costs at a 30% win rate.');
+  p.set('winRate','31.25');
+  p.compare();
+  assert.equal(p.el('netCostExpectancy').textContent,'+0.50 before → 0.00 after costs at a 31.25% win rate.');
+  p.set('winRate','31.250000000001');
+  p.compare();
+  assert.match(p.el('netCostExpectancy').textContent,/→ \+0\.00000000000008 after/);
+  p.set('winRate','');
+  p.compare();
+  assert.equal(p.el('netCostExpectancyRow').hidden,true);
+  assert.equal(p.el('netCostExpectancy').textContent,'');
+});
+
+test('invalid optional win rates still leave the core cost comparison usable; blank cost is not zero', t => {
+  const p=open(t);
+  p.setup('100','102','94','0');
+  p.set('winRate','30');
+  p.compare();
+  assert.equal(p.el('netCostExpectancy').textContent,'+0.40 before → +0.40 after costs at a 30% win rate.');
+  for(const bad of ['0','100','100.1','-1','1e2','30%%']){
+    p.set('winRate',bad);p.compare();
+    assert.match(p.el('netCostExpectancy').textContent,/Not calculated/);
+    assert.equal(p.el('netCostRatio').textContent,'3.00 : 1 before → 3.00 : 1 after');
+  }
+  p.set('winRate','30');
+  p.set('roundTripUnitCost','');
+  assert.deepEqual(p.compare(),['','','','']);
+  assert.equal(p.el('netCostExpectancyRow').hidden,true);
+  p.set('roundTripUnitCost','0');
+  p.compare();
+  p.el('clearBtn').click();
+  assert.equal(p.el('netCostExpectancy').textContent,'');
+  assert.equal(p.el('winRate').value,'');
+});
+
+test('decimal comma works and older markup remains compatible with the updated script', t => {
+  const p=open(t,'es-ES');
+  p.setup('100','98','106','0,50');
+  p.set('winRate','30,5 %');p.compare();
+  assert.equal(p.el('netCostExpectancy').textContent,'+0.44 before → -0.06 after costs at a 30.5% win rate.');
+  const old=open(t,'en-US',html.replace(/<div id="netCostExpectancyRow"[^]*?<\/div>/,''));
+  old.setup();old.set('winRate','30%');
+  assert.equal(old.compare()[3],'25.00% before → 31.25% after');
+  assert.equal(old.el('netCostExpectancy'),null);
 });
