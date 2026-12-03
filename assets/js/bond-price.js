@@ -45,6 +45,9 @@
     if (error) return { error };
     const base = price(input);
     const annualCoupon = (input.face * input.couponPct) / 100;
+    const periods = periodsFor(input.years, input.freq);
+    const couponPerPeriod = annualCoupon / input.freq;
+    const totalCoupons = couponPerPeriod * periods;
     const rows = [];
     for (const s of SHIFTS) {
       const y = input.yieldPct + s;
@@ -62,7 +65,10 @@
       diff,
       currentYield: annualCoupon > 0 ? (annualCoupon / base) * 100 : null,
       annualCoupon,
-      periods: periodsFor(input.years, input.freq),
+      periods,
+      couponPerPeriod,
+      totalCoupons,
+      totalCashFlows: totalCoupons + input.face,
       rows,
       up,
       down,
@@ -135,7 +141,12 @@
       } else if (res.up) {
         parts.push(`If yields rise 1 point the price falls ${Math.abs(res.up.changePct).toFixed(2)}%.`);
       }
-      parts.push('The promised payments do not change; only what the market pays for them today does.');
+      if (res.couponPerPeriod > 0) {
+        parts.push(`Scheduled payments: ${res.periods} coupons of ${money(res.couponPerPeriod)} each (${money(res.totalCoupons)} total coupons), plus ${money(input.face)} principal at maturity. Total undiscounted cash received: ${money(res.totalCashFlows)}.`);
+      } else {
+        parts.push(`Scheduled payments: no coupons; ${money(input.face)} principal at maturity. Total undiscounted cash received: ${money(res.totalCashFlows)}.`);
+      }
+      parts.push('These amounts assume all payments are made, are before fees and taxes, and are not profit or present value. The promised payments do not change with market yield.');
       note.textContent = parts.join(' ');
     }
     box.addEventListener('input', render);
