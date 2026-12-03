@@ -42,12 +42,13 @@
 
   function validateMove(move, yieldPct) {
     if (!Number.isFinite(move) || move === 0 || Math.abs(move) > 5) return 'Enter a yield change from −5 to +5 points (not 0), for example 0.5 or −0.25.';
-    if (yieldPct + move < -EPS) return 'That move would take the yield below 0%. Choose a smaller fall.';
+    if (yieldPct + move < 0) return 'That move would take the yield below 0%. Choose a smaller fall.';
     return '';
   }
 
   function row(input, m, move, yours) {
-    const y = Math.round((input.yieldPct + move) * 1e6) / 1e6;
+    // Reprice the actual requested yield, not a rounded approximation.
+    const y = input.yieldPct + move;
     const actual = ((bp.price({ ...input, yieldPct: y }) - m.price) / m.price) * 100;
     const est = estimates(m, move);
     return { move, yours, yieldPct: y, actual, durationOnly: est.durationOnly, withConvexity: est.withConvexity, error: est.durationOnly - actual };
@@ -56,8 +57,8 @@
   function analyse(input, move) {
     const error = bp.validate(input) || validateMove(move, input.yieldPct);
     if (error) return { error };
-    const m = measures(input);
-    const moves = MOVES.filter((s) => Math.abs(s - move) > EPS && input.yieldPct + s >= -EPS);
+    const m = { ...measures(input), price: bp.price(input) };
+    const moves = MOVES.filter((s) => Math.abs(s - move) > EPS && input.yieldPct + s >= 0);
     moves.push(move);
     moves.sort((a, b) => a - b);
     const rows = moves.map((s) => row(input, m, s, Math.abs(s - move) < EPS));
