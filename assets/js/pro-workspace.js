@@ -321,12 +321,16 @@ function releaseOperation(operation){
  if(!operation||busy!==operation)return;
  busy=null;
  for(const [button,wasDisabled] of operation.buttonStates)if(button.isConnected)button.disabled=wasDisabled;
+ const keep=operation.focusableSave;
+ if(keep?.isConnected)keep.removeAttribute('aria-disabled');
 }
-async function perform(fn){
+async function perform(fn,focusableSave){
  if(busy)return;
- const operation={epoch:authEpoch,buttonStates:new Map([...document.querySelectorAll('button')].map(b=>[b,b.disabled]))};
+ const operation={epoch:authEpoch,focusableSave,buttonStates:new Map([...document.querySelectorAll('button')].map(b=>[b,b.disabled]))};
  busy=operation;
- for(const button of operation.buttonStates.keys())button.disabled=true;
+ // Native disabling can drop keyboard focus. The busy guard still blocks duplicates.
+ for(const button of operation.buttonStates.keys())if(button!==focusableSave)button.disabled=true;
+ focusableSave?.setAttribute('aria-disabled','true');
  status('Working…');
  try{await fn();}
  catch(e){if(operation.epoch===authEpoch)status(e.message||'Unable to complete the request. Please retry.');}
@@ -508,7 +512,7 @@ $('saveTool').onclick=()=>perform(async()=>{if(!entitled())throw Error('Sign in 
  let message=changed?'Workspace saved with the submitted inputs. Run the current inputs again.':'Workspace saved to your account.';
  try{await loadSaved();}catch(e){if(epoch!==authEpoch)throw e;message+=' '+e.message;}
  if(epoch===authEpoch)status(message);
-});
+},entitled()&&document.activeElement===$('saveTool')?$('saveTool'):null);
 function navigateStripe(url,checkoutTool){const u=new URL(url);if(u.protocol!=='https:'||!['checkout.stripe.com','billing.stripe.com'].includes(u.hostname))throw Error('Invalid checkout destination.');if(checkoutTool)rememberTool(checkoutTool);location.href=u.href;}
 async function openBilling(action,tier){
  const uid=user?.uid,epoch=authEpoch,tool=selected;

@@ -1647,3 +1647,33 @@ test('paid saved workspaces sort locally without changing filters, actions, or c
   await h.changeUser(null);assert.equal(sort.value,'newest');assert.equal($('savedSearchControls').hidden,true);assert.equal(rows().length,0);
  }finally{h.close();}
 });
+
+test('keyboard-focused paid workspace Save stays available for retry without duplicate submissions',async()=>{
+ let rejectSave;
+ const h=await load({user:true,tier:'starter',query:'?tool=risk',handler:data=>{
+  if(data.action==='save'&&!rejectSave)return new Promise((_,reject)=>{rejectSave=reject;});
+  if(data.action==='save')return {result:{positionUnits:42}};
+ }});
+ try{
+  const d=h.document, save=d.getElementById('saveTool'), name=d.getElementById('workspaceName');
+  const saves=()=>h.calls.filter(x=>x.action==='save');
+  name.value='Synthetic keyboard risk'; save.focus();
+  const pending=save.onclick();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(save.disabled,false);
+  assert.equal(save.getAttribute('aria-disabled'),'true');
+  assert.equal(d.getElementById('runTool').disabled,true);
+  assert.equal(d.activeElement,save);
+  await save.onclick();
+  assert.equal(saves().length,1);
+  rejectSave(Error('Temporary lost response'));await pending;
+  assert.equal(d.activeElement,save);
+  assert.equal(save.hasAttribute('aria-disabled'),false);
+  assert.match(d.getElementById('status').textContent,/Temporary lost response/);
+  const retry=save.onclick();name.focus();await retry;
+  assert.equal(d.activeElement,name);
+  assert.equal(saves().length,2);
+  assert.equal(saves()[0].requestId,saves()[1].requestId);
+  assert.match(d.getElementById('status').textContent,/Workspace saved to your account/);
+ }finally{h.close();}
+});
