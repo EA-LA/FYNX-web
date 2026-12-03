@@ -983,8 +983,8 @@
 <script src="/assets/js/fynx-calendar.js?v=20261125-calendar-bea-links-1" defer></script>
 <script src="/assets/js/terminal-home.js?v=20261202-news-quality-1&amp;briefing=focus-1" defer></script>
 <script src="/assets/js/home-movers.js?v=20261201-loading-a11y-1" defer></script>
-<link rel="stylesheet" href="/assets/css/home-desk.css?v=20261203-home-desk-a11y-2">
-<script src="/assets/js/home-desk.js?v=20261203-home-desk-1" defer></script>
+<link rel="stylesheet" href="/assets/css/home-desk.css?v=20261203-home-desk-3">
+<script src="/assets/js/home-desk.js?v=20261203-home-desk-3" defer></script>
 <!-- terminal-design:end -->
 <!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
 <link rel="stylesheet" href="/assets/css/fynx-toolkit.css?v=20261120-toolkit-1">
@@ -1180,6 +1180,7 @@
             <div class="nr-eyebrow"><span class="nr-red-label">Briefing</span><span id="briefingSource">FYNX · Market intelligence</span></div><p class="nr-edition" id="homeEditionStatus" data-edition-label>Selected edition</p>
             <div id="homeLeadStory" aria-busy="true"><h2 id="briefing-title">Your market briefing.</h2><p class="nr-empty">Checking published headlines and official releases.</p><a href="/news.html">Explore the News desk →</a></div>
             <div id="homeSecondaryStories" class="nr-secondary"></div>
+            <section class="hd-fill hd-map-section" aria-labelledby="hdMapTitle"><div class="nr-section-head"><h2 id="hdMapTitle">Market map · live</h2><a href="/tools/research-heatmap.html">Full heat map →</a></div><div id="hdMarketMap"><p class="hd-muted">Loading the market map…</p></div><div id="hdLeaders" class="hd-leaders" aria-label="Leaders and laggards"></div></section>
           </section>
           <section class="nr-latest" aria-labelledby="latest-title"><div class="nr-section-head"><h2 id="latest-title">Latest</h2><a href="/news.html">All coverage →</a></div><div id="homeLatestStories" aria-busy="true"><p class="nr-empty">Connecting to the original sources…</p></div><div class="nr-feed-status"><p id="homeBriefingStatus" role="status">Checking coverage.</p><button type="button" id="homeBriefingRefresh">↻ Refresh</button></div></section>
           <aside class="nr-side" aria-label="Market overview"><section><div class="nr-section-head"><h2>Markets</h2><a href="/tools/research-heatmap.html">Heat map →</a></div><table class="nr-market-table"><thead><tr><th scope="col">Instrument</th><th scope="col">Last</th><th scope="col">Change</th></tr></thead><tbody id="homeQuoteRows"><tr><td colspan="3">Loading indicative quotes…</td></tr></tbody></table><p id="homeQuoteStatus" class="nr-source-note">Source timestamps appear with each quote.</p></section>
@@ -1223,6 +1224,7 @@
                 </div><p class="nr-source-note"><span id="mhUpdated">—</span> · Indicative weekday FX sessions. Local holidays may vary.</p>
                 <div class="nr-session-planning"><a href="/tools/market-hours.html#fx-overlap">Plan a session overlap</a><a href="/tools/market-holidays.html">Check market holidays</a></div>
             </section>
+            <section class="hd-fill hd-news-section" aria-labelledby="hdNewsTitle"><div class="nr-section-head"><h2 id="hdNewsTitle">Your watchlist in the news</h2><a href="/news.html">All news →</a></div><div id="hdNews" aria-live="polite"><p class="hd-muted">Matching headlines to your watchlist…</p></div></section>
           </aside>
         </div>
         <div class="nr-middle">
@@ -1234,7 +1236,7 @@
             <h2 class="hd-rail-title" id="hdDeskTitle">Your desk <span>Saved in this browser</span></h2>
             <section class="hd-card" aria-labelledby="hdWatchTitle"><div class="nr-section-head"><h2 id="hdWatchTitle">My watchlist</h2><button type="button" class="hd-head-btn" id="hdWatchEdit" aria-controls="hdWatchlist" aria-expanded="false">Edit</button></div><div id="hdWatchlist" aria-live="polite"><p class="hd-muted">Loading live quotes…</p></div></section>
             <section class="hd-card" aria-labelledby="hdRiskTitle"><div class="nr-section-head"><h2 id="hdRiskTitle">Today's risk plan</h2><a href="/risk-management.html">Guide →</a></div>
-              <div class="hd-form"><label class="hd-field hd-field-wide"><span>Account balance</span><input id="hdAccount" type="text" inputmode="decimal" autocomplete="off" placeholder="10000"></label><label class="hd-field"><span>Currency</span><select id="hdCurrency"><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>AUD</option><option>CAD</option><option>CHF</option></select></label><label class="hd-field"><span>Max daily loss %</span><input id="hdDailyPct" type="text" inputmode="decimal" autocomplete="off" placeholder="2"></label><label class="hd-field"><span>Risk per trade %</span><input id="hdTradePct" type="text" inputmode="decimal" autocomplete="off" placeholder="0.5"></label></div>
+              <div class="hd-form"><label class="hd-field hd-field-wide"><span>Account balance</span><input id="hdAccount" type="text" inputmode="decimal" autocomplete="off" placeholder="Enter balance"></label><label class="hd-field"><span>Currency</span><select id="hdCurrency"><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>AUD</option><option>CAD</option><option>CHF</option></select></label><label class="hd-field"><span>Max daily loss %</span><input id="hdDailyPct" type="text" inputmode="decimal" autocomplete="off" placeholder="2"></label><label class="hd-field"><span>Risk per trade %</span><input id="hdTradePct" type="text" inputmode="decimal" autocomplete="off" placeholder="0.5"></label></div>
               <div id="hdRiskOut" aria-live="polite"></div></section>
             <section class="hd-card" aria-labelledby="hdCheckTitle"><div class="nr-section-head"><h2 id="hdCheckTitle">Pre-trade checklist</h2><button type="button" class="hd-head-btn" id="hdCheckEdit" aria-controls="hdChecklist" aria-expanded="false">Edit</button></div><div id="hdChecklist"></div></section>
             <section class="hd-card" aria-labelledby="hdSizeTitle"><div class="nr-section-head"><h2 id="hdSizeTitle">Quick position size</h2><a href="/tools/position-size.html">Full calculator →</a></div>

@@ -55,9 +55,11 @@
       checklist:{items:DEFAULT_CHECKLIST.slice(),day:'',done:[]}, size:{entry:'',stop:''}};
   }
   function loadState() {
+    try { return parseState(JSON.parse(root.localStorage.getItem(STORE) || 'null')); } catch { return defaults(); }
+  }
+  function parseState(saved) {
     const base = defaults();
     try {
-      const saved = JSON.parse(root.localStorage.getItem(STORE) || 'null');
       if (!saved || typeof saved !== 'object') return base;
       const watch = Array.isArray(saved.watch) ? [...new Set(saved.watch.filter(s => BY_SYMBOL.has(s)))].slice(0,MAX_WATCH) : base.watch;
       const alerts = {};
@@ -73,9 +75,49 @@
   }
   const state = loadState();
   let saveNote = '';
+  // Safari refuses localStorage writes once the site's other saved data fills its quota.
+  // IndexedDB has far more room, so it keeps a copy and takes over when localStorage refuses.
+  const idb = {
+    db:null,
+    open() {
+      if (this.db) return this.db;
+      this.db = new Promise((resolve, reject) => {
+        try {
+          const req = root.indexedDB.open('fynx-home-desk', 1);
+          req.onupgradeneeded = () => req.result.createObjectStore('kv');
+          req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
+        } catch (error) { reject(error); }
+      });
+      return this.db;
+    },
+    async get(key) { const db = await this.open(); return new Promise((resolve, reject) => { const r = db.transaction('kv').objectStore('kv').get(key); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); }); },
+    async set(key, value) { const db = await this.open(); return new Promise((resolve, reject) => { const t = db.transaction('kv','readwrite'); t.objectStore('kv').put(value, key); t.oncomplete = () => resolve(); t.onerror = () => reject(t.error); }); }
+  };
+  // Writes wait until the saved copies are compared, so defaults never overwrite a newer copy.
+  let restored = false, pendingSave = false;
   function save() {
-    try { root.localStorage.setItem(STORE, JSON.stringify(state)); saveNote = ''; }
-    catch { saveNote = 'Your browser blocked saving. Changes last until you close this page.'; }
+    if (!restored) { pendingSave = true; return; }
+    const json = JSON.stringify({...state, savedAt:Date.now()});
+    let local = true;
+    try { root.localStorage.setItem(STORE, json); } catch { local = false; }
+    saveNote = '';
+    idb.set(STORE, json).catch(() => { if (!local) { saveNote = 'Your browser blocked saving. Changes last until you close this page.'; drawWatchlist(); } });
+  }
+  async function restoreFromIndexedDB() {
+    // Picks whichever copy was saved last, e.g. after Safari refused a localStorage write.
+    const stamp = json => { try { const v = JSON.parse(json)?.savedAt; return Number.isFinite(v) ? v : 0; } catch { return -1; } };
+    let local = null;
+    try { local = root.localStorage.getItem(STORE); } catch {}
+    try {
+      const stored = await idb.get(STORE);
+      if (typeof stored === 'string' && stamp(stored) > (local ? stamp(local) : -1)) {
+        Object.assign(state, parseState(JSON.parse(stored)));
+        restored = true; pendingSave = false;
+        syncInputs(); drawWatchlist(); drawRisk(); drawChecklist(); drawEvents(); loadQuotes();
+      }
+    } catch {}
+    restored = true;
+    if (pendingSave) { pendingSave = false; save(); }
   }
 
   /* ---------- live quotes ---------- */
@@ -88,7 +130,8 @@
     return {symbol, price:q.price, changePercent:finite(q.changePercent) ? q.changePercent : null, asOf:new Date(asOf).toISOString(),
       source:typeof q.source === 'string' ? q.source.slice(0,80) : '', basis:typeof q.basis === 'string' ? q.basis.slice(0,120) : '', delayed:q.delayed === true};
   }
-  function wantedSymbols() { return [...new Set([...state.watch, ...TONE.map(t => t.symbol)])].slice(0,40); }
+  // One request covers the watchlist, the risk tone and the market map (the service allows 40).
+  function wantedSymbols() { return SYMBOLS.map(item => item.symbol); }
   async function loadQuotes() {
     if (quoteInflight) return quoteInflight;
     quoteInflight = (async () => {
@@ -107,7 +150,7 @@
         quotes.status = Object.keys(quotes.data).length ? 'stale' : 'unavailable';
         quotes.message = quotes.status === 'stale' ? 'Refresh failed. Showing the last quotes received.' : 'Live quotes are unavailable right now. They retry every minute.';
       } finally { clearTimeout(timer); quoteInflight = null; }
-      checkAlerts(); if (!editingWatch) drawWatchlist(); drawTone(); drawSize();
+      checkAlerts(); if (!editingWatch) drawWatchlist(); drawTone(); drawSize(); drawMap(); drawNews();
     })();
     return quoteInflight;
   }
@@ -171,7 +214,7 @@
         set.addEventListener('click', () => { alertMessage = setAlert(symbol, input.value); drawWatchlist(); });
         input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); set.click(); } });
         const remove = el('button','hd-mini hd-remove','×'); remove.type = 'button'; remove.setAttribute('aria-label','Remove ' + short(symbol));
-        remove.addEventListener('click', () => { state.watch = state.watch.filter(s => s !== symbol); delete state.alerts[symbol]; save(); drawWatchlist(); drawEvents(); doc.getElementById('hdWatchAdd')?.focus(); });
+        remove.addEventListener('click', () => { state.watch = state.watch.filter(s => s !== symbol); delete state.alerts[symbol]; save(); drawWatchlist(); drawEvents(); drawNews(); doc.getElementById('hdWatchAdd')?.focus(); });
         tools.append(label, input, set, remove); li.append(tools);
       }
       list.append(li);
@@ -190,7 +233,7 @@
       select.disabled = state.watch.length >= MAX_WATCH;
       select.addEventListener('change', () => {
         if (!select.value || state.watch.length >= MAX_WATCH) return;
-        state.watch.push(select.value); save(); drawWatchlist(); drawEvents(); loadQuotes();
+        state.watch.push(select.value); save(); drawWatchlist(); drawEvents(); drawNews(); loadQuotes();
         doc.getElementById('hdWatchAdd')?.focus();
       });
       add.append(label, select); host.append(add);
@@ -436,10 +479,125 @@
     } catch { host.replaceChildren(el('p','hd-muted','Today\'s term is unavailable. Browse the glossary instead.')); }
   }
 
+
+  /* ---------- market map + leaders and laggards (fills the lead column) ---------- */
+  function tileColor(change) {
+    const strength = Math.min(1, Math.abs(change) / 3);
+    return change > 0 ? `rgba(23,129,88,${(0.12 + strength * 0.78).toFixed(2)})` : change < 0 ? `rgba(206,41,52,${(0.12 + strength * 0.78).toFixed(2)})` : 'var(--terminal-panel)';
+  }
+  function drawMap() {
+    const host = doc.getElementById('hdMarketMap'), leaders = doc.getElementById('hdLeaders');
+    if (!host) return;
+    const rows = SYMBOLS.map(item => ({...item, q:quotes.data[item.symbol]})).filter(r => r.q && r.q.changePercent !== null);
+    host.replaceChildren();
+    if (rows.length < 8) {
+      host.append(el('p','hd-muted', quotes.status === 'loading' ? 'Loading the market map…' : 'The market map needs live quotes, which are unavailable right now.'));
+      if (leaders) leaders.replaceChildren();
+      return;
+    }
+    for (const group of ['Stocks','ETFs','Crypto','FX']) {
+      const items = rows.filter(r => r.group === group);
+      if (!items.length) continue;
+      const wrap = el('div','hd-map-group');
+      const up = items.filter(r => r.q.changePercent > 0).length;
+      const head = el('p','hd-map-label'); head.append(el('span','',group), el('small','',`${up} of ${items.length} up`));
+      const grid = el('ul','hd-map');
+      for (const r of items) {
+        const li = el('li'), a = el('a','hd-tile');
+        a.href = '/tools/research-heatmap.html';
+        a.style.background = tileColor(r.q.changePercent);
+        if (Math.abs(r.q.changePercent) >= 1.2) a.classList.add('is-strong');
+        a.title = `${r.name} · ${price(r.q.price)} · ${pct(r.q.changePercent)} · ${r.q.source || 'Source'} · as of ${new Date(r.q.asOf).toLocaleString()}`;
+        a.setAttribute('aria-label', `${r.name} ${pct(r.q.changePercent)}`);
+        a.append(el('b','',short(r.symbol)), el('span','',pct(r.q.changePercent)));
+        li.append(a); grid.append(li);
+      }
+      wrap.append(head, grid); host.append(wrap);
+    }
+    host.append(el('p','hd-note',`${rows.length} instruments · colour shows today's change, darkest at ±3% · ${quotes.fetchedAt ? 'updated ' + clock(quotes.fetchedAt) : ''}${quotes.status === 'stale' ? ' · last received quotes' : ''}`));
+    if (!leaders) return;
+    leaders.replaceChildren();
+    const sorted = rows.slice().sort((a, b) => b.q.changePercent - a.q.changePercent);
+    const column = (title, list) => {
+      const col = el('div','hd-lead-col'); col.append(el('p','hd-map-label',title));
+      const ol = el('ol','hd-lead-list');
+      for (const r of list) {
+        const li = el('li'); li.title = `${r.name} · as of ${new Date(r.q.asOf).toLocaleString()}`;
+        const name = el('span','hd-lead-name'); name.append(el('b','',short(r.symbol)), el('small','',r.name));
+        li.append(name, el('span','hd-lead-price',price(r.q.price)), el('b',moveClass(r.q.changePercent),pct(r.q.changePercent)));
+        ol.append(li);
+      }
+      col.append(ol); return col;
+    };
+    leaders.append(column('Leaders', sorted.slice(0,5)), column('Laggards', sorted.slice(-5).reverse()));
+  }
+
+  /* ---------- watchlist in the news (fills the right column) ---------- */
+  const NEWS_TERMS = {
+    AAPL:/\bApple\b|\bAAPL\b|iPhone/i, MSFT:/Microsoft|\bMSFT\b/i, NVDA:/Nvidia|\bNVDA\b|Jensen Huang/i, AMZN:/Amazon|\bAMZN\b|\bAWS\b/i,
+    GOOGL:/Alphabet|Google|\bGOOGL?\b/i, META:/\bMeta\b|Facebook|Instagram/, TSLA:/Tesla|\bTSLA\b|Elon Musk/i, JPM:/JPMorgan|\bJPM\b/i,
+    V:/\bVisa\b/, WMT:/Walmart/i, XOM:/Exxon/i, JNJ:/Johnson & Johnson|\bJ&J\b/i, 'BRK-B':/Berkshire|Buffett/i, AVGO:/Broadcom/i,
+    COST:/Costco/i, NFLX:/Netflix/i, AMD:/\bAMD\b/, DIS:/Disney/i, KO:/Coca-Cola/i, BAC:/Bank of America/i,
+    SPY:/S&P 500|\bSPY\b|Wall Street/i, QQQ:/Nasdaq/i, IWM:/Russell 2000|small[- ]caps?/i, DIA:/\bDow\b/, VTI:/US stocks|stock market/i,
+    TLT:/Treasur/i, GLD:/\bgold\b/i, XLF:/bank stocks|bank shares|financial stocks|financials/i, XLK:/tech stocks|technology stocks|chipmakers?|semiconductor/i, XLE:/\boil\b|crude|energy stocks/i,
+    'BTC-USD':/Bitcoin|\bBTC\b|crypto/i, 'ETH-USD':/Ethereum|\bEther\b|\bETH\b/i, 'SOL-USD':/Solana/i, 'LTC-USD':/Litecoin/i,
+    'EURUSD=X':/\beuro\b|EUR\/USD|\bECB\b|Lagarde/i, 'GBPUSD=X':/\bpound\b|sterling|\bGBP\b|Bank of England/i, 'JPY=X':/\byen\b|Bank of Japan|\bBOJ\b/i,
+    'AUDUSD=X':/Aussie|Australian dollar|\bRBA\b/i, 'CAD=X':/Canadian dollar|loonie|Bank of Canada/i, 'CHF=X':/Swiss franc|\bSNB\b/i
+  };
+  let newsItems = [], newsStatus = 'loading';
+  async function loadNews() {
+    try {
+      const data = await root.FynxTerminalData?.loadBriefing({});
+      if (data && Array.isArray(data.items)) { newsItems = data.items; newsStatus = data.items.length ? 'ready' : 'empty'; }
+      else newsStatus = newsItems.length ? 'ready' : 'unavailable';
+    } catch { newsStatus = newsItems.length ? 'ready' : 'unavailable'; }
+    drawNews();
+  }
+  function drawNews() {
+    const host = doc.getElementById('hdNews');
+    if (!host) return;
+    const title = doc.getElementById('hdNewsTitle');
+    host.replaceChildren();
+    if (!newsItems.length) { host.append(el('p','hd-muted', newsStatus === 'loading' ? 'Matching headlines to your watchlist…' : 'Headlines are unavailable right now.')); return; }
+    const linkFor = item => root.FYNXNewsReaderData?.href?.(item) || item.url;
+    // Skip stories the page already shows above.
+    const shown = new Set([...doc.querySelectorAll('#homeLeadStory a[href], #homeSecondaryStories a[href], #homeLatestStories a[href]')].map(a => a.getAttribute('href')));
+    const valid = newsItems.filter(item => item && item.title);
+    let fresh = valid.filter(item => !shown.has(linkFor(item)) && !shown.has(item.url));
+    // A short feed may already be on the page; then repeat the watchlist matches rather than leave a gap.
+    if (fresh.length < 3) fresh = valid;
+    const matched = [], used = new Set();
+    for (const item of fresh) {
+      const hits = state.watch.filter(symbol => NEWS_TERMS[symbol]?.test(item.title));
+      if (hits.length) { matched.push({item, hits}); used.add(item); }
+      if (matched.length >= 6) break;
+    }
+    const extra = fresh.filter(item => !used.has(item)).slice(0, Math.max(0, 6 - matched.length)).map(item => ({item, hits:[]}));
+    if (title) title.textContent = matched.length ? 'Your watchlist in the news' : 'More headlines';
+    const list = el('ol','hd-news');
+    for (const {item, hits} of [...matched, ...extra]) {
+      const li = el('li');
+      const meta = el('p','hd-news-meta');
+      const at = Date.parse(item.publishedAt);
+      meta.append(el('time','', Number.isFinite(at) ? clock(at) : ''));
+      if (Number.isFinite(at)) meta.lastChild.dateTime = new Date(at).toISOString();
+      for (const symbol of hits.slice(0,3)) meta.append(el('span','hd-news-tag',short(symbol)));
+      const a = el('a','hd-news-title',String(item.title).slice(0,160)); a.href = linkFor(item);
+      li.append(meta, a, el('p','hd-news-source',String(item.source || '').slice(0,60)));
+      list.append(li);
+    }
+    if (!list.children.length) { host.append(el('p','hd-muted','No headlines are available right now.')); return; }
+    host.append(list);
+    host.append(el('p','hd-note', matched.length ? `Headlines mentioning your watchlist${extra.length ? ', then the next newest stories' : ''}. Edit the watchlist to change the match.` : 'No current headline mentions your watchlist, so these are the next newest stories.'));
+  }
+
   /* ---------- wiring ---------- */
+  const bindings = [];
+  function syncInputs() { for (const [input, read] of bindings) if (doc.activeElement !== input) input.value = read(); }
   function bindInput(id, read, write) {
     const input = doc.getElementById(id);
     if (!input) return;
+    bindings.push([input, read]);
     input.value = read();
     input.addEventListener('input', () => { write(input.value); save(); drawRisk(); });
     input.addEventListener('change', () => { write(input.value); save(); drawRisk(); });
@@ -460,9 +618,11 @@
       journal.trades = Array.isArray(d.trades) ? d.trades : [];
       drawRisk();
     });
-    root.addEventListener('storage', e => { if (e.key === STORE) { Object.assign(state, loadState()); drawWatchlist(); drawRisk(); drawChecklist(); drawEvents(); } });
-    drawWatchlist(); drawRisk(); drawChecklist(); drawTone(); drawEvents(); drawTerm();
-    loadQuotes(); scheduleQuotes(); loadCalendar(false);
+    root.addEventListener('storage', e => { if (e.key === STORE) { Object.assign(state, loadState()); syncInputs(); drawWatchlist(); drawRisk(); drawChecklist(); drawEvents(); } });
+    drawWatchlist(); drawRisk(); drawChecklist(); drawTone(); drawEvents(); drawTerm(); drawMap();
+    setTimeout(loadNews, 1200);
+    setInterval(() => { if (doc.visibilityState !== 'hidden') loadNews(); }, 5 * 60000);
+    loadQuotes(); scheduleQuotes(); loadCalendar(false); restoreFromIndexedDB();
     setInterval(() => { if (doc.visibilityState !== 'hidden') { drawEvents(); if (state.checklist.day !== localDay()) drawChecklist(); } }, 30000);
     setInterval(() => { if (doc.visibilityState !== 'hidden') loadCalendar(false); }, 10 * 60000);
     doc.addEventListener('visibilitychange', () => {
