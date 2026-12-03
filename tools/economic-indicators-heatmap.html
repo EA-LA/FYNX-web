@@ -33,10 +33,32 @@
 <p class="macro-note">Annual observations, not live market data. Each cell shows its own reference year; missing observations remain unavailable.</p>
 <div class="macro-toolbar"><label>Find an economy<input id="macroSearch" type="search" placeholder="Search country or currency" autocomplete="off"></label><button id="refreshData" class="macro-button" type="button">Check data</button></div>
 <p id="macroStatus" class="macro-status" role="status" aria-live="polite">Loading published observations…</p><div id="macroRows" class="macro-grid" aria-busy="true"></div>
+<section class="macro-section macro-year-compare" id="macroYearCompare" aria-labelledby="macroYearCompareTitle" hidden>
+  <h2 id="macroYearCompareTitle">Compare economies in the same year</h2>
+  <p id="macroYearHelp" class="macro-note">Only latest published observations in the current snapshot are included, not a historical series. The comparison is independent of the economy search above.</p>
+  <div class="macro-toolbar">
+    <div><label for="macroCompareMetric">Indicator</label><select id="macroCompareMetric" aria-describedby="macroYearHelp"></select></div>
+    <div><label for="macroCompareYear">Available observation year</label><select id="macroCompareYear" aria-describedby="macroYearHelp"></select></div>
+  </div>
+  <p id="macroCompareStatus" class="macro-note" role="status"></p>
+  <table id="macroCompareTable" hidden>
+    <caption id="macroCompareCaption"></caption>
+    <thead><tr><th scope="col">Economy</th><th scope="col">Published value</th></tr></thead>
+    <tbody id="macroCompareRows"></tbody>
+  </table>
+</section>
+<style>
+.macro-year-compare .macro-toolbar > div{display:grid;gap:.35rem;min-width:0}
+.macro-year-compare select{min-height:44px;max-width:100%;padding:.45rem .65rem;border-radius:8px;font-size:16px}
+.macro-year-compare select:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.macro-year-compare table{width:100%;table-layout:fixed;border-collapse:collapse}
+.macro-year-compare caption,.macro-year-compare th,.macro-year-compare td{text-align:left;padding:.55rem .25rem;overflow-wrap:anywhere}
+.macro-year-compare tr>:last-child{text-align:right;font-variant-numeric:tabular-nums}
+</style>
 <section class="macro-section"><h2>Read the dates, not a score</h2><p class="macro-note">Each value shows its observation year. These annual series provide historical economic context; they are not real-time releases, surprise scores, or trading signals. Reporting years can differ between economies. Unemployment uses the World Bank's modeled ILO estimate. Open the <a href="economic-calendar.html">economic calendar</a> for upcoming releases.</p></section>
 <section class="macro-section"><h2>Source and updates</h2><p id="sourceDetails" class="macro-note"></p><p class="macro-note">The source is checked automatically when the six-hour server cache expires. If a refresh fails, any retained observations are labeled with their original retrieval time. No estimates are substituted for missing data.</p></section>
 <noscript><p>JavaScript is needed to load observations. Visit <a href="https://data.bis.org/topics/CBPOL">BIS policy rates</a> or <a href="https://data.worldbank.org/">World Bank Data</a> directly.</p></noscript>
 <!-- tool-guide:start --><section class="tool-explainer" aria-labelledby="tool-guide-title"><div class="discovery-kicker">HOW TO USE THIS TOOL</div><h2 id="tool-guide-title">Compare economic observations consistently</h2><div class="tool-explainer-grid"><div><h3>Start with your inputs</h3><p>Choose the indicator, inspect each observation’s year and source, and compare countries using the same definition.</p><h3>The calculation or concept</h3><p>Growth, inflation and unemployment series have different definitions, frequencies and publication lags.</p></div><div class="tool-example"><h3>Worked example</h3><p>A 2024 annual growth observation should not be treated as directly comparable to a 2026 quarterly annualized release.</p><small>Hypothetical example, not a current quote.</small></div></div><details><summary>Assumptions and limitations</summary><p>A color scale summarizes the selected data; it does not rank investment opportunities or forecast market returns.</p></details></section><!-- tool-guide:end -->
 <!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/interest-rates.html"><strong>Central Bank Policy Rate Comparison</strong><span>Compare published central bank policy-rate observations from the Bank for International Settlements, with dates and source context.</span></a><a href="/tools/economic-calendar.html"><strong>Economic Calendar: Releases &amp; Central Bank Events</strong><span>Review scheduled economic releases, inflation data and central bank events with the embedded economic calendar.</span></a><a href="/tools/recent-topics-discussed.html"><strong>Curated Macro &amp; Trading Research Topics</strong><span>Browse curated economic and trading research topics for further study. This editorial reference is not a live news or discussion feed.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
-</main><script src="/assets/js/macro-data.js?v=20261127-site-qa-116" defer></script><footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+</main><script src="/assets/js/macro-data.js?v=20261203-observation-year" defer></script><footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
 </body></html>

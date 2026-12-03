@@ -77,3 +77,87 @@ for (const [kind, page, rows, expectedFigure] of cases) {
     }
   });
 }
+
+const gdp='NY.GDP.MKTP.KD.ZG', cpi='FP.CPI.TOTL.ZG';
+const indicator=(country,value,year,metric=gdp)=>({country,indicator:metric,value,year});
+const mixed=[
+  indicator('USA',2.3,'2025'),indicator('CAN',0,2025),indicator('JPN',-1e-9,'2025'),
+  indicator('AUS',6,'2024'),indicator('AUS',7,'2025'),indicator('AUS',8,'2025'),
+  indicator('NZL',null,'2025'),indicator('NZL',4,'2024'),indicator('GBR',99,undefined),
+  indicator('CHE',5,'2024'),indicator('EMU',1.4,'2024',cpi)
+];
+async function indicatorApp(t,transform=x=>x,failFirst=false){
+  const file=path.join(root,'tools/economic-indicators-heatmap.html');
+  const dom=new JSDOM(transform(fs.readFileSync(file,'utf8')),{url:'https://test.invalid',runScripts:'outside-only'});
+  t.after(()=>dom.window.close());
+  const w=dom.window,d=w.document,id=name=>d.getElementById(name);
+  w.AbortSignal.timeout=()=>new w.AbortController().signal;
+  let data=mixed,fail=failFirst,stale=false,requests=0;
+  w.fetch=async ()=>{
+    requests++;
+    return fail?{ok:false}:{ok:true,json:async()=>({rows:data,fetchedAt:'2026-11-26T16:00:00Z',cacheStatus:stale?'stale':'fresh'})};
+  };
+  const change=(idValue,value)=>{const el=id(idValue);el.value=value;el.dispatchEvent(new w.Event('change'));};
+  const refresh=async()=>{id('refreshData').click();await flush();};
+  w.eval(source);await flush();
+  return {id,change,refresh,get requests(){return requests;},replace(rows,cacheStale=false){data=rows;fail=false;stale=cacheStale;},fail(){fail=true;}};
+}
+
+test('available years compare latest only, preserve signed finite observations, leave search cards independent',async t=>{
+  const app=await indicatorApp(t);
+  const {id,change}=app;
+  const status=id('macroCompareStatus'),table=id('macroCompareTable'),year=id('macroCompareYear');
+  assert.equal(year.value,'');
+  assert.equal(table.hidden,true);
+  assert.deepEqual([...year.options].map(o=>o.value),['','2025','2024']);
+  change('macroCompareYear','2025');
+  assert.equal(id('macroCompareCaption').textContent,'Real GDP growth · 2025 · highest value first');
+  const tableRows=()=>[...id('macroCompareRows').rows].map(r=>[...r.cells].map(c=>c.textContent));
+  assert.deepEqual(tableRows(),[['United States','2.3%'],['Canada','0%'],['Japan','-1e-9%']]);
+  assert.match(status.textContent,/3 of 8.*2025/);
+  change('macroCompareYear','2024');
+  assert.deepEqual(tableRows(),[['Switzerland','5%']]);
+  change('macroCompareMetric',cpi);
+  assert.equal(table.hidden,true);
+  assert.equal(year.value,'');
+  change('macroCompareYear','2024');
+  assert.deepEqual(tableRows(),[['Euro area','1.4%']]);
+  assert.equal(app.requests,1);
+  assert.equal(id('macroRows').querySelectorAll('article').length,8);
+});
+
+test('comparison retains honestly labeled rows during failures and clears a year unavailable after refresh',async t=>{
+  const app=await indicatorApp(t);
+  const {id,change}=app;
+  const status=id('macroCompareStatus'),table=id('macroCompareTable'),year=id('macroCompareYear');
+  change('macroCompareYear','2025');
+  const before=table.textContent;
+  app.fail();await app.refresh();
+  assert.equal(table.textContent,before);
+  assert.match(status.textContent,/previously retrieved/);
+  app.replace(mixed,true);await app.refresh();
+  assert.equal(year.value,'2025');
+  assert.match(status.textContent,/previously retrieved/);
+  app.replace([indicator('USA',0,'2024')]);await app.refresh();
+  assert.equal(year.value,'');
+  assert.equal(table.hidden,true);
+  assert.equal(id('macroCompareRows').childElementCount,0);
+  assert.match(status.textContent,/selected year is no longer available/);
+  assert.doesNotMatch(status.textContent,/previously retrieved/);
+  change('macroCompareYear','2024');
+  assert.equal(table.hidden,false);
+  assert.match(table.textContent,/United States0%/);
+  assert.equal(app.requests,4);
+});
+
+test('first-load failure or older markup leaves the original indicator cards and fetch flow intact',async t=>{
+  const app=await indicatorApp(t,x=>x,true);
+  assert.equal(app.id('macroYearCompare').hidden,true);
+  assert.match(app.id('macroStatus').textContent,/temporarily unavailable/);
+  app.replace(mixed);await app.refresh();
+  assert.equal(app.id('macroYearCompare').hidden,false);
+  const old=await indicatorApp(t,x=>x.replace(/<section class="macro-section macro-year-compare"[^]*?<\/section>/,''));
+  assert.equal(old.id('macroYearCompare'),null);
+  assert.equal(old.id('macroRows').querySelectorAll('article').length,8);
+  assert.equal(old.requests,1);
+});
