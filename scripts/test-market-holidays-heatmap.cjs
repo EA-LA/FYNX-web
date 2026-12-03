@@ -319,3 +319,49 @@ console.log('Market Holidays heatmap regression checks passed');
     dom.window.close();
   }
 }
+
+// "Next matching market event" follows the same selections as the result views,
+// and a date rollover invalidates yesterday's candidate even without a click.
+{
+  const { JSDOM } = require('jsdom');
+  const dom = new JSDOM(html, { url: 'https://www.fynxfinanceworld.com/tools/market-holidays.html', runScripts: 'outside-only' });
+  try {
+    const { window } = dom;
+    const get = id => window.document.getElementById(id);
+    const NativeDate = window.Date;
+    let now = new NativeDate(2026, 10, 27, 12).getTime(), tick;
+    window.Date = class extends NativeDate {
+      constructor(...args) { super(...(args.length ? args : [now])); }
+    };
+    window.setInterval = callback => { tick = callback; };
+    window.eval(fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'exchange-holidays.js'), 'utf8'));
+    window.eval([...window.document.scripts].find(script => script.textContent.includes('function setView(v)')).textContent);
+    const choose = (id, value) => {
+      get(id).value = value;
+      get(id).dispatchEvent(new window.Event('change', { bubbles: true }));
+    };
+    const next = () => get('nextName').textContent;
+    const visible = () => get('nextWrap').style.display !== 'none';
+
+    assert.equal(next(), 'Day After Thanksgiving (Early Close)');
+    choose('marketSel', 'Forex');
+    assert.equal(next(), 'Christmas Day (FX Liquidity)', 'only Forex, with no change to current-day inclusion');
+    assert.match(get('nextMeta').textContent, /Forex/);
+    assert.equal(visible(), true);
+    choose('regionSel', 'Europe');
+    choose('marketSel', 'Stocks');
+    assert.match(next(), /^LSE /, 'Europe Stocks excludes the NYSE early close');
+    get('impactBtn').click();
+    assert.equal(visible(), false, 'no upcoming matching European high-impact Stocks should not show an unrelated event');
+    get('clearHolidayFilters').click();
+    assert.equal(visible(), true);
+    assert.equal(next(), 'Day After Thanksgiving (Early Close)');
+    now = new NativeDate(2026, 10, 28, 0, 1).getTime();
+    tick();
+    assert.notEqual(next(), 'Day After Thanksgiving (Early Close)', 'the local calendar date was advanced');
+    choose('yearSel', '2025');
+    assert.equal(visible(), false, 'past-year entries are not upcoming');
+  } finally {
+    dom.window.close();
+  }
+}

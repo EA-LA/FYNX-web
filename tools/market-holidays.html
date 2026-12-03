@@ -462,7 +462,7 @@
         <div class="left">
           <div style="margin-top:.1rem;color:inherit;opacity:.75"><i class="fa-regular fa-clock"></i></div>
           <div>
-            <div class="label">Next Market Event</div>
+            <div class="label">Next matching market event</div>
             <div class="name" id="nextName">—</div>
             <div class="meta" id="nextMeta">—</div>
           </div>
@@ -1032,17 +1032,10 @@
       lookupMatches.hidden = false;
     }
 
-    function nextEventForYear() {
-      const start = startOfDay(state.now);
-      return ALL
-        .filter(h => h.date.getFullYear() === state.year)
-        .filter(h => h.date.getTime() >= start.getTime())
-        .sort((a,b) => a.date - b.date)[0] || null;
-    }
-
     /* ------------------------------ Render: header next ------------------------------ */
-    function renderNext() {
-      const n = nextEventForYear();
+    function renderNext(items = filtered()) {
+      const today = startOfDay(state.now);
+      const n = items.find(h => h.date >= today);
       if (!n) { nextWrap.style.display = "none"; return; }
 
       nextWrap.style.display = "flex";
@@ -1227,7 +1220,7 @@
         return exchange+' — partial ('+(range.start>start?range.start:start)+' to '+(range.end<end?range.end:end)+')';
       }).join('; ')+'. Missing entries do not mean open. Future emergency changes require exchange notices.';
 
-      renderNext();
+      renderNext(items);
       renderDateLookup();
       if (state.view === "list") renderList(items);
       if (state.view === "timeline") renderTimeline(items);
