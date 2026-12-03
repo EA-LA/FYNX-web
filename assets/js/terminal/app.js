@@ -1526,10 +1526,14 @@
   }
 
   /* --- Finder: search every listed market ------------------------------------------------------ */
-  async function loadSymbolDirectory() {
-    if (S.symbols) return S.symbols;
-    try { const d = await getJSON(WDATA + 'symbols.json', {bust: true, timeout: 30000}); if (Array.isArray(d?.rows)) S.symbols = d; } catch (e) { report('symbols', e); }
-    return S.symbols;
+  let finderDirectory;
+  function loadSymbolDirectory() {
+    if (S.symbols) return Promise.resolve(S.symbols);
+    if (!finderDirectory) finderDirectory = getJSON(WDATA + 'symbols.json', {bust: true, timeout: 30000})
+      .then(d => { if (Array.isArray(d?.rows)) S.symbols = d; return S.symbols; })
+      .catch(e => { report('symbols', e); })
+      .finally(() => { finderDirectory = null; });
+    return finderDirectory;
   }
   const WDATA = 'https://raw.githubusercontent.com/EA-LA/FYNX-web/world-data/';
   function localMatches(q) {
@@ -1543,39 +1547,84 @@
     return out.sort((a, b) => a.rank - b.rank);
   }
   const newCut = () => new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
-  let finderPick = null, finderTimer = 0;
+  let finderSession = null, finderView = null, finderTimer = 0;
+  function resetFinderQuery() {
+    clearTimeout(finderTimer); finderTimer = 0; finderView = null;
+  }
   function openFinder({onPick = setSymbol, title = 'Find any market'} = {}) {
-    finderPick = onPick; const dlg = $('fx-finder'), input = $('fx-finder-input');
-    $('fx-finder-title').textContent = title; input.value = ''; renderFinder('');
-    if (!dlg.open) dlg.showModal(); input.focus(); loadSymbolDirectory().then(() => renderFinder(input.value));
+    const dlg = $('fx-finder'), input = $('fx-finder-input'), session = {onPick};
+    finderSession = session; $('fx-finder-title').textContent = title; input.value = '';
+    if (!dlg.open) dlg.showModal();
+    renderFinder(''); input.focus();
+    if (!S.symbols) loadSymbolDirectory().then(directory => {
+      if (directory && dlg.open && finderSession === session && finderView) paintFinder(finderView);
+    });
   }
   function finderRow(r, i) {
-    const b = rowButton('fx-find' + (i === 0 ? ' sel' : ''), () => { $('fx-finder').close(); finderPick?.({symbol: r.symbol, name: r.name, type: r.type, exchange: r.exchange}); }, `${r.symbol} ${r.name}`);
+    const session = finderSession;
+    const b = rowButton('fx-find' + (i === 0 ? ' sel' : ''), () => {
+      const dlg = $('fx-finder');
+      if (!dlg.open || session !== finderSession) return;
+      dlg.close(); session.onPick({symbol: r.symbol, name: r.name, type: r.type, exchange: r.exchange});
+    }, `${r.symbol} ${r.name}`);
+    b.dataset.symbol = r.symbol;
     const t = String(r.type || '').toUpperCase(), badge = /EQUITY|STOCK/.test(t) ? 'STOCK' : /ETF|FUND/.test(t) ? 'FUND' : /CRYPTO/.test(t) ? 'CRYPTO' : /CURRENCY|FX/.test(t) ? 'FX' : /FUT/.test(t) ? 'FUTURE' : /INDEX|INDICES|AMERICAS|EUROPE|ASIA/.test(t) ? 'INDEX' : t.slice(0, 8) || 'MARKET';
     const n = el('span', 'fx-sym'); n.append(el('b', '', r.symbol), el('small', '', r.name));
     b.append(n, el('span', 'fx-badge', badge), el('span', 'fx-dim', r.exchange || ''), r.isNew ? el('span', 'fx-badge fx-new', 'NEW') : el('span'));
     return b;
   }
-  async function renderFinder(q) {
-    const host = $('fx-finder-list'); host.replaceChildren(); q = q.trim();
+  function paintFinderWorldwide(view) {
+    const {status, quotes, local, wait} = view;
+    if (status === 'error') { wait.textContent = 'Worldwide search is unavailable right now; local matches are shown.'; return; }
+    if (status !== 'ready') return;
+    const have = new Set(local.map(x => x.symbol)), more = quotes.filter(x => !have.has(x.symbol));
+    wait.replaceWith(el('div', 'fx-th1', `WORLDWIDE · ${more.length} more`));
+    more.forEach((x, i) => $('fx-finder-list').append(finderRow(x, local.length + i)));
+  }
+  function paintFinder(view) {
+    const host = $('fx-finder-list'), {q} = view;
+    const active = document.activeElement, focused = host.contains(active) ? active.dataset.symbol : null;
+    host.replaceChildren();
     if (!q) {
       host.append(el('p', 'fx-sub', 'Type a company, ticker, currency, coin, index or future. Results cover the terminal’s markets, every US-listed stock and ETF, and exchanges worldwide.'));
       const fresh = S.symbols?.newListings?.slice(0, 12) || [];
       if (fresh.length) { host.append(el('div', 'fx-th1', `NEW LISTINGS · scanned daily (${S.symbols.newListings.length} in 30 days)`)); fresh.forEach((r, i) => host.append(finderRow({...r, isNew: true}, i + 1))); host.append(btn('All new listings ▸', 'fx-chip fx-chip-link', () => { $('fx-finder').close(); openPage('listings'); })); }
-      return;
+    } else {
+      view.local = localMatches(q).slice(0, 25);
+      if (view.local.length) { host.append(el('div', 'fx-th1', 'MATCHES')); view.local.forEach((r, i) => host.append(finderRow(r, i))); }
+      view.wait = el('p', 'fx-sub', 'Searching exchanges worldwide…'); host.append(view.wait);
+      paintFinderWorldwide(view);
     }
-    const local = localMatches(q).slice(0, 25);
-    if (local.length) { host.append(el('div', 'fx-th1', 'MATCHES')); local.forEach((r, i) => host.append(finderRow(r, i))); }
-    const wait = el('p', 'fx-sub', 'Searching exchanges worldwide…'); host.append(wait);
-    clearTimeout(finderTimer);
+    if (focused) [...host.querySelectorAll('.fx-find')].find(row => row.dataset.symbol === focused)?.focus();
+  }
+  function renderFinder(q) {
+    resetFinderQuery();
+    const dlg = $('fx-finder'), session = finderSession;
+    if (!dlg.open || !session) return;
+    q = q.trim();
+    const view = finderView = {q, status: 'pending'};
+    paintFinder(view);
+    if (!q) return;
+    const current = () => dlg.open && finderSession === session && finderView === view;
     finderTimer = setTimeout(async () => {
+      finderTimer = 0;
+      if (!current()) return;
       try {
-        const r = await fnMarket({op: 'search', q}, 9000); if ($('fx-finder-input').value.trim() !== q) return;
-        const have = new Set(local.map(x => x.symbol)), more = (r.quotes || []).filter(x => !have.has(x.symbol));
-        wait.replaceWith(el('div', 'fx-th1', `WORLDWIDE · ${more.length} more`)); more.forEach((x, i) => host.append(finderRow(x, local.length + i)));
-      } catch { wait.textContent = 'Worldwide search is unavailable right now; local matches are shown.'; }
+        const r = await fnMarket({op: 'search', q}, 9000);
+        if (!current()) return;
+        view.quotes = r.quotes || []; view.status = 'ready';
+      } catch {
+        if (!current()) return;
+        view.status = 'error';
+      }
+      paintFinderWorldwide(view);
     }, 250);
   }
+  $('fx-finder').addEventListener('close', () => {
+    // Compare can reopen the picker before the native close event is delivered.
+    if ($('fx-finder').open) return;
+    finderSession = null; resetFinderQuery();
+  });
   $('fx-finder-input').addEventListener('input', e => renderFinder(e.target.value));
   $('fx-finder-form').addEventListener('submit', e => { e.preventDefault(); $('fx-finder-list').querySelector('.fx-find')?.click(); });
   $('fx-finder-close').addEventListener('click', () => $('fx-finder').close());
