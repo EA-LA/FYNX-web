@@ -301,6 +301,40 @@ function renderScenarioDelta(area,rows,historical){
  };
  area.append(panel);
 }
+function renderRiskIncrement(area,result,historical){
+ if(selected!=='risk'||!user||!entitled())return;
+ const {units,lossAtStop,profitAtTarget}=result,scale=1e6,micros=Math.round(units*scale);
+ if(![units,lossAtStop,profitAtTarget].every(value=>Number.isFinite(value)&&value>=0)||
+    !Number.isSafeInteger(micros)||micros/scale!==units||(!units&&(lossAtStop||profitAtTarget)))return;
+ const original=BigInt(micros),uid=user.uid,epoch=authEpoch,revision=inputRevision;
+ const panel=node('details',undefined,'risk-increment-preview');
+ panel.append(node('summary','Preview a position-unit increment'),node('p',
+  (historical?'Based on this saved result. ':'')+'Enter your own increment in position units, not lots. This rounds the modeled size down to a multiple of that increment and scales the modeled loss and gain in your account currency. It does not check broker rules or include fees or slippage.'));
+ const field=node('label','Position-unit increment'),input=node('input');
+ input.type='text';input.inputMode='decimal';input.maxLength=19;input.autocomplete='off';input.placeholder='e.g. 0.25 or 100';
+ field.append(input);panel.append(field);
+ const message=node('p');message.setAttribute('role','status');message.setAttribute('aria-atomic','true');panel.append(message);
+ const output=node('div',undefined,'metric-grid');panel.append(output);
+ input.oninput=()=>{
+  output.replaceChildren();input.removeAttribute('aria-invalid');message.textContent='';
+  if(!accountIsCurrent(uid,epoch)||revision!==inputRevision||selected!=='risk'||!hasCurrentResult||!entitled()){panel.remove();return;}
+  const raw=input.value.trim();if(!raw)return;
+  const error='Enter a positive increment in position units, using a decimal point and up to six decimal places.';
+  if(!/^(?:\d{1,12}(?:\.\d{0,6})?|\.\d{1,6})$/.test(raw)){input.setAttribute('aria-invalid','true');message.textContent=error;return;}
+  const [whole,part='']=raw.split('.');
+  const step=BigInt(whole||'0')*1000000n+BigInt(part.padEnd(6,'0'));
+  if(step===0n){input.setAttribute('aria-invalid','true');message.textContent=error;return;}
+  // Work in integer millionths: decimal steps like 0.1 never round up or lose a valid multiple.
+  const multiple=original/step*step,rounded=Number(multiple)/scale;
+  if(BigInt(Math.round(rounded*scale))!==multiple){message.textContent='This preview is unavailable at six-decimal precision.';return;}
+  const fraction=original?Number(multiple)/micros:0;
+  for(const [key,label,value] of [['units','Preview position units',rounded],['lossAtStop','Modeled loss at stop',lossAtStop*fraction],['profitAtTarget','Modeled gain at target',profitAtTarget*fraction]]){
+   const metric=node('div',undefined,'metric');metric.append(node('small',label),node('strong',fmt(value,key)));output.append(metric);
+  }
+  message.textContent=multiple===0n?'No position fits this increment.':multiple===original?'The modeled size already fits this increment.':'Rounded down to '+fmt(rounded,'units')+' position units.';
+ };
+ area.append(panel);
+}
 function render(result,simulationInput=null,historical=false){clearExportUrl();hasCurrentResult=true;const area=$('result');area.replaceChildren();if(result.csv!==undefined){if(result.dateRange){const {startDate,endDate}=result.dateRange;const range=startDate&&endDate?startDate+' through '+endDate:startDate?'On or after '+startDate:'On or before '+endDate;area.append(node('p','Recorded dates: '+range+'.'));}
  if(result.rows===0){area.append(node('p',result.dateRange?'No Journal entries match these recorded dates.':'No Journal entries are available to export. Add or sync a trade, then run the export again.'));return;}
  const a=node('a',`Download ${result.rows} journal entries (.csv)`,'primary');const url=URL.createObjectURL(new Blob([result.csv],{type:'text/csv;charset=utf-8'}));exportUrl=url;a.href=url;a.download='fynx-journal.csv';a.addEventListener('click',()=>setTimeout(()=>{expireExport(url);},60000),{once:true});area.append(a);return;}
@@ -339,6 +373,7 @@ function render(result,simulationInput=null,historical=false){clearExportUrl();h
   table.append(tbody);wrap.append(table);area.append(wrap);
  }
  renderPortfolioDrivers(area,result.rows);
+ renderRiskIncrement(area,result,historical);
  renderScenarioDelta(area,result.scenarios,historical);
  if(result.symbols){const list=node('ul');result.symbols.forEach(symbol=>{const li=node('li'),a=node('a',symbol+' — research news ↗︎');a.href='/tools/symbol-news.html?q='+encodeURIComponent(symbol);li.append(a);list.append(li);});area.append(list);}
  for(const key of ['completed','missing'])if(result[key])area.append(node('p',`${title(key)}: ${result[key].join(', ')||'None'}`));if(result.notes)area.append(node('p',result.notes));if(shownNotice)area.append(node('p',shownNotice));renderReviewChecklistDownload(area,result,historical);}
