@@ -1557,3 +1557,251 @@ for(const newTier of [null,'plus'])test('manual paid refresh discards a stale sa
   assert.match(h.document.getElementById('status').textContent,/refreshed/);
  }finally{h.close();}
 });
+
+test('paid saved watchlist comparison uses only distinct eligible saved results from the current account',async()=>{
+ const watch=(id,name,symbols,extra={})=>({id,name,product:'watchlist',input:{symbols:['DRAFT'],notes:'input notes are private'},result:{symbols,notes:'result notes are private'},...extra});
+ const items=[
+  watch('one','FX research',[' eurusd ','AAPL','aapl','USDJPY']),
+  watch('two','FX research',['EURUSD','MSFT','AAPL']),
+  watch('three','Second snapshot',['EURUSD','AAPL','USDJPY']),
+  watch('duplicate-id','Duplicate record',['MSFT'],{id:'one'}),
+  watch('locked','Locked',['SECRET'],{locked:true}),
+  watch('malformed','Malformed',['SEND',123]),
+  watch('empty','Empty',[]),
+  watch('legacy','Legacy',['DRAFT'],{result:{}}),
+  {id:'other',name:'Different tool',product:'review',result:{symbols:['OTHER']}}
+ ];
+ const h=await load({user:true,tier:'starter',query:'?tool=watchlist',handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const panel=h.document.querySelector('.saved-watchlist-compare');
+  assert.ok(panel);
+  assert.equal(panel.querySelector('summary').textContent,'Compare saved watchlists');
+  const [first,second]=panel.querySelectorAll('select');
+  assert.deepEqual([...first.options].map(o=>o.value),['','one','two','three']);
+  assert.match(first.options[1].textContent,/1 of 2/);
+  assert.match(first.options[2].textContent,/2 of 2/);
+  assert.equal(h.document.querySelectorAll('#savedItems article').length,items.length);
+  const before=h.calls.length;
+  const choose=(control,value)=>{control.value=value;control.dispatchEvent(new h.document.defaultView.Event('change'));};
+  const groups=()=>[...panel.querySelectorAll('.saved-watchlist-results section')].map(group=>[group.querySelector('h4').textContent,[...group.querySelectorAll('li')].map(li=>li.textContent)]);
+  choose(first,'one');choose(second,'two');
+  assert.deepEqual(groups(),[['Shared (2)',['AAPL','EURUSD']],['Only in first (1)',['USDJPY']],['Only in second (1)',['MSFT']]]);
+  assert.match(panel.querySelector('[role="status"]').textContent,/Shared: 2/);
+  choose(first,'two');assert.deepEqual(groups(),[]);
+  choose(second,'one');
+  assert.deepEqual(groups(),[['Shared (2)',['AAPL','EURUSD']],['Only in first (1)',['MSFT']],['Only in second (1)',['USDJPY']]]);
+  choose(first,'three');assert.equal(panel.querySelectorAll('.saved-watchlist-results section p').length,2);
+  assert.doesNotMatch(panel.textContent,/DRAFT|private|SECRET|Duplicate record/);
+  h.setFirebaseUser({uid:'switched-before-observer'});
+  choose(first,'two');
+  assert.equal(h.document.querySelector('.saved-watchlist-compare'),null);
+  assert.equal(h.calls.length,before);
+ }finally{h.close();}
+});
+
+test('no comparison panel for guest, unpaid or only one usable saved watchlist',async()=>{
+ const items=[{id:'one',name:'A list',product:'watchlist',result:{symbols:['AAPL']}},{id:'two',name:'Missing results',product:'watchlist',input:{symbols:['EURUSD']}}];
+ for(const options of [{},{user:true},{user:true,tier:'starter'}]){
+  const h=await load({...options,handler:d=>d.action==='list'?{items,limit:25}:undefined});
+  try{
+   assert.equal(h.document.querySelector('.saved-watchlist-compare'),null);
+   assert.equal(h.calls.some(d=>d.action==='list'),options.tier==='starter');
+  }finally{h.close();}
+ }
+});
+
+test('paid saved workspaces sort locally without changing filters, actions, or comparison ordinals',async()=>{
+ const watch=(id,name,day)=>({id,name,product:'watchlist',createdAt:day,input:{symbols:['AAPL']},result:{symbols:['AAPL']}});
+ const items=[
+  watch('newest','Watch 10',Date.UTC(2026,11,3,8)),
+  watch('duplicate-a','Watch 2',Date.UTC(2026,11,2,8)),
+  {id:'risk',name:'A risk plan',product:'risk',createdAt:Date.UTC(2026,11,1,8),input:{},result:{}},
+  watch('duplicate-b','Watch 2',Date.UTC(2026,11,1,8)),
+  {id:'locked',name:'Z locked',product:'portfolio',createdAt:1e30,locked:true},
+  watch('legacy','Legacy watch','2026-01-01')
+ ];
+ const h=await load({user:true,tier:'starter',handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const doc=h.document,$=id=>doc.getElementById(id),sort=$('savedSort'),rows=()=>[...$('savedItems').querySelectorAll('article')];
+  const names=(r=rows())=>r.map(row=>row.querySelector('strong').textContent);
+  const change=control=>control.dispatchEvent(new doc.defaultView.Event('change'));
+  const order=value=>{sort.value=value;change(sort);};
+  const opts=()=>[...doc.querySelectorAll('.saved-watchlist-compare select:first-of-type option')].slice(0,5).map(option=>option.textContent);
+  assert.equal(sort.value,'newest');
+  assert.deepEqual(names(),['Watch 10','Watch 2','A risk plan','Watch 2','Z locked','Legacy watch']);
+  assert.equal(rows()[0].querySelector('time').dateTime,'2026-12-03T08:00:00.000Z');
+  assert.match(rows()[0].querySelector('time').textContent,/ UTC$/);
+  assert.match(rows()[4].querySelector('.saved-workspace-date').textContent,/unavailable/);
+  assert.equal(rows()[5].querySelector('time'),null);
+  const priorCalls=h.calls.length,labels=opts(),opening=rows()[1].querySelector('button').getAttribute('aria-label');
+  order('oldest');assert.deepEqual(names(),['A risk plan','Watch 2','Watch 2','Watch 10','Z locked','Legacy watch']);
+  order('name');assert.deepEqual(names(),['A risk plan','Legacy watch','Watch 2','Watch 2','Watch 10','Z locked']);
+  assert.deepEqual(opts(),labels);
+  assert.equal(rows()[2].querySelector('button').getAttribute('aria-label'),opening);
+  $('savedToolFilter').value='watchlist';change($('savedToolFilter'));
+  $('savedSearch').value='watch';$('savedSearch').dispatchEvent(new doc.defaultView.Event('input'));
+  order('newest');assert.deepEqual(names(rows().filter(row=>!row.hidden)),['Watch 10','Watch 2','Watch 2','Legacy watch']);
+  assert.match($('savedSearchCount').textContent,/4 of 6/);
+  h.setFirebaseUser({uid:'switching'});order('name');
+  assert.equal(names()[0],'Watch 10');assert.equal(h.calls.length,priorCalls);
+  await h.changeUser(null);assert.equal(sort.value,'newest');assert.equal($('savedSearchControls').hidden,true);assert.equal(rows().length,0);
+ }finally{h.close();}
+});
+
+test('keyboard-focused paid workspace Save stays available for retry without duplicate submissions',async()=>{
+ let rejectSave;
+ const h=await load({user:true,tier:'starter',query:'?tool=risk',handler:data=>{
+  if(data.action==='save'&&!rejectSave)return new Promise((_,reject)=>{rejectSave=reject;});
+  if(data.action==='save')return {result:{positionUnits:42}};
+ }});
+ try{
+  const d=h.document, save=d.getElementById('saveTool'), name=d.getElementById('workspaceName');
+  const saves=()=>h.calls.filter(x=>x.action==='save');
+  name.value='Synthetic keyboard risk'; save.focus();
+  const pending=save.onclick();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(save.disabled,false);
+  assert.equal(save.getAttribute('aria-disabled'),'true');
+  assert.equal(d.getElementById('runTool').disabled,true);
+  assert.equal(d.activeElement,save);
+  await save.onclick();
+  assert.equal(saves().length,1);
+  rejectSave(Error('Temporary lost response'));await pending;
+  assert.equal(d.activeElement,save);
+  assert.equal(save.hasAttribute('aria-disabled'),false);
+  assert.match(d.getElementById('status').textContent,/Temporary lost response/);
+  const retry=save.onclick();name.focus();await retry;
+  assert.equal(d.activeElement,name);
+  assert.equal(saves().length,2);
+  assert.equal(saves()[0].requestId,saves()[1].requestId);
+  assert.match(d.getElementById('status').textContent,/Workspace saved to your account/);
+ }finally{h.close();}
+});
+
+test('paid Trade Review downloads an account-bound checklist without notes or extra operations',async()=>{
+ const {resolveObjectURL}=require('node:buffer'),{run}=require('../backend/consumer-core.cjs');
+ const saved=run('review',{plan:true,risk:true,notes:'private saved notes'});
+ const items=[
+  {id:'good',name:'Private workspace name',product:'review',input:{plan:true,risk:true},result:saved},
+  {id:'old',name:'Incomplete legacy record',product:'review',input:{},result:{completed:['plan'],missing:[]}}
+ ];
+ const h=await load({user:true,tier:'starter',query:'?tool=review',handler:d=>d.action==='list'?{items,limit:25}:d.action==='run'?{result:run('review',d.input)}:undefined});
+ const get=()=>[...h.document.querySelectorAll('#result button')].find(e=>e.textContent==='Download checklist (.txt)');
+ const wait=()=>new Promise(resolve=>setImmediate(resolve)),downloads=[];
+ const capture=e=>{if(e.target.download){e.preventDefault();downloads.push([e.target.download,resolveObjectURL(e.target.href)]);}};
+ h.document.body.addEventListener('click',capture);
+ try{
+  h.document.querySelector('#tool-notes').value='private current note';
+  h.document.querySelector('#tool-plan').checked=true;
+  h.document.querySelector('#toolForm').onsubmit({preventDefault(){}});
+  await wait();
+  const button=get();assert.ok(button);
+  const before=h.calls.length;
+  button.click();
+  assert.equal(downloads.length,1);
+  assert.equal(downloads[0][0],'fynx-trading-process-checklist.txt');
+  assert.equal(await downloads[0][1].text(),[
+   'FYNX Pro - Trading Process Review','Current checklist result','Checklist: 1 of 5 complete','',
+   'Complete: Entry plan defined','Not checked: Risk budget checked','Not checked: Scheduled events checked',
+   'Not checked: Execution followed the plan','Not checked: Outcome and lesson recorded','',
+   'Personal notes and workspace name are not included.','Self-assessment of your trading process, not a performance rating.',''
+  ].join('\n'));
+  h.document.querySelector('#tool-notes').dispatchEvent(new h.document.defaultView.Event('input',{bubbles:true}));
+  button.click();assert.equal(get(),undefined);assert.equal(downloads.length,1);
+  const open=h.document.querySelectorAll('#savedItems article button[aria-label^="Open "]');
+  open[0].click();get().click();
+  assert.match(await downloads[1][1].text(),/Saved checklist result\nChecklist: 2 of 5 complete/);
+  assert.doesNotMatch(await downloads[1][1].text(),/private saved notes|Private workspace name/);
+  open[1].click();assert.equal(get(),undefined);
+  open[0].click();h.setFirebaseUser({uid:'new-before-observer'});get().click();
+  assert.equal(downloads.length,2);
+  assert.equal(h.calls.length,before);
+ }finally{h.close();}
+ const denied=await load({user:true,query:'?tool=review'});
+ try{
+  denied.document.querySelector('#toolForm').onsubmit({preventDefault(){}});await wait();
+  assert.equal(denied.document.querySelector('#result button'),null);
+  assert.equal(denied.calls.some(c=>c.action==='run'||c.action==='list'),false);
+ }finally{denied.close();}
+});
+
+for(const stage of ['save','refresh','refresh and edit inputs','failed refresh'])test('paid Save acknowledges only the submitted workspace name during '+stage,async()=>{
+ let reply,refresh,listCalls=0;
+ const h=await load({user:true,tier:'starter',query:'?tool=risk',handler:data=>{
+  if(data.action==='save')return new Promise(resolve=>{reply=resolve;});
+  if(data.action==='list'&&listCalls++)return new Promise((resolve,reject)=>{refresh={resolve,reject};});
+ }});
+ const tick=()=>new Promise(resolve=>setImmediate(resolve));
+ try{
+  const d=h.document,name=d.getElementById('workspaceName'),$=id=>d.getElementById(id);
+  name.value='Submitted name';
+  const saving=$('saveTool').onclick();
+  await tick();
+  assert.equal(h.calls.find(data=>data.action==='save').name,'Submitted name');
+  if(stage==='save')name.value='Changed while saving';
+  reply({result:{units:5}});await tick();
+  assert.equal(typeof refresh?.resolve,'function');
+  if(stage!=='save')name.value='Changed while refreshing';
+  if(stage==='refresh and edit inputs'){
+   $('tool-balance').value='12345';
+   $('tool-balance').dispatchEvent(new d.defaultView.Event('input',{bubbles:true}));
+  }
+  if(stage==='failed refresh')refresh.reject(Error('Synthetic refresh failure'));
+  else refresh.resolve({items:[],limit:25});
+  await saving;
+  assert.match($('status').textContent,/Workspace saved.*submitted name.*current name is not saved/i);
+  if(stage==='refresh and edit inputs')assert.match($('status').textContent,/Run the current inputs again/);
+  if(stage==='failed refresh')assert.match($('status').textContent,/could not be refreshed/);
+  assert.match(name.value,/^Changed while/);
+  assert.equal(h.calls.filter(data=>data.action==='save').length,1);
+ }finally{h.close();}
+});
+
+test('paid scenario comparison shows actual signed differences from 1× and resets for new inputs',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const h=await load({user:true,tier:'starter',query:'?tool=scenarios',handler:d=>{
+  if(d.action!=='run')return;
+  const result=run('scenarios',d.input);
+  result.scenarios=result.scenarios.map(r=>r.riskMultiplier===1.5?{...r,lossAtStop:null}:r);
+  return {result};
+ }});
+ const doc=h.document,$=id=>doc.getElementById(id),panel=()=>doc.querySelector('.scenario-delta');
+ const submit=async()=>{$('toolForm').onsubmit({preventDefault(){}});await new Promise(resolve=>setImmediate(resolve));};
+ const change=(select,value)=>{select.value=value;select.dispatchEvent(new doc.defaultView.Event('change'));};
+ const values=()=>[...panel().querySelectorAll('.metric strong')].map(x=>x.textContent);
+ try{
+  assert.equal(panel(),null);
+  await submit();
+  const first=panel(),select=first.querySelector('select'),before=h.calls.length;
+  assert.equal(select.value,'');assert.deepEqual(values(),[]);
+  assert.equal(select.querySelector('option[value="1.5"]').disabled,true);
+  assert.match(select.querySelector('option[value="1.5"]').textContent,/unavailable/);
+  change(select,'0.5');assert.deepEqual(values(),['-25','-50','-100']);
+  change(select,'2');assert.deepEqual(values(),['+50','+100','+200']);
+  assert.equal(h.calls.length,before);
+  $('tool-riskPct').value='100';$('tool-riskPct').dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));
+  assert.equal(panel(),null);await submit();
+  assert.notEqual(panel(),first);assert.equal(panel().querySelector('select').value,'');assert.deepEqual(values(),[]);
+  change(panel().querySelector('select'),'2');assert.deepEqual(values(),['0 (no change)','0 (no change)','0 (no change)']);
+  assert.match($('result').textContent,/capped at 100%/);
+  h.setFirebaseUser({uid:'other-before-observer'});
+  change(panel().querySelector('select'),'0.5');assert.equal(panel(),null);
+  assert.equal(h.calls.filter(c=>c.action==='run').length,2);
+ }finally{h.close();}
+});
+
+test('paid scenario comparison keeps tiny modeled changes nonzero and provides no panel without a finite reference',async()=>{
+ const rows=[{riskMultiplier:1,units:0,lossAtStop:0,profitAtTarget:0},{riskMultiplier:2,units:0.000001,lossAtStop:0.000000000003,profitAtTarget:0.0000008}];
+ for(const mode of ['valid','duplicate','malformed','unpaid']){
+  const scenarios=mode==='duplicate'?[...rows,rows[0]]:mode==='malformed'?[{...rows[0],units:null},rows[1]]:rows;
+  const h=await load({user:true,tier:mode==='unpaid'?null:'starter',query:'?tool=scenarios',handler:d=>d.action==='run'?{result:{scenarios}}:undefined});
+  try{
+   h.document.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(resolve=>setImmediate(resolve));
+   const panel=h.document.querySelector('.scenario-delta');
+   if(mode!=='valid'){assert.equal(panel,null);continue;}
+   const select=panel.querySelector('select');select.value='2';select.dispatchEvent(new h.document.defaultView.Event('change'));
+   const values=[...panel.querySelectorAll('.metric strong')].map(x=>x.textContent);
+   assert.deepEqual(values,['+0.000001','+3E-12','+8E-7']);
+  }finally{h.close();}
+ }
+});

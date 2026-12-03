@@ -294,6 +294,58 @@ test('a complete upstream outage renders explicit unavailable states without inv
   } finally { dom.window.close(); }
 });
 
+test('Home Latest stays focusable while pending, suppresses repeated activation and leaves focus where the reader moved it', async () => {
+  const { dom, window:w }=await domFor('home.html');
+  try {
+    const requests=[];
+    let topicCalls=0;
+    w.FYNXMarketIntelligenceData={loadHeadlines:async()=>{topicCalls++;return {items:[],status:'fresh'};}};
+    w.FynxTerminalData={instruments:[],loadQuotes:async()=>({quotes:{}}),loadHistory:async()=>({bars:[],message:'Fixture only.'}),
+      loadBriefing:({force})=>new Promise((resolve,reject)=>requests.push({force,resolve,reject}))};
+    w.eval(read('assets/js/terminal-home.js'));
+    await tick();
+    assert.deepEqual(requests.map(r=>r.force),[false]);
+    const button=w.document.getElementById('homeBriefingRefresh'),status=w.document.getElementById('homeBriefingStatus');
+    requests[0].resolve({items:[],message:'Initial coverage'});
+    await tick();
+    button.focus();
+    button.click();
+    await tick();
+    assert.equal(button.disabled,false);
+    assert.equal(button.getAttribute('aria-disabled'),'true');
+    assert.equal(button.textContent,'Refreshing…');
+    assert.equal(w.document.activeElement,button);
+    assert.deepEqual(requests.map(r=>r.force),[false,true]);
+    const before=topicCalls;
+    button.click();
+    assert.equal(requests.length,2);
+    assert.equal(topicCalls,before);
+    requests[1].resolve({items:[],message:'Updated coverage'});
+    await tick();
+    assert.match(status.textContent,/Updated coverage/);
+    assert.equal(button.hasAttribute('aria-disabled'),false);
+    assert.equal(w.document.activeElement,button);
+    button.click();
+    await tick();
+    const all=w.document.querySelector('.nr-latest .nr-section-head a');
+    all.focus();
+    requests[2].reject(new Error('Offline fixture'));
+    await tick();
+    assert.match(status.textContent,/Refresh unavailable. Dated saved coverage/);
+    assert.equal(button.hasAttribute('aria-disabled'),false);
+    assert.equal(w.document.activeElement,all);
+  } finally { dom.window.close(); }
+});
+
+test('Home Latest local UI cache marker survives the shared-news release rewrite',()=>{
+  const release=require('./build-release-assets.cjs'), script='assets/js/terminal-home.js';
+  const generated=read('scripts/build-terminal-design.cjs').match(/terminal-home\.js\?v=[^"]+/)?.[0];
+  assert(generated);
+  assert.match(release.rewriteReferences('<script src="/assets/js/'+generated+'"></script>','home.html',new Set([script])),
+    /terminal-home\.js\?v=[^"&]+&amp;briefing=focus-1/);
+  assert(read('home.html').includes(script+'?v='+release.SHARED_NEWS_VERSION+'&amp;briefing=focus-1'));
+});
+
 test('new terminal scripts and retained Home inline scripts parse without syntax errors', () => {
   for (const file of ['assets/js/terminal-market-data.js', 'assets/js/terminal-market-ui.js', 'assets/js/terminal-header.js', 'assets/js/terminal-home.js', 'assets/js/news-intelligence.js']) assert.doesNotThrow(() => new vm.Script(read(file), { filename: file }));
   const document = new JSDOM(read('home.html')).window.document;

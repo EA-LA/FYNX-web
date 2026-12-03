@@ -171,15 +171,15 @@ test('parallel editions and categories keep requests, pending work, metadata and
  }finally{global.fetch=old;api.cache.clear();}
 });
 
-test('no-param HTTP requests preserve the US all-headlines default and cache control remains within freshness budget',async()=>{
+test('no-param HTTP requests preserve defaults and revalidate mutable metadata independently of feed freshness',async()=>{
  const old=global.fetch;api.cache.clear();
  try{
   global.fetch=async()=>okXML(rss(rssItem('Stocks rise','https://publisher.example/us',new Date().toUTCString())));
   const res=response();await api.handler({method:'GET',query:{}},res);
   assert.equal(res.code,200);assert.equal(res.body.edition,'us');assert.equal(res.body.category,'all');assert.equal(res.body.kind,'headlines');
-  assert.equal(res.body.retentionHours,24);assert.equal(res.headers['Cache-Control'],'public,max-age=60');
+  assert.equal(res.body.retentionHours,24);assert.equal(res.headers['Cache-Control'],'no-cache,max-age=0,must-revalidate');
   const saved=api.cache.get('headlines:us:all');saved.fetchedAt=new Date(Date.now()-290000).toISOString();
-  const again=response();await api.handler({method:'GET',query:{}},again);assert.match(again.headers['Cache-Control'],/^public,max-age=(?:[0-9]|10)$/);
+  const again=response();await api.handler({method:'GET',query:{}},again);assert.equal(again.headers['Cache-Control'],'no-cache,max-age=0,must-revalidate');
  }finally{global.fetch=old;api.cache.clear();}
 });
 

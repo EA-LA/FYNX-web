@@ -193,7 +193,9 @@ async function handler(data,ctx){
  if(data?.action==='delete'){if(typeof data.id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(data.id))fail('invalid-argument','Invalid saved item.');await admin.firestore().runTransaction(async tx=>{const item=saved.doc(data.id),snap=await tx.get(item),counter=(await tx.get(ref)).data()?.savedCount||0;if(snap.exists){tx.delete(item);tx.set(ref,{savedCount:Math.max(0,counter-1)},{merge:true});}});return {deleted:true};}
  const product=data?.product;if(!plan.products.includes(product))fail('permission-denied','This tool requires a higher plan.');
  if(!['run','save'].includes(data?.action))fail('invalid-argument','Unknown action.');
- const input=data.input||{};if(JSON.stringify(input).length>15000)fail('invalid-argument','Input is too large.');
+ // Missing or null inputs remain compatible with parameterless tools. Reject other non-record values before calculation or persistence.
+ if(data.input!=null&&(typeof data.input!=='object'||Array.isArray(data.input)))fail('invalid-argument','Workspace inputs must be an object.');
+ const input=data.input??{};if(JSON.stringify(input).length>15000)fail('invalid-argument','Input is too large.');
  const calculate=async()=>{
   try{
    const history=['analytics','export'].includes(product)?await trades(uid):[];
@@ -203,7 +205,7 @@ async function handler(data,ctx){
   }catch(e){if(e instanceof functions.https.HttpsError)throw e;fail('invalid-argument',e.message);}
  };
  if(data.action==='save'){
-  const name=String(data.name||'').trim();if(!name||name.length>100)fail('invalid-argument','Use a name of 1–100 characters.');if(product==='export')fail('invalid-argument','Download the export instead of saving it.');
+  const name=typeof data.name==='string'?data.name.trim():'';if(!name||name.length>100)fail('invalid-argument','Use a name of 1–100 characters.');if(product==='export')fail('invalid-argument','Download the export instead of saving it.');
   const requestId=data.requestId;
   if(requestId!==undefined&&(typeof requestId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)))fail('invalid-argument','Invalid save request. Reopen this research note.');
   const fingerprint=require('crypto').createHash('sha256').update(JSON.stringify(stable({name,product,input}))).digest('hex');

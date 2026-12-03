@@ -196,7 +196,21 @@ function createFirestoreStorage(options = {}) {
   return {
     async readMany(ids){if(!ids.length)return [];const db=database();const docs=await deadline(db.getAll(...ids.map(id=>db.collection(COLLECTION).doc(id))),STORE_TIMEOUT_MS);return docs.filter(doc=>doc.exists).map(doc=>doc.data());},
     async readMapping(id,version){const doc=await deadline(database().collection(COLLECTION).doc(id+'_'+version).get(),STORE_TIMEOUT_MS);return doc.exists?doc.data():null;},
-    async writeMany(records){if(!records.length)return;const db=database(),batch=db.batch();for(const record of records){const data={...record,expiresAt:new Date(record.mappingUntil)};batch.set(db.collection(COLLECTION).doc(record.id),data);if(record.imageURL)batch.set(db.collection(COLLECTION).doc(record.id+'_'+record.imageHash),data);}await deadline(batch.commit(),STORE_TIMEOUT_MS);},
+    async writeMany(records){
+      if(!records.length)return [];const db=database();
+      return deadline(db.runTransaction(async tx=>{
+        const entries=records.map(record=>({record,latest:db.collection(COLLECTION).doc(record.id),mapping:record.imageURL?db.collection(COLLECTION).doc(record.id+'_'+record.imageHash):null}));
+        // Read every document before writing, as required by Firestore transactions.
+        const saved=await Promise.all(entries.map(async entry=>({latest:await tx.get(entry.latest),mapping:entry.mapping?await tx.get(entry.mapping):null})));
+        const newer=(old,next)=>Number.isFinite(old?.checkedAt)&&(old.checkedAt>next.checkedAt||(old.checkedAt===next.checkedAt&&(old.invalidated||!!old.imageURL&&!next.imageURL)));
+        return entries.map((entry,i)=>{
+          const data={...entry.record,expiresAt:new Date(entry.record.mappingUntil)},current=saved[i].latest.exists?saved[i].latest.data():null;
+          const selected=newer(current,data)?current:data;if(selected===data)tx.set(entry.latest,data);
+          if(entry.mapping){const mapping=saved[i].mapping.exists?saved[i].mapping.data():null;if(!newer(mapping,data))tx.set(entry.mapping,data);}
+          return selected;
+        });
+      }),STORE_TIMEOUT_MS);
+    },
     async invalidate(id,version){const db=database();await deadline(db.runTransaction(async tx=>{const refs=[db.collection(COLLECTION).doc(id),db.collection(COLLECTION).doc(id+'_'+version)];const docs=await Promise.all(refs.map(ref=>tx.get(ref)));docs.forEach((doc,i)=>{if(doc.exists&&doc.data().imageHash===version)tx.update(refs[i],{invalidated:true});});}),STORE_TIMEOUT_MS);},
     async cleanup(now){if(now-lastCleanup<1800000)return;lastCleanup=now;try{await deadline((async()=>{const db=database(),expired=await db.collection(COLLECTION).where('expiresAt','<=',new Date(now)).limit(20).get();if(!expired.docs.length)return;const batch=db.batch();for(const doc of expired.docs)batch.delete(doc.ref);await batch.commit();})(),350);}catch{/* Expiry checks remain enforced independently of cleanup. */}}
   };
@@ -288,7 +302,22 @@ function createService(options = {}) {
     }));
     const changed=[...new Map(output.filter(x=>x.record&&!x.retained).map(x=>[x.record.id,x.record])).values()];
     let persisted=true;
-    if(storage&&changed.length){try{await deadline(storage.writeMany(changed),STORE_TIMEOUT_MS);}catch{persisted=false;}}
+    if(storage&&changed.length){try{
+      const committed=await deadline(storage.writeMany(changed),STORE_TIMEOUT_MS);
+      // A slower cold request may lose to a newer preview selection. Return the
+      // transaction's winning metadata instead of reviving its stale miss.
+      if(Array.isArray(committed))for(const record of committed){
+        const index=changed.findIndex(x=>x.id===record.id&&x.sourceURL===record.sourceURL);if(index<0)continue;
+        if(permittedRecord(record,now)){changed[index]=record;for(const item of output)if(item.record?.id===record.id)item.record=record;}
+        else {
+          // An invalidation may win the transaction too. Never return or cache
+          // the older successful candidate after the durable store rejected it.
+          changed.splice(index,1);const old=cache.get(record.id);if(old&&old.checkedAt<=record.checkedAt)cache.delete(record.id);
+          const key=record.id+':'+record.imageHash;mappings.delete(key);const oldBytes=bytes.get(key);if(oldBytes){byteSize-=oldBytes.body.length;bytes.delete(key);}
+          for(const item of output)if(item.record?.id===record.id){item.record=null;item.error='resolution_pending';}
+        }
+      }
+    }catch{persisted=false;}}
     if(persisted){for(const record of changed)remember(record);if(storage?.cleanup)await deadline(Promise.resolve(storage.cleanup(now)),400).catch(()=>{});}
     // Keep the resolved metadata promise until its durable write finishes, so
     // a second request during Firestore latency does not fetch it again.

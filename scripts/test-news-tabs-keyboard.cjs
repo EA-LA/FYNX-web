@@ -148,6 +148,42 @@ try {
     assert.equal(cardCount(), 1);
     assert.equal(live.textContent, '1 matching challenge.');
     assert.equal(challengesWin.localStorage.getItem('fynx_challenges_state_v1'), null);
+    // Card actions and shared-account redraws replace the button nodes.
+    const cardAction = action => doc.querySelector('#challengeGrid [data-id="stocks-1"][data-action="' + action + '"]');
+    const all = completion.querySelector('[data-status=all]');
+    const active = completion.querySelector('[data-status=active]');
+    all.click();
+    const originalDone = cardAction('done');
+    originalDone.focus();
+    originalDone.click();
+    assert.notEqual(cardAction('done'), originalDone);
+    assert.equal(doc.activeElement, cardAction('done'));
+    assert.equal(doc.getElementById('completedCount').textContent, '1');
+    cardAction('reset').focus();
+    cardAction('reset').click();
+    assert.equal(doc.activeElement, cardAction('reset'));
+    assert.equal(doc.getElementById('completedCount').textContent, '0');
+
+    active.click();
+    cardAction('done').focus();
+    cardAction('done').click();
+    assert.equal(cardCount(), 0);
+    assert.equal(doc.activeElement, active);
+    completed.click();
+    cardAction('reset').focus();
+    cardAction('reset').click();
+    assert.equal(cardCount(), 0);
+    assert.equal(doc.activeElement, completed);
+
+    all.click();
+    cardAction('done').focus();
+    challengesWin.eval('renderChallenges()');
+    assert.equal(doc.activeElement, cardAction('done'), 'background redraw must restore the focused action');
+    forex.focus();
+    cardAction('done').click();
+    assert.equal(doc.activeElement, forex, 'an unfocused action must not steal focus');
+    cardAction('reset').click();
+    assert.equal(doc.getElementById('completedCount').textContent, '0');
     console.log('Practice Challenges: accessible filter state, result totals, keyboard focus and read-only filtering passed');
   } finally {
     setImmediate(() => challengesWin.close());

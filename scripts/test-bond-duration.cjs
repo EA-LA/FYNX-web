@@ -125,3 +125,24 @@ test('signed yield moves reject ambiguous inputs rather than change their magnit
   assert.match(quick(2, 8, parseSigned('0,01')).error, /yield change/);
   near(quick(2, 8, parseSigned('0.01')).b, -0.08);
 });
+
+test('custom yield moves retain their precision when repricing', () => {
+  const { price } = require('../assets/js/bond-price.js');
+  const b = bond(1000, 4, 10, 2, 0.5);
+  for (const move of [0.0000004, -0.0000004, 0.123456789]) {
+    const row = analyse(b, move).yours;
+    assert.equal(row.yieldPct, b.yieldPct + move);
+    const expected = (price({ ...b, yieldPct: row.yieldPct }) - price(b)) / price(b) * 100;
+    near(row.actual, expected, 1e-12);
+    assert.equal(Math.sign(row.actual), -Math.sign(move));
+  }
+});
+
+test('yield comparisons exclude negative yields even just below zero', () => {
+  const b = bond(1000, 4, 10, 2, 0.5);
+  assert.match(analyse(b, -0.5000000001).error, /below 0%/);
+  assert.equal(analyse(b, -0.5).yours.yieldPct, 0);
+  const r = analyse({ ...b, yieldPct: 0.4999999999 }, 0.25);
+  assert.ok(r.rows.every(row => row.yieldPct >= 0));
+  assert.ok(!r.rows.some(row => row.move === -0.5));
+});

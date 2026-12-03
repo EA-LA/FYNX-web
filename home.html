@@ -981,7 +981,7 @@
 <link rel="stylesheet" href="/assets/css/terminal-home.css?v=20261117-journal-retry">
 <link rel="stylesheet" href="/assets/css/fynx-calendar.css?v=20261120-site-qa-108">
 <script src="/assets/js/fynx-calendar.js?v=20261125-calendar-bea-links-1" defer></script>
-<script src="/assets/js/terminal-home.js?v=20261202-news-quality-1" defer></script>
+<script src="/assets/js/terminal-home.js?v=20261202-news-quality-1&amp;briefing=focus-1" defer></script>
 <script src="/assets/js/home-movers.js?v=20261201-loading-a11y-1" defer></script>
 <!-- terminal-design:end -->
 <!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
@@ -1012,6 +1012,16 @@
     @media (max-width: 700px) {
       #fynx-home-content .nr-search input, #fynx-home-content .nr-search button { min-height: 44px; }
     }
+    /* Let session names, status and countdowns scale without clipping in the market sidebar. */
+    #fynx-home-content .nr-sessions .mh-grid { grid-template-columns: minmax(0, 1fr) !important; }
+    #fynx-home-content .nr-sessions .mh-card { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+    #fynx-home-content .nr-sessions .mh-head { flex-wrap: wrap; gap: 4px 8px; }
+    #fynx-home-content .nr-sessions .mh-name,
+    #fynx-home-content .nr-sessions .mh-time,
+    #fynx-home-content .nr-sessions .mh-badge { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+    #fynx-home-content .nr-sessions .mh-name { font-size: .875rem; }
+    #fynx-home-content .nr-sessions .mh-time { font-size: .8125rem; }
+    #fynx-home-content .nr-sessions .mh-badge { font-size: .75rem !important; white-space: normal; }
     /* Contextual shortcuts stay within the Trading sessions card at any width. */
     #fynx-home-content .nr-session-planning { display: flex; flex-wrap: wrap; column-gap: 12px; }
     #fynx-home-content .nr-session-planning a {
@@ -1029,6 +1039,17 @@
     @media (max-width: 700px) {
       #fynx-home-content .nr-quick-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #fynx-home-content .nr-quick-links a { min-height: 44px; }
+    }
+    /* Keep the journal action group readable and consistently target-sized. */
+    #fynx-home-content .nr-actions { gap: 8px; }
+    #fynx-home-content .nr-actions > a,
+    #fynx-home-content .nr-actions > .nr-journal-retry {
+      min-width: 0; max-width: 100%; min-height: 44px;
+      font-size: .8125rem; line-height: 1.4; overflow-wrap: anywhere;
+    }
+    #fynx-home-content .nr-actions > a { display: inline-flex; align-items: center; }
+    #fynx-home-content .nr-actions > a:focus-visible {
+      outline: 2px solid var(--terminal-text); outline-offset: 2px;
     }
     /* Size the free learning cards against dashboard space, not viewport width. */
     #fynx-home-content .nr-learning-grid > a {
@@ -1208,7 +1229,7 @@
         </div>
         <section class="nr-topic-coverage" aria-labelledby="homeTopicsTitle"><div class="nr-section-head"><h2 id="homeTopicsTitle">Across the newsroom</h2><span data-edition-label>Selected edition</span></div><p class="nr-source-note">Recent reporting by topic, with original sources and publication times. Each desk shows the photo its publisher attached to the top story; a context photograph appears only when no story photo is published.</p><div id="homeTopicSections" class="nr-topic-grid" aria-busy="true"><p class="nr-empty">Checking the latest topic coverage…</p></div></section>
         <div class="nr-resources">
-          <section><div class="nr-section-head"><h2>Quick access</h2><a href="/tools/research-desk.html">Research Desk · 7 free tools →</a></div><div class="nr-quick-links"><a href="/tools/position-size.html">Position size <span>→</span></a><a href="/tools/margin.html">Margin <span>→</span></a><a href="/tools/risk-reward.html">Risk / reward <span>→</span></a><a href="/tools/economic-calendar.html">Economic calendar <span>→</span></a><a href="/learn.html">Learning paths <span>→</span></a><a href="/tools/research-desk.html">Research Desk <span>→</span></a></div><details class="nr-saved"><summary>Saved in this browser</summary><div class="workspace-resource-list" data-workspace-saved><p>Save tools and lessons from the resource library to keep them here.</p></div></details></section>
+          <section><div class="nr-section-head"><h2>Quick access</h2><a href="/tools/research-desk.html">Research Desk · 7 free tools →</a></div><div class="nr-quick-links"><a href="/tools/position-size.html">Position size <span>→</span></a><a href="/tools/margin.html">Margin <span>→</span></a><a href="/tools/risk-reward.html">Risk / reward <span>→</span></a><a href="/tools/economic-calendar.html">Economic calendar <span>→</span></a><a href="/learn.html">Learning paths <span>→</span></a><a href="/tools/research-desk.html">Research Desk <span>→</span></a></div><details class="nr-saved"><summary>Saved in this browser</summary><div class="nr-section-head"><a href="/explore.html?category=Saved">View all saved resources →</a></div><div class="workspace-resource-list" data-workspace-saved><p>Save tools and lessons from the resource library to keep them here.</p></div></details></section>
           <section><div class="nr-section-head"><h2>Recently opened</h2><a href="/explore.html">Explore resources →</a></div><div class="workspace-resource-list nr-recent" data-workspace-recent><p>Your recently opened resources will appear here.</p></div></section>
         </div>
         <section class="nr-learning"><div class="nr-section-head"><h2>Build your market knowledge</h2><a href="/learn.html">Learning center →</a></div><div class="nr-learning-grid"><a href="/learn/forex-howto.html"><span>01</span><h3>Forex</h3><p>Currencies, pips and position sizing</p><b>Start learning ↗︎</b></a><a href="/learn/stocks-howto.html"><span>02</span><h3>Stocks</h3><p>Shares, valuation and market structure</p><b>Start learning ↗︎</b></a><a href="/learn/crypto-howto.html"><span>03</span><h3>Crypto</h3><p>Digital assets, custody and volatility</p><b>Start learning ↗︎</b></a><a href="/learn/funds-howto.html"><span>04</span><h3>Funds</h3><p>Diversification, ETFs and fund costs</p><b>Start learning ↗︎</b></a><a href="/learn/futures-howto.html"><span>05</span><h3>Futures</h3><p>Contracts, margin and expiration</p><b>Start learning ↗︎</b></a><a href="/learn/indices-howto.html"><span>06</span><h3>Indices</h3><p>Benchmarks and market exposure</p><b>Start learning ↗︎</b></a></div></section>

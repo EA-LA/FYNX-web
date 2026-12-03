@@ -10,6 +10,7 @@ function element(_tag, className) {
   return {
     className,
     children: [],
+    dataset: {},
     clientWidth: 390,
     textContent: '',
     append(...children) {this.children.push(...children);},
@@ -64,8 +65,9 @@ function setup(initial = {}) {
     chips: element,
     go: element,
     pageTabs: (options, _current, onPick) => {
-      for (const [value, label] of options) buttons.push({label, click: () => onPick(value)});
-      return element();
+      const host = element();
+      for (const [value, label] of options) host.append(T.btn(label, '', () => onPick(value)));
+      return host;
     }
   };
   plugins[0](T, PG);

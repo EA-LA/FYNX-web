@@ -193,8 +193,9 @@ function fakeBridge(cfg) {
     terminalList: () => [...st.followed], saveTerminalList: async l => { st.saved.push(l); st.followed = l; acb.forEach(cb => cb(acct())); }
   };
 }
-async function boot({time = NOW, width = 1600, height = 1100, filingsDown = false, plan = null, bridge = null, url = '', phone = false, account = null, seed = null, intercept = null, init = null} = {}) {
-  const ctx = await browser.newContext(phone ? {viewport: {width, height}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'} : {viewport: {width, height}}), page = await ctx.newPage();
+async function boot({time = NOW, width = 1600, height = 1100, filingsDown = false, plan = null, bridge = null, url = '', phone = false, account = null, seed = null, intercept = null, init = null, blockSockets = false} = {}) {
+  const ctx = await browser.newContext({...(phone ? {viewport: {width, height}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'} : {viewport: {width, height}}), ...(blockSockets ? {serviceWorkers: 'block'} : {})}), page = await ctx.newPage();
+  if (blockSockets) await page.routeWebSocket('**/*', ws => ws.close());
   await page.clock.install({time: new Date(time)});
   if (bridge) await page.addInitScript(fakeBridge, bridge);
   if (init) await page.addInitScript(init);
@@ -1526,6 +1527,7 @@ for (const width of [1365, 390]) {
           const chart = card.getByRole('img', {name: /Daily portfolio returns/});
           if (count === 250) {
             assert.equal(await chart.count(), 0);
+            assert.equal(await card.locator('.fx-ql-streaks').isVisible(), false);
             assert.equal(await card.locator('.fx-ql-chart').isVisible(), false);
             assert.equal(await card.getByText('Not enough history for a backtest.', {exact: true}).isVisible(), true);
             continue;
@@ -1558,16 +1560,215 @@ for (const width of [1365, 390]) {
   }
 }
 
-test('MCVAR with an exhausted analysis allowance remains locked before requesting closes', async () => {
-  const {ctx, page, seen} = await boot({plan: {tier: 'free', used: 5}});
-  try {
-    await command(page, 'MCVAR');
-    const body = page.locator('#fx-page-body');
-    await body.locator('.fxp-lock').waitFor();
-    assert.match(await body.locator('.fxp-lock').innerText(), /Portfolio risk simulator is ready/);
-    assert.equal(await body.locator('.fx-ql-page').count(), 0);
-    assert.equal(seen.some(url => new URL(url).searchParams.get('op') === 'closes'), false);
-  } finally {
-    await ctx.close();
+for (const width of [1365, 390]) {
+  test(`MCVAR with no remaining analysis allowance stays locked before requesting closes at ${width}px`, async () => {
+    const phone = width === 390;
+    const {ctx, page, seen} = await boot({width, phone, plan: {tier: 'free', used: 5}});
+    try {
+      await command(page, phone ? 'RISKSIM' : 'MCVAR');
+      const body = page.locator('#fx-page-body');
+      const lock = body.locator('.fxp-lock');
+      await lock.waitFor();
+      assert.match(await lock.innerText(), /Portfolio risk simulator is ready/);
+      assert.equal(await body.locator('.fx-ql-page, .fx-ql-streaks').count(), 0);
+      assert.equal(seen.some(url => new URL(url).searchParams.get('op') === 'closes'), false);
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test(`MCVAR shows ranked VaR miss streaks for the selected method at ${width}px`, async () => {
+    const returns = Array.from({length: 250}, (_, i) => i === 5 ? -0.2 : i % 2 ? -0.01 : 0.01)
+      .concat([-0.018, -0.06, -0.017, 0.015, -0.10, -0.017, 0.015, -0.015, 0.015, -0.012]);
+    const data = mcvarCloses(returns.length), prices = [100];
+    for (const r of returns) prices.push(prices.at(-1) * (1 + r));
+    data.series = {SPY: prices, TLT: prices.map(p => p * 1.1)};
+    let loads = 0;
+    const {ctx, page, errors} = await boot({width, phone: width === 390, plan: {tier: 'pro'}, intercept(url, route, json) {
+      if (url.pathname === '/fn/market.js' && url.searchParams.get('op') === 'closes' &&
+          url.searchParams.get('symbols')?.split(',').every(s => s === 'SPY' || s === 'TLT')) {
+        loads++; return json(route, data);
+      }
+    }});
+    const activate = node => width === 390 ? node.tap() : node.press('Enter');
+    try {
+      await command(page, width === 390 ? 'RISKSIM' : 'MCVAR');
+      const card = page.locator('.fx-ql-card').filter({has: page.getByRole('heading', {name: 'DID REALITY BEAT THE MODEL? (1-DAY VAR BACKTEST)'})});
+      await card.waitFor();
+      await page.clock.runFor(100);
+      const summary = card.getByText('Inspect VaR miss streaks', {exact: true});
+      const list = card.getByRole('list');
+      await activate(summary);
+      const dates = data.dates.slice(251);
+      const rows = () => list.getByRole('listitem').allTextContents();
+      const historical = await rows();
+      assert.equal(historical.length, 4);
+      assert.ok(historical[0].includes(`${dates[0]} to ${dates[2]} · 3 observations`));
+      assert.ok(historical[0].includes(`Worst excess on ${dates[1]}: actual −6.00%, VaR cutoff −1.00%, 5.00 pp beyond`));
+      assert.ok(historical[1].includes(`${dates[4]} to ${dates[5]} · 2 observations`), 'length ranks above worse pair excess');
+      assert.ok(historical[2].startsWith(dates[7]));
+      assert.ok(historical[3].startsWith(dates[9]));
+      assert.match(await card.locator('.fx-ql-verdict').innerText(), /7 of 10 days/);
+      const normal = card.getByRole('button', {name: 'Normal (parametric)', exact: true});
+      await activate(normal);
+      const parametric = await rows();
+      assert.equal(parametric.length, 2);
+      assert.ok(parametric[0].includes(`${dates[4]} · 1 observation`));
+      assert.ok(parametric[1].includes(`${dates[1]} · 1 observation`));
+      assert.match(await card.locator('.fx-ql-verdict').innerText(), /2 of 10 days/);
+      if (width !== 390) assert.equal(await normal.evaluate(node => document.activeElement === node), true);
+      assert.equal(await card.evaluate(node => node.scrollWidth <= node.clientWidth + 1), true, 'no horizontal overflow');
+      assert.equal(loads, 1);
+      assert.equal((await usageCharges(page)).filter(c => c.key.startsWith('Portfolio risk simulator|')).length, 1);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+}
+
+function valuePeerFixture() {
+  const ids = {AAPL: 320193, AAA: 101, BBB: 102, ZERO: 103, NOPX: 104, NOSEC: 105};
+  const periods = ['2025-12-31', '2024-12-31'];
+  const facts = (name, rev, income, eps, fcf) => ({name, periods, annual: Object.fromEntries(periods.map(d =>
+    [d, Object.fromEntries(Object.entries({revenue: rev, income, eps, operatingCash: fcf + 1, capex: 1}).map(([k, v]) => [k, {value: v}]))]))});
+  const filing = {320193: facts('Subject', 200, 20, 2, 30), 101: facts('A', 100, 20, 2, -4), 102: facts('B', 200, -10, -1, 8),
+    103: facts('Zero sales', 0, 20, 2, 10), 104: facts('No close', 150, 20, 2, 15)};
+  const closes = {AAA: [20, 20], BBB: [30, 30], ZERO: [15, 15], NOSEC: [25, 25]};
+  const seen = [];
+  function intercept(url, route, json) {
+    if (url.pathname.endsWith('/webResearchData') && url.searchParams.get('action') === 'directory') {
+      return json(route, {companies: Object.entries(ids).map(([symbol, cik]) => ({symbol, cik}))});
+    }
+    if (url.pathname.endsWith('/webResearchData') && url.searchParams.get('action') === 'financials') {
+      const cik = url.searchParams.get('cik'); seen.push('filings:' + cik); return json(route, filing[cik] || {});
+    }
+    if (url.pathname === '/fn/market.js' && url.searchParams.get('op') === 'bars') {
+      const symbol = url.searchParams.get('symbol'); seen.push('bars:' + symbol);
+      return json(route, {c: Array.from({length: 280}, (_, i) => 100 + i / 50 + Math.sin(i / (symbol === 'SPY' ? 4 : 3)))});
+    }
+    if (url.pathname === '/fn/market.js' && url.searchParams.get('op') === 'closes') {
+      const list = url.searchParams.get('symbols').split(','); seen.push('closes:' + list.join(','));
+      return json(route, {dates: ['2026-11-18', '2026-11-19'], series: Object.fromEntries(list.filter(s => closes[s]).map(s => [s, closes[s]]))});
+    }
   }
+  return {seen, intercept};
+}
+
+for (const width of [1365, 390]) {
+  test(`VALUE explains which peers are in each existing median at ${width}px`, async () => {
+    const fixture = valuePeerFixture(), phone = width === 390;
+    const {ctx, page, errors} = await boot({width, phone, plan: {tier: 'pro'}, intercept: fixture.intercept,
+      seed: {'fx-term-value': JSON.stringify({sym: 'AAPL', peers: 'AAPL AAA BBB ZERO NOPX NOSEC AAA'})}});
+    try {
+      await command(page, phone ? 'COMPS' : 'VALUE');
+      const peerMedian = page.getByRole('row').filter({hasText: 'Peer median'});
+      await peerMedian.waitFor({timeout: 4000}).catch(async e => {
+        e.message += '\n' + (await page.locator('#fx-page-body').textContent())?.slice(0, 1800) + '\n' + JSON.stringify({calls: fixture.seen, errors});
+        throw e;
+      });
+      assert.deepEqual((await peerMedian.getByRole('cell').allTextContents()).slice(2, 5), ['8.8×', '1.8×', '26.3×']);
+      const calls = [...fixture.seen], charges = await usageCharges(page);
+      assert.equal(calls.filter(x => x === 'closes:AAA,BBB,ZERO,NOPX,NOSEC').length, 1);
+      assert.equal(charges.filter(x => x.key.startsWith('Valuation workbench|')).length, 1);
+      const details = page.locator('.fx-an-peer-coverage'), summary = details.getByText('Inspect peer coverage', {exact: true});
+      await summary.waitFor({timeout: 3500});
+      await (phone ? summary.tap() : summary.press('Enter'));
+      await details.getByText('3 of 5 selected peers have comparable rows.', {exact: true}).waitFor();
+      const select = details.getByLabel('Valuation multiple');
+      for (const [metric, label, included, excluded] of [['pe', 'P/E', ['AAA', 'ZERO'], 'BBB'],
+        ['ps', 'P/S', ['AAA', 'BBB'], 'ZERO'], ['pfcf', 'P/FCF', ['BBB', 'ZERO'], 'AAA']]) {
+        await select.selectOption(metric);
+        assert.equal(await details.getByRole('status').innerText(), label + ' uses 2 of 5 selected peers.');
+        assert.deepEqual(await details.locator('[data-peer-state="included"]').allTextContents(), included);
+        assert.deepEqual(await details.locator('[data-peer-state="excluded"]').allTextContents(), [excluded]);
+        assert.deepEqual(await details.locator('[data-peer-state="missing"]').allTextContents(), ['NOPX', 'NOSEC']);
+      }
+      assert.equal(await details.evaluate(n => n.scrollWidth <= n.clientWidth + 1), true);
+      assert.deepEqual(fixture.seen, calls);
+      assert.deepEqual(await usageCharges(page), charges);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+  test(`VALUE retains the exhausted analysis gate at ${width}px`, async () => {
+    const fixture = valuePeerFixture(), phone = width === 390;
+    const {ctx, page} = await boot({width, phone, plan: {tier: 'free', used: 5}, intercept: fixture.intercept});
+    try {
+      const initialCalls = [...fixture.seen];
+      await command(page, phone ? 'COMPS' : 'VALUE');
+      await page.locator('#fx-page-body .fxp-lock').waitFor();
+      assert.equal(await page.locator('.fx-an-peer-coverage').count(), 0);
+      assert.deepEqual(fixture.seen, initialCalls);
+    } finally { await ctx.close(); }
+  });
+}
+
+test('VALUE explains selected peers when none qualify, and distinguishes no selected peers', async () => {
+  const fixture = valuePeerFixture();
+  const {ctx, page} = await boot({width: 1365, plan: {tier: 'pro'}, intercept: fixture.intercept,
+    seed: {'fx-term-value': JSON.stringify({sym: 'AAPL', peers: 'NOPX NOSEC'})}});
+  try {
+    await command(page, 'VALUE');
+    const details = page.locator('.fx-an-peer-coverage');
+    const summary = details.getByText('Inspect peer coverage', {exact: true});
+    await summary.click({timeout: 3500});
+    assert.equal(await details.getByRole('status').innerText(), 'P/E uses 0 of 2 selected peers. No median is available.');
+    assert.deepEqual(await details.locator('[data-peer-state="missing"]').allTextContents(), ['NOPX', 'NOSEC']);
+    await page.getByRole('textbox', {name: 'Peers', exact: true}).fill('AAPL');
+    await page.getByRole('button', {name: 'Use peers', exact: true}).click();
+    await page.clock.runFor(600);
+    await page.getByText('No peer symbols in this comparison.', {exact: true}).waitFor();
+    assert.equal(await details.count(), 0);
+  } finally { await ctx.close(); }
 });
+
+for (const width of [1365, 390]) {
+  test(`Chart toolbar: range, tool and compare preserve keyboard focus after redraw at ${width}px`, async () => {
+    const phone = width === 390;
+    const {ctx, page, errors} = await boot({width, height: phone ? 844 : 980, phone, blockSockets: true, url: '#chart/AAPL'});
+    try {
+      const pageView = page.locator('#fx-page');
+      const control = name => pageView.getByRole('button', {name, exact: true});
+      const focused = locator => locator.evaluate(btn => btn === document.activeElement);
+      const activate = async locator => { await locator.focus(); await page.keyboard.press('Enter'); };
+      const route = () => new URL(page.url()).hash;
+      const short = control('1M');
+      await activate(short);
+      assert.equal(await short.getAttribute('aria-pressed'), 'true');
+      assert.equal(await focused(short), true, 'range redraw holds the same keyboard control');
+      assert.match(await pageView.locator('.pg-note').first().textContent(), /21 sessions/);
+      await page.keyboard.press('Tab');
+      assert.equal(await focused(control('3M')), true, 'Tab goes to the next range instead of restarting the page');
+
+      const measure = control('Measure');
+      await activate(measure);
+      assert.equal(await measure.getAttribute('aria-pressed'), 'true');
+      assert.equal(await focused(measure), true, 'tool redraw holds the same keyboard control');
+
+      const compare = control('Compare %');
+      if (phone) await compare.tap(); else await activate(compare);
+      assert.equal(await compare.getAttribute('aria-pressed'), 'true');
+      if (!phone) assert.equal(await focused(compare), true, 'button retains focus immediately and after the comparison arrives');
+      await pageView.getByText('Each line starts at 0%', {exact: false}).waitFor();
+      if (!phone) assert.equal(await focused(compare), true);
+
+      const remove = control('Remove SPY'), add = control('+ Add market');
+      await activate(remove);
+      assert.equal(await remove.count(), 0, 'the comparison was removed');
+      assert.equal(await focused(add), true, 'removing the focused comparison leaves focus on Add market');
+      assert.equal(route(), '#chart/AAPL');
+      await page.keyboard.press('Enter');
+      await page.getByRole('dialog',{name:'Compare with…'}).waitFor();
+      await page.locator('#fx-finder-close').click();
+      assert.equal(route(), '#chart/AAPL');
+      const price=control('Price'); await activate(price);
+      assert.equal(await focused(price), true);
+      assert.equal(await price.getAttribute('aria-pressed'), 'true');
+      assert.equal(await pageView.locator('.pg-chart svg').count(), 1);
+      const outside = control('Change market ▸');
+      await outside.focus();
+      await control('3M').evaluate(button => button.click());
+      assert.equal(await focused(outside), true, 'redraw cannot steal focus from outside the toolbar');
+      assert.equal(await control('3M').getAttribute('aria-pressed'), 'true');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+}

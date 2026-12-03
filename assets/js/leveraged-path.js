@@ -23,6 +23,13 @@
     return v === 0 ? 0 : v;
   }
 
+  function parseStartingValue(text) {
+    const raw = String(text == null ? '' : text).trim();
+    // Validate the whole group before removing separators: "1,5" must never become 15.
+    if (raw.includes(',') && !/^(?:\+\s*\$?\s*|\$\s*\+?\s*)?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(raw)) return NaN;
+    return parseNumber(raw.replace(/,/g, ''));
+  }
+
   // "10, -10" or "+3 −3" or "1;2;-1" -> [10, -10]; null when any part is not a number.
   function parseMoves(text) {
     const parts = String(text == null ? '' : text).split(/[,;\n]+|\s+(?=[+\-−–]?\d)/).map((s) => s.trim()).filter(Boolean);
@@ -39,7 +46,7 @@
     if (moves.some((m) => m <= -100 || m > 100)) return 'Each daily move must be above −100% and at most 100%.';
     if (!Number.isInteger(repeat) || repeat < 1 || repeat > 50) return 'Enter a whole number of repeats from 1 to 50.';
     if (moves.length * repeat > MAX_DAYS) return `That is more than ${MAX_DAYS} days; use fewer moves or repeats.`;
-    if (!Number.isFinite(start) || start <= 0 || start > 1e9) return 'Enter a starting value above 0.';
+    if (!Number.isFinite(start) || start <= 0 || start > 1e9) return 'Enter a starting value above 0 and up to 1 billion. Use a dot for decimals and commas only for thousands (1,000.50).';
     return '';
   }
 
@@ -100,7 +107,7 @@
         leverage: parseNumber(f('levMult').value, true),
         moves: parseMoves(f('levMoves').value),
         repeat: parseNumber(f('levRepeat').value),
-        start: parseNumber(f('levStart').value.replace(/,/g, '')),
+        start: parseStartingValue(f('levStart').value),
       };
     }
     function render() {

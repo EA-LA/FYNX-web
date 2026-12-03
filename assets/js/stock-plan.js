@@ -31,7 +31,12 @@
       var fit = Math.floor(account / entry);
       cash = { shares: fit, cost: fit * entry, loss: fit * risk, lossPct: (fit * risk) / account * 100 };
     }
-    return { long: long, shares: shares, dp: dp, targets: targets, cash: cash, streak: streak(account, input.riskPercent) };
+    // Percentage at the calculated whole-share size, not the requested budget or cash-limited size.
+    var lossAtStop = shares * risk;
+    var actualRiskPct = lossAtStop / account * 100;
+    if (!Number.isFinite(account) || !Number.isFinite(lossAtStop) || !Number.isFinite(actualRiskPct) ||
+        (shares > 0 && !(actualRiskPct > 0))) actualRiskPct = null;
+    return { long: long, shares: shares, dp: dp, targets: targets, cash: cash, actualRiskPct: actualRiskPct, streak: streak(account, input.riskPercent) };
   }
 
   // Losing streak when every trade is re-sized to risk the same % of the current balance:
@@ -71,6 +76,10 @@
     if (n > 0 && n < 0.05) return "<0.1%";
     return "+" + (n >= 1e9 ? n.toExponential(2) : n.toFixed(1)) + "%";
   }
+  function sizedRiskLabel(n) {
+    if (n > 0 && n < 0.01) return "<0.01%";
+    return (n >= 1e9 ? n.toExponential(2) : n.toFixed(2)) + "%";
+  }
   function price(n, dp) {
     return n.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
   }
@@ -90,6 +99,11 @@
     var body = doc.getElementById("stockPlanBody");
     body.textContent = "";
     if (!p) { box.hidden = true; return null; }
+
+    if (p.actualRiskPct != null) {
+      body.appendChild(el(doc, "div", "Risk at calculated share count: " + sizedRiskLabel(p.actualRiskPct) +
+        " of the account if filled at the stop, before costs and price gaps.", "stock-plan-note stock-plan-sized-risk"));
+    }
 
     if (p.shares > 0) {
       var table = el(doc, "table", null, "stock-plan-table");

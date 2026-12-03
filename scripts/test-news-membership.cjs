@@ -266,3 +266,79 @@ test('paid research save does not mistake edits during a pending request for the
     assert.equal(draft(), null);
   } finally { h.close(); }
 });
+
+const bookmarkDraft = (overrides = {}) => ({ article, ownerUid: 'owner', requestId: 'original-request', notes: 'Verify the source before London.',
+  labels: 'EURUSD, rates', createdAt: Date.now(), returnPath: '/news.html', ...overrides });
+const bookmarkPaid = { mode: 'live', tier: 'starter', plans: PLANS, features: { researchNotesVersion: 1 } };
+test('paid bookmark reopen restores only after verification and retries with the original citation and request ID', async () => {
+  let verify;
+  const draft = bookmarkDraft();
+  const h = harness({ user: true, draft, call: data => data.action === 'status' ? new Promise(resolve => { verify = resolve; }) : undefined });
+  try {
+    h.doc.getElementById('start').focus();
+    const opened = h.api.saveResearch({ ...article, title: 'Updated story title', source: 'New attribution' });
+    await tick();
+    const note = h.doc.querySelector('[name="notes"]');
+    assert.equal(note.value, '');
+    assert.equal(h.doc.querySelector('button[form]'), null);
+    verify(bookmarkPaid); await opened;
+    assert.equal(note.value, draft.notes);
+    assert.equal(h.doc.querySelector('[name="labels"]').value, draft.labels);
+    assert.equal(h.doc.querySelector('#newsMembershipSource strong').textContent, article.title);
+    assert.match(h.doc.querySelector('[role="status"]').textContent, /Restored the unsaved research draft/);
+    assert.equal(h.doc.activeElement, h.doc.querySelector('.news-member-close'));
+    assert.deepEqual(h.calls.map(c => c.action), ['status']);
+    assert.deepEqual(JSON.parse(h.win.sessionStorage.getItem(DRAFT_KEY)), draft, 'passive restore does not extend expiry');
+    h.doc.querySelector('.news-member-close').click();
+    assert.equal(h.doc.activeElement.id, 'start');
+    const reopened = h.open(); await tick(); verify(bookmarkPaid); await reopened;
+    h.submit(); await tick();
+    assert.deepEqual(h.calls.at(-1), saveRequest(normalizeArticle(article), draft.labels, draft.notes, 'owner', draft.requestId));
+  } finally { h.close(); }
+});
+
+for (const scenario of ['retry', 'input before retry', 'input during retry', 'anonymous claim', 'expiry during retry', 'account changes', 'story changes', 'denied', 'guest']) {
+  test('bookmark draft restore respects ' + scenario, async () => {
+    let resolve, attempts = 0;
+    const draft = bookmarkDraft(scenario === 'anonymous claim' ? { ownerUid: null, claimOnSignIn: true } :
+      scenario === 'expiry during retry' ? { createdAt: Date.now() - (2 * 60 * 60 * 1000 - 30000) } :
+      scenario === 'retry' ? { labels: '' } : {});
+    const h = harness({ user: scenario !== 'guest', draft, call: data => {
+      if (data.action !== 'status') return;
+      if (!attempts++ && /retry|anonymous claim/.test(scenario)) throw Error('Temporary error');
+      return new Promise(r => { resolve = r; });
+    } });
+    const realNow = Date.now;
+    try {
+      const opened = scenario === 'story changes' ? h.api.saveResearch({ ...article, url: 'https://example.invalid/another-story' }) : h.open();
+      await tick();
+      const notes = h.doc.querySelector('[name="notes"]');
+      const type = () => { notes.focus(); notes.value = 'Newer text'; notes.dispatchEvent(new h.win.Event('input', { bubbles: true })); };
+      if (scenario === 'input before retry') type();
+      if (/retry|anonymous claim/.test(scenario)) {
+        await opened;
+        assert.equal(notes.value, scenario === 'input before retry' ? 'Newer text' : '');
+        h.doc.querySelector('button.news-member-secondary').click();
+        await tick();
+      }
+      if (scenario === 'guest') {
+        await opened;
+        assert.equal(notes.value, '');
+        assert.equal(h.calls.length, 0);
+        assert.equal(h.doc.querySelector('button[form]'), null);
+        return;
+      }
+      if (scenario === 'input during retry') type();
+      if (scenario === 'expiry during retry') Date.now = () => realNow() + 60000;
+      if (scenario === 'account changes') h.changeUser({ uid: 'different' });
+      resolve(scenario === 'denied' ? { ...bookmarkPaid, tier: null } : bookmarkPaid);
+      await opened; await tick();
+      assert.equal(notes.value, scenario === 'retry' ? draft.notes : scenario.startsWith('input') ? 'Newer text' : '');
+      if (scenario === 'retry') assert.equal(h.doc.querySelector('[name="labels"]').value, '', 'intentionally removed labels stay removed');
+      if (scenario.startsWith('input')) assert.equal(h.doc.activeElement, notes);
+      assert.equal(h.calls.length, /retry|anonymous claim/.test(scenario) ? 2 : 1);
+      assert.ok(h.calls.every(c => c.action === 'status'));
+      if (scenario === 'denied' || scenario === 'account changes') assert.equal(h.doc.querySelector('button[form]'), null);
+    } finally { Date.now = realNow; h.close(); }
+  });
+}

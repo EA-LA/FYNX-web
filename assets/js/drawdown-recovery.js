@@ -81,7 +81,7 @@
     const box = doc.getElementById('ddrBox');
     if (!box) return;
     const f = (id) => doc.getElementById(id);
-    const status = f('ddrStatus'), body = f('ddrBody'), note = f('ddrNote'), balHead = f('ddrBalHead');
+    const status = f('ddrStatus'), body = f('ddrBody'), note = f('ddrNote'), balHead = f('ddrBalHead'), lossHead = f('ddrLossHead');
     function render() {
       const riskPct = parseNumber(f('ddrRisk').value, '%');
       const rr = parseNumber(f('ddrRR').value, 'R');
@@ -90,6 +90,8 @@
       const res = rows({ riskPct: riskPct == null ? NaN : riskPct, rr: rr == null ? NaN : rr, drawdown, balance });
       body.textContent = '';
       if (res.error) {
+        balHead.hidden = true;
+        lossHead.hidden = true;
         status.textContent = res.error;
         status.hidden = false;
         note.textContent = '';
@@ -98,11 +100,12 @@
       status.hidden = true;
       const showBal = balance != null;
       balHead.hidden = !showBal;
+      lossHead.hidden = !showBal;
       for (const r of res.rows) {
         const tr = doc.createElement('tr');
         if (r.yours) tr.className = 'ddr-yours';
         const cells = [r.drawdown + '%', pct(r.gain), String(r.losses), String(r.wins)];
-        if (showBal) cells.splice(1, 0, money(r.left));
+        if (showBal) cells.splice(1, 0, money(r.left), money(r.needed));
         cells.forEach((text, i) => {
           const td = doc.createElement(i === 0 ? 'th' : 'td');
           if (i === 0) td.scope = 'row';

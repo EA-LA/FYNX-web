@@ -323,6 +323,12 @@ function renderCustomExit(){
   const sign = rounded < 0 ? "−" : rounded > 0 ? "+" : "";
   const amount = Math.abs(rounded).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
   result.textContent = "Net result after costs: " + sign + "$" + amount + " (" + (rounded > 0 ? "profit" : rounded < 0 ? "loss" : "break-even at cent precision") + ").";
+  const absoluteMove = Math.abs(moved);
+  const formattedMove = absoluteMove < 0.01 ? "less than 0.01" : absoluteMove.toLocaleString("en-US", {maximumFractionDigits: 2});
+  const moveText = moved === 0 ? "0 pips (unchanged)" :
+    formattedMove + (formattedMove === "1" ? " pip " : " pips ") +
+    (moved > 0 ? "in your favor" : "against your trade");
+  result.textContent += " Price move: " + moveText + ".";
 }
 
 document.getElementById("customExit").addEventListener("input", renderCustomExit);

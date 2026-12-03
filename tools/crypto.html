@@ -595,9 +595,24 @@
         breakEvenPrice = entryPrice * (1 - feeRate) / (1 + feeRate);
       }
 
+      // Finite inputs can still overflow or underflow intermediate calculations.
+      const rangeError = () => {
+        resultArea.className = "result-box";
+        resultArea.innerHTML = `<div class="result-line"><strong>Error:</strong> These values exceed the supported calculation range. Try less extreme values.</div>`;
+      };
+      if (![quantity, entryValue, exitValue, entryFee, exitFee, totalFees, grossPnL, netPnL, roi, breakEvenPrice].every(Number.isFinite) ||
+          [quantity, entryValue, exitValue, breakEvenPrice].some(value => value <= 0)) {
+        rangeError();
+        return;
+      }
+
       const priceDp = pricePlaces([entryPriceInput.value, exitPriceInput.value], Math.min(entryPrice, exitPrice, breakEvenPrice));
       const price = value => "$" + Number(value).toLocaleString("en-US", { minimumFractionDigits: priceDp, maximumFractionDigits: priceDp });
       const moveRows = cryptoMoveTable({ capital, entryPrice, exitPrice, feeRate, tradeType });
+      if (moveRows.some(row => row.price <= 0 || ![row.price, row.net, row.roi, row.move].every(Number.isFinite))) {
+        rangeError();
+        return;
+      }
       const planHtml = cryptoPlanCheck({ capital, entryPrice, feeRate, tradeType, netPnL, price });
 
       const pnlClass = netPnL >= 0 ? "profit" : "loss";
@@ -670,8 +685,9 @@
           notes.push("Target profit must be a number above 0.");
         } else {
           const exit = long ? entryPrice * (1 + feeRate + target / capital) / (1 - feeRate) : entryPrice * (1 - feeRate - target / capital) / (1 + feeRate);
-          if (exit > 0) rows.push(["Exit price for +" + money(target), price(exit), move(exit)]);
-          else notes.push("A short of " + money(capital) + " cannot make " + money(target) + ": even if the price fell to 0 the most it could make after fees is " + money(capital * (1 - feeRate)) + ".");
+          if (!long && exit <= 0) notes.push("A short of " + money(capital) + " cannot make " + money(target) + ": even if the price fell to 0 the most it could make after fees is " + money(capital * (1 - feeRate)) + ".");
+          else if (!(exit > 0) || ![exit, (exit / entryPrice - 1) * 100].every(Number.isFinite)) notes.push("Target profit exceeds the supported calculation range.");
+          else rows.push(["Exit price for +" + money(target), price(exit), move(exit)]);
         }
       }
       if (stopText || badStop) {
@@ -682,9 +698,16 @@
           notes.push("For a " + (long ? "long the stop goes below" : "short the stop goes above") + " the entry price of " + price(entryPrice) + ".");
         } else {
           const atStop = netAt(stop);
-          rows.push(["Loss at stop", "−" + money(Math.abs(atStop)), move(stop) + ", " + signedPct(atStop / capital * 100) + " of the stake"]);
-          if (netPnL > 0 && atStop < 0) rows.push(["Reward to risk", fmt(netPnL / Math.abs(atStop), 2, 2) + " : 1", "net profit at your exit ÷ net loss at the stop"]);
-          else if (netPnL <= 0) notes.push("Reward to risk needs an exit that ends in profit after fees.");
+          if (![atStop, (stop / entryPrice - 1) * 100, atStop / capital * 100].every(Number.isFinite)) {
+            notes.push("Stop price exceeds the supported calculation range.");
+          } else {
+            rows.push(["Loss at stop", "−" + money(Math.abs(atStop)), move(stop) + ", " + signedPct(atStop / capital * 100) + " of the stake"]);
+            if (netPnL > 0 && atStop < 0) {
+              const ratio = netPnL / Math.abs(atStop);
+              if (Number.isFinite(ratio)) rows.push(["Reward to risk", fmt(ratio, 2, 2) + " : 1", "net profit at your exit ÷ net loss at the stop"]);
+              else notes.push("Reward to risk exceeds the supported calculation range.");
+            } else if (netPnL <= 0) notes.push("Reward to risk needs an exit that ends in profit after fees.");
+          }
         }
       }
       return `<div class="plan-wrap" id="planCheck">

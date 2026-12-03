@@ -232,6 +232,74 @@ function redactUnverifiedJournalMoney(result){
  if(Array.isArray(safe.rows))safe.rows=safe.rows.map(row=>Object.hasOwn(row,'netPL')?{...row,netPL:null}:row);
  return safe;
 }
+function renderReviewChecklistDownload(area,result,historical){
+ if(selected!=='review'||!user||!entitled())return;
+ const keys=definitions.review.filter(([, , ,type])=>type==='checkbox');
+ const {completed,missing}=result;
+ if(!Array.isArray(completed)||!Array.isArray(missing)||completed.length+missing.length!==keys.length)return;
+ const done=new Set(completed),todo=new Set(missing);
+ // Older or incomplete results must not be presented as a verified five-item checklist.
+ if(keys.some(([key])=>done.has(key)===todo.has(key)))return;
+ const lines=[
+  'FYNX Pro - Trading Process Review',
+  historical?'Saved checklist result':'Current checklist result',
+  `Checklist: ${done.size} of ${keys.length} complete`,
+  '',
+  ...keys.map(([key,label])=>(done.has(key)?'Complete: ':'Not checked: ')+label),
+  '',
+  'Personal notes and workspace name are not included.',
+  'Self-assessment of your trading process, not a performance rating.',
+  ''
+ ];
+ const uid=user.uid,epoch=authEpoch,revision=inputRevision;
+ const button=node('button','Download checklist (.txt)','secondary');
+ button.type='button';
+ button.onclick=()=>{
+  if(!button.isConnected||!accountIsCurrent(uid,epoch)||revision!==inputRevision||selected!=='review'||!hasCurrentResult||!entitled())return;
+  let url;
+  const link=node('a');
+  try{
+   url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));
+   link.href=url;link.download='fynx-trading-process-checklist.txt';link.hidden=true;
+   document.body.append(link);link.click();
+  }catch{status('Checklist download could not start. Please try again.');}
+  finally{link.remove();if(url)setTimeout(()=>URL.revokeObjectURL(url),5000);}
+ };
+ const help=node('p','Downloads the five checklist statuses. Your notes and workspace name stay out of the file.');
+ area.append(help,button);
+}
+function renderScenarioDelta(area,rows,historical){
+ if(selected!=='scenarios'||!user||!entitled()||!Array.isArray(rows))return;
+ const metrics=[['units','Position units'],['lossAtStop','Modeled stop loss'],['profitAtTarget','Modeled target gain']];
+ const byMultiplier=new Map();
+ for(const row of rows){
+  if(![0.5,1,1.5,2].includes(row?.riskMultiplier))continue;
+  const multiplier=row.riskMultiplier;
+  if(byMultiplier.has(multiplier)){byMultiplier.set(multiplier,null);continue;}
+  byMultiplier.set(multiplier,metrics.every(([key])=>Number.isFinite(row[key])&&row[key]>=0)?row:null);
+ }
+ const reference=byMultiplier.get(1),choices=[0.5,1.5,2].filter(n=>byMultiplier.get(n));
+ if(!reference||!choices.length)return;
+ const uid=user.uid,epoch=authEpoch,revision=inputRevision;
+ const panel=node('details',undefined,'scenario-delta');
+ panel.append(node('summary','Compare with the 1× scenario'),node('p',(historical?'Saved scenario result. ':'')+'Differences are the selected scenario minus 1×. Stop and target amounts use your account currency. These are model estimates before fees and slippage, not advice.'));
+ const field=node('label','Scenario to compare with 1×','saved-tool-filter'),select=node('select');
+ const placeholder=node('option','Choose a scenario');placeholder.value='';select.append(placeholder);
+ for(const n of [0.5,1.5,2]){const available=choices.includes(n),o=node('option',n+'× requested risk'+(available?'':' (comparison unavailable)'));o.value=String(n);o.disabled=!available;select.append(o);}
+ field.append(select);panel.append(field);
+ const comparison=node('div',undefined,'metric-grid');comparison.setAttribute('aria-live','polite');panel.append(comparison);
+ select.onchange=()=>{
+  comparison.replaceChildren();
+  if(!accountIsCurrent(uid,epoch)||revision!==inputRevision||selected!=='scenarios'||!hasCurrentResult||!entitled()){panel.remove();return;}
+  const row=byMultiplier.get(Number(select.value));
+  if(!row||row===reference)return;
+  for(const [key,label] of metrics){
+   const delta=row[key]-reference[key],value=delta===0?'0 (no change)':(delta>0?'+':'')+fmt(delta,key);
+   const metric=node('div',undefined,'metric');metric.append(node('small',label+' difference'),node('strong',value));comparison.append(metric);
+  }
+ };
+ area.append(panel);
+}
 function render(result,simulationInput=null,historical=false){clearExportUrl();hasCurrentResult=true;const area=$('result');area.replaceChildren();if(result.csv!==undefined){if(result.dateRange){const {startDate,endDate}=result.dateRange;const range=startDate&&endDate?startDate+' through '+endDate:startDate?'On or after '+startDate:'On or before '+endDate;area.append(node('p','Recorded dates: '+range+'.'));if(result.rows===0){area.append(node('p','No Journal entries match these recorded dates.'));return;}}const a=node('a',`Download ${result.rows} journal entries (.csv)`,'primary');const url=URL.createObjectURL(new Blob([result.csv],{type:'text/csv;charset=utf-8'}));exportUrl=url;a.href=url;a.download='fynx-journal.csv';a.addEventListener('click',()=>setTimeout(()=>{expireExport(url);},60000),{once:true});area.append(a);return;}
  const unit=selected==='analytics'?journalUnit(result):null;
  let shownNotice=result.notice;
@@ -268,12 +336,15 @@ function render(result,simulationInput=null,historical=false){clearExportUrl();h
   table.append(tbody);wrap.append(table);area.append(wrap);
  }
  renderPortfolioDrivers(area,result.rows);
+ renderScenarioDelta(area,result.scenarios,historical);
  if(result.symbols){const list=node('ul');result.symbols.forEach(symbol=>{const li=node('li'),a=node('a',symbol+' — research news ↗︎');a.href='/tools/symbol-news.html?q='+encodeURIComponent(symbol);li.append(a);list.append(li);});area.append(list);}
- for(const key of ['completed','missing'])if(result[key])area.append(node('p',`${title(key)}: ${result[key].join(', ')||'None'}`));if(result.notes)area.append(node('p',result.notes));if(shownNotice)area.append(node('p',shownNotice));}
+ for(const key of ['completed','missing'])if(result[key])area.append(node('p',`${title(key)}: ${result[key].join(', ')||'None'}`));if(result.notes)area.append(node('p',result.notes));if(shownNotice)area.append(node('p',shownNotice));renderReviewChecklistDownload(area,result,historical);}
+let savedDateFormatter;
 function journalSnapshotDate(createdAt){
  const date=new Date(Number.isFinite(createdAt)?createdAt:NaN);
  if(!Number.isFinite(date.valueOf()))return node('span','Save date unavailable');
- const time=node('time',new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}).format(date)+' UTC');
+ savedDateFormatter??=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'});
+ const time=node('time',savedDateFormatter.format(date)+' UTC');
  time.dateTime=date.toISOString();
  return time;
 }
@@ -319,12 +390,16 @@ function releaseOperation(operation){
  if(!operation||busy!==operation)return;
  busy=null;
  for(const [button,wasDisabled] of operation.buttonStates)if(button.isConnected)button.disabled=wasDisabled;
+ const keep=operation.focusableSave;
+ if(keep?.isConnected)keep.removeAttribute('aria-disabled');
 }
-async function perform(fn){
+async function perform(fn,focusableSave){
  if(busy)return;
- const operation={epoch:authEpoch,buttonStates:new Map([...document.querySelectorAll('button')].map(b=>[b,b.disabled]))};
+ const operation={epoch:authEpoch,focusableSave,buttonStates:new Map([...document.querySelectorAll('button')].map(b=>[b,b.disabled]))};
  busy=operation;
- for(const button of operation.buttonStates.keys())button.disabled=true;
+ // Native disabling can drop keyboard focus. The busy guard still blocks duplicates.
+ for(const button of operation.buttonStates.keys())if(button!==focusableSave)button.disabled=true;
+ focusableSave?.setAttribute('aria-disabled','true');
  status('Working…');
  try{await fn();}
  catch(e){if(operation.epoch===authEpoch)status(e.message||'Unable to complete the request. Please retry.');}
@@ -364,7 +439,16 @@ function filterSaved(){
  }
  $('savedSearchCount').textContent=query||tool?`${matches} of ${entries.length} saved workspaces match.`:`${entries.length} saved workspaces shown.`;
 }
+function sortSavedWorkspaces(rows){
+ const order=$('savedSort').value;
+ const savedAt=row=>Number.isFinite(row.createdAt)&&Number.isFinite(new Date(row.createdAt).valueOf())?row.createdAt:Infinity;
+ const ordered=rows.slice();
+ if(order==='oldest')ordered.sort((a,b)=>savedAt(a)-savedAt(b)||a.index-b.index);
+ if(order==='name')ordered.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'})||a.index-b.index);
+ for(const row of ordered)$('savedItems').append(row.element);
+}
 function clearSavedView(message){
+ $('savedSort').onchange=null;
  $('savedSearchControls').hidden=true;$('savedSearchCount').textContent='';$('savedItems').replaceChildren(node('p',message));
 }
 function savedActionContexts(items){
@@ -379,6 +463,52 @@ function savedActionContexts(items){
   const index=(seen.get(group)||0)+1;seen.set(group,index);
   return label+' ('+index+' of '+count+')';
  });
+}
+function compareSavedWatchlists(items,labels,isCurrent){
+ const allowed=()=>isCurrent()&&state.plans[state.tier]?.products?.includes('watchlist');
+ if(!allowed())return null;
+ const records=new Map();
+ for(const [index,item] of items.entries()){
+  if(item.product!=='watchlist'||item.locked===true||typeof item.id!=='string'||!item.id||records.has(item.id))continue;
+  const symbols=item.result?.symbols;
+  if(!Array.isArray(symbols)||!symbols.length||symbols.length>30||symbols.some(value=>typeof value!=='string'||!value.trim()))continue;
+  records.set(item.id,{label:labels[index],symbols:[...new Set(symbols.map(value=>value.trim().toUpperCase()))].sort()});
+ }
+ if(records.size<2)return null;
+ const panel=node('details',null,'saved-watchlist-compare');
+ panel.append(node('summary','Compare saved watchlists'),node('p','See which symbols are shared or unique. This uses the saved lists already loaded here, not live prices.'));
+ const controls=['First saved watchlist','Second saved watchlist'].map(label=>{
+  const field=node('label',label,'saved-tool-filter'),select=node('select');
+  const placeholder=node('option','Choose a watchlist');placeholder.value='';select.append(placeholder);
+  for(const [id,record] of records){const option=node('option',record.label);option.value=id;select.append(option);}
+  field.append(select);panel.append(field);return select;
+ });
+ const status=node('p','Choose two different watchlists.');
+ status.setAttribute('role','status');status.setAttribute('aria-atomic','true');
+ const results=node('div',null,'saved-watchlist-results');
+ panel.append(status,results);
+ const update=()=>{
+  results.replaceChildren();
+  if(!allowed()){panel.remove();return;}
+  const [a,b]=controls.map(control=>records.get(control.value));
+  if(!a||!b||a===b){status.textContent='Choose two different watchlists.';return;}
+  const first=new Set(a.symbols),second=new Set(b.symbols);
+  const groups=[
+   ['Shared',a.symbols.filter(symbol=>second.has(symbol))],
+   ['Only in first',a.symbols.filter(symbol=>!second.has(symbol))],
+   ['Only in second',b.symbols.filter(symbol=>!first.has(symbol))]
+  ];
+  for(const [label,symbols] of groups){
+   const group=node('section');
+   group.append(node('h4',label+' ('+symbols.length+')'));
+   if(!symbols.length)group.append(node('p','None'));
+   else{const list=node('ul');list.append(...symbols.map(symbol=>node('li',symbol)));group.append(list);}
+   results.append(group);
+  }
+  status.textContent=groups.map(([label,symbols])=>label+': '+symbols.length).join('. ')+'.';
+ };
+ for(const control of controls)control.addEventListener('change',update);
+ return panel;
 }
 async function loadSaved(revision=membershipRevision){
  if(revision!==membershipRevision)return false;
@@ -399,7 +529,13 @@ async function loadSaved(revision=membershipRevision){
  }
  if(epoch!==authEpoch)throw Error('Account changed. Please retry.');
  if(!current())return false;
- $('savedSearchControls').hidden=false;$('savedItems').replaceChildren(node('p',`${d.items.length} / ${d.limit} saved`));const actionContexts=savedActionContexts(d.items);for(const [index,item] of d.items.entries()){const el=node('article');el.dataset.product=String(item.product||'');el.dataset.search=(String(item.name||'')+' '+(catalog[item.product]?.[0]||item.product||'')).toLocaleLowerCase();el.append(node('strong',item.name),node('p',catalog[item.product]?.[0]||item.product));const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!accountIsCurrent(uid,epoch)){status('Account changed. Please retry.');return;}if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;render(item.result,null,true);if(item.product==='analytics')renderJournalSnapshot(item.result,item.createdAt);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
+ $('savedSearchControls').hidden=false;$('savedItems').replaceChildren(node('p',`${d.items.length} / ${d.limit} saved`));const actionContexts=savedActionContexts(d.items);
+ const comparison=compareSavedWatchlists(d.items,actionContexts,()=>current()&&accountIsCurrent(uid,epoch));
+ if(comparison)$('savedItems').append(comparison);
+ const rows=[];
+ for(const [index,item] of d.items.entries()){const el=node('article');el.dataset.product=String(item.product||'');el.dataset.search=(String(item.name||'')+' '+(catalog[item.product]?.[0]||item.product||'')).toLocaleLowerCase();el.append(node('strong',item.name),node('p',catalog[item.product]?.[0]||item.product));
+ const savedDate=node('p',undefined,'saved-workspace-date');savedDate.append(journalSnapshotDate(item.createdAt));el.append(savedDate);
+ const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!accountIsCurrent(uid,epoch)){status('Account changed. Please retry.');return;}if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;render(item.result,null,true);if(item.product==='analytics')renderJournalSnapshot(item.result,item.createdAt);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
  // Include the saved record context in each action's accessible name; the short visible labels stay unchanged.
  const actionContext=actionContexts[index];
  for(const [button,label] of [[open,'Open'],[remove,'Delete'],[confirmDelete,'Confirm delete'],[cancelDelete,'Cancel deletion of']])button.setAttribute('aria-label',label+' '+actionContext);
@@ -413,7 +549,14 @@ async function loadSaved(revision=membershipRevision){
    if(epoch!==authEpoch)return;
    const heading=$('savedItems').closest('.saved').querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true});status(message);
   });
- el.append(open,remove,confirmDelete,cancelDelete);$('savedItems').append(el);}filterSaved();return true;}
+ el.append(open,remove,confirmDelete,cancelDelete);
+ rows.push({element:el,index,name:String(item.name||'Untitled workspace'),createdAt:item.createdAt});
+ }
+ sortSavedWorkspaces(rows);
+ filterSaved();
+ $('savedSort').onchange=()=>{if(current()&&accountIsCurrent(uid,epoch)&&state.tier)sortSavedWorkspaces(rows);};
+ return true;
+}
 for(const b of $('productCards').querySelectorAll('button[data-key]')){b.onclick=()=>{selectTool(b.dataset.key);$('workbench').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});};}
 for(const [key,[label]] of Object.entries(catalog)){
  if(key==='export')continue;
@@ -430,15 +573,21 @@ $('saveTool').onclick=()=>perform(async()=>{if(!entitled())throw Error('Sign in 
  if(!saveAttempt||saveAttempt.key!==key)saveAttempt={key,requestId:freshSaveRequestId()};
  // Reuse the same requestId after a lost response, preventing duplicate saved records/quota use.
  const d=(await call({action:'save',accountUid,product,name,input,requestId:saveAttempt.requestId})).data;
- const changed=revision!==inputRevision||product!==selected;
+ const inputsChanged=()=>revision!==inputRevision||product!==selected;
  // A confirmed save returns the analysis for these submitted inputs, just like Run.
- if(!changed)render(d.result,product==='simulation'?input:null);
+ if(!inputsChanged())render(d.result,product==='simulation'?input:null);
  // The write is acknowledged; a failed list refresh is not a failed save.
  saveAttempt=null;
- let message=changed?'Workspace saved with the submitted inputs. Run the current inputs again.':'Workspace saved to your account.';
- try{await loadSaved();}catch(e){if(epoch!==authEpoch)throw e;message+=' '+e.message;}
- if(epoch===authEpoch)status(message);
-});
+ let refreshMessage='';
+ try{await loadSaved();}catch(e){if(epoch!==authEpoch)throw e;refreshMessage=' '+e.message;}
+ if(epoch===authEpoch){
+  // Edits can occur both while saving and while the saved list reloads.
+  const nameChanged=name.trim()!==$('workspaceName').value.trim();
+  const changed=inputsChanged();
+  const message=changed?'Workspace saved with the submitted inputs. Run the current inputs again.':'Workspace saved to your account.';
+  status(message+(nameChanged?' It was saved under the submitted name. The current name is not saved.':'')+refreshMessage);
+ }
+},entitled()&&document.activeElement===$('saveTool')?$('saveTool'):null);
 function navigateStripe(url,checkoutTool){const u=new URL(url);if(u.protocol!=='https:'||!['checkout.stripe.com','billing.stripe.com'].includes(u.hostname))throw Error('Invalid checkout destination.');if(checkoutTool)rememberTool(checkoutTool);location.href=u.href;}
 async function openBilling(action,tier){
  const uid=user?.uid,epoch=authEpoch,tool=selected;
@@ -486,7 +635,7 @@ try {
  billingAuth=config.auth;
  await config.authPersistenceReady;authSDK.onAuthStateChanged(config.auth,async u=>{
   const epoch=++authEpoch,revision=++membershipRevision;releaseOperation(busy);user=u;state={tier:null,plans:{}};
-  saveAttempt=null;$('workspaceName').value='';$('savedSearch').value='';$('savedToolFilter').value='';$('savedSearchControls').hidden=true;$('savedSearchCount').textContent='';$('savedItems').replaceChildren();selectTool(selected,undefined,{reset:true});
+  saveAttempt=null;$('workspaceName').value='';$('savedSearch').value='';$('savedToolFilter').value='';$('savedSort').value='newest';$('savedSort').onchange=null;$('savedSearchControls').hidden=true;$('savedSearchCount').textContent='';$('savedItems').replaceChildren();selectTool(selected,undefined,{reset:true});
   try{
    if(!await refresh(revision)||!await loadSaved(revision))return;
    if(checkoutOutcome()==='complete'){

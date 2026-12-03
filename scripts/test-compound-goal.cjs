@@ -44,3 +44,115 @@ test("goal below the starting balance, unreachable goal, bad inflation", () => {
   assert.ok(none.items.some(t => /Not reached within 100 years/.test(t)));
   assert.match(run("", "80").items[0], /between 0% and 50%/);
 });
+
+
+// Execute the actual inline calculator, with a minimal DOM for synchronous result paths.
+function projectionHarness(page) {
+  const start = page.indexOf("    function formatCurrency(value){");
+  const end = page.indexOf("</script>", start);
+  if (start < 0 || end <= start) throw new Error("calculator script not found");
+  const defaults = { startingBalance: "1000", monthlyDeposit: "200", annualRate: "12",
+    years: "10", compoundFrequency: "12", depositTiming: "end" };
+  const nodes = new Map();
+  const document = {
+    getElementById(id) {
+      if (!nodes.has(id)) nodes.set(id, {
+        value: defaults[id] ?? "", textContent: "", innerHTML: "", hidden: false,
+        disabled: false, validity: { badInput: false }, attrs: {},
+        addEventListener() {}, focus() {},
+        setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; }
+      });
+      return nodes.get(id);
+    }
+  };
+  const run = new Function("document", page.slice(start, end) + "\nreturn calculateCompound;")(document);
+  return { run, get: id => document.getElementById(id) };
+}
+
+test("primary projection rejects missing returns and malformed number inputs, then recovers", () => {
+  const { run, get } = projectionHarness(html);
+  assert.equal(get("endingBalance").textContent, "$49,308.12");
+  for (const id of ["annualRate", "startingBalance", "monthlyDeposit"]) {
+    const previous = get(id).value;
+    get(id).value = "";
+    get(id).validity.badInput = id !== "annualRate";
+    run();
+    assert.equal(get("endingBalance").textContent, "—", id);
+    assert.equal(get("downloadCompoundCsv").disabled, true, id);
+    assert.equal(get("goalBox").hidden, true, id);
+    assert.equal(get(id).attrs["aria-invalid"], "true", id);
+    get(id).value = previous;
+    get(id).validity.badInput = false;
+    run();
+    assert.equal(get(id).attrs["aria-invalid"], undefined, id);
+    assert.equal(get("endingBalance").textContent, "$49,308.12", id);
+    assert.equal(get("downloadCompoundCsv").disabled, false, id);
+  }
+  get("annualRate").value = "0";
+  run();
+  assert.equal(get("endingBalance").textContent, "$25,000.00");
+  get("annualRate").value = "-12";
+  run();
+  assert.ok(!get("downloadCompoundCsv").disabled);
+  assert.ok(!/NaN|∞/.test(get("endingBalance").textContent));
+  get("annualRate").value = "-1200";
+  run();
+  assert.equal(get("endingBalance").textContent, "—");
+  assert.equal(get("annualRate").attrs["aria-invalid"], "true");
+});
+
+test("primary projection clears unrepresentable balances, totals and schedules", () => {
+  for (const values of [
+    { startingBalance: "1e308", annualRate: "1200" },
+    { monthlyDeposit: "1e308", annualRate: "0" },
+    { annualRate: "1e308", compoundFrequency: "365" },
+    { startingBalance: "1e308", monthlyDeposit: "1e307", annualRate: "-12", years: "2" }
+  ]) {
+    const { run, get } = projectionHarness(html);
+    for (const [id, value] of Object.entries(values)) get(id).value = value;
+    run();
+    assert.match(get("summaryText").textContent, /supported numeric range/);
+    for (const id of ["endingBalance", "totalContributions", "totalGrowth", "returnMultiple"]) assert.equal(get(id).textContent, "—", id);
+    assert.match(get("scheduleBody").innerHTML, /No calculation yet/);
+    assert.equal(get("downloadCompoundCsv").disabled, true);
+    assert.equal(get("goalBox").hidden, true);
+  }
+});
+
+test("malformed optional number edits show warnings without discarding the primary projection", () => {
+  const { run, get } = projectionHarness(html);
+  for (const [id, warning, validId, validValue, validResult] of [
+    ["goalAmount", /Enter a goal above/, "inflationRate", "3", /In today's money: \$36,689\.88/],
+    ["inflationRate", /Enter inflation between/, "goalAmount", "100000", /\$420\.37\/month reaches it/]
+  ]) {
+    get(id).value = "";
+    get(id).validity.badInput = true;
+    get(validId).value = validValue;
+    run();
+    assert.equal(get("goalBox").hidden, false, id);
+    assert.match(get("goalList").innerHTML, warning);
+    assert.match(get("goalList").innerHTML, validResult);
+    assert.equal(get("endingBalance").textContent, "$49,308.12");
+    assert.equal(get("downloadCompoundCsv").disabled, false);
+    get(id).validity.badInput = false;
+    get(validId).value = "";
+    run();
+    assert.equal(get("goalBox").hidden, true, id);
+  }
+});
+
+test("optional goal and inflation warnings clear when corrected, including explicit zero inflation", () => {
+  const { run, get } = projectionHarness(html);
+  for (const id of ["goalAmount", "inflationRate"]) get(id).validity.badInput = true;
+  run();
+  assert.match(get("goalList").innerHTML, /Enter a goal above/);
+  assert.match(get("goalList").innerHTML, /Enter inflation between/);
+  get("goalAmount").validity.badInput = false;
+  get("inflationRate").validity.badInput = false;
+  get("goalAmount").value = "100000";
+  get("inflationRate").value = "0";
+  run();
+  assert.match(get("goalList").innerHTML, /\$420\.37\/month reaches it/);
+  assert.match(get("goalList").innerHTML, /In today's money: \$49,308\.12/);
+  assert.doesNotMatch(get("goalList").innerHTML, /Enter a goal above|Enter inflation between/);
+});

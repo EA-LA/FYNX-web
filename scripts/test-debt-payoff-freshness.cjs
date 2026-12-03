@@ -102,7 +102,10 @@ test('invalid calculation errors recover after editing and recalculating', () =>
   el('monthlyPayment').value = '0';
   fire('monthlyPayment', 'input');
   fire('calculateBtn', 'click');
-  assert.match(el('resultStatus').textContent, /valid positive values/);
+  assert.match(el('resultStatus').textContent, /positive loan balance and monthly payment/);
+  assert.equal(el('resultStatus').className, 'result-status error');
+  assert.equal(el('scheduleExportBtn').disabled, true);
+  assert.match(el('scheduleBody').innerHTML, /No payoff schedule yet/);
   el('monthlyPayment').value = '450';
   fire('monthlyPayment', 'input');
   assert.match(el('resultStatus').textContent, /Calculate again/);
@@ -147,7 +150,10 @@ test('an extra payment that rescues a too-low payment is explained, negative ext
   assert.match(el('fasterList').innerHTML, /Without the extra, the debt would never be paid off/);
   el('extraPayment').value = '-5';
   fire('calculateBtn', 'click');
-  assert.match(el('resultStatus').textContent, /valid positive values/);
+  assert.match(el('resultStatus').textContent, /valid non-negative extra payment/);
+  assert.equal(el('resultStatus').className, 'result-status error');
+  assert.equal(el('scheduleExportBtn').disabled, true);
+  assert.match(el('scheduleBody').innerHTML, /No payoff schedule yet/);
 });
 
 

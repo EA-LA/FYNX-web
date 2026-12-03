@@ -57,6 +57,7 @@
  const sizeSide=sizeForm?.querySelector('#liquiditySizeSide');
  const sizeLabel=sizeForm?.querySelector('[data-size-label]');
  const sizeResult=sizeForm?.querySelector('[data-size-result]');
+ const roundTripNote=sizeForm?.querySelector('[data-round-trip-note]');
  const sizePrompt='Enter an order size and check it against the latest snapshot.';
  const sizeUnit=()=>select.value.split('-')[0];
  let sizeCompared=null;
@@ -82,9 +83,28 @@
    invalidateSize('The snapshot changed. Check again to compare against the new quote.');
   }
  }
+ function displayedSize(value,unit){
+  return (value>0&&value<0.000000005?'<0.00000001':number(value,8))+' '+unit;
+ }
+ function roundTripSizeResult(quote,quantity,unit){
+  const both=Math.min(quote.askSize,quote.bidSize);
+  if(quantity>both)return `Your ${number(quantity,8)} ${unit} exceeds the ${displayedSize(both,unit)} covered by both quotes. No round-trip cost is shown.`;
+  const spread=quote.ask-quote.bid,cost=spread*quantity;
+  if(!Number.isFinite(cost))return 'This spread cost cannot be represented at the entered size.';
+  const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+  const estimate=spread>0&&cost<0.01?'less than $0.01':usd.format(cost);
+  return `Spread-only round trip: ${estimate} USD for ${number(quantity,8)} ${unit}. Both quotes display enough size in this snapshot; fees and execution are not included.`;
+ }
  function attachSizeCheck(){
   if(!sizeInput||!sizeSide||!sizeLabel||!sizeResult)return;
   resetSizeForMarket();
+  // Add the third mode only with both its current script and current markup.
+  // An independently cached older version cannot mistake it for a one-way sell.
+  if(roundTripNote){
+   const option=document.createElement('option');
+   option.value='round-trip';option.textContent='Round trip (spread only)';
+   sizeSide.append(option);roundTripNote.hidden=false;
+  }
   function invalidateFromEdit(){
    sizeCompared=null;
    sizeInput.removeAttribute('aria-invalid');
@@ -107,12 +127,21 @@
     sizeResult.textContent='No fresh snapshot. Check again after a successful refresh.';
     return;
    }
+   if(sizeSide.value==='round-trip'&&roundTripNote){
+    sizeResult.textContent=roundTripSizeResult(last,quantity,sizeUnit());
+    sizeCompared=last;
+    return;
+   }
+   if(sizeSide.value!=='buy'&&sizeSide.value!=='sell'){
+    sizeResult.textContent='Choose a supported order side.';
+    return;
+   }
    const buy=sizeSide.value==='buy';
    const displayed=buy?last.askSize:last.bidSize;
    const quote=buy?'best ask':'best bid';
    const unit=sizeUnit();
    const qtyText=number(quantity,8)+' '+unit;
-   const sizeText=(displayed>0&&displayed<0.000000005?'<0.00000001':number(displayed,8))+' '+unit;
+   const sizeText=displayedSize(displayed,unit);
    sizeResult.textContent=quantity<=displayed
     ? `Your ${qtyText} fits within the ${sizeText} displayed at the ${quote}. This is not a fill estimate.`
     : `Your ${qtyText} exceeds the ${sizeText} displayed at the ${quote}. The full size is not shown at that price.`;

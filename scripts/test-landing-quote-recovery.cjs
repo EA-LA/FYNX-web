@@ -106,7 +106,15 @@ test('an empty verified-source snapshot is an unavailable state and never erases
 });
 
 test('the landing page loads the versioned live quote script',()=>{
-  assert.match(html,/src="\/assets\/js\/terminal-landing-live\.js\?v=20261201-shared-news-2"/);
+  const {ASSET_VERSIONS}=require('./build-release-assets.cjs');
+  const expected=ASSET_VERSIONS['assets/js/terminal-landing-live.js'];
+  assert.ok(typeof expected==='string' && expected.length>0,'Release manifest must specify the live quote script version');
+  const dom=new JSDOM(html);
+  try{
+    const scripts=[...dom.window.document.querySelectorAll('script[src]')].filter(script=>script.getAttribute('src').split('?')[0]==='/assets/js/terminal-landing-live.js');
+    assert.equal(scripts.length,1,'Load exactly one live quote script');
+    assert.equal(scripts[0].getAttribute('src'),'/assets/js/terminal-landing-live.js?v='+expected);
+  }finally{dom.window.close();}
 });
 
 test('landing news orders unsorted source stories and retains the newest duplicate within the chosen edition',async()=>{

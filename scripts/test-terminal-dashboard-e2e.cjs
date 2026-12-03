@@ -110,12 +110,14 @@ function harness() {
 let browser;
 test.before(async () => { browser = await chromium.launch({executablePath, args: ['--no-sandbox']}); });
 test.after(async () => { await browser?.close(); });
-async function boot({time = NOW, width = 1600, height = 1100, phone = false, equityData = equities, calendar, omitCalendarViewExport = false} = {}) {
-  const ctx = await browser.newContext({viewport: {width, height}, isMobile: phone, hasTouch: phone}), page = await ctx.newPage();
+async function boot({time = NOW, width = 1600, height = 1100, phone = false, equityData = equities, calendar, omitCalendarViewExport = false, finder = null} = {}) {
+  const ctx = await browser.newContext({viewport: {width, height}, isMobile: phone, hasTouch: phone, serviceWorkers: finder ? 'block' : 'allow'}), page = await ctx.newPage();
+  if (finder) await page.routeWebSocket('**/*', ws => ws.close());
   await page.clock.install({time: new Date(time)});
-  const json = (route, body) => route.fulfill({contentType: 'application/json', body: JSON.stringify(body)});
+  const json = (route, body, status = 200) => route.fulfill({status, contentType: 'application/json', body: JSON.stringify(body)});
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
+    if (finder?.intercept(url, route, json)) return;
     if (calendar && url.pathname.endsWith('/research/calendar.json')) {
       const snapshot = url.origin === ORIGIN ? calendar.fallback : calendar.primary;
       return snapshot ? json(route, snapshot) : route.fulfill({status: 503, body: ''});
@@ -530,4 +532,135 @@ for (const width of [1365, 390]) test(`Terminal header names its NYSE-based hour
       assert.deepEqual(errors, []);
     } finally { await ctx.close(); }
   }
+});
+
+function finderNetwork() {
+  const searches = [], directories = [];
+  return {searches, directories, intercept(url, route, json) {
+    if (url.pathname.endsWith('/world-data/symbols.json')) {
+      directories.push((body, status) => json(route, body, status)); return true;
+    }
+    if (url.pathname === '/fn/market.js' && url.searchParams.get('op') === 'search' && /^(QATEST|QALATE$|QACARD[AB]$|Apple$)/.test(url.searchParams.get('q'))) {
+      searches.push({q: url.searchParams.get('q'), reply: (symbols, status) => json(route, {
+        quotes: symbols.map(symbol => ({symbol, name: symbol + ' fixture', type: 'EQUITY'}))
+      }, status)});
+      return true;
+    }
+    return false;
+  }};
+}
+const finderInput = '#fx-finder-input';
+const finderRows = '#fx-finder-list .fx-find';
+const symbolsShown = page => page.locator(finderRows + ' .fx-sym b').allTextContents();
+async function awaitFinderRequests(page, requests, count) {
+  for (let i = 0; i < 10 && requests.length < count; i++) {
+    await page.clock.runFor(50);
+    await new Promise(resolve => setTimeout(resolve, 25));
+  }
+  assert.equal(requests.length, count, 'exactly the expected number of fixture requests');
+}
+
+test('Finder: latest A/B/A query owns keyboard selection; clear and close cancel pending searches', async () => {
+  const net = finderNetwork(), {ctx, page, errors} = await boot({width: 1365, finder: net});
+  try {
+    await page.click('#fx-find-btn');
+    await awaitFinderRequests(page, net.directories, 1);
+    await net.directories[0]({rows: []});
+    await page.clock.runFor(40);
+    for (const [i, q] of ['QATESTAA', 'QATESTBB', 'QATESTAA'].entries()) {
+      await page.fill(finderInput, q); await page.clock.runFor(270);
+      await awaitFinderRequests(page, net.searches, i + 1);
+    }
+    assert.deepEqual(net.searches.map(r => r.q), ['QATESTAA', 'QATESTBB', 'QATESTAA']);
+    await net.searches[0].reply(['QASTALE']);
+    await net.searches[1].reply([], 404);
+    await page.clock.runFor(120);
+    await net.searches[2].reply(['QACURRENT']);
+    await page.locator(finderRows).filter({hasText: 'QACURRENT fixture'}).waitFor();
+    assert.deepEqual(await symbolsShown(page), ['QACURRENT']);
+    assert.doesNotMatch(await page.textContent('#fx-finder-list'), /unavailable/);
+    await page.press(finderInput, 'Enter');
+    assert.equal(new URL(page.url()).searchParams.get('sym'), 'QACURRENT');
+    await command(page, 'FIND QATESTERROR');
+    await awaitFinderRequests(page, net.searches, 4);
+    await net.searches[3].reply([], 404);
+    await page.getByText(/Worldwide search is unavailable/).waitFor();
+    await page.fill(finderInput, 'QATESTCANCEL');
+    await page.fill(finderInput, '');
+    await page.clock.runFor(400);
+    assert.equal(net.searches.length, 4, 'clearing does not dispatch an obsolete search');
+    await page.fill(finderInput, 'QATESTCLOSE');
+    await page.click('#fx-finder-close');
+    await page.clock.runFor(400);
+    assert.equal(net.searches.length, 4, 'closing cancels the pending dispatch');
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('Finder: late directory enrichment keeps worldwide rows, order, focus, and one search', async () => {
+  const net = finderNetwork(), {ctx, page, errors} = await boot({width: 1365, finder: net});
+  try {
+    await page.click('#fx-find-btn');
+    await awaitFinderRequests(page, net.directories, 1);
+    await page.fill(finderInput, 'QALATE'); await page.clock.runFor(270);
+    await awaitFinderRequests(page, net.searches, 1);
+    await net.searches[0].reply(['QALATE', 'QAWORLD', 'QAWORLDTWO']);
+    const kept = page.locator(finderRows).filter({hasText: 'QAWORLD fixture'});
+    await kept.focus();
+    await net.directories[0]({rows: [['QALATE', 'Directory winner', 'EQUITY', 'Fixture']]});
+    await page.getByText('Directory winner', {exact: true}).waitFor();
+    await page.clock.runFor(400);
+    assert.equal(net.searches.length, 1);
+    assert.deepEqual(await symbolsShown(page), ['QALATE', 'QAWORLD', 'QAWORLDTWO']);
+    assert.equal(await page.locator(finderRows + '.sel .fx-sym b').textContent(), 'QALATE');
+    assert.match(await page.evaluate(() => document.activeElement.textContent), /QAWORLD fixture/);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('Finder: phone Compare reopening cannot pick an old result, and Market Card saves the current result', async () => {
+  const net = finderNetwork(), {ctx, page, errors} = await boot({width: 390, height: 844, phone: true, finder: net});
+  const query = async (value, count) => {
+    await page.fill(finderInput, value); await page.clock.runFor(270);
+    await awaitFinderRequests(page, net.searches, count);
+  };
+  try {
+    await page.locator('.fx-mode').filter({hasText: 'COMPARE'}).tap();
+    await awaitFinderRequests(page, net.directories, 1);
+    await query('Apple', 1);
+    await page.locator(finderRows).filter({hasText: /AAPL/}).first().tap();
+    await page.getByText('Compare AAPL with…', {exact: true}).waitFor();
+    await query('Apple', 2);
+    assert.equal(net.directories.length, 1, 'both picker sessions share the pending archive load');
+    await net.searches[0].reply(['QACOMPAREOLD']);
+    await net.searches[1].reply(['META']);
+    await page.locator(finderRows).filter({hasText: /META fixture/}).waitFor();
+    assert.ok(!(await symbolsShown(page)).includes('QACOMPAREOLD'));
+    await page.locator(finderRows).filter({hasText: /META fixture/}).tap();
+    assert.equal(new URL(page.url()).searchParams.get('cmp'), 'AAPL,META');
+    await page.locator('.fx-mode').filter({hasText: 'ALL'}).tap();
+    await net.directories[0]({}, 404);
+    await page.clock.runFor(120);
+    await page.locator('#fx-mmenu').tap();
+    await page.locator('#fx-edit').tap();
+    await page.locator('#fx-ed-row').tap();
+    await page.locator('.fx-addpanel').first().tap();
+    await page.locator('.fx-pick-card').tap();
+    await page.getByText('Add a card for any market', {exact: true}).waitFor();
+    await awaitFinderRequests(page, net.directories, 2);
+    await query('QACARDA', 3); await query('QACARDB', 4); await query('QACARDA', 5);
+    await net.searches[2].reply(['QACARDOLD']);
+    await net.searches[3].reply([], 404);
+    await net.searches[4].reply(['META']);
+    await page.locator(finderRows).filter({hasText: /META fixture/}).waitFor();
+    assert.deepEqual(await symbolsShown(page), ['META']);
+    await page.locator(finderRows).filter({hasText: /META fixture/}).tap();
+    assert.equal(await page.locator('#tp-card-META').count(), 1);
+    assert.equal(await page.locator('#tp-card-QACARDOLD').count(), 0);
+    assert.equal(await page.evaluate(() => Object.entries(localStorage).some(([k, v]) => k.startsWith('fx-') && v.includes('card:META') && !v.includes('card:QACARDOLD'))), true);
+    await net.directories[1]({rows: [['QACARDA', 'Late archive', 'EQUITY', 'Fixture']]});
+    await page.clock.runFor(400);
+    assert.equal(net.searches.length, 5, 'a closed picker does not rerender or dispatch after directory settlement');
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
 });
