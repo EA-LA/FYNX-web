@@ -540,14 +540,20 @@ $('saveTool').onclick=()=>perform(async()=>{if(!entitled())throw Error('Sign in 
  if(!saveAttempt||saveAttempt.key!==key)saveAttempt={key,requestId:freshSaveRequestId()};
  // Reuse the same requestId after a lost response, preventing duplicate saved records/quota use.
  const d=(await call({action:'save',accountUid,product,name,input,requestId:saveAttempt.requestId})).data;
- const changed=revision!==inputRevision||product!==selected;
+ const inputsChanged=()=>revision!==inputRevision||product!==selected;
  // A confirmed save returns the analysis for these submitted inputs, just like Run.
- if(!changed)render(d.result,product==='simulation'?input:null);
+ if(!inputsChanged())render(d.result,product==='simulation'?input:null);
  // The write is acknowledged; a failed list refresh is not a failed save.
  saveAttempt=null;
- let message=changed?'Workspace saved with the submitted inputs. Run the current inputs again.':'Workspace saved to your account.';
- try{await loadSaved();}catch(e){if(epoch!==authEpoch)throw e;message+=' '+e.message;}
- if(epoch===authEpoch)status(message);
+ let refreshMessage='';
+ try{await loadSaved();}catch(e){if(epoch!==authEpoch)throw e;refreshMessage=' '+e.message;}
+ if(epoch===authEpoch){
+  // Edits can occur both while saving and while the saved list reloads.
+  const nameChanged=name.trim()!==$('workspaceName').value.trim();
+  const changed=inputsChanged();
+  const message=changed?'Workspace saved with the submitted inputs. Run the current inputs again.':'Workspace saved to your account.';
+  status(message+(nameChanged?' It was saved under the submitted name. The current name is not saved.':'')+refreshMessage);
+ }
 },entitled()&&document.activeElement===$('saveTool')?$('saveTool'):null);
 function navigateStripe(url,checkoutTool){const u=new URL(url);if(u.protocol!=='https:'||!['checkout.stripe.com','billing.stripe.com'].includes(u.hostname))throw Error('Invalid checkout destination.');if(checkoutTool)rememberTool(checkoutTool);location.href=u.href;}
 async function openBilling(action,tier){
