@@ -159,6 +159,9 @@
     let data = null, alive = true;
     const head = el('div', 'fc-head'), next = el('div', 'fc-next'), controls = el('div', 'fc-controls'), list = el('div', 'fc-list'), foot = el('p', 'fc-foot');
     const freshness = el('p', 'fc-status'); freshness.setAttribute('role', 'status'); freshness.hidden = true;
+    const resultSummary = el('p', 'fc-status fc-result-summary');
+    resultSummary.setAttribute('role', 'status');
+    resultSummary.setAttribute('aria-atomic', 'true');
     const detail = el('section', 'fc-detail'); detail.hidden = true; detail.setAttribute('aria-label', 'Event intelligence'); detail.tabIndex = -1;
     const requestedEvent = () => { const p = new URLSearchParams(location.search); return p.has('event') ? ([...p].length === 1 && /^[a-f0-9]{64}$/.test(p.get('event')) ? p.get('event') : 'invalid') : null; };
     let selectedID = o.compact ? null : requestedEvent(), detailOpener = null;
@@ -311,14 +314,25 @@
       list.replaceChildren(); const now = Date.now();
       let rows = filtered();
       const savedSchedule = scheduleState(data, now) !== 'current';
-      if (!o.compact) drawExport(rows);
+      const savedEmpty = 'No matching events in the saved schedule. Check the calendar source for current releases.';
+      if (!o.compact) {
+        drawExport(rows);
+        const summary = rows.length === 0 ? (savedSchedule ? savedEmpty : 'No events match these filters.')
+          : rows.length === 1 ? '1 event matches these filters.' : `${rows.length} events match these filters.`;
+        // Timer ticks redraw rows, but an unchanged count should not repeat its announcement.
+        if (resultSummary.textContent !== summary) resultSummary.textContent = summary;
+      }
       let recap = false;
       if (o.compact && !rows.length && st.day === 'upcoming') { // nothing left this week: show the latest releases instead of an empty box
         rows = data.list.filter(e => hasPassed(e, now) && st.imp.has(e.impact === 'other' ? 'low' : e.impact) && (!st.ccy.size || st.ccy.has(e.currency)) && !isAllDay(e)).slice(-o.limit); recap = rows.length > 0;
       }
       if (o.compact) rows = rows.slice(0, o.limit);
       if (recap) list.append(el('p', 'fc-recap', savedSchedule ? 'Past events from the saved schedule:' : 'No more important releases are scheduled until the next week’s calendar is published. Latest releases:'));
-      if (!rows.length) { list.append(el('p', 'fc-status', savedSchedule ? 'No matching events in the saved schedule. Check the calendar source for current releases.' : o.compact ? 'No more high or medium importance releases scheduled this week.' : 'No events match these filters.')); if (focusRow) restoreEventFocus(focusRow, true); return; }
+      if (!rows.length) {
+        if (o.compact) list.append(el('p', 'fc-status', savedSchedule ? savedEmpty : 'No more high or medium importance releases scheduled this week.'));
+        if (focusRow) restoreEventFocus(focusRow, true);
+        return;
+      }
       let last = '', firstUpcoming = null;
       for (const e of rows) {
         const dayOnly = officialDay(e), t = Date.parse(eventDayAnchor(e)), key = dayKey(t);
@@ -359,7 +373,13 @@
       const first = !data;
       // Keep the public preview's list, next-event banner and coverage state currency-only.
       data = o.compact ? {...d, list: d.list.filter(e => !isGlobal(e)), nextWeek: (Array.isArray(d.nextWeek) ? d.nextWeek : []).filter(e => !isGlobal(e))} : d;
-      if (first) { host.replaceChildren(); head.replaceChildren(next); if (!o.compact) head.append(controls); host.append(freshness, head, detail, list, foot); }
+      if (first) {
+        host.replaceChildren(); head.replaceChildren(next);
+        if (!o.compact) head.append(controls);
+        host.append(freshness, head, detail);
+        if (!o.compact) host.append(resultSummary);
+        host.append(list, foot);
+      }
       draw();
     }
     refresh(false);

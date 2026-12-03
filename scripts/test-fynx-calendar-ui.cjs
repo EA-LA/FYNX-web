@@ -21,6 +21,13 @@ const rewritten = releaseAssets.rewriteReferences(
 assert.match(rewritten, /fynx-calendar\.js\?v=20261201-calendar-event-identity-1/,
   'a website build upgrades stale economic calendar script versions');
 
+const repinned = releaseAssets.rewriteReferences(
+  page.replace('v=20261201-calendar-event-identity-1', 'v=previous'),
+  'tools/economic-calendar.html', new Set(['assets/js/fynx-calendar.js'])
+);
+assert.match(repinned, /fynx-calendar\.js\?v=20261201-calendar-event-identity-1&amp;results=count-1/,
+  'full calendar result UI uses a fresh URL without changing the shared compact pin');
+
 const base = Date.now();
 const at = h => new Date(base + h * 3600000).toISOString();
 const fixture = {updatedAt: new Date(base).toISOString(), all: [
@@ -46,6 +53,10 @@ const fixture = {updatedAt: new Date(base).toISOString(), all: [
   window.localStorage.clear();
   host.querySelector('.fc-chip[data-fc-key="Day:week"]').click();
   assert.deepEqual(rows(), ['CPI m/m', 'Retail Sales m/m', 'Core CPI y/y', 'Trade Balance'], 'all events this week');
+  const summary = host.querySelector('.fc-result-summary');
+  assert.equal(summary.getAttribute('role'), 'status');
+  assert.equal(summary.getAttribute('aria-atomic'), 'true');
+  assert.equal(summary.textContent, '4 events match these filters.');
 
   const search = host.querySelector('.fc-search');
   search.focus();
@@ -53,11 +64,19 @@ const fixture = {updatedAt: new Date(base).toISOString(), all: [
   search.dispatchEvent(new window.Event('input'));
   assert.deepEqual(rows(), ['CPI m/m', 'Core CPI y/y'], 'search filters by title');
 
+  assert.equal(summary.textContent, '2 events match these filters.');
+  let summaryUpdates = 0;
+  const observer = new window.MutationObserver(() => { summaryUpdates++; });
+  observer.observe(summary, {childList: true});
+
   // Returning to the tab redraws from the cache; the 60 s poll redraws from a new fetch. Neither may replace the box.
   window.document.dispatchEvent(new window.Event('visibilitychange'));
   await tick();
   assert.strictEqual(host.querySelector('.fc-search'), search, 'refresh keeps the same search element');
   assert.strictEqual(window.document.activeElement, search, 'search box keeps focus during a refresh');
+  assert.strictEqual(host.querySelector('.fc-result-summary'), summary, 'the live result region persists');
+  assert.equal(summaryUpdates, 0, 'an unchanged count is not announced again');
+  observer.disconnect();
   assert.equal(search.value, 'cpi');
   assert.deepEqual(rows(), ['CPI m/m', 'Core CPI y/y'], 'search still applied after refresh');
 
@@ -68,13 +87,15 @@ const fixture = {updatedAt: new Date(base).toISOString(), all: [
   assert.strictEqual(window.document.activeElement, highAfter, 'focus stays on the pressed chip');
   assert.equal(highAfter.getAttribute('aria-pressed'), 'false');
   assert.deepEqual(rows(), [], 'no medium/low CPI rows once High is off');
-  assert.ok(/No events match/.test(host.textContent));
+  assert.equal(summary.textContent, 'No events match these filters.');
+  assert.ok(!/No events match/.test(host.querySelector('.fc-list').textContent), 'empty state is shown only once');
   assert.strictEqual(host.querySelector('.fc-search'), search, 'chip clicks keep the same search element');
   assert.equal(host.querySelectorAll('.fc-search').length, 1, 'exactly one search box');
 
   search.value = ''; search.dispatchEvent(new window.Event('input'));
   host.querySelector('.fc-chip[data-fc-key="Currency:NZD"]').click();
   assert.deepEqual(rows(), ['Trade Balance'], 'currency chip filters');
+  assert.equal(summary.textContent, '1 event matches these filters.');
 
   // "Add to calendar": only upcoming events that match the filters (NZD chip on -> 1 event).
   const btn = host.querySelector('.fc-ics');
@@ -121,6 +142,7 @@ const fixture = {updatedAt: new Date(base).toISOString(), all: [
   const stopCompact = window.FynxCalendar.mount(compactHost, {compact: true});
   for (let i = 0; i < 20 && !compactHost.querySelector('.fc-row'); i++) await tick();
   assert.equal(compactHost.querySelectorAll('.fc-add').length, 0, 'compact home view has no per-row buttons');
+  assert.equal(compactHost.querySelector('.fc-result-summary'), null, 'compact home view gets no full-calendar count');
   stopCompact();
 
   // A numeric zero is a real published forecast/previous value, not missing data.
