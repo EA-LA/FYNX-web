@@ -50,8 +50,8 @@ const snapshot = values => ({empty:values.length===0,docs:values.map(value=>({da
 test('Home includes a real accessible, initially hidden, mobile-sized retry action', () => {
  assert.match(html, /id="homeStatsStatus"[^>]*role="status"[^>]*aria-live="polite"/);
  assert.match(html, /<button[^>]*type="button"[^>]*id="homeJournalRetry"[^>]*hidden>/);
- assert.equal(ASSET_VERSIONS['assets/js/home-journal.js'], '20261130-home-journal-currency-1');
- assert.match(html, /home-journal\.js\?v=20261130-home-journal-currency-1/);
+ assert.equal(ASSET_VERSIONS['assets/js/home-journal.js'], '20261203-home-desk-1');
+ assert.match(html, /home-journal\.js\?v=20261203-home-desk-1/);
  assert.equal(rewriteReferences(html, 'home.html', new Set(['assets/js/home-journal.js'])), html, 'the packager keeps the exact Home journal pin');
  assert.match(html, /terminal-home\.css\?v=20261117-journal-retry/);
  assert.match(css, /\.nr-actions \.nr-journal-retry\s*\{[^}]*min-height:\s*44px/);

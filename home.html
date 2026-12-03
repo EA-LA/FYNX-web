@@ -983,6 +983,8 @@
 <script src="/assets/js/fynx-calendar.js?v=20261125-calendar-bea-links-1" defer></script>
 <script src="/assets/js/terminal-home.js?v=20261202-news-quality-1&amp;briefing=focus-1" defer></script>
 <script src="/assets/js/home-movers.js?v=20261201-loading-a11y-1" defer></script>
+<link rel="stylesheet" href="/assets/css/home-desk.css?v=20261203-home-desk-1">
+<script src="/assets/js/home-desk.js?v=20261203-home-desk-1" defer></script>
 <!-- terminal-design:end -->
 <!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
 <link rel="stylesheet" href="/assets/css/fynx-toolkit.css?v=20261120-toolkit-1">
@@ -1226,6 +1228,25 @@
         <div class="nr-middle">
           <section class="nr-calendar"><div class="nr-section-head"><h2>Economic calendar</h2><a href="/calendar.html">Full calendar →</a></div><div id="homeEconomicCalendar" class="nr-calendar-widget"></div><p class="nr-source-note"><span id="homeCalendarScope">High and medium importance releases.</span> <a href="/tools/economic-calendar.html">Open the full calendar</a> for every country, filters and search.</p></section>
           <section class="nr-journal"><div class="nr-section-head"><h2>Your journal</h2><a href="/journal.html">Open journal →</a></div><div class="nr-journal-grid"><div><span>Recorded trades</span><strong id="homeTrades">—</strong></div><div><span>Win rate</span><strong id="homeWinRate">—</strong></div><div class="nr-journal-pnl"><span>Net realized P/L</span><strong id="homePnl">—</strong></div></div><p id="homeStatsStatus" class="nr-source-note" role="status" aria-live="polite">Sign in to load your results.</p><div class="nr-actions"><button type="button" id="homeJournalRetry" class="nr-journal-retry" hidden>Retry journal sync</button><a class="nr-primary" href="/journal.html">Review your journal</a><a class="nr-journal-example" href="/tools/trading-journal.html#worked-example">See a sample trade (no sign-in)</a><a href="/calculator.html">Plan a position</a></div><div class="nr-process"><span>YOUR NEXT STEP</span><h3>Research. Plan. Review.</h3><p>Keep the source, define your risk, and return to your own trading record.</p><a href="/pro.html">Explore Pro tools &amp; plans →</a></div></section>
+        </div>
+        <div class="hd-rails" id="hdRails">
+          <aside class="hd-rail hd-rail-left" aria-labelledby="hdDeskTitle"><div class="hd-rail-inner">
+            <h2 class="hd-rail-title" id="hdDeskTitle">Your desk <span>Saved in this browser</span></h2>
+            <section class="hd-card" aria-labelledby="hdWatchTitle"><div class="nr-section-head"><h2 id="hdWatchTitle">My watchlist</h2><button type="button" class="hd-head-btn" id="hdWatchEdit" aria-controls="hdWatchlist" aria-expanded="false">Edit</button></div><div id="hdWatchlist" aria-live="polite"><p class="hd-muted">Loading live quotes…</p></div></section>
+            <section class="hd-card" aria-labelledby="hdRiskTitle"><div class="nr-section-head"><h2 id="hdRiskTitle">Today's risk plan</h2><a href="/risk-management.html">Guide →</a></div>
+              <div class="hd-form"><label class="hd-field hd-field-wide"><span>Account balance</span><input id="hdAccount" type="text" inputmode="decimal" autocomplete="off" placeholder="10000"></label><label class="hd-field"><span>Currency</span><select id="hdCurrency"><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>AUD</option><option>CAD</option><option>CHF</option></select></label><label class="hd-field"><span>Max daily loss %</span><input id="hdDailyPct" type="text" inputmode="decimal" autocomplete="off" placeholder="2"></label><label class="hd-field"><span>Risk per trade %</span><input id="hdTradePct" type="text" inputmode="decimal" autocomplete="off" placeholder="0.5"></label></div>
+              <div id="hdRiskOut" aria-live="polite"></div></section>
+            <section class="hd-card" aria-labelledby="hdCheckTitle"><div class="nr-section-head"><h2 id="hdCheckTitle">Pre-trade checklist</h2><button type="button" class="hd-head-btn" id="hdCheckEdit" aria-controls="hdChecklist" aria-expanded="false">Edit</button></div><div id="hdChecklist"></div></section>
+            <section class="hd-card" aria-labelledby="hdSizeTitle"><div class="nr-section-head"><h2 id="hdSizeTitle">Quick position size</h2><a href="/tools/position-size.html">Full calculator →</a></div>
+              <div class="hd-form"><label class="hd-field"><span>Entry price</span><input id="hdEntry" type="text" inputmode="decimal" autocomplete="off" placeholder="185.20"></label><label class="hd-field"><span>Stop price</span><input id="hdStop" type="text" inputmode="decimal" autocomplete="off" placeholder="182.50"></label></div>
+              <div id="hdSizeOut" aria-live="polite"></div></section>
+          </div></aside>
+          <aside class="hd-rail hd-rail-right" aria-labelledby="hdPulseTitle"><div class="hd-rail-inner">
+            <h2 class="hd-rail-title" id="hdPulseTitle">Market pulse <span>Live</span></h2>
+            <section class="hd-card" aria-labelledby="hdToneTitle"><div class="nr-section-head"><h2 id="hdToneTitle">FYNX risk tone</h2><a href="/tools/research-heatmap.html">Heat map →</a></div><div id="hdTone" aria-live="polite"><p class="hd-muted">Reading cross-asset moves…</p></div></section>
+            <section class="hd-card" aria-labelledby="hdEventsTitle"><div class="nr-section-head"><h2 id="hdEventsTitle">Next high-impact</h2><a href="/calendar.html">Calendar →</a></div><div id="hdEvents"><p class="hd-muted">Loading the economic calendar…</p></div></section>
+            <section class="hd-card" aria-labelledby="hdTermTitle"><div class="nr-section-head"><h2 id="hdTermTitle">Term of the day</h2><a href="/learn.html">Learn →</a></div><div id="hdTerm"><p class="hd-muted">Loading today's term…</p></div></section>
+          </div></aside>
         </div>
         <section class="nr-topic-coverage" aria-labelledby="homeTopicsTitle"><div class="nr-section-head"><h2 id="homeTopicsTitle">Across the newsroom</h2><span data-edition-label>Selected edition</span></div><p class="nr-source-note">Recent reporting by topic, with original sources and publication times. Each desk shows the photo its publisher attached to the top story; a context photograph appears only when no story photo is published.</p><div id="homeTopicSections" class="nr-topic-grid" aria-busy="true"><p class="nr-empty">Checking the latest topic coverage…</p></div></section>
         <div class="nr-resources">
@@ -1619,7 +1640,7 @@
   <script src="fynx-usercard.js?v=20260928-audit2"></script>
   <script src="assets/js/tradingview-fit.js?v=20260922-fit2"></script>
 
-<script type="module" src="assets/js/home-journal.js?v=20261130-home-journal-currency-1"></script>
+<script type="module" src="assets/js/home-journal.js?v=20261203-home-desk-1"></script>
 <footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
 </body>
 </html>
