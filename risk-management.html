@@ -416,6 +416,7 @@
     .ddr-fields input{font:inherit;font-size:16px;font-weight:400;min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg-soft);color:var(--text);width:100%;box-sizing:border-box}
     .ddr-status{margin:12px 0 0;color:#b42318;font-weight:600}
     .ddr-scroll{margin-top:14px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .ddr-scroll:focus-visible{outline:2px solid var(--text);outline-offset:2px}
     .ddr-table{display:table;width:100%;max-width:none;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}
     .ddr-table th,.ddr-table td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
     .ddr-table thead th{font-size:.78rem;color:var(--muted);font-weight:600;white-space:normal;vertical-align:bottom}
@@ -815,9 +816,9 @@
         </div>
         <p class="tiny" id="ddrFormat">Use a decimal point (1.5) and optional thousands commas (10,000.50).</p>
         <p class="ddr-status" id="ddrStatus" role="alert" hidden></p>
-        <div class="ddr-scroll">
+        <div class="ddr-scroll" tabindex="0" role="region" aria-label="Drawdown recovery results">
           <table class="ddr-table">
-            <thead><tr><th scope="col">Draw&shy;down</th><th scope="col" id="ddrBalHead" hidden>Left</th><th scope="col">Gain to get back</th><th scope="col">Losses in a row</th><th scope="col">Wins back</th></tr></thead>
+            <thead><tr><th scope="col">Draw&shy;down</th><th scope="col" id="ddrBalHead" hidden>Balance left</th><th scope="col" id="ddrLossHead" hidden>Amount lost</th><th scope="col">Gain to get back</th><th scope="col">Losses in a row</th><th scope="col">Wins back</th></tr></thead>
             <tbody id="ddrBody"></tbody>
           </table>
         </div>
@@ -1048,7 +1049,7 @@
     });
   </script>
 
-<script src="/assets/js/drawdown-recovery.js?v=20261201-precision-1" defer></script>
+<script src="/assets/js/drawdown-recovery.js?v=20261203-loss-column-1" defer></script>
 <footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
 </body>
 </html>

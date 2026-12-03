@@ -1012,6 +1012,16 @@
     @media (max-width: 700px) {
       #fynx-home-content .nr-search input, #fynx-home-content .nr-search button { min-height: 44px; }
     }
+    /* Let session names, status and countdowns scale without clipping in the market sidebar. */
+    #fynx-home-content .nr-sessions .mh-grid { grid-template-columns: minmax(0, 1fr) !important; }
+    #fynx-home-content .nr-sessions .mh-card { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+    #fynx-home-content .nr-sessions .mh-head { flex-wrap: wrap; gap: 4px 8px; }
+    #fynx-home-content .nr-sessions .mh-name,
+    #fynx-home-content .nr-sessions .mh-time,
+    #fynx-home-content .nr-sessions .mh-badge { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+    #fynx-home-content .nr-sessions .mh-name { font-size: .875rem; }
+    #fynx-home-content .nr-sessions .mh-time { font-size: .8125rem; }
+    #fynx-home-content .nr-sessions .mh-badge { font-size: .75rem !important; white-space: normal; }
     /* Contextual shortcuts stay within the Trading sessions card at any width. */
     #fynx-home-content .nr-session-planning { display: flex; flex-wrap: wrap; column-gap: 12px; }
     #fynx-home-content .nr-session-planning a {

@@ -151,3 +151,36 @@ test('metadata-only overlay observes a different instance durable selection with
  const reader=Images.createService({storage,request:async()=>{throw Error('Overlay must not fetch publishers');}});const [overlaid]=await reader.cached([{...row,imageUrl:null,imageCheckedAt:new Date(Date.now()+1).toISOString()}]);assert.equal(overlaid.imageUrl,issued.imageUrl);
  stored.set(row.id,{...stored.get(row.id),invalidated:true});const [invalidated]=await reader.cached([overlaid]);assert.equal(invalidated.imageUrl,null);assert.equal(invalidated.imageError,'resolution_pending');
 });
+
+test('late older negative metadata cannot erase a newer durable photo or shorten version lifetime',async()=>{
+ const docs=new Map(),ref=id=>({id});const database={collection:()=>({doc:ref}),runTransaction:async job=>job({get:async r=>({exists:docs.has(r.id),data:()=>docs.get(r.id)}),set:(r,value)=>docs.set(r.id,value)})};
+ const store=Images._test.createFirestoreStorage({enabled:true,database}),id='a'.repeat(64),hash='b'.repeat(64),positive={id,imageHash:hash,imageURL:'https://publisher.example/photo.jpg',checkedAt:200,mappingUntil:700,error:null},negative={id,imageHash:null,imageURL:null,checkedAt:100,mappingUntil:150,error:'timeout'};
+ await store.writeMany([positive]);const [retained]=await store.writeMany([negative]);assert.equal(retained.imageURL,positive.imageURL);assert.equal(docs.get(id).checkedAt,200);
+ await store.writeMany([{...positive,checkedAt:50,mappingUntil:90}]);assert.equal(docs.get(id+'_'+hash).mappingUntil,700);
+ await store.writeMany([{...negative,checkedAt:200}]);assert.equal(docs.get(id).imageURL,positive.imageURL,'Positive selection wins a same-timestamp negative race');
+ docs.set(id,{...positive,invalidated:true});docs.set(id+'_'+hash,{...positive,invalidated:true});
+ await store.writeMany([positive]);assert.equal(docs.get(id).invalidated,true);assert.equal(docs.get(id+'_'+hash).invalidated,true,'A same-timestamp stale write cannot revive an invalidated version');
+});
+
+test('enrichment returns the newer durable winner when an older missing-image request commits last',async()=>{
+ const row=imageRow('committed-winner'),picture='https://publisher.example/winner.png';let winner;
+ const firstStore={readMany:async()=>[],writeMany:async records=>{[winner]=records;return records;}};
+ const first=Images.createService({storage:firstStore,request:async url=>url===row.url?imageResponse(url,'<meta property="og:image" content="'+picture+'">'):imageResponse(url,png,'image/png')});
+ const [issued]=await first.enrich([row],{now});assert(issued.imageUrl);
+ let staleWrite;const lateStore={readMany:async()=>[],writeMany:async records=>{[staleWrite]=records;return [winner];}};
+ const late=Images.createService({storage:lateStore,request:async url=>imageResponse(url,'<html>No publisher photo.</html>')});
+ const [result]=await late.enrich([row],{now:now-100});
+ assert.equal(staleWrite.imageURL,null);assert(staleWrite.checkedAt<winner.checkedAt);
+ assert.equal(result.imageUrl,issued.imageUrl);assert.equal(result.imageError,null);assert.equal(result.imageCheckedAt,issued.imageCheckedAt);
+ const [cached]=await late.cached([result]);assert.equal(cached.imageUrl,issued.imageUrl);
+});
+
+test('a durable invalidation winner cannot issue the older successful candidate or retain it in memory',async()=>{
+ const row=imageRow('invalidation-winner'),picture='https://publisher.example/invalidated.png';let invalidate=false;
+ const storage={readMany:async()=>[],writeMany:async records=>records.map(record=>invalidate?{...record,invalidated:true}:record)};
+ const service=Images.createService({storage,request:async url=>url===row.url?imageResponse(url,'<meta property="og:image" content="'+picture+'">'):imageResponse(url,png,'image/png')});
+ const [first]=await service.enrich([row],{now});assert(first.imageUrl);
+ invalidate=true;const later=now+Images._test.SUCCESS_MS+1;
+ const [result]=await service.enrich([row],{now:later});assert.equal(result.imageUrl,null);assert.equal(result.imageError,'resolution_pending');
+ const [cached]=await service.cached([result],{now:later});assert.equal(cached.imageUrl,null);
+});

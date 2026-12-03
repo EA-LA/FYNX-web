@@ -111,6 +111,17 @@
       outline:2px solid var(--text);
       outline-offset:3px;
     }
+    /* Keep the public Learning and Quizzes tabs readable at narrow widths and enlarged text sizes. */
+    body.learning-workspace .learn-wrap .learn-mode-toggle{
+      flex-wrap:wrap;min-width:0;max-width:100%;
+    }
+    body.learning-workspace .learn-wrap .learn-mode-btn{
+      font-size:.875rem;line-height:1.4;min-height:44px;
+      min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+    }
+    body.learning-workspace .learn-wrap .learn-mode-btn:focus-visible{
+      outline:2px solid var(--text);outline-offset:-3px;
+    }
     .mode-content{
       display:none;
       opacity:0;

@@ -107,3 +107,47 @@ test('ambiguous numbers and wrong units are rejected rather than concatenated', 
   for (const id of ['ddrRisk', 'ddrRR', 'ddrDepth', 'ddrBalance']) assert.ok(html.includes('id="' + id + '" aria-describedby="ddrFormat"'));
   assert.ok(html.includes('id="ddrFormat"'));
 });
+
+test('optional starting balance shows loss and remaining balance for every drawdown', () => {
+  const { JSDOM } = require('jsdom');
+  const root = join(__dirname, '..');
+  const html = readFileSync(join(root, 'risk-management.html'), 'utf8');
+  const { window } = new JSDOM(html, { runScripts: 'outside-only' });
+  try {
+    const doc = window.document;
+    const get = id => doc.getElementById(id);
+    window.eval(readFileSync(join(root, 'assets/js/drawdown-recovery.js'), 'utf8'));
+    if (doc.readyState === 'loading') doc.dispatchEvent(new window.Event('DOMContentLoaded'));
+    const set = (id, value) => {
+      get(id).value = value;
+      get(id).dispatchEvent(new window.Event('input', { bubbles: true }));
+    };
+    const rows = () => [...get('ddrBody').querySelectorAll('tr')];
+    const amounts = row => [...row.cells].slice(1, 3).map(cell => cell.textContent);
+    const headers = () => [get('ddrBalHead').hidden, get('ddrLossHead').hidden];
+    assert.deepEqual(headers(), [true, true]);
+    assert.ok(rows().every(row => row.cells.length === 4));
+    set('ddrBalance', '10000');
+    assert.deepEqual(headers(), [false, false]);
+    assert.ok(rows().every(row => row.cells.length === 6));
+    assert.deepEqual(amounts(rows()[0]), ['$9,500', '$500.00']);
+    assert.deepEqual(amounts(rows().find(row => row.cells[0].textContent === '50%')), ['$5,000', '$5,000']);
+    set('ddrDepth', '12');
+    assert.deepEqual(amounts(rows().find(row => row.classList.contains('ddr-yours'))), ['$8,800', '$1,200']);
+    set('ddrBalance', '2000');
+    assert.deepEqual(amounts(rows().find(row => row.classList.contains('ddr-yours'))), ['$1,760', '$240.00']);
+    set('ddrBalance', 'invalid');
+    assert.deepEqual(headers(), [true, true]);
+    assert.equal(rows().length, 0);
+    assert.equal(get('ddrStatus').hidden, false);
+    set('ddrBalance', '');
+    assert.equal(get('ddrStatus').hidden, true);
+    assert.deepEqual(headers(), [true, true]);
+    assert.ok(rows().every(row => row.cells.length === 4));
+    const scroll = doc.querySelector('.ddr-scroll');
+    assert.equal(scroll.tabIndex, 0);
+    assert.equal(scroll.getAttribute('aria-label'), 'Drawdown recovery results');
+  } finally {
+    window.close();
+  }
+});
