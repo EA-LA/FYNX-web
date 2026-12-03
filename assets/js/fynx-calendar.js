@@ -164,7 +164,7 @@
     resultSummary.setAttribute('aria-atomic', 'true');
     const detail = el('section', 'fc-detail'); detail.hidden = true; detail.setAttribute('aria-label', 'Event intelligence'); detail.tabIndex = -1;
     const requestedEvent = () => { const p = new URLSearchParams(location.search); return p.has('event') ? ([...p].length === 1 && /^[a-f0-9]{64}$/.test(p.get('event')) ? p.get('event') : 'invalid') : null; };
-    let selectedID = o.compact ? null : requestedEvent(), detailOpener = null;
+    let selectedID = o.compact ? null : requestedEvent(), detailOpener = null, fullShareState = null;
     list.setAttribute('role', 'list');
 
     function filtered() {
@@ -228,6 +228,7 @@
     }
     function selectEvent(e, opener) {
       if (!o.compact && opener) detailOpener = eventFocusKey(opener);
+      fullShareState = null;
       selectedID = o.compact ? publicEventID(e) || eventKey(e) : fullEventID(e);
       const url = urlForEventID(selectedID);
       if (!o.compact && url) history.pushState(null, '', new URL(url).pathname + new URL(url).search);
@@ -235,10 +236,11 @@
     }
     function drawDetail() {
       const focusClose = !o.compact && document.activeElement?.dataset?.fcClose === 'event' && detail.contains(document.activeElement);
+      const focusLink = !o.compact && detail.contains(document.activeElement) && document.activeElement.dataset.fcShare === 'link';
       detail.hidden = !selectedID; detail.replaceChildren(); if (!selectedID || !data) return;
       const close = el('button', 'fc-chip', 'Close event'); close.type = 'button'; close.dataset.fcClose = 'event';
       close.addEventListener('click', () => {
-        selectedID = null;
+        selectedID = null; fullShareState = null;
         if (!o.compact) { const u = new URL(location.href); u.searchParams.delete('event'); history.pushState(null, '', u.pathname + u.search); }
         drawDetail();
         if (!o.compact) restoreEventFocus(detailOpener, false);
@@ -272,7 +274,8 @@
         notice.href = DE_CPI_NOTICE; notice.target = '_blank'; notice.rel = 'noopener noreferrer'; actions.append(notice);
       }
       if (canRemind(e, Date.now()) && e.estimated !== true) { const remind = el('button', 'fc-chip', 'Add reminder (.ics)'); remind.type = 'button'; remind.addEventListener('click', () => addOne(e)); actions.append(remind); }
-      if (url) { const share = el('button', 'fc-chip', 'Share event'); share.type = 'button'; share.addEventListener('click', async () => { try { if (navigator.share) await navigator.share({title: e.title, url}); else { await navigator.clipboard.writeText(url); expNote.textContent = 'Event link copied.'; } } catch (error) { if (error?.name !== 'AbortError') expNote.textContent = 'Sharing is unavailable. Copy this page’s address to share the event.'; } }); actions.append(share); }
+      if (url && !o.compact) fullShare(actions, e.title, url);
+      else if (url) { const share = el('button', 'fc-chip', 'Share event'); share.type = 'button'; share.addEventListener('click', async () => { try { if (navigator.share) await navigator.share({title: e.title, url}); else { await navigator.clipboard.writeText(url); expNote.textContent = 'Event link copied.'; } } catch (error) { if (error?.name !== 'AbortError') expNote.textContent = 'Sharing is unavailable. Copy this page’s address to share the event.'; } }); actions.append(share); }
       const releaseSource = phase(e) === 'Result not in feed' ? beaResultSource(e) : null;
       if (releaseSource) {
         const archive = el('a', 'fc-chip', 'Official releases in FYNX'); archive.href = '/news.html#official-sources';
@@ -281,10 +284,39 @@
         detail.append(el('p', '', 'Match the release date and reporting period before comparing the publisher’s figure with this schedule.'));
       }
       detail.append(actions);
+      if (focusLink) actions.querySelector('[data-fc-share="link"]:not([hidden])')?.focus({preventScroll: true});
       const nextEvents = data.list.filter(row => eventKey(row) !== eventKey(e) && row.currency === e.currency && laterThan(row, e)).slice(0, 5);
       if (nextEvents.length) { detail.append(el('h3', '', 'Following this release')); for (const nextEvent of nextEvents) { const b = el('button', 'fc-detail-related', nextEvent.title + ' · ' + (officialDay(nextEvent) ? detailDate(nextEvent) + ' · Time unconfirmed' : new Date(nextEvent.time).toLocaleString())); b.type = 'button'; b.addEventListener('click', () => selectEvent(nextEvent)); detail.append(b); } }
       const follow = el('a', '', 'Follow market coverage in the FYNX newsroom ▸'); follow.href = '/news.html'; detail.append(follow);
       detail.append(el('p', 'fc-foot', `Source: ${data.source || 'Forex Factory via FYNX research'} · Checked ${Number.isFinite(Date.parse(data.updatedAt)) ? new Date(data.updatedAt).toLocaleString() : 'time unavailable'}.`));
+    }
+    function fullShare(actions, title, url) {
+      if (fullShareState?.url !== url) fullShareState = {url, mode: ''};
+      const state = fullShareState;
+      const share = el('button', 'fc-chip', 'Share event'); share.type = 'button';
+      const note = el('span', 'fc-export-note'); note.setAttribute('role', 'status');
+      const link = el('input', 'fc-search'); link.type = 'text'; link.readOnly = true; link.value = url;
+      link.setAttribute('aria-label', 'Event link'); link.dataset.fcShare = 'link';
+      state.paint = () => {
+        link.hidden = state.mode !== 'manual';
+        note.textContent = state.mode === 'manual' ? 'Select and copy the event link below.' : state.mode === 'copied' ? 'Event link copied.' : '';
+      };
+      state.paint();
+      share.addEventListener('click', async () => {
+        const attempt = {}; state.attempt = attempt;
+        const finish = mode => {
+          if (fullShareState !== state || state.attempt !== attempt) return;
+          state.mode = mode; state.paint();
+        };
+        if (navigator.share) {
+          try { await navigator.share({title, url}); finish(''); return; }
+          catch (error) { if (error?.name === 'AbortError') return; }
+        }
+        if (fullShareState !== state || state.attempt !== attempt) return;
+        try { await navigator.clipboard.writeText(url); finish('copied'); }
+        catch { finish('manual'); }
+      });
+      actions.append(share, note, link);
     }
     function drawExport(rows) {
       const now = Date.now(); exportable = rows.filter(e => canRemind(e, now));
@@ -389,7 +421,7 @@
     const navigate = () => {
       if (o.compact) return;
       const hadFocus = detail.contains(document.activeElement);
-      selectedID = requestedEvent(); drawDetail();
+      fullShareState = null; selectedID = requestedEvent(); drawDetail();
       if (!selectedID && hadFocus) restoreEventFocus(detailOpener, false);
     };
     window.addEventListener('popstate', navigate);

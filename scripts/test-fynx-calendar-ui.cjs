@@ -25,7 +25,7 @@ const repinned = releaseAssets.rewriteReferences(
   page.replace('v=20261201-calendar-event-identity-1', 'v=previous'),
   'tools/economic-calendar.html', new Set(['assets/js/fynx-calendar.js'])
 );
-assert.match(repinned, /fynx-calendar\.js\?v=20261201-calendar-event-identity-1&amp;results=count-1/,
+assert.match(repinned, /fynx-calendar\.js\?v=20261201-calendar-event-identity-1&amp;results=count-1&amp;share=manual-link-1/,
   'full calendar result UI uses a fresh URL without changing the shared compact pin');
 
 const base = Date.now();
@@ -356,6 +356,60 @@ const fixture = {updatedAt: new Date(base).toISOString(), all: [
   assert.equal(cpiRow().classList.contains('fc-past'),false,'vendor minute passing does not establish that the event passed');
   assert.equal(tw.FynxCalendar.phase({...cpi,actual:0}), 'Result reported','retain an actual if one is supplied');
   stopTiming();stopHome();tw.close();
+
+  // Sharing from the Calendar iframe must expose the exact occurrence if both
+  // native share and clipboard are blocked; the outer page URL cannot share it.
+  const shareDom = new JSDOM('<main id="cal"></main>', {url: 'https://www.fynxfinanceworld.com/tools/economic-calendar.html', runScripts: 'outside-only', pretendToBeVisual: true});
+  const sw = shareDom.window, sh = sw.document.getElementById('cal');
+  const two = [
+    {id:'a'.repeat(64),stableEventID:'c'.repeat(64),title:'ECB fixture speech',currency:'EUR',impact:'high',time:at(2)},
+    {id:'b'.repeat(64),stableEventID:'c'.repeat(64),title:'ECB fixture speech',currency:'EUR',impact:'high',time:at(3)},
+  ];
+  sw.fetch = async () => ({ok:true,json:async()=>({...fixture,all:two})});
+  let clipboardCalls = 0, mode = 'deny', denyPending;
+  const shareURLs = [];
+  sw.navigator.share = async detail => {
+    shareURLs.push(detail.url);
+    throw new sw.DOMException(mode === 'abort' ? 'Canceled' : 'Blocked', mode === 'abort' ? 'AbortError' : 'NotAllowedError');
+  };
+  sw.navigator.clipboard = {writeText: async () => {
+    clipboardCalls++;
+    if (mode === 'hold') await new Promise((_,reject)=>{denyPending=reject;});
+    if (mode !== 'copy') throw new sw.DOMException('Blocked','NotAllowedError');
+  }};
+  sw.eval(source);
+  const stopShares=sw.FynxCalendar.mount(sh);
+  try {
+    const open = i => sh.querySelectorAll('.fc-title')[i].click();
+    const button = text => [...sh.querySelectorAll('.fc-detail button')].find(n=>n.textContent===text);
+    const manual = () => sh.querySelector('.fc-detail [aria-label="Event link"]');
+    for (let i=0; i<20 && !sh.querySelector('.fc-title'); i++) await tick();
+    const chosen = 'https://www.fynxfinanceworld.com/tools/economic-calendar.html?event='+'b'.repeat(64);
+    open(1); button('Share event').click(); await tick();
+    assert.ok(manual(), 'a blocked embedded share supplies an event URL, not the outer page URL');
+    assert.equal(manual().value, chosen);
+    assert.equal(manual().readOnly,true);
+    assert.equal(manual().hidden,false);
+    assert.deepEqual(shareURLs,[chosen]);
+    assert.equal(clipboardCalls,1);
+    manual().focus();
+    sw.document.dispatchEvent(new sw.Event('visibilitychange'));
+    await tick();
+    assert.equal(manual().hidden,false);
+    assert.equal(sw.document.activeElement,manual(),'a refresh does not interrupt access to the fallback link');
+
+    button('Close event').click(); open(0); mode='abort'; button('Share event').click(); await tick();
+    assert.equal(manual().hidden,true,'canceling native share does not open or copy a fallback');
+    assert.equal(clipboardCalls,1);
+    mode='copy'; button('Share event').click(); await tick();
+    assert.equal(manual().hidden,true);
+    assert.equal(sh.querySelector('.fc-detail [role="status"]').textContent,'Event link copied.');
+    mode='hold'; button('Share event').click(); await tick();
+    button('Close event').click(); open(1);
+    denyPending(new sw.DOMException('Blocked','NotAllowedError')); await tick();
+    assert.equal(manual().hidden,true,'an old rejection cannot change the current event');
+    assert.equal(sh.querySelector('.fc-detail [role="status"]').textContent,'');
+  } finally { stopShares(); sw.close(); }
 
   stop();
   assert.ok(fetches >= 1);
