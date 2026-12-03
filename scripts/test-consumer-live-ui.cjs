@@ -1817,3 +1817,19 @@ test('Professional simulation renders each ending outcome frequency as a percent
   assert.equal(metrics['Break Even Frequency'],'47%');
  }finally{h.close();}
 });
+
+test('paid Journal export explains an empty unfiltered journal without offering a header-only download',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ let entries=[{date:'2026-11-18',symbol:'EURUSD',pl:3,currency:'USD'}];
+ const h=await load({user:true,tier:'starter',query:'?tool=export',handler:data=>data.action==='run'?{result:run('export',data.input,entries)}:undefined});
+ try{
+  const doc=h.document,result=doc.getElementById('result'),form=doc.getElementById('toolForm');
+  const submit=async()=>{form.onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));};
+  // The earlier genuine export below must be replaced by the latest empty response.
+  await submit();assert.ok(result.querySelector('a[download]'));
+  entries=[];await submit();
+  assert.match(result.textContent,/No Journal entries are available to export\. Add or sync a trade/);
+  assert.equal(result.querySelector('a[download]'),null);
+  assert.equal(h.calls.filter(data=>data.action==='run').length,2);
+ }finally{h.close();}
+});
