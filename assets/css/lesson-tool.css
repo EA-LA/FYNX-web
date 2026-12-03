@@ -95,3 +95,10 @@ body.dark-mode .lesson-tool-table.sm-table td.sm-open{color:#f97066}
 @media(max-width:400px){.lesson-tool-table.sm-table th:nth-child(4),.lesson-tool-table.sm-table td:nth-child(4){display:table-cell}}
 @media(max-width:520px){.lesson-tool-table.sm-table th:nth-child(2),.lesson-tool-table.sm-table td:nth-child(2){display:none}.lesson-tool-table.sm-table tbody th{white-space:normal}.lesson-tool-table.sm-table td:nth-child(5){min-width:5em}}
 @media(max-width:360px){.lesson-tool-table.sm-table{font-size:12px}.lesson-tool-table.sm-table th,.lesson-tool-table.sm-table td{padding:8px 3px}.lesson-tool-table.sm-table td:nth-child(5){min-width:0}}
+/* Options Contract Basics: buyer and writer of one option (site-qa run 129) */
+.lesson-tool-table.ob-table thead th{white-space:normal;vertical-align:bottom}
+.lesson-tool-table.ob-table .ob-tag{display:block;font-size:12px;font-weight:500;color:var(--fynx-muted,#5c5c5c)}
+.lesson-tool-table.ob-table tr.lesson-yours .ob-tag{font-weight:600}
+@media(max-width:400px){.lesson-tool-table.ob-table th:nth-child(4),.lesson-tool-table.ob-table td:nth-child(4){display:table-cell}}
+@media(max-width:520px){.lesson-tool-table.ob-table tbody th{white-space:normal}}
+@media(max-width:360px){.lesson-tool-table.ob-table{font-size:12px}.lesson-tool-table.ob-table th,.lesson-tool-table.ob-table td{padding:8px 2px}.lesson-tool-table.ob-table thead th{font-size:11px}}
