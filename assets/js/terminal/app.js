@@ -2016,9 +2016,25 @@
   window.addEventListener('fynx:saved-settings-ready', e => {
     const replaced = (e.detail?.backup || []).filter(k => /^fx-term-(layout-|dash-)/.test(k));
     if (!replaced.length || $('fx-syncnote')) return;
+    $('fx-layout-receipt')?.remove();
     const bar = el('div', 'fx-syncnote'); bar.id = 'fx-syncnote'; bar.setAttribute('role', 'status');
-    bar.append(el('span', '', 'Your Terminal now uses the layout saved in your FYNX account, the same on every device. This browser had a different layout.'));
-    bar.append(btn('Use this browser’s layout everywhere', 'fx-chip fx-chip-link', () => { window.FynxSavedSettings?.restoreBackup(replaced); bar.remove(); applySavedSettings(); say('This browser’s layout is now saved to your account.'); }));
+    const note = el('span', '', 'This Terminal uses your account layout. Restoring this browser’s previous layout also attempts to sync it to your account.');
+    const dismiss = btn('Dismiss', 'fx-chip', () => bar.remove());
+    bar.append(note, btn('Restore this browser’s layout', 'fx-chip fx-chip-link', () => {
+      const settings = window.FynxSavedSettings;
+      const backup = settings?.backup()?.keys || {};
+      const restored = settings?.restoreBackup(replaced) || [];
+      const confirmed = restored.filter(k => typeof backup[k] === 'string' && store.get(k.slice('fx-term-'.length)) === backup[k]).length;
+      if (confirmed) applySavedSettings();
+      // The settings API restores locally and queues an upload; it does not return an acknowledgement.
+      note.textContent = confirmed === replaced.length ? 'Layout restored in this browser. Account sync is not confirmed.'
+        : confirmed ? 'Some layout settings were restored in this browser. Account sync is not confirmed.'
+        : 'Could not confirm a layout restore in this browser. Account sync is not confirmed.';
+      const focused = bar.contains(document.activeElement);
+      bar.id = 'fx-layout-receipt';
+      bar.replaceChildren(note, dismiss);
+      if (focused) dismiss.focus({preventScroll: true});
+    }));
     bar.append(btn('Keep account layout', 'fx-chip', () => { window.FynxSavedSettings?.dismissBackup(); bar.remove(); }));
     $('fx-main').before(bar);
   });
