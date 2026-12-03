@@ -86,3 +86,12 @@ body.dark-mode .lesson-tool-table.fm-table td.fm-gone{color:#f97066}
 @media(max-width:400px){.lesson-tool-table.cs-table th:nth-child(4),.lesson-tool-table.cs-table td:nth-child(4){display:table-cell}.lesson-tool fieldset.cs-fund{padding:8px 6px}}
 @media(max-width:520px){.lesson-tool-table.cs-table th:nth-child(2),.lesson-tool-table.cs-table td:nth-child(2){display:none}.lesson-tool-table.cs-table td:last-child{white-space:normal;min-width:5.5em}}
 @media(max-width:360px){.lesson-tool-table.cs-table{font-size:12px}.lesson-tool-table.cs-table th,.lesson-tool-table.cs-table td{padding:8px 3px}.lesson-tool-table.cs-table tbody th{min-width:4.5em}.lesson-tool-table.cs-table td:last-child{min-width:0}.lesson-tool-table.cs-table td:nth-child(4){white-space:normal}}
+/* Stop slippage box (site-qa run 128): drop 'Slippage (points)' on phones; the stop-limit outcome wraps. */
+.lesson-tool-table.sm-table thead th{white-space:normal;vertical-align:bottom}
+.lesson-tool-table.sm-table td.sm-open{color:#b42318;font-weight:600}
+body.dark-mode .lesson-tool-table.sm-table td.sm-open{color:#f97066}
+.lesson-tool-table.sm-table td:nth-child(5){white-space:normal;min-width:6.5em}
+.lesson-tool-table.sm-table.sm-nolimit th:nth-child(5),.lesson-tool-table.sm-table.sm-nolimit td:nth-child(5){display:none}
+@media(max-width:400px){.lesson-tool-table.sm-table th:nth-child(4),.lesson-tool-table.sm-table td:nth-child(4){display:table-cell}}
+@media(max-width:520px){.lesson-tool-table.sm-table th:nth-child(2),.lesson-tool-table.sm-table td:nth-child(2){display:none}.lesson-tool-table.sm-table tbody th{white-space:normal}.lesson-tool-table.sm-table td:nth-child(5){min-width:5em}}
+@media(max-width:360px){.lesson-tool-table.sm-table{font-size:12px}.lesson-tool-table.sm-table th,.lesson-tool-table.sm-table td{padding:8px 3px}.lesson-tool-table.sm-table td:nth-child(5){min-width:0}}
