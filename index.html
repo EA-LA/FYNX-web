@@ -906,6 +906,29 @@
 <link rel="stylesheet" href="/assets/css/landing-media.css?v=20261202-narrow-cards-1">
 <script src="/assets/js/terminal-pages.js?v=20261030-r1" defer></script>
 <!-- terminal-design:end -->
+<style>
+  /* Keep the public footer readable and keyboard/touch friendly in both themes. */
+  html body[data-fynx-layout="landing"] > footer .footer-section { min-width: 0; }
+  html body[data-fynx-layout="landing"] > footer .footer-section h3 { font-size: .75rem; overflow-wrap: anywhere; }
+  html body[data-fynx-layout="landing"] > footer .footer-section a {
+    max-width: 100%; font-size: .875rem; overflow-wrap: anywhere;
+    transition: color .2s;
+  }
+  html body[data-fynx-layout="landing"] > footer .footer-section a:focus-visible {
+    outline: 2px solid #fff; outline-offset: 2px; text-decoration: underline;
+  }
+  @media (max-width: 48rem) {
+    html body[data-fynx-layout="landing"] > footer .footer-section a {
+      display: flex; align-items: center; justify-content: flex-start;
+      min-height: 44px; padding: 6px 0;
+    }
+  }
+  @media (max-width: 24rem) {
+    html body[data-fynx-layout="landing"] > footer .footer-container {
+      grid-template-columns: minmax(0, 1fr); gap: 20px;
+    }
+  }
+</style>
 <!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
 </head>
 <body data-fynx-layout="landing" data-fynx-section="FINANCE WORLD" data-fynx-terminal>
