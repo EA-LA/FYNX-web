@@ -1833,3 +1833,44 @@ test('paid Journal export explains an empty unfiltered journal without offering 
   assert.equal(h.calls.filter(data=>data.action==='run').length,2);
  }finally{h.close();}
 });
+
+test('paid Risk Planner rounds down in exact decimal position units without changing the risk result',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const h=await load({user:true,tier:'starter',query:'?tool=risk',handler:d=>d.action==='run'?{result:run('risk',d.input)}:undefined});
+ const doc=h.document,$=id=>doc.getElementById(id),panel=()=>doc.querySelector('.risk-increment-preview');
+ const submit=async()=>{$('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));};
+ const input=(element,value)=>{element.value=value;element.dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));};
+ const values=()=>[...panel().querySelectorAll('.metric strong')].map(x=>x.textContent);
+ try{
+  assert.equal(panel(),null);await submit();
+  const original=panel(),field=original.querySelector('input'),before=h.calls.length;
+  const resultValues=()=>[...$('result').querySelectorAll(':scope > .metric-grid strong')].map(x=>x.textContent);
+  const originalValues=resultValues();
+  for(const [step,expected] of [['0.3',['49.8','99.6','199.2']],['.25',['50','100','200']],['100',['0','0','0']]]){
+   input(field,step);assert.deepEqual(values(),expected);assert.deepEqual(resultValues(),originalValues);
+  }
+  assert.match(original.querySelector('[role="status"]').textContent,/No position fits/);
+  for(const bad of ['0','1e3','-1','1,5','0.0000001','NaN','0.1.2']){
+   input(field,bad);assert.deepEqual(values(),[]);assert.equal(field.getAttribute('aria-invalid'),'true');
+  }
+  input(field,'0.000001');assert.deepEqual(values(),['50','100','200']);
+  assert.equal(h.calls.length,before);
+  input($('tool-riskPct'),'2');assert.equal(panel(),null);await submit();
+  assert.equal(panel().querySelector('input').value,'');
+  h.setFirebaseUser({uid:'other-before-observer'});input(panel().querySelector('input'),'2');
+  assert.equal(panel(),null);assert.equal(h.calls.filter(c=>c.action==='run').length,2);
+ }finally{h.close();}
+});
+
+test('Risk Planner unit preview does not truncate an exact multiple or guess unavailable sizes',async()=>{
+ for(const [mode,result] of [['exact',{units:0.3,lossAtStop:0.6,profitAtTarget:1.2}],['zero',{units:0,lossAtStop:0,profitAtTarget:0}],['unrepresentable',{units:1e15,lossAtStop:2e15,profitAtTarget:3e15}],['malformed',{units:1,lossAtStop:null,profitAtTarget:1}],['unpaid',{units:0.3,lossAtStop:0.6,profitAtTarget:1.2}]]){
+  const h=await load({user:true,tier:mode==='unpaid'?null:'starter',query:'?tool=risk',handler:d=>d.action==='run'?{result}:undefined});
+  try{
+   const doc=h.document;doc.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+   const panel=doc.querySelector('.risk-increment-preview');
+   if(!['exact','zero'].includes(mode)){assert.equal(panel,null);continue;}
+   const field=panel.querySelector('input');field.value='0.1';field.dispatchEvent(new doc.defaultView.Event('input'));
+   assert.deepEqual([...panel.querySelectorAll('.metric strong')].map(x=>x.textContent),mode==='exact'?['0.3','0.6','1.2']:['0','0','0']);
+  }finally{h.close();}
+ }
+});
