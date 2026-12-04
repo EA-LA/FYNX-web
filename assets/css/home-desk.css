@@ -172,3 +172,4 @@ html[data-theme=dark] .hd-news-meta time { color: #ff8e96; }
   .hd-head-btn, .hd-link-btn { padding-inline: 8px; }
   .hd-check label { min-height: 44px; }
 }
+@media (max-width: 640px), (pointer: coarse) { .hd-links { gap: 0 18px; margin-top: 4px; } .hd-links a { display: inline-flex; align-items: center; min-height: 44px; } }

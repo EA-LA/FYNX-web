@@ -148,3 +148,20 @@ body.dark-mode .lesson-tool-table.sm-table td.sm-open{color:#f97066}
 .lesson-tool-table.odb-log td:nth-child(2){white-space:normal;text-align:left;min-width:8em}
 @media(max-width:400px){.lesson-tool-table.odb-table th:nth-child(4),.lesson-tool-table.odb-table td:nth-child(4){display:table-cell}.lesson-tool-table.odb-table{font-size:12px}.lesson-tool-table.odb-table th,.lesson-tool-table.odb-table td{padding:8px 3px}.lesson-tool-table.odb-table tbody th{min-width:4.5em}.lesson-tool-table.odb-log td:nth-child(2){min-width:6em}}
 @media(max-width:360px){.lesson-tool-table.odb-table{font-size:11.5px}.lesson-tool-table.odb-table th,.lesson-tool-table.odb-table td{padding:8px 2px}}
+/* Release surprise worksheet (site-qa run 136): data surprises lesson. */
+#dsBox>.lesson-tool-fields{margin:0 0 14px}
+#dsBox fieldset.ds-group{margin:0 0 14px;padding:0;border:0;min-width:0}
+#dsBox fieldset.ds-group legend{padding:0 0 8px;font-size:14px;font-weight:700}
+#dsBox .ds-wide{grid-column:1/-1}
+#dsBox .ds-main{grid-column:1/-1}
+#dsBox .ds-main dd#dsSurprise{font-size:24px}
+#dsBox .ds-actions{margin:16px 0 0}
+#dsBox .ds-actions button:disabled{opacity:.45;cursor:not-allowed}
+#dsBox #dsAdd{border-color:var(--fynx-accent,currentColor)}
+.lesson-tool-table.ds-table thead th{white-space:normal;vertical-align:bottom}
+.lesson-tool-table.ds-table tbody th{white-space:normal;font-weight:500;min-width:4.5em}
+.lesson-tool-table.ds-table td:nth-child(2){white-space:normal;text-align:left}
+.lesson-tool-table.ds-log td:nth-child(2){text-align:right}
+@media(max-width:400px){.lesson-tool-table.ds-table th:nth-child(4),.lesson-tool-table.ds-table td:nth-child(4){display:table-cell}.lesson-tool-table.ds-table{font-size:12px}.lesson-tool-table.ds-table th,.lesson-tool-table.ds-table td{padding:8px 3px}}
+@media(max-width:600px){#dsBox>.lesson-tool-fields{grid-template-columns:1fr}}
+@media(max-width:380px){#dsBox fieldset.ds-group .lesson-tool-fields{grid-template-columns:1fr 1fr}}
