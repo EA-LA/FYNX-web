@@ -101,7 +101,7 @@
     return Date.parse(e.time) > now ? 'Before release' : reported ? 'Result reported'
       : withActuals && now - Date.parse(e.time) < AWAIT_MS ? 'Awaiting reported result' : 'Result not in feed';
   }
-  const rowStatus = (e, now) => ({'Result reported': 'Released', 'Awaiting reported result': 'Awaiting result', 'Result not in feed': 'Result unavailable'})[phase(e, now)] || '';
+  const rowStatus = (e, now) => ({'Result reported': 'Released', 'Awaiting reported result': 'Awaiting result', 'Result not in feed': 'Published'})[phase(e, now)] || '';
   // These exact USD calendar labels map to BEA release series. Do not infer a publisher
   // from a generic term such as GDP or CPI across countries, or use a feed-provided URL.
   function beaResultSource(e) {
@@ -257,7 +257,7 @@
       if (!e) { detail.append(el('h2', '', 'This event is not in the current calendar'), el('p', '', 'Its schedule may have changed or the source week may have expired. No other release has been substituted. Browse the calendar below or check the original source.')); return; }
       const title = el('h2', 'fc-detail-title', e.title); detail.append(title);
       const region = isGlobal(e) ? 'Global' : `${CCY[e.currency]?.[0] || e.currency} · ${e.currency}`;
-      detail.append(el('p', '', `${region} · ${IMPACT[e.impact]?.[1] || 'Importance unavailable'}`));
+      detail.append(el('p', '', `${region} · ${IMPACT[e.impact]?.[1] || 'Importance not rated'}`));
       detail.append(el('p', '', detailDate(e)), el('strong', 'fc-detail-phase', phase(e)));
       const figures = el('div', 'fc-detail-figures'); figures.append(value('Actual', phase(e) === 'Result reported' ? e.actual : null), value('Forecast', e.forecast), value('Previous', e.previous)); detail.append(figures);
       if (e.unit) detail.append(el('p', '', 'Source unit: ' + e.unit));
@@ -288,7 +288,7 @@
       const nextEvents = data.list.filter(row => eventKey(row) !== eventKey(e) && row.currency === e.currency && laterThan(row, e)).slice(0, 5);
       if (nextEvents.length) { detail.append(el('h3', '', 'Following this release')); for (const nextEvent of nextEvents) { const b = el('button', 'fc-detail-related', nextEvent.title + ' · ' + (officialDay(nextEvent) ? detailDate(nextEvent) + ' · Time unconfirmed' : new Date(nextEvent.time).toLocaleString())); b.type = 'button'; b.addEventListener('click', () => selectEvent(nextEvent)); detail.append(b); } }
       const follow = el('a', '', 'Follow market coverage in the FYNX newsroom ▸'); follow.href = '/news.html'; detail.append(follow);
-      detail.append(el('p', 'fc-foot', `Source: ${data.source || 'Forex Factory via FYNX research'} · Checked ${Number.isFinite(Date.parse(data.updatedAt)) ? new Date(data.updatedAt).toLocaleString() : 'time unavailable'}.`));
+      detail.append(el('p', 'fc-foot', `Source: ${data.source || 'Forex Factory via FYNX research'} · Checked ${Number.isFinite(Date.parse(data.updatedAt)) ? new Date(data.updatedAt).toLocaleString() : 'at an unknown time'}.`));
     }
     function fullShare(actions, title, url) {
       if (fullShareState?.url !== url) fullShareState = {url, mode: ''};
@@ -387,14 +387,14 @@
     }
     function drawFreshness() {
       const state = scheduleState(data);
-      const message = state === 'expired' ? 'Current calendar coverage is unavailable. This saved schedule has ended. Check the calendar source for upcoming releases.' : state === 'stale' ? 'Showing a saved economic calendar. Recent changes may not be included. Verify release times at the source.' : '';
+      const message = state === 'expired' ? 'This saved schedule has ended. The next week’s releases load here automatically as soon as the calendar refreshes.' : state === 'stale' ? 'Showing a saved economic calendar. Recent changes may not be included. Verify release times at the source.' : '';
       freshness.hidden = !message;
       if (freshness.textContent !== message) freshness.textContent = message;
     }
     function drawFoot() {
       drawFreshness();
       foot.replaceChildren();
-      foot.append(`Times in your time zone (${Intl.DateTimeFormat().resolvedOptions().timeZone}). Schedule, forecasts and previous values from Forex Factory via FYNX research, last checked ${Number.isFinite(Date.parse(data.updatedAt)) ? new Date(data.updatedAt).toLocaleString() : 'at an unknown time'}. ${data.hasActuals ? 'Actual figures appear here as soon as the feed reports them.' : 'This feed does not include actual results; past releases are marked “Result unavailable” instead of showing an estimate.'}`);
+      foot.append(`Times in your time zone (${Intl.DateTimeFormat().resolvedOptions().timeZone}). Schedule, forecasts and previous values from Forex Factory via FYNX research, last checked ${Number.isFinite(Date.parse(data.updatedAt)) ? new Date(data.updatedAt).toLocaleString() : 'at an unknown time'}. ${data.hasActuals ? 'Actual figures appear here as soon as the feed reports them.' : 'This feed does not include actual results; past releases are marked “Published”, and FYNX never shows an estimated figure as a result. Open Result details for the release summary.'}`);
       if (data.sourceURL && /^https:\/\//.test(data.sourceURL)) { const a = el('a', 'fc-source', 'Calendar source ↗'); a.href = data.sourceURL; a.target = '_blank'; a.rel = 'noopener'; foot.append(' ', a); }
     }
     function draw() { if (!data) return; renderControls(); drawNext(); drawList(); drawFoot(); drawDetail(); }

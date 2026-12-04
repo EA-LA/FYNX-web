@@ -83,7 +83,7 @@
       return list.length ? '<div class="ftv-grid ' + cls + '">' + list.map(podcastCard).join('') + '</div>' : '';
     }
     if (kind === 'live') {
-      const on = d.items.filter(v => match(v, o.publisher)), rec = d.broadcasts.filter(v => match(v, o.publisher)).slice(0, 6);
+      const on = d.items.filter(v => match(v, o.publisher)), rec = d.broadcasts.filter(v => match(v, o.publisher)).slice(0, o.limit || 9);
       let html = '';
       if (on.length) html += '<h3 class="ftv-subhead"><i class="ftv-dot"></i>On air now</h3><div class="ftv-grid">' + on.slice(0, o.limit || 9).map(v => videoCard(v, 'live')).join('') + '</div>';
       if (rec.length) html += '<h3 class="ftv-subhead">' + (on.length ? 'Latest broadcasts' : 'Latest broadcasts · live streams return during market hours') + '</h3><div class="ftv-grid">' + rec.map(v => videoCard(v, 'videos-live')).join('') + '</div>';
@@ -103,25 +103,43 @@
     let dlg = document.getElementById('ftv-player');
     if (dlg) return dlg;
     dlg = document.createElement('dialog'); dlg.id = 'ftv-player'; dlg.className = 'ftv-dialog'; dlg.setAttribute('aria-labelledby', 'ftv-player-title');
-    dlg.innerHTML = '<div class="ftv-frame"></div><div class="ftv-dialog-body"><p class="ftv-dialog-meta"></p><h3 id="ftv-player-title"></h3><div class="ftv-dialog-actions"><a target="_blank" rel="noopener noreferrer"></a><button type="button" data-ftv-close>Close</button></div></div>';
+    dlg.innerHTML = '<div class="ftv-frame"></div><div class="ftv-dialog-body"><p class="ftv-dialog-meta"></p><h3 id="ftv-player-title"></h3><div class="ftv-episodes" hidden></div><div class="ftv-dialog-actions"><button type="button" data-ftv-close>Close</button></div></div>';
     dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-ftv-close]')) dlg.close(); });
-    dlg.addEventListener('close', () => { dlg.querySelector('.ftv-frame').replaceChildren(); dlg.classList.remove('is-audio'); });
+    dlg.addEventListener('close', () => { dlg.querySelector('.ftv-frame').replaceChildren(); dlg.classList.remove('is-audio'); const ep = dlg.querySelector('.ftv-episodes'); ep.replaceChildren(); ep.hidden = true; });
     document.body.append(dlg);
     return dlg;
   }
-  function play(key) {
+  // Everything plays inside FYNX: videos in the embedded player, podcast episodes in FYNX's own audio player,
+  // with the show's other recent episodes listed underneath so listeners never need to leave the site.
+  function play(key, episodeId) {
     const i = key.indexOf(':'), kind = key.slice(0, i), id = key.slice(i + 1), item = find(kind, id);
     if (!item) return;
-    const dlg = dialog(), frame = dlg.querySelector('.ftv-frame'), link = dlg.querySelector('a');
+    const dlg = dialog(), frame = dlg.querySelector('.ftv-frame'), list = dlg.querySelector('.ftv-episodes');
     if (kind === 'podcasts') {
-      const e = item.episodes.find(x => okUrl(x.audio));
+      const playable = item.episodes.filter(x => okUrl(x.audio));
+      const e = playable.find(x => episodeId && x.id === episodeId) || playable[0];
+      if (!e) return;
       const art = document.createElement('img'); art.src = item.artwork; art.alt = ''; art.className = 'ftv-audio-art'; art.referrerPolicy = 'no-referrer';
       const audio = document.createElement('audio'); audio.controls = true; audio.autoplay = true; audio.preload = 'none'; audio.src = e.audio;
       const box = document.createElement('div'); box.className = 'ftv-audio'; box.append(art, audio);
       frame.replaceChildren(box); dlg.classList.add('is-audio');
       dlg.querySelector('.ftv-dialog-meta').textContent = item.show + ' · ' + item.publisher + ' · ' + new Date(e.publishedAt).toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'}) + (e.duration ? ' · ' + mins(e.duration) : '');
       dlg.querySelector('h3').textContent = e.title;
-      link.textContent = 'Open in Apple Podcasts ↗'; link.href = okUrl(e.url) || okUrl(item.url) || e.audio;
+      list.replaceChildren();
+      if (playable.length > 1) {
+        const head = document.createElement('p'); head.className = 'ftv-episodes-head'; head.textContent = 'More from ' + item.show;
+        list.append(head);
+        playable.forEach(x => {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'ftv-episode' + (x === e ? ' is-current' : '');
+          b.setAttribute('aria-current', x === e ? 'true' : 'false');
+          const t = document.createElement('span'); t.textContent = x.title;
+          const m = document.createElement('small'); m.textContent = new Date(x.publishedAt).toLocaleDateString(undefined, {month: 'short', day: 'numeric'}) + (x.duration ? ' · ' + mins(x.duration) : '');
+          b.append(t, m);
+          b.addEventListener('click', () => play(key, x.id));
+          list.append(b);
+        });
+        list.hidden = false;
+      } else list.hidden = true;
     } else {
       if (!ytId(item)) return;
       const f = document.createElement('iframe');
@@ -130,9 +148,10 @@
       frame.replaceChildren(f);
       dlg.querySelector('.ftv-dialog-meta').textContent = (item.show || item.publisher) + ' · ' + (kind === 'live' && item.live ? 'Live now' : new Date(item.publishedAt).toLocaleString(undefined, {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'}));
       dlg.querySelector('h3').textContent = item.title;
-      link.textContent = 'Open on YouTube ↗'; link.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(item.id);
+      list.replaceChildren(); list.hidden = true;
     }
-    if (typeof dlg.showModal === 'function') dlg.showModal(); else window.open(link.href, '_blank', 'noopener');
+    if (dlg.open) return;
+    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
   }
   document.addEventListener('click', e => { const b = e.target.closest('[data-ftv-play]'); if (b) { e.preventDefault(); play(b.dataset.ftvPlay); } });
 
