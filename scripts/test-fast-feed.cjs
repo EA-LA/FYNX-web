@@ -24,3 +24,37 @@ test('invalid numeric XML entities do not discard a channel or later videos', ()
   assert.equal(videos[0].title, 'Bad \uFFFD \uFFFD \uFFFD \uFFFD');
   assert.equal(videos[1].title, 'Market 📈 A &constructor; &unknown;');
 });
+
+test('live page: only a stream that is on air now is returned, with its live thumbnail', () => {
+  const {parseLivePage} = require('../fn/feed.js');
+  const ch = {id: 'bloomberg-tv', publisher: 'Bloomberg', show: 'Bloomberg Television'};
+  const page = '<link rel="canonical" href="https://www.youtube.com/watch?v=dp8PhLsUcFE"><meta name="title" content="Bloomberg Business News Live &amp; Markets">"liveBroadcastDetails":{"isLiveNow":true,"startTimestamp":"2026-12-03T13:00:00+00:00"}';
+  const v = parseLivePage(page, ch);
+  assert.equal(v.id, 'dp8PhLsUcFE');
+  assert.equal(v.title, 'Bloomberg Business News Live & Markets');
+  assert.equal(v.live, true);
+  assert.equal(v.thumbnail, 'https://i.ytimg.com/vi/dp8PhLsUcFE/hqdefault_live.jpg');
+  assert.equal(parseLivePage(page.replace('"isLiveNow":true', '"isLiveNow":false,"isUpcoming":true'), ch), null, 'scheduled streams are not live');
+  assert.equal(parseLivePage('<html>consent</html>', ch), null);
+});
+
+test('YouTube Shorts are left out of the video feed', () => {
+  const {parseYouTube} = require('../fn/feed.js');
+  const entry = (id, link) => `<entry><yt:videoId>${id}</yt:videoId><title>T ${id}</title><link rel="alternate" href="${link}"/><published>2026-12-03T10:00:00+00:00</published></entry>`;
+  const xml = '<feed>' + entry('aaaaaaaaaaa', 'https://www.youtube.com/watch?v=aaaaaaaaaaa') + entry('bbbbbbbbbbb', 'https://www.youtube.com/shorts/bbbbbbbbbbb') + '</feed>';
+  assert.deepEqual(parseYouTube(xml, {id: 'x', publisher: 'X', show: 'X'}).map(v => v.id), ['aaaaaaaaaaa']);
+});
+
+test('podcasts: newest playable episodes with large artwork; shows without audio are dropped', () => {
+  const {parsePodcast} = require('../fn/feed.js');
+  const p = {term: 'Odd Lots', publisher: 'Bloomberg'};
+  const show = {wrapperType: 'track', kind: 'podcast', collectionId: 1056200096, collectionName: 'Odd Lots', artworkUrl600: 'https://is1-ssl.mzstatic.com/image/thumb/a/100x100bb.jpg', collectionViewUrl: 'https://podcasts.apple.com/us/podcast/odd-lots/id1056200096'};
+  const ep = (n, day, audio) => ({wrapperType: 'podcastEpisode', kind: 'podcast-episode', trackId: n, trackName: 'Episode ' + n, releaseDate: `2026-12-0${day}T10:00:00Z`, episodeUrl: audio, trackTimeMillis: 2400000, description: '<p>About <b>rates</b></p>'});
+  const out = parsePodcast({results: [show, ep(1, 1, 'https://a/1.mp3'), ep(2, 3, 'https://a/2.mp3'), ep(3, 2, 'http://insecure/3.mp3')]}, p);
+  assert.equal(out.artwork, 'https://is1-ssl.mzstatic.com/image/thumb/a/600x600bb.jpg');
+  assert.deepEqual(out.episodes.map(e => e.title), ['Episode 2', 'Episode 1']);
+  assert.equal(out.episodes[0].duration, 2400);
+  assert.equal(out.episodes[0].description, 'About rates');
+  assert.equal(parsePodcast({results: [show]}, p), null);
+  assert.equal(parsePodcast({}, p), null);
+});

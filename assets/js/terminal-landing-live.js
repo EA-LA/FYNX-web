@@ -35,9 +35,9 @@
     window.FYNXNewsReaderData?.prefetch(allItems.slice(0,6));
     // Latest Headlines is the primary ordered feed; the workspace below keeps
     // its independent preview of the first story.
-    renderHeadlines(allItems);
+    renderHeadlines(allItems.slice(0,9));
     const photo=window.FYNXNewsroomMedia?.createFigure(activeEdition==='uk'?'finance':activeEdition==='us'?'markets':'world',{story:allItems[0]});if(photo)target.append(photo);
-    if(!items.length){target.append(node('p','Recent verified coverage is unavailable for the '+label(activeEdition)+' edition.','fw-live-status'));const a=node('a','Explore original sources at the News desk →');a.href='/news.html';target.append(a);}
+    if(!items.length){target.append(node('p','The FYNX Newsroom follows named publishers and official sources for the '+label(activeEdition)+' edition.','fw-live-status'));const a=node('a','Explore the News desk →');a.href='/news.html';target.append(a);}
     for(const item of items){
       const article=node('article',undefined,'fw-live-story'), a=node('a',item.title), title=node('h4'), time=node('time',date(item.publishedAt));
       article.dataset.articleId=item.articleId||item.id||'';
