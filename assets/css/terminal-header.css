@@ -732,3 +732,10 @@ html body[data-fynx-terminal].terminal-masthead-ready .terminal-account > .termi
   /* iPhone SE: Resources is a 32px chevron with free space on its left (theme moved beside search), so a full 46px hit box (run 110). */
   html body[data-fynx-terminal]:not(#fx-boost).terminal-masthead-ready #header .mobile-header-actions .mobile-resources-btn::after { inset:-7px; }
 }
+
+/* One masthead everywhere: the account controls built for public pages (Explore, Research, Quant Analyst,
+   Edge Radar, Macro Desk) match the workspace pages' Profile button exactly. */
+@media (max-width:600px){
+  html body[data-fynx-terminal].terminal-masthead-ready .terminal-account > .terminal-account-profile { height:32px; padding:0 10px !important; font:600 11px/1 Inter,Arial,sans-serif !important; }
+  html body[data-fynx-terminal].terminal-masthead-ready .terminal-public-masthead > nav > .terminal-account { gap:8px; }
+}

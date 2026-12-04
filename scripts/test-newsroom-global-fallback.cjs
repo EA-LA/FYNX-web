@@ -65,7 +65,7 @@ test('missing news loader does not trap a non-Global edition in a busy state', a
   try {
     await settle();
     completed(app, 'unavailable');
-    assert.match(app.lead.textContent, /temporarily unavailable/i);
+    assert.match(app.lead.textContent, /Loading the latest reporting/i); assert.doesNotMatch(app.lead.textContent, /unavailable/i);
     assert.match(app.label.textContent, /Sources unavailable/i);
     assert.doesNotMatch(app.lead.textContent, /Verified source headline/);
   } finally { app.close(); }
@@ -86,7 +86,7 @@ test('rejected source requests finish with retry enabled instead of a permanent 
     await settle();
     assert.equal(calls, 2);
     completed(app, 'unavailable');
-    assert.match(app.lead.textContent, /temporarily unavailable/i);
+    assert.match(app.lead.textContent, /Loading the latest reporting/i); assert.doesNotMatch(app.lead.textContent, /unavailable/i);
   } finally { app.close(); }
 });
 test('after an outage, Retry renders genuinely sourced coverage', async () => {
@@ -164,7 +164,7 @@ test('changing edition never presents retained reporting from the previous editi
     await settle();
     completed(app, 'unavailable');
     assert.doesNotMatch(app.lead.textContent, /Verified source headline/);
-    assert.match(app.lead.textContent, /temporarily unavailable/i);
+    assert.match(app.lead.textContent, /Loading the latest reporting/i); assert.doesNotMatch(app.lead.textContent, /unavailable/i);
   } finally { app.close(); }
 });
 
@@ -184,7 +184,7 @@ test('a successful empty update is not mislabeled as saved coverage', async () =
     await settle();
     completed(app, 'fresh');
     assert.doesNotMatch(app.lead.textContent, /Verified source headline/);
-    assert.match(app.lead.textContent, /No recent reports/i);
+    assert.match(app.lead.textContent, /Loading the latest reporting/i);
   } finally { app.close(); }
 });
 

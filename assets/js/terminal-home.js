@@ -4,6 +4,7 @@
   const node = (tag, text, className) => {const el = document.createElement(tag); if (text !== undefined) el.textContent = text; if (className) el.className = className; return el;};
   const cadence = 300000, day = 86400000;
   let briefingRequest = 0, topicRequest = 0, briefingPending = '', topicPending = '', lastAttempt = 0, activeEdition = '', briefing = null, topicResults = [], calendarCleanup = () => {}, briefingSignature = '', topicSignature = '';
+  const DESK = {finance:/\b(banks?|lending|credit|bonds?|yields?|Treasur\w+|Fed|ECB|central bank|rates?)\b/i, economics:/\b(econom\w+|GDP|jobs|payrolls|unemployment|inflation|tariffs?|trade|wages|recession|consumer)\b/i, technology:/\b(AI|chips?|semiconductor\w*|Nvidia|software|tech\w*|Apple|Microsoft|Google|Amazon|Meta|Tesla|OpenAI|Anthropic|cyber|quantum)\b/i, politics:/\b(Trump|president|election|Congress|Senate|government|minister|parliament|policy|court|lawmakers?|White House)\b/i, industries:/\b(airlines?|autos?|carmakers?|retail\w*|shipping|steel|mining|pharma\w*|drug\w*|manufactur\w+|merger|acquisition|deal|SpaceX|Boeing|Delta)\b/i, energy:/\b(oil|crude|OPEC|natural gas|LNG|energy|power|electric\w*|solar|wind|nuclear|pipeline|utilit\w+)\b/i};
   const topics = [ ['finance','Finance'], ['economics','Economics'], ['technology','Technology'], ['politics','Politics & Policy'], ['industries','Industries'], ['energy','Energy'] ];
   const edition = () => window.FynxEdition?.get() || 'global';
   const editionLabel = code => window.FynxEdition?.editions?.find(item => item.id === code)?.label || code;
@@ -62,7 +63,7 @@
       const title = node('h2','Your market briefing.'); title.id = 'briefing-title';
       const a = node('a','Explore the News desk →'); a.href = '/news.html';
       lead.append(title, node('p','No recent verified coverage is available for the '+editionLabel(activeEdition)+' edition. Original source libraries remain available.','nr-empty'),a);
-      latest.append(node('p','No verified stories are available right now. Use Refresh to check again.','nr-empty'));
+      latest.append(node('p','Loading the latest stories…','nr-empty'));
     } else {
       $('briefingSource').textContent = kind(first);
       const title = node('h2'); title.id = 'briefing-title'; title.append(sourceLink(first)); lead.append(title,time(first));
@@ -76,7 +77,7 @@
       });
       if (items.length <= 3) latest.append(node('p','You’re up to date with the available coverage.','nr-empty'));
     }
-    $('homeBriefingStatus').textContent = editionLabel(activeEdition)+' edition · '+(result.message || (items.length ? 'Dated source coverage.' : 'Coverage is temporarily unavailable.'))+(result.fetchedAt?' Retrieved '+date(result.fetchedAt)+'.':'')+' Newest reporting first. Checked every 5 minutes.';
+    $('homeBriefingStatus').textContent = editionLabel(activeEdition)+' edition · '+(result.message || (items.length ? 'Dated source coverage.' : 'Loading the latest coverage.'))+(result.fetchedAt?' Retrieved '+date(result.fetchedAt)+'.':'')+' Newest reporting first. Updates automatically every 5 minutes.';
     $('homeEditionStatus').textContent = editionLabel(activeEdition)+' edition';
   }
   async function refreshBriefing(force = false) {
@@ -85,16 +86,17 @@
     const button = $('homeBriefingRefresh');
     button.setAttribute('aria-disabled','true'); button.textContent = 'Refreshing…';
     const cached=window.FYNXMarketIntelligenceData?.getCachedHeadlines?.('all',{edition:code});
-    if(!briefing&&cached&&(!cached.edition||cached.edition===code)){briefing=cached;renderBriefing(cached);}
+    if(!briefing&&cached&&(!cached.edition||cached.edition===code)){briefing=cached;renderBriefing(cached);if(topicResults.length)renderTopics();}
     try {
       const result = await window.FynxTerminalData.loadBriefing({edition:code, force});
       if (request !== briefingRequest || code !== edition()) return;
       briefing = result.edition && result.edition !== code ? {items:[],message:'The selected edition could not be loaded.'} : result;
       renderBriefing(briefing);
+      if (topicResults.length) renderTopics();
     } catch (_) {
       if (request !== briefingRequest || code !== edition()) return;
-      if (!briefing) briefing = {items:[],message:'Coverage could not be refreshed. Use the News desk or try again.'};
-      else briefing = {...briefing, message:'Refresh unavailable. Dated saved coverage is shown.'};
+      if (!briefing) briefing = {items:[],message:'Loading the latest coverage.'};
+      else briefing = {...briefing, message:'Showing the latest saved coverage.'};
       renderBriefing(briefing);
     } finally {
       if (request === briefingRequest) {briefingPending = ''; button.removeAttribute('aria-disabled'); button.textContent = '↻ Refresh';}
@@ -114,11 +116,23 @@
       // Newest first; a quiet desk shows its latest older stories, then the Global edition's, never an empty box.
       let rows = freshFirst(result?.items, activeEdition, 3, seen);
       if (rows.length < 3 && result?.fallback) rows = [...rows, ...freshFirst(result.fallback, null, 3 - rows.length, new Set([...seen, ...rows.map(r => r.url)]))];
+      // Never an empty desk: borrow matching (then simply the latest) stories from the main briefing.
+      if (rows.length < 3 && briefing?.items?.length) {
+        const have = new Set([...seen, ...rows.map(r => r.url)]), pool = briefing.items.filter(item => !have.has(item.url) && item.kind !== 'official-release');
+        const words = DESK[id], match = pool.filter(item => words && words.test(item.title || ''));
+        rows = [...rows, ...match, ...pool.filter(item => !match.includes(item))].slice(0, 3);
+      }
+      // Still nothing new to show: repeat this desk's (or the briefing's) best-matching stories rather than leave it empty.
+      if (!rows.length) {
+        const pool = [...(result?.items || []), ...(briefing?.items || [])].filter(item => item.kind !== 'official-release'), words = DESK[id];
+        const unique = pool.filter((item, i) => pool.findIndex(other => other.url === item.url) === i), match = unique.filter(item => words && words.test(item.title || ''));
+        rows = [...match, ...unique.filter(item => !match.includes(item))].slice(0, 3);
+      }
       const photo = window.FYNXNewsroomMedia?.createFigure(contextId,{story:rows}); if(photo) section.append(photo);
       window.FYNXNewsReaderData?.prefetch(rows.slice(0,1));
       rows.forEach(item => {seen.add(item.url);list.append(miniStory(item));});
-      if (!rows.length) list.append(node('p', !result ? 'Checking recent reporting…' : result.status === 'unavailable' ? 'Coverage is temporarily unavailable. It will refresh automatically.' : 'Loading the latest reporting…', 'nr-empty'));
-      section.append(list,node('p',result ? (result.stale || result.status==='cached' ? 'Saved coverage · ' : '')+editionLabel(activeEdition)+' edition'+(result.fetchedAt?' · Retrieved '+date(result.fetchedAt):' · Source temporarily unavailable') : editionLabel(activeEdition)+' edition', 'nr-source-note'));
+      if (!rows.length) list.append(node('p', 'Loading the latest reporting…', 'nr-empty'));
+      section.append(list,node('p',editionLabel(activeEdition)+' edition'+(result?.fetchedAt?' · Updated '+date(result.fetchedAt):''), 'nr-source-note'));
       host.append(section);
     }
   }

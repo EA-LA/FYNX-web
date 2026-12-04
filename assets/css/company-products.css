@@ -81,3 +81,6 @@ svg,svg *,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout
 img{-webkit-user-drag:none}
 .fx-chartwrap,.fx-chartwrap *,.hm-stage,.hm-stage *,.hm-fill,.hm-fill *,.fx-ql-chart,.fx-ql-chart *,.fx-ql-net,.fx-ql-net *,.fx-of-stage,.fx-of-stage *,[class*=chart]:has(>svg,>canvas),[class*=chart]:has(>svg,>canvas) *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
+
+/* News refreshes itself every 5 minutes (assets/js/auto-refresh.js): no manual Refresh controls on news sections. */
+#homeBriefingRefresh,[data-news-refresh],[data-newsroom-refresh],[data-release-refresh],[data-your-refresh],[data-reader-refresh],#refreshNewsBtn,#landingNewsRefresh{display:none!important}

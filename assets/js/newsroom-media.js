@@ -160,7 +160,7 @@
     if (!item || !doc) return null;
     // Generic context photos (earth, skylines, cranes…) are no longer shown on their own: a figure
     // appears only when the publisher's photo for this exact story loads within 5 seconds.
-    if (!(Array.isArray(settings0(options).story) ? settings0(options).story.some(Boolean) : settings0(options).story) || typeof root.fetch !== 'function') return null;
+    if (typeof root.fetch !== 'function') return null;
     const settings = options || {};
     const figure = doc.createElement('figure');
     figure.className = 'newsroom-context-image' + (settings.className ? ' ' + settings.className : '');
@@ -190,7 +190,8 @@
       const settle = ok => {
         if (settled) return; settled = true; figure.dataset.photoSettled = ok ? 'story' : 'context';
         figure.classList.remove('newsroom-photo-pending'); figure.removeAttribute('aria-busy'); caption.hidden = false;
-        if (!ok) { figure.remove(); return; }
+        // No story photo: show the section's licensed context photo (with its caption) rather than nothing.
+        if (!ok) { image.src = item.url; return; }
       };
       setTimeout(() => settle(false), 5000);
       upgrade(figure, image, caption, stories, settings, settle).catch(() => settle(false));
@@ -302,6 +303,18 @@
     if (!words.length) return 'FN';
     return (words.length === 1 ? words[0].slice(0,3) : words.slice(0,3).map(w => w[0]).join('')).toUpperCase();
   }
+  // The shared feed had no photo: ask for the publisher's own share image for this story, then settle.
+  function publisherOr(item, settle, minW, minH) {
+    const url = safe(item && (item.url || item.link)), doc = root.document;
+    if (!url || !doc || typeof root.fetch !== 'function') return settle(null);
+    const timer = setTimeout(() => settle(null), 4500);
+    lookup(url).then(p => {
+      const src = p && safe(p.image); if (!src || taken(src, url)) { clearTimeout(timer); return settle(null); }
+      const img = doc.createElement('img'); img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+      img.onload = () => { clearTimeout(timer); if (img.naturalWidth >= minW && img.naturalHeight >= minH) { usedImages.set(src, url); settle(img); } else settle(null); };
+      img.onerror = () => { clearTimeout(timer); settle(null); }; img.src = src;
+    }, () => { clearTimeout(timer); settle(null); });
+  }
   function thumbStyle(doc) {
     if (doc.getElementById('fynx-thumb-style')) return;
     const st = doc.createElement('style'); st.id = 'fynx-thumb-style';
@@ -324,8 +337,12 @@
     thumbStyle(doc);
     const box = doc.createElement('span'); box.className = 'fx-thumb fx-thumb-wait'; box.setAttribute('aria-hidden','true');
     box.textContent = monogram(item && item.source);
-    let done = false; const settle = img => { if (done) return; done = true; box.classList.remove('fx-thumb-wait'); if (img) { box.classList.add('fx-thumb-photo'); box.replaceChildren(img); } };
-    if (canonical(item)) { box.dataset.imageContract = 'shared-v2'; loadCanonical(item, settle); return box; }
+    let done = false; const settle = img => {
+      if (done) return; done = true; box.classList.remove('fx-thumb-wait');
+      const pic = img || contextImage(item, {onFail: () => { box.classList.remove('fx-thumb-photo'); box.textContent = monogram(item && item.source); }});
+      if (pic) { box.classList.add('fx-thumb-photo'); box.replaceChildren(pic); box.dataset.storyImage = img ? 'publisher' : 'context'; }
+    };
+    if (canonical(item)) { box.dataset.imageContract = 'shared-v2'; loadCanonical(item, img => img ? settle(img) : publisherOr(item, settle, 80, 50)); return box; }
     if (!url || typeof root.fetch !== 'function') { settle(null); return box; }
     setTimeout(() => settle(null), 5000);
     lookup(url).then(p => {
@@ -341,13 +358,60 @@
      initials and the story's topic (never a stock photo that could be mistaken for the story). */
   const TOPICS = [
     [/\b(oil|crude|opec|gas|lng|energy|power grid|solar|wind|pipeline|refiner)/i, 'Energy', ['#3a1f0c', '#9a5418']],
-    [/\b(ai|a\.i\.|chips?|semiconductor|nvidia|software|tech|apple|microsoft|alphabet|google|amazon|meta|tesla|openai|anthropic|cyber|robot)/i, 'Technology', ['#1b1840', '#4a3d9e']],
+    [/\b(ai\b|a\.i\.|artificial intelligence|chips?\b|semiconductor|nvidia|software|tech|apple|microsoft|alphabet|google|amazon|meta|tesla|openai|anthropic|cyber|robot)/i, 'Technology', ['#1b1840', '#4a3d9e']],
     [/\b(fed|ecb|boe|boj|central bank|rates?|bonds?|yields?|treasur|banks?|lending|inflation|currency|dollar|yen|euro)\b/i, 'Finance', ['#12293f', '#2a5a86']],
     [/\b(gdp|economy|economic|jobs|unemployment|tariffs?|trade|exports?|imports?|growth|recession|wages)\b/i, 'Economy', ['#33290f', '#7a6122']],
     [/\b(election|president|prime minister|minister|senate|congress|parliament|government|policy|court|summit|sanctions?|diplomat)/i, 'Politics', ['#36141d', '#7c2d3e']],
     [/\b(war|military|strike|missile|conflict|troops|china|russia|ukraine|iran|israel|india|europe|africa|middle east)\b/i, 'World', ['#0c2a34', '#1f6f86']],
     [/\b(factory|manufactur|autos?|airline|retail|shipping|ports?|steel|mining|pharma|drug)/i, 'Industries', ['#262b30', '#55606b']]
   ];
+  /* ---- Every story gets a picture ----
+     When neither the shared feed nor the publisher supplies a photo, the story shows a licensed topic photograph
+     (Wikimedia Commons, credited on the image) chosen by the headline's topic, never a letter tile. */
+  const TOPIC_SECTION = {Energy:'energy', Technology:'technology', Finance:'finance', Economy:'economics', Politics:'politics', World:'world', Industries:'industries', Markets:'markets'};
+  // More context photographs per topic so neighbouring stories rarely share one. Each file's author and license
+  // were checked on its Commons file page (2026-12-04). Served by Wikimedia via Special:FilePath at 960px.
+  const commons = (file, o) => Object.freeze({context: true, url: 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(file) + '?width=960',
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_')), ...o});
+  const EXTRA = Object.freeze({
+    energy: [
+      commons('Snowfall at night over Brofjorden and Preemraff oil refinery.jpg', {subject: 'Preemraff oil refinery at Brofjorden, Sweden, at night', alt: 'An oil refinery lit up at night during snowfall beside a fjord', credit: 'W.carter', license: 'CC0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/', width: 960, height: 540}),
+      commons('Anacortes Refinery 31911.JPG', {subject: 'An oil refinery at Anacortes, Washington', alt: 'Storage tanks and towers of an oil refinery at Anacortes, Washington', credit: 'Walter Siegmund', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/', width: 960, height: 712})
+    ],
+    finance: [
+      commons('Seat of the European Central Bank and Frankfurt Skyline at dawn 20150422 1.jpg', {subject: 'The European Central Bank and the Frankfurt skyline at dawn', alt: 'The European Central Bank tower and the Frankfurt skyline at dawn', credit: 'Daniel Vorndran (DXR)', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/', width: 960, height: 504}),
+      commons('Europäische Zentralbank - European Central Bank (19190136328).jpg', {subject: 'The European Central Bank headquarters in Frankfurt at dusk', alt: 'The European Central Bank headquarters in Frankfurt at dusk', credit: 'Kiefer. (Flickr)', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/'})
+    ],
+    markets: [
+      commons('Chicago Board of Trade traders cph.3d02368.jpg', {subject: 'Traders on the floor of the Chicago Board of Trade, 1949', alt: 'Traders working the floor of the Chicago Board of Trade in 1949', credit: 'Stanley Kubrick / Library of Congress', license: 'No known restrictions', licenseUrl: 'https://www.loc.gov/rr/print/res/rights.html', width: 960, height: 615})
+    ],
+    economics: [
+      commons('Container ships President Truman (IMO 8616283) and President Kennedy (IMO 8616295) at San Francisco.jpg', {subject: 'Container ships at San Francisco', alt: 'Two container ships loaded with containers in San Francisco Bay', credit: 'Public domain (Wikimedia Commons)', license: 'Public domain', licenseUrl: 'https://commons.wikimedia.org/wiki/File:Container_ships_President_Truman_(IMO_8616283)_and_President_Kennedy_(IMO_8616295)_at_San_Francisco.jpg#Licensing', width: 960, height: 620})
+    ],
+    industries: [
+      commons('KUKA Industrial Robots IR.jpg', {subject: 'KUKA industrial robots assembling car bodies', alt: 'Orange industrial robots welding car bodies on an automotive line', credit: 'Mixabest', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/', width: 960, height: 638})
+    ],
+    technology: [
+      commons('Amazon Echo Dot (RS03QR) - motherboard-0557.jpg', {subject: 'A smart-speaker circuit board', alt: 'Close-up of a printed circuit board with chips and components', credit: 'Raimond Spekking', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/'})
+    ]
+  });
+  function photosFor(key) { return [sections[key], ...(Array.isArray(EXTRA[key]) ? EXTRA[key] : [])].filter(p => p && safe(p.url)); }
+  function hashOf(text) { let h = 2166136261; for (const c of String(text || '')) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function contextPhoto(item) {
+    const key = TOPIC_SECTION[topicOf(item && item.title).label] || 'markets', list = photosFor(key).length ? photosFor(key) : photosFor('markets');
+    return list[hashOf((item && (item.url || item.link || item.title)) || '') % list.length] || null;
+  }
+  function contextImage(item, {credit = false, onFail} = {}) {
+    const doc = root.document, photo = contextPhoto(item); if (!doc || !photo) return null;
+    const img = doc.createElement('img'); img.src = photo.url; img.alt = photo.alt || ''; img.decoding = 'async'; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+    if (photo.width) img.width = photo.width; if (photo.height) img.height = photo.height;
+    img.title = 'Context photo: ' + photo.subject + ' · ' + photo.credit + ' · ' + photo.license + ' (Wikimedia Commons)';
+    img.dataset.contextPhoto = '1';
+    if (onFail) img.addEventListener('error', onFail, {once: true});
+    if (!credit) return img;
+    const wrap = doc.createDocumentFragment(), badge = doc.createElement('span'); badge.className = 'fx-context-credit';
+    badge.textContent = 'Context photo · ' + photo.credit + ' · ' + photo.license; wrap.append(img, badge); return wrap;
+  }
   function topicOf(title) { for (const [rx, label, tint] of TOPICS) if (rx.test(title || '')) return {label, tint}; return {label: 'Markets', tint: ['#0e352a', '#1f6b4f']}; }
   function cardStyle(doc) {
     if (doc.getElementById('fynx-cardimg-style')) return;
@@ -361,6 +425,7 @@
       + '.fx-cardimg-tile::after{content:"";position:absolute;right:-18%;bottom:-40%;width:75%;aspect-ratio:1;border-radius:50%;border:1px solid rgba(255,255,255,.14);box-shadow:0 0 0 22px rgba(255,255,255,.04),0 0 0 48px rgba(255,255,255,.03)}'
       + '.fx-cardimg-tile b{font:800 34px/1 Manrope,Inter,Arial,sans-serif;letter-spacing:-.02em;opacity:.95}'
       + '.fx-cardimg-tile span{position:relative;z-index:1;font:700 10px/1.3 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;opacity:.85}'
+      + '.fx-context-credit{position:absolute;left:8px;bottom:8px;z-index:1;max-width:calc(100% - 16px);padding:3px 7px;border-radius:4px;background:rgba(0,0,0,.55);color:#fff;font:600 9.5px/1.3 Inter,Arial,sans-serif;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}'
       + '.fx-cardimg-wait::before{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(100deg,rgba(127,127,127,.12) 30%,rgba(127,127,127,.26) 50%,rgba(127,127,127,.12) 70%);background-size:300% 100%;animation:fynx-photo-wait 1.4s ease-in-out infinite}'
       + '@keyframes fynx-photo-wait{0%{background-position:100% 0}100%{background-position:0 0}}@keyframes fx-thumb-in{from{opacity:0}to{opacity:1}}'
       + '@media (prefers-reduced-motion:reduce){.fx-cardimg img{animation:none;transition:none}.fx-cardimg-wait::before{animation:none}}';
@@ -375,8 +440,13 @@
     const mono = doc.createElement('b'); mono.textContent = monogram(item.source);
     const lab = doc.createElement('span'); lab.textContent = `${t.label} · ${String(item.source || 'FYNX').slice(0, 40)}`;
     tile.append(mono, lab); fig.append(tile);
-    let done = false; const settle = img => { if (done) return; done = true; fig.classList.remove('fx-cardimg-wait'); if (img) { tile.remove(); fig.append(img); fig.dataset.storyImage = 'publisher'; } };
-    if (canonical(item)) { fig.dataset.imageContract = 'shared-v2'; loadCanonical(item, settle); return fig; }
+    let done = false; const settle = img => {
+      if (done) return; done = true; fig.classList.remove('fx-cardimg-wait');
+      if (img) { tile.remove(); fig.append(img); fig.dataset.storyImage = 'publisher'; return; }
+      const ctx = contextImage(item, {credit: true, onFail: () => { fig.querySelectorAll('[data-context-photo],.fx-context-credit').forEach(n => n.remove()); }});
+      if (ctx) { fig.append(ctx); fig.dataset.storyImage = 'context'; }
+    };
+    if (canonical(item)) { fig.dataset.imageContract = 'shared-v2'; loadCanonical(item, img => img ? settle(img) : publisherOr(item, settle, 240, 120)); return fig; }
     const url = safe(item.url || item.link);
     if (!url || typeof root.fetch !== 'function') { settle(null); return fig; }
     setTimeout(() => settle(null), 4500);
@@ -387,7 +457,7 @@
     }, () => settle(null));
     return fig;
   }
-  const api = Object.freeze({ sections, get, createFigure, lookupStoryImage: lookup, thumb, cardImage, canonicalFigure, attribution, topicOf });
+  const api = Object.freeze({ sections, get, createFigure, lookupStoryImage: lookup, thumb, cardImage, canonicalFigure, attribution, topicOf, contextPhoto });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FYNXNewsroomMedia = api;
 })(typeof window === 'undefined' ? globalThis : window);
