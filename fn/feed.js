@@ -1,6 +1,8 @@
 /* FYNX fast feed (Vercel serverless, served through Vercel's CDN).
  *   ?kind=news&edition=us&category=all   the FYNX market feed (same JSON as the webMarketFeed Cloud Function)
- *   ?kind=videos                         latest videos from the CNBC Television and Bloomberg Television YouTube channels
+ *   ?kind=videos                         latest videos from financial broadcasters' YouTube channels (no Shorts)
+ *   ?kind=live                           broadcasters streaming live on YouTube right now, plus their latest full broadcasts
+ *   ?kind=podcasts                       latest episodes of leading markets podcasts (Apple Podcasts directory data)
  *
  * Why: the Cloud Function selects story photos before it answers, which can take many seconds. Here the CDN keeps
  * the last good answer and serves it at once (stale-while-revalidate) while it refreshes in the background, so a
@@ -10,10 +12,29 @@ const FEED = 'https://us-central1-fynx-c7a28.cloudfunctions.net/webMarketFeed';
 const AGENT = 'Mozilla/5.0 (compatible; FYNXFinanceWorld/1.0; +https://www.fynxfinanceworld.com/news.html)';
 const EDITIONS = new Set(['global', 'us', 'uk', 'canada', 'europe', 'asia', 'india', 'middle-east', 'africa', 'latin-america', 'japan', 'australia']);
 const CATEGORIES = new Set(['all', 'forex', 'crypto', 'stocks', 'macro', 'commodities', 'world', 'finance', 'economics', 'technology', 'politics', 'industries', 'energy', 'analysis']);
-// Same channels the FYNX iOS app uses for FYNX TV (PublicMediaCatalog).
+// Financial broadcasters on YouTube. CNBC Television and Bloomberg Television match the FYNX iOS app (PublicMediaCatalog).
 const CHANNELS = [
-  {id: 'cnbc-tv', publisher: 'CNBC', show: 'CNBC Television', channel: 'UCrp_UI8XtuYfpiqluWLD7Lw'},
-  {id: 'bloomberg-tv', publisher: 'Bloomberg', show: 'Bloomberg Television', channel: 'UCIALMKvObZNtJ6AmdCLP7Lg'}
+  {id: 'cnbc-tv', publisher: 'CNBC', show: 'CNBC Television', channel: 'UCrp_UI8XtuYfpiqluWLD7Lw', live: true},
+  {id: 'bloomberg-tv', publisher: 'Bloomberg', show: 'Bloomberg Television', channel: 'UCIALMKvObZNtJ6AmdCLP7Lg', live: true},
+  {id: 'yahoo-finance', publisher: 'Yahoo Finance', show: 'Yahoo Finance', channel: 'UCEAZeUIeJs0IjQiqTCdVSIg', live: true},
+  {id: 'cnbc-international', publisher: 'CNBC', show: 'CNBC International', channel: 'UCo7a6riBFJ3tkeHjvkXPn1g', live: true},
+  {id: 'schwab-network', publisher: 'Schwab Network', show: 'Schwab Network', channel: 'UCqoSrYgusd8ZddtMoWhjHYA', live: true}
+];
+// 24-hour world news channels that stream live on YouTube; shown only under Live coverage.
+const WORLD_LIVE = [
+  {id: 'dw-news', publisher: 'DW News', show: 'DW News', channel: 'UCknLrEdhRCp1aegoMqRaCZg', live: true, world: true},
+  {id: 'sky-news', publisher: 'Sky News', show: 'Sky News', channel: 'UCoMdktPbSTixAyNGwb-UYkQ', live: true, world: true}
+];
+// Markets podcasts, found in the Apple Podcasts directory by title and publisher (so a renamed ID never shows the wrong show).
+const PODCASTS = [
+  {term: 'Odd Lots', artist: 'bloomberg', publisher: 'Bloomberg'},
+  {term: 'The Journal', artist: 'wall street journal', publisher: 'The Wall Street Journal'},
+  {term: 'Squawk Pod', artist: 'cnbc', publisher: 'CNBC'},
+  {term: 'Unhedged', artist: 'financial times', publisher: 'Financial Times'},
+  {term: 'Planet Money', artist: 'npr', publisher: 'NPR'},
+  {term: 'Marketplace', artist: 'marketplace', publisher: 'Marketplace'},
+  {term: 'Bloomberg Surveillance', artist: 'bloomberg', publisher: 'Bloomberg'},
+  {term: 'Motley Fool Money', artist: 'motley fool', publisher: 'The Motley Fool'}
 ];
 
 async function fetchText(url, {timeout, accept, limit}) {
@@ -40,6 +61,8 @@ function parseYouTube(xml, ch) {
   for (const entry of String(xml).split('<entry>').slice(1, 31)) {
     const id = tag(entry, 'yt:videoId'), title = tag(entry, 'title'), publishedAt = tag(entry, 'published');
     if (!/^[\w-]{11}$/.test(id) || !title || !Number.isFinite(Date.parse(publishedAt))) continue;
+    // Vertical Shorts look broken in a 16:9 player and card; keep full videos only.
+    if (/youtube\.com\/shorts\//.test(attr(entry, 'link', 'href')) || /#shorts\b/i.test(title)) continue;
     // hqdefault is always generated, 16:9 friendly once cropped; the feed's own thumbnail is the same image.
     out.push({id, title: title.slice(0, 300), url: 'https://www.youtube.com/watch?v=' + id, publishedAt: new Date(publishedAt).toISOString(),
       thumbnail: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg', publisher: ch.publisher, show: ch.show, source: ch.id,
@@ -48,11 +71,77 @@ function parseYouTube(xml, ch) {
   return out;
 }
 
+async function channelVideos(list) {
+  const lists = await Promise.allSettled(list.map(async ch => parseYouTube(await fetchText('https://www.youtube.com/feeds/videos.xml?channel_id=' + ch.channel, {timeout: 8000, accept: 'application/atom+xml,application/xml,text/xml', limit: 3e6}), ch)));
+  return {lists, sources: list.map((ch, i) => ({id: ch.id, publisher: ch.publisher, show: ch.show, status: lists[i].status === 'fulfilled' ? 'fresh' : 'unavailable'}))};
+}
+
 async function videos() {
-  const lists = await Promise.allSettled(CHANNELS.map(async ch => parseYouTube(await fetchText('https://www.youtube.com/feeds/videos.xml?channel_id=' + ch.channel, {timeout: 8000, accept: 'application/atom+xml,application/xml,text/xml', limit: 3e6}), ch)));
-  const items = lists.flatMap(r => r.status === 'fulfilled' ? r.value : []).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 40);
-  const sources = CHANNELS.map((ch, i) => ({id: ch.id, publisher: ch.publisher, show: ch.show, status: lists[i].status === 'fulfilled' ? 'fresh' : 'unavailable'}));
+  const {lists, sources} = await channelVideos(CHANNELS);
+  // At most 10 per channel so one busy channel cannot crowd out the others.
+  const items = lists.flatMap(r => r.status === 'fulfilled' ? r.value.slice(0, 10) : []).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 48);
   return {kind: 'videos', items, sources, fetchedAt: new Date().toISOString()};
+}
+
+/** A channel's /live page → the stream that is on air now, or null (offline or only scheduled). */
+function parseLivePage(html, ch) {
+  const text = String(html || '');
+  if (!/"isLiveNow"\s*:\s*true/.test(text)) return null;
+  const id = (text.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/) || text.match(/"videoDetails"\s*:\s*\{\s*"videoId"\s*:\s*"([\w-]{11})"/) || [])[1];
+  if (!id) return null;
+  const title = decode((text.match(/<meta name="title" content="([^"]*)"/) || text.match(/<meta property="og:title" content="([^"]*)"/) || [])[1] || ch.show + ' live');
+  const started = (text.match(/"startTimestamp"\s*:\s*"([^"]+)"/) || [])[1];
+  return {id, title: title.slice(0, 300), url: 'https://www.youtube.com/watch?v=' + id, live: true,
+    publishedAt: Number.isFinite(Date.parse(started)) ? new Date(started).toISOString() : new Date().toISOString(),
+    thumbnail: 'https://i.ytimg.com/vi/' + id + '/hqdefault_live.jpg', publisher: ch.publisher, show: ch.show, source: ch.id, world: !!ch.world};
+}
+
+async function live() {
+  const all = [...CHANNELS.filter(ch => ch.live), ...WORLD_LIVE];
+  const recent = channelVideos(CHANNELS);
+  const checks = await Promise.allSettled(all.map(async ch => parseLivePage(await fetchText('https://www.youtube.com/channel/' + ch.channel + '/live', {timeout: 8000, accept: 'text/html', limit: 4e6}), ch)));
+  const now = checks.map(r => r.status === 'fulfilled' ? r.value : null).filter(Boolean);
+  // Markets channels first, then world news.
+  now.sort((a, b) => (a.world - b.world) || all.findIndex(c => c.id === a.source) - all.findIndex(c => c.id === b.source));
+  // Recent full broadcasts (long programmes) from the same channels, for when few streams are on air.
+  const {lists} = await recent;
+  const broadcasts = lists.flatMap(r => r.status === 'fulfilled' ? r.value.filter(v => /full (episode|show)|live|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/i.test(v.title)).slice(0, 3) : [])
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 9);
+  // Never leave the tab empty: top up with the newest videos from the same broadcasters.
+  if (broadcasts.length < 6) {
+    const have = new Set(broadcasts.map(v => v.id));
+    broadcasts.push(...lists.flatMap(r => r.status === 'fulfilled' ? r.value.slice(0, 4) : []).filter(v => !have.has(v.id)).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 6 - broadcasts.length));
+  }
+  return {kind: 'live', items: now, broadcasts, sources: all.map((ch, i) => ({id: ch.id, publisher: ch.publisher, show: ch.show, status: checks[i].status === 'fulfilled' ? (checks[i].value ? 'live' : 'offline') : 'unavailable'})), fetchedAt: new Date().toISOString()};
+}
+
+const https = u => /^https:\/\//.test(String(u || '')) ? String(u) : '';
+/** Apple Podcasts lookup (podcast + episodes) → {show, episodes[]} */
+function parsePodcast(data, p) {
+  const rows = Array.isArray(data?.results) ? data.results : [];
+  const show = rows.find(r => r.kind === 'podcast' || r.wrapperType === 'track');
+  if (!show) return null;
+  const episodes = rows.filter(r => r.kind === 'podcast-episode' || r.wrapperType === 'podcastEpisode').map(r => ({
+    id: String(r.trackId || ''), title: String(r.trackName || '').slice(0, 300), publishedAt: Number.isFinite(Date.parse(r.releaseDate)) ? new Date(r.releaseDate).toISOString() : '',
+    audio: https(r.episodeUrl), url: https(r.trackViewUrl), duration: Number(r.trackTimeMillis) > 0 ? Math.round(r.trackTimeMillis / 1000) : null,
+    description: String(r.description || r.shortDescription || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 400)
+  })).filter(e => e.title && e.publishedAt && e.audio).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 3);
+  const art = https(show.artworkUrl600 || show.artworkUrl100);
+  if (!art || !episodes.length) return null;
+  return {id: 'apple-' + show.collectionId, show: String(show.collectionName || p.term), publisher: p.publisher, artwork: art.replace(/\/\d+x\d+bb\./, '/600x600bb.'), url: https(show.collectionViewUrl), episodes};
+}
+
+async function podcasts() {
+  const found = await Promise.allSettled(PODCASTS.map(async p => {
+    const search = JSON.parse(await fetchText('https://itunes.apple.com/search?' + new URLSearchParams({media: 'podcast', entity: 'podcast', term: p.term, limit: '8', country: 'US'}), {timeout: 8000, accept: 'application/json', limit: 1e6}));
+    const match = (search.results || []).find(r => String(r.collectionName || '').toLowerCase().startsWith(p.term.toLowerCase()) && String(r.artistName || '').toLowerCase().includes(p.artist));
+    if (!match) return null;
+    const data = JSON.parse(await fetchText('https://itunes.apple.com/lookup?' + new URLSearchParams({id: String(match.collectionId), entity: 'podcastEpisode', limit: '6', country: 'US'}), {timeout: 8000, accept: 'application/json', limit: 2e6}));
+    return parsePodcast(data, p);
+  }));
+  const items = found.map(r => r.status === 'fulfilled' ? r.value : null).filter(Boolean)
+    .sort((a, b) => b.episodes[0].publishedAt.localeCompare(a.episodes[0].publishedAt));
+  return {kind: 'podcasts', items, fetchedAt: new Date().toISOString()};
 }
 
 module.exports = async (req, res) => {
@@ -69,6 +158,19 @@ module.exports = async (req, res) => {
       res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=86400');
       return res.status(200).json(body);
     }
+    if (q.kind === 'live') {
+      const body = await live();
+      if (!body.items.length && !body.broadcasts.length) return res.status(502).json({error: 'Live coverage is unavailable right now.'});
+      // On-air status changes often: fresh for 2 minutes, a stale copy for up to an hour while the CDN refreshes.
+      res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=3600');
+      return res.status(200).json(body);
+    }
+    if (q.kind === 'podcasts') {
+      const body = await podcasts();
+      if (!body.items.length) return res.status(502).json({error: 'Podcasts are unavailable right now.'});
+      res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=604800');
+      return res.status(200).json(body);
+    }
     if (q.kind === 'news') {
       const edition = String(q.edition || 'us'), category = String(q.category || 'all'), official = q.releases === '1';
       if (!EDITIONS.has(edition) || !CATEGORIES.has(category)) return res.status(400).json({error: 'Choose a valid edition and category.'});
@@ -81,9 +183,11 @@ module.exports = async (req, res) => {
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
       return res.status(200).send(text);
     }
-    return res.status(400).json({error: 'Choose kind=news or kind=videos.'});
+    return res.status(400).json({error: 'Choose kind=news, videos, live or podcasts.'});
   } catch (e) {
     return res.status(502).json({error: 'Feed temporarily unavailable.'});
   }
 };
 module.exports.parseYouTube = parseYouTube;
+module.exports.parseLivePage = parseLivePage;
+module.exports.parsePodcast = parsePodcast;

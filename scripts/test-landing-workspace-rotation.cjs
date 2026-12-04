@@ -147,26 +147,33 @@ test('legacy Safari media-query listeners pause rotation when Reduce Motion chan
   } finally { app.dom.window.close(); }
 });
 
-test('landing calculator cards preserve useful descriptions on narrow phones', () => {
+test('landing calculators: a working position-size calculator and a complete, described calculator index', () => {
   const html = read('index.html');
-  const css = read('assets/css/landing-media.css');
-  assert.match(html, /landing-media\.css\?v=20261202-narrow-cards-1/);
-  const dom = new JSDOM(html);
+  const css = read('assets/css/landing-real.css');
+  assert.match(html, /landing-real\.css\?v=20261204-real-1/);
+  assert.doesNotMatch(html, /\/assets\/img\/landing\//, 'illustrations are replaced by real product UI');
+  const dom = new JSDOM(html, {runScripts: 'dangerously'});
   try {
-    const cards = [...dom.window.document.querySelectorAll('#tools .fw-tool-grid > a.fw-tool.fw-has-media')];
-    assert.equal(cards.length, 10);
-    assert.equal(new Set(cards.map(card => card.getAttribute('href'))).size, cards.length);
-    for (const card of cards) {
-      assert.match(card.getAttribute('href'), /^tools\/.+\.html$/);
-      assert.ok(card.querySelector('h3')?.textContent.trim());
-      assert.ok(card.querySelector('p')?.textContent.trim());
-      assert.deepEqual([...card.children].map(child => child.tagName), ['PICTURE', 'DIV', 'H3', 'P']);
+    const doc = dom.window.document;
+    const rows = [...doc.querySelectorAll('#tools .fw-tool-list > a.fw-tool-row')];
+    assert.equal(rows.length, 10);
+    assert.equal(new Set(rows.map(row => row.getAttribute('href'))).size, rows.length);
+    for (const row of rows) {
+      assert.match(row.getAttribute('href'), /^tools\/.+\.html$/);
+      assert.ok(row.querySelector('strong')?.textContent.trim());
+      assert.ok(row.querySelector('small')?.textContent.trim());
     }
-    const narrow = css.split('@media (max-width: 360px) {')[1].split('/* ---------- App download prompt')[0];
-    assert.match(narrow, /\.fw-tool-grid\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\)/);
-    assert.match(narrow, /\.fw-tool\.fw-has-media\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 2fr\)/);
-    assert.match(narrow, /\.fw-tool-media\s*\{[^}]*grid-row:\s*1 \/ 4/);
-    assert.match(narrow, /:not\(picture\)\s*\{[^}]*overflow-wrap:\s*anywhere/);
-    assert.doesNotMatch(css, /\.fw-tool\.fw-has-media p\s*\{[^}]*display:\s*none/);
+    const form = doc.getElementById('fwCalc');
+    const out = key => form.querySelector(`[data-out="${key}"]`).textContent;
+    assert.equal(out('lots'), '0.40 lots');
+    assert.equal(out('risk'), '$100.00');
+    const set = (key, value) => { const input = form.querySelector(`[data-calc="${key}"]`); input.value = value; input.dispatchEvent(new dom.window.Event('input', {bubbles: true})); };
+    set('balance', '25000'); set('risk', '0.5'); set('stop', '30');
+    assert.equal(out('lots'), '0.41 lots', 'rounds down so the trade never risks more than planned');
+    assert.equal(out('risk'), '$125.00');
+    assert.equal(out('pip'), '$4.10');
+    set('stop', '0');
+    assert.equal(out('lots'), '0.00 lots');
+    assert.match(css, /@media\(max-width:640px\)\{[^]*\.fw-calc-out\{grid-template-columns:1fr 1fr\}/);
   } finally { dom.window.close(); }
 });
