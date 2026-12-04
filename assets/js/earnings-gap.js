@@ -199,9 +199,14 @@
 
   function toCSV(log) {
     const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
+    // Quote alone does not stop spreadsheet applications from evaluating a formula.
+    const qNote = (s) => {
+      const note = String(s || '');
+      return q(/^\s*[=+\-@＝＋－＠\t\r\n]/u.test(note) ? "'" + note : note);
+    };
     const v = (x) => (x === null || x === undefined ? '' : x);
     const rows = [['reaction', 'prior_close', 'open', 'later', 'gap_pct', 'day_pct', 'from_open_pct', 'gap_given_back_pct', 'reading', 'stop_skipped']];
-    for (const e of log) rows.push([q(e.note || ''), e.close, e.open, e.later, e.gapPct, e.dayPct, e.fromOpenPct, v(e.givenBack), q(READING[e.reading] || e.reading), e.skipped === null || e.skipped === undefined ? '' : e.skipped ? 'yes' : 'no']);
+    for (const e of log) rows.push([qNote(e.note), e.close, e.open, e.later, e.gapPct, e.dayPct, e.fromOpenPct, v(e.givenBack), q(READING[e.reading] || e.reading), e.skipped === null || e.skipped === undefined ? '' : e.skipped ? 'yes' : 'no']);
     return rows.map((r) => r.join(',')).join('\n');
   }
 

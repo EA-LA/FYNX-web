@@ -171,6 +171,21 @@ test('log: summary, CSV, storage failures', () => {
   assert.deepEqual(E.loadLog({ getItem() { return JSON.stringify([{ reading: 'nope', gapPct: 1, dayPct: 1 }]); } }), []);
 });
 
+test('CSV treats formula-like reaction notes as text without changing the saved log', () => {
+  const notes = ['=1+1', '+1', '-1', '@SUM(A1)', '  =1+1', '\t=1', '\rtext', '\ntext', '＝1+1', '＋1', '－1', '＠A1'];
+  const record = { close: 100, open: 108, later: 103, gapPct: 8, dayPct: 3, fromOpenPct: -4.63, givenBack: 62.5, reading: 'holding', faded: true, skipped: null };
+  for (const note of notes) {
+    const row = { ...record, note };
+    const data = E.toCSV([row]);
+    assert.ok(data.includes('\n"' + "'" + note + '",100,108,103,8,3,-4.63,62.5,"Gap holding",'));
+    assert.equal(row.note, note);
+  }
+  for (const note of ['Normal note', 'A, B', 'A "q"', "'Already text", '']) {
+    const data = E.toCSV([{ ...record, note }]);
+    assert.ok(data.includes('\n"' + note.replace(/"/g, '""') + '",100,108,103,8,3,-4.63,62.5,"Gap holding",'));
+  }
+});
+
 test('lesson page carries the box, its TOC link and assets; config matches', () => {
   const html = readFileSync(join(__dirname, '../learn/lessons/stocks/earnings-trading-gap-fade-or-continuation.html'), 'utf8');
   assert.match(html, /<a href="#egBox">Try the numbers<\/a><a href="#practice">/);
