@@ -98,3 +98,18 @@ test('lesson page carries the box, its assets and the table-of-contents link', (
   const tools = require('../content/lesson-tools.cjs');
   assert.ok(html.includes(tools['/learn/lessons/funds/etf-basics-for-new-traders.html'].html), 'page matches content/lesson-tools.cjs');
 });
+
+test('first fee crossover is not missed when a falling fund shrinks later', () => {
+  const input = { ...lesson, bid: null, expensePct: 1, returnPct: -10 };
+  const r = E.analyse(input);
+  const diff = (t) => r.shares * input.nav * 0.9 ** t * (1 - 0.99 ** t) - r.premium;
+  assert.ok(diff(100) < 0 && diff(5) > 0);
+  assert.ok(r.crossover > 0 && r.crossover < 1);
+  near(diff(r.crossover), 0, 1e-5);
+  assert.ok(diff(r.crossover / 2) < 0);
+  const withSpread = E.analyse({ ...input, bid: 100.06 });
+  const spreadDiff = (t) => diff(t) - r.shares * input.nav * (0.9 * 0.99) ** t * (100.10 - 100.06) / (2 * input.nav);
+  near(spreadDiff(withSpread.crossover), 0, 1e-5);
+  assert.ok(withSpread.crossover > r.crossover);
+  assert.equal(E.analyse({ ...input, commission: 1000 }).crossover, null);
+});
