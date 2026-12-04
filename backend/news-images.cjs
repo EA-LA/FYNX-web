@@ -63,9 +63,9 @@ function isPublicAddress(address) {
   return a >= 0x2000 && a <= 0x3fff && a !== 0x2002 && !(a === 0x2001 && (b < 0x200 || b === 0xdb8)) && !(a === 0x3fff && b < 0x1000);
 }
 
-async function deadline(operation, milliseconds, code = 'timeout') {
+async function deadline(operation, milliseconds, code = 'timeout', onTimeout) {
   let timer;
-  try { return await Promise.race([operation, new Promise((_,reject)=>{ timer=setTimeout(()=>reject(failure(code)), Math.max(1,milliseconds)); })]); }
+  try { return await Promise.race([operation, new Promise((_,reject)=>{ timer=setTimeout(()=>{if(onTimeout)onTimeout();reject(failure(code));}, Math.max(1,milliseconds)); })]); }
   finally { clearTimeout(timer); }
 }
 
@@ -237,10 +237,10 @@ function createService(options = {}) {
   const proxyURL=record=>PROXY_BASE+'?'+new URLSearchParams({kind:'image',id:record.id,v:record.imageHash});
   function unavailable(row,error,now){return {...row,imageKind:null,imageProvider:null,imageCredit:null,imagePhotographerURL:null,imageProviderURL:null,imageUrl:null,imageWidth:null,imageHeight:null,imageOrigin:null,imageStatus:'unavailable',imageError:error,imageCheckedAt:new Date(now).toISOString()};}
   function publicRow(row,record){return {...row,imageKind:record.imageURL?(record.origin==='unsplash'?'illustrative':'publisher'):null,imageProvider:record.origin==='unsplash'?'unsplash':null,imageCredit:record.credit||null,imagePhotographerURL:record.photographerURL||null,imageProviderURL:record.providerURL||null,imageUrl:record.imageURL?(record.origin==='unsplash'?record.imageURL:proxyURL(record)):null,imageWidth:record.width,imageHeight:record.height,imageOrigin:record.origin,imageStatus:record.imageURL?'available':'unavailable',imageError:record.error,imageCheckedAt:new Date(record.checkedAt).toISOString()};}
-  async function inspect(row,now,budgetEnd=Infinity){
-    const sourceURL=Reader.safeURL(row.url),end=Math.min(budgetEnd,Date.now()+metadataTimeoutMs);
+  async function inspect(row,now,budget){
+    const sourceURL=Reader.safeURL(row.url),end=Math.min(budget.end,Date.now()+metadataTimeoutMs);
     const base={version:1,id:row.id,sourceURL,refererURL:sourceURL,checkedAt:now,width:null,height:null,imageURL:null,imageHash:null,origin:null,error:'no_image_metadata',cacheUntil:now+MISS_MS,mappingUntil:now+MISS_MS};
-    const fetch=(url,config)=>{const remaining=end-Date.now();if(remaining<=0)throw failure('timeout');return deadline(request(url,{...config,timeoutMs:remaining}),remaining);};
+    const fetch=(url,config)=>{const remaining=end-Date.now();if(budget.expired||remaining<=0)throw failure('timeout');return deadline(request(url,{...config,timeoutMs:remaining}),remaining,'timeout',end===budget.end?()=>{budget.expired=true;}:undefined);};
     const attempt=async candidate=>{
       if(!safeRemoteURL(candidate.url))throw failure('unsafe_url');
       let response;
@@ -279,6 +279,9 @@ function createService(options = {}) {
     if(!Array.isArray(rows))return [];
     now=time(now);if(!Number.isFinite(now))now=clock();
     const count=Math.min(200,Math.max(1,Number(maxRows)||MAX_ROWS)),budgetEnd=Date.now()+Math.max(50,Math.min(12000,budgetMs));
+    // Timer expiry must close admission even when the wall clock has not yet
+    // reached the deadline (timer granularity or a clock adjustment).
+    const budget={end:budgetEnd,expired:false};
     const selected=rows.slice(0,count),valid=selected.filter(row=>row&&HASH.test(row.id)&&Reader.articleId(row.url)===row.id);
     const ids=[...new Set(valid.map(row=>row.id))].filter(id=>!permittedRecord(cache.get(id),now)||cache.get(id).cacheUntil<=now);
     if(storage&&ids.length){try{const saved=await deadline(storage.readMany(ids),STORE_TIMEOUT_MS);for(const record of saved){if(ids.includes(record.id)&&permittedRecord(record,now)&&(record.cacheUntil>now||record.imageURL))remember(record);}}catch{/* Retry public metadata; a later write must succeed before issuing URLs. */}}
@@ -286,13 +289,13 @@ function createService(options = {}) {
       if(!row||!HASH.test(row.id)||Reader.articleId(row.url)!==row.id)return {row,error:'invalid_source'};
       const old=cache.get(row.id);if(permittedRecord(old,now)&&old.cacheUntil>now)return {row,record:old,retained:true};
       if(!pending.has(row.id))pending.set(row.id,limited(async()=>{
-        if(Date.now()>=budgetEnd)return null;
-        let record=await inspect(row,now,budgetEnd);
-        if(!record.imageURL&&record.error==='timeout'&&Date.now()>=budgetEnd)return null;
+        if(budget.expired||Date.now()>=budgetEnd)return null;
+        let record=await inspect(row,now,budget);
+        if(!record.imageURL&&record.error==='timeout'&&(budget.expired||Date.now()>=budgetEnd))return null;
         // Retain still-issued publisher artwork through a transient metadata outage.
         if(!record.imageURL&&old?.imageURL&&old.origin!=='unsplash'&&validRecord(old,now)&&/timeout|network|dns|429|50[234]/.test(record.error))return old;
-        if(!record.imageURL&&illustrations.enabled()&&Date.now()<budgetEnd){
-          const photo=await deadline(illustrations.resolve(row,{previous:old,timeoutMs:budgetEnd-Date.now()}),budgetEnd-Date.now()).catch(()=>null);
+        if(!record.imageURL&&illustrations.enabled()&&!budget.expired&&Date.now()<budgetEnd){
+          const photo=await deadline(illustrations.resolve(row,{previous:old,timeoutMs:budgetEnd-Date.now()}),budgetEnd-Date.now(),'timeout',()=>{budget.expired=true;}).catch(()=>null);
           if(photo?.url)record={...record,imageURL:photo.url,imageHash:hash(photo.url),origin:'unsplash',width:dimension(photo.width),height:dimension(photo.height),error:null,cacheUntil:now+SUCCESS_MS,mappingUntil:now+MAPPING_MS,kind:photo.kind,provider:photo.provider,credit:photo.credit,photographerURL:photo.photographerURL,providerURL:photo.providerURL,photoID:photo.photoID};
         }
         return record;

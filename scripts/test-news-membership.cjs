@@ -342,3 +342,28 @@ for (const scenario of ['retry', 'input before retry', 'input during retry', 'an
     } finally { Date.now = realNow; h.close(); }
   });
 }
+
+for (const moveFocus of [false, true]) {
+  test('confirmed paid News save ' + (moveFocus ? 'keeps intentionally moved focus' : 'moves focus from removed Save to View saved research'), async () => {
+    let confirm;
+    const h = harness({ user: true, tier: 'starter', call: data => {
+      if (data.action === 'save') return new Promise(resolve => { confirm = resolve; });
+    } });
+    try {
+      const starter = h.doc.getElementById('start');
+      starter.focus(); await h.open();
+      const save = h.doc.querySelector('button[form]'), note = h.doc.querySelector('[name="notes"]');
+      save.focus(); h.submit(); await tick();
+      assert.equal(h.doc.activeElement, save);
+      if (moveFocus) note.focus();
+      confirm({ saved: true, id: 'synthetic' }); await tick();
+      const link = h.doc.querySelector('#newsMembershipActions .news-member-primary');
+      assert.equal(link.textContent, 'View saved research');
+      assert.equal(h.doc.activeElement, moveFocus ? note : link);
+      assert.equal(link.getAttribute('href'), '/pro.html?tool=watchlist#workbench');
+      assert.deepEqual(h.calls.map(c => c.action), ['status', 'save']);
+      h.doc.querySelector('.news-member-close').click();
+      assert.equal(h.doc.activeElement, starter);
+    } finally { h.close(); }
+  });
+}

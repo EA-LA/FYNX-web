@@ -91,6 +91,26 @@ test('bad input gives a message; parser accepts $ and commas', () => {
   assert.ok(Number.isNaN(O.parseNumber('-1')));
 });
 
+test('fee-adjusted break-evens respect attainable expiration prices', () => {
+  const put = { ...base, type: 'put', fees: 4800, price: 0 };
+  const atZero = O.analyse(put);
+  assert.equal(atZero.buyerBreakEven, 0);
+  assert.equal(atZero.atPrice.buyer, 0);
+  assert.equal(atZero.rows.find((row) => row.price === 0).buyer, 0);
+  assert.equal(O.analyse({ ...put, fees: 4801 }).buyerBreakEven, null);
+  for (const type of ['call', 'put']) {
+    const impossible = O.analyse({ ...base, type, fees: 201, price: null });
+    assert.equal(impossible.writerBreakEven, null);
+    assert.ok(impossible.rows.every((row) => row.writer < 0));
+    assert.ok(!impossible.rows.some((row) => row.label === 'writer break-even'));
+    const equal = O.analyse({ ...base, type, fees: 200 });
+    assert.equal(equal.writerBreakEven, base.strike);
+    assert.equal(O.payoff({ ...base, type, fees: 200 }, base.strike).writer, 0);
+    const valid = O.analyse({ ...base, type, fees: 100 });
+    assert.equal(O.payoff({ ...base, type, fees: 100 }, valid.writerBreakEven).writer, 0);
+  }
+});
+
 test('lesson page and generator config both carry the widget', () => {
   const root = join(__dirname, '..');
   const route = '/learn/lessons/options/options-contract-basics.html';
