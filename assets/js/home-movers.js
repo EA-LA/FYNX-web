@@ -41,8 +41,9 @@
     if (document.getElementById('fx-movers-style')) return;
     const st = document.createElement('style'); st.id = 'fx-movers-style';
     st.textContent = '.fx-movers{margin-top:18px;padding-top:16px;border-top:1px solid var(--terminal-line,rgba(127,127,127,.25))}'
-      + '.fx-movers-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.fx-movers-head h2{margin:0;font-size:15px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}'
+      + '.fx-movers-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px}.fx-movers-head h2{margin:0;font-size:15px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}'
       + '.fx-movers-head a{font-size:12px;text-decoration:none;color:inherit;opacity:.8}.fx-movers-head a:hover{opacity:1;text-decoration:underline}@media (pointer:coarse){.fx-movers-head a{display:inline-flex;align-items:center;min-height:44px;padding:0 2px}}'
+      + '.fx-movers-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}.fx-movers-refresh{min-height:44px;border:1px solid var(--terminal-line,rgba(127,127,127,.3));border-radius:6px;background:transparent;color:inherit;padding:0 10px;font:inherit;font-size:12px;cursor:pointer}.fx-movers-refresh:focus-visible{outline:2px solid currentColor;outline-offset:2px}.fx-movers-refresh[aria-disabled=true]{opacity:.6;cursor:wait}'
       + '.fx-live{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.65}'
       + '.fx-movers-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}.fx-movers-tabs::-webkit-scrollbar{display:none}'
       + '.fx-movers-tabs button{flex:0 0 auto;font-family:inherit;font-weight:700;font-size:11px;line-height:1;letter-spacing:.02em;padding:0 14px;min-height:44px;border-radius:999px;border:1px solid var(--terminal-line,rgba(127,127,127,.3));background:transparent;color:inherit;cursor:pointer}'
@@ -127,6 +128,9 @@
   async function load(host) {
     if (loading) return;
     loading = true;
+    const refresh = host.querySelector('[data-movers-refresh]');
+    refresh.setAttribute('aria-disabled', 'true');
+    refresh.textContent = 'Refreshing…';
     const retry = host.querySelector('[data-movers-retry]');
     if (retry) {
       retry.setAttribute('aria-disabled', 'true');
@@ -176,6 +180,8 @@
     } finally {
       clearTimeout(timeout);
       loading = false;
+      refresh.setAttribute('aria-disabled', 'false');
+      refresh.textContent = 'Refresh snapshot';
       render(host);
     }
   }
@@ -183,7 +189,7 @@
     const anchor = document.getElementById('homeSecondaryStories'); if (!anchor || document.querySelector('.fx-movers')) return;
     style();
     const host = document.createElement('section'); host.className = 'fx-movers'; host.setAttribute('aria-labelledby', 'fx-movers-title');
-    host.innerHTML = '<div class="fx-movers-head"><h2 id="fx-movers-title"><span class="fx-live" aria-hidden="true"></span>Market movers</h2><a href="/terminal.html#scan">Full scanner →</a></div>'
+    host.innerHTML = '<div class="fx-movers-head"><h2 id="fx-movers-title"><span class="fx-live" aria-hidden="true"></span>Market movers</h2><div class="fx-movers-actions"><button type="button" class="fx-movers-refresh" data-movers-refresh aria-controls="fx-movers-panel" aria-disabled="false" title="Check for a newly published market snapshot">Refresh snapshot</button><a href="/terminal.html#scan">Full scanner →</a></div></div>'
       + '<div class="fx-movers-tabs" role="tablist" aria-label="Market mover categories">' + TABS.map(t => '<button type="button" role="tab" id="fx-movers-tab-' + t[0] + '" aria-controls="fx-movers-panel" tabindex="-1" data-tab="' + t[0] + '" aria-selected="false">' + t[1] + '</button>').join('') + '</div>'
       + '<div class="fx-movers-body" id="fx-movers-panel" role="tabpanel" aria-labelledby="fx-movers-tab-gainers" tabindex="0"></div>';
     anchor.after(host);
@@ -203,8 +209,8 @@
       buttons[next].focus();
     });
     host.addEventListener('click', e => {
-      const retry = e.target.closest('[data-movers-retry]');
-      if (!retry || loading) return;
+      const action = e.target.closest('[data-movers-retry], [data-movers-refresh]');
+      if (!action || loading) return;
       load(host);
     });
     render(host); load(host);
