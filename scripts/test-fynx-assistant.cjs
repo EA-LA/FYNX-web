@@ -50,3 +50,32 @@ test('definitions, calendar, page search and site help come from FYNX content', 
   assert.match(html(await A.answer('contact support')), /\/contact\.html/);
   assert.match((await A.answer('zzqx plorb')).text, /couldn’t find that on FYNX/);
 });
+
+test('knowledge retries transient failures and reuses successful concurrent requests', async () => {
+  for (const mode of ['network', 'http', 'parse']) {
+    const w = harness(), A = w.FynxAssistant, originalFetch = w.fetch;
+    const calls = new Map();
+    w.fetch = async (...args) => {
+      const url = String(args[0]);
+      if (!url.includes('resource-index.json') && !url.includes('forex_glossary.json')) return originalFetch(...args);
+      const n = (calls.get(url) || 0) + 1;
+      calls.set(url, n);
+      if (n === 1) {
+        if (mode === 'network') throw new Error('offline');
+        if (mode === 'http') return {ok: false, status: 503};
+        return {ok: true, json: async () => { throw new Error('invalid JSON'); }};
+      }
+      return originalFetch(...args);
+    };
+    assert.doesNotMatch((await A.answer('What is atr?')).text, /Average True Range/, mode);
+    const [definition, pages] = await Promise.all([
+      A.answer('What is atr?'),
+      A.answer('Where is the position size calculator?')
+    ]);
+    assert.match(definition.text, /Average True Range/, mode);
+    assert.match(html(pages), /Position Size/i, mode);
+    assert.match((await A.answer('What is atr?')).text, /Average True Range/, mode);
+    assert.deepEqual([...calls.values()], [2, 2], mode);
+    w.close();
+  }
+});
