@@ -483,3 +483,40 @@ test('initial movers loading is announced and decorative skeletons are hidden fr
     assert.equal(panel.querySelector('[data-movers-retry]'), null);
   } finally { app.close(); }
 });
+
+test('manual snapshot refresh works on healthy data, keeps selection and focus, and prevents duplicate requests', async () => {
+  const app = setup();
+  try {
+    await flush(); await flush();
+    const host = app.host();
+    host.querySelector('[data-tab="crypto"]').click();
+    const refresh = host.querySelector('[data-movers-refresh]');
+    assert.equal(refresh.textContent, 'Refresh snapshot');
+    assert.equal(refresh.getAttribute('aria-controls'), 'fx-movers-panel');
+    assert.equal(refresh.getAttribute('aria-disabled'), 'false');
+    refresh.focus();
+    app.mode('stall');
+    refresh.click();
+    assert.equal(refresh.getAttribute('aria-disabled'), 'true');
+    assert.equal(refresh.textContent, 'Refreshing…');
+    refresh.click(); app.intervals[0]();
+    assert.equal(app.requests, 2);
+    [...app.timeouts.values()][0]();
+    await flush(); await flush();
+    assert.equal(refresh.getAttribute('aria-disabled'), 'false');
+    assert.equal(refresh.textContent, 'Refresh snapshot');
+    assert.match(host.textContent, /Update failed/);
+    assert.equal(app.w.document.activeElement, refresh);
+    app.mode('ok');
+    app.snapshot({...snapshot, cryptoAsOf:new Date(Date.parse(snapshot.cryptoAsOf)+1000).toISOString(),
+      crypto:[{symbol:'BTC',price:90000,changePct:1}]});
+    refresh.click();
+    await flush(); await flush();
+    assert.equal(app.requests, 3);
+    assert.match(host.querySelector('.fx-movers-body').textContent, /BTC/);
+    assert.doesNotMatch(host.textContent, /Update failed/);
+    assert.equal(host.querySelector('[data-tab="crypto"]').getAttribute('aria-selected'), 'true');
+    assert.equal(app.w.document.activeElement, refresh);
+    assert.equal(host.querySelector('[data-movers-refresh]'), refresh);
+  } finally { app.close(); }
+});
