@@ -125,6 +125,15 @@
     const s = a.toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 });
     return (v < -0.004 ? '−$' : '$') + s;
   }
+  // Compare the selected position's hypothetical loss with the optional budget.
+  function budgetComparison(budget, loss) {
+    if (budget == null) return '';
+    const difference = budget - loss;
+    if (difference === 0) return 'Loss budget: exactly used';
+    const amount = Math.abs(difference);
+    const shown = amount < 0.005 ? 'less than $0.01' : amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+    return `Loss budget: ${shown} ${difference > 0 ? 'remaining' : 'over budget'}`;
+  }
   const num = (v) => (+v.toFixed(8)).toLocaleString('en-US', { maximumFractionDigits: 8 });
   const count = (v) => v.toLocaleString('en-US');
   const plural = (n, word) => `${count(n)} ${word}${n === 1 ? '' : 's'}`;
@@ -166,6 +175,10 @@
       f('smPlannedSub').textContent = `${num(res.stopPts)} points to the stop · ${money(res.plannedPerContract)} per contract`;
       f('smMarket').textContent = money(g.marketLoss);
       f('smMarketSub').textContent = g.slipPts > 0 ? `${money(g.beyondPlan)} beyond plan (${num(g.slipPts)} points, +${pct(res.beyondShare)})` : 'Filled at the trigger: no slippage';
+      if (res.budget != null) {
+        f('smPlannedSub').textContent += ' · ' + budgetComparison(res.budget, res.planned);
+        f('smMarketSub').textContent += ' · ' + budgetComparison(res.budget, g.marketLoss);
+      }
       if (!res.limit) {
         f('smLimit').textContent = '—';
         f('smLimitSub').textContent = 'Add a stop-limit offset to compare';
@@ -229,5 +242,5 @@
     else mount(document);
   }
 
-  return { SHARES, validate, outcome, analyse, parseNumber, parseOptional, money };
+  return { SHARES, validate, outcome, analyse, parseNumber, parseOptional, money, budgetComparison };
 });

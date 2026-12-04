@@ -143,3 +143,14 @@ test('lesson page and generator config both carry the widget', () => {
   const i = html.indexOf('<form class="lesson-tool" id="smBox"');
   assert.equal(html.slice(i, html.indexOf('</form>', i) + 7), cfg.html);
 });
+
+test('budget comparison shows planned headroom and gap overrun without changing sizing', () => {
+  const r = S.analyse({ ...lesson, contracts: 5, budget: 500 });
+  assert.equal(S.budgetComparison(r.budget, r.planned), 'Loss budget: $100.00 remaining');
+  assert.equal(S.budgetComparison(r.budget, r.gap.marketLoss), 'Loss budget: $50.00 over budget');
+  assert.equal(S.budgetComparison(220, 220), 'Loss budget: exactly used');
+  assert.equal(S.budgetComparison(null, 220), '');
+  assert.equal(S.budgetComparison(220.001, 220), 'Loss budget: less than $0.01 remaining');
+  assert.equal(S.budgetComparison(219.999, 220), 'Loss budget: less than $0.01 over budget');
+  assert.equal(S.budgetComparison(200000.25, 100000), 'Loss budget: $100,000.25 remaining');
+});
