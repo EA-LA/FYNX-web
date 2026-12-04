@@ -822,3 +822,25 @@ test('Professional simulation separates loss, profit and break-even ending paths
  const result=run('simulation',{...input,trades:500});
  assert.ok(Math.abs(frequencies(result).reduce((sum,value)=>sum+value,0)-100)<1e-9);
 });
+
+test('Professional simulation reports median maximum drawdown and severe drawdown frequency',()=>{
+ const input={balance:10000,riskPct:10,winRate:0,rewardRisk:2,trades:7};
+ const loss=run('simulation',input);
+ assert.equal(loss.medianMaximumDrawdown,'52.17%');
+ assert.equal(loss.pathsReachingFiftyPercentDrawdown,'100%');
+ const below=run('simulation',{...input,trades:6});
+ assert.equal(below.pathsReachingFiftyPercentDrawdown,'0%');
+ const wins=run('simulation',{...input,winRate:100});
+ assert.equal(wins.medianMaximumDrawdown,'0%');
+ assert.equal(wins.pathsReachingFiftyPercentDrawdown,'0%');
+ assert.match(loss.notice,/midpoint of the two central path maximum drawdowns/);
+});
+test('Professional simulation median maximum drawdown averages both central paths and preserves balance invariance',()=>{
+ const input={balance:10000,riskPct:1,winRate:46.5,rewardRisk:2,trades:1};
+ for(const balance of [1,10000,1e9]){
+  const result=run('simulation',{...input,balance});
+  assert.equal(result.medianMaximumDrawdown,'0.5%');
+  assert.equal(result.pathsReachingFiftyPercentDrawdown,'0%');
+  assert.equal(result.lossFrequency,50);
+ }
+});
