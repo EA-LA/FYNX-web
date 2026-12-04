@@ -61,8 +61,8 @@ const DEFAULT_PROFILE = {
   supportEmail: "support@fynxfinanceworld.com",
   appStoreUrl: "https://apps.apple.com/us/app/fynx-finance-world/id6752357210",
   legal: {
-    termsUrl: "https://site.fynxfinanceworld.com/terms.html",
-    privacyUrl: "https://site.fynxfinanceworld.com/privacy.html",
+    termsUrl: "/terms.html",
+    privacyUrl: "/privacy.html",
     riskDisclosureUrl: "https://www.fynxfinanceworld.com/risk-disclosure.html",
     contactUrl: "https://www.fynxfinanceworld.com/contact.html"
   },
