@@ -34,7 +34,7 @@ test('each static card has readable text and responsive keyboard styling', () =>
 test('no placeholder text or obsolete section-only navigation remains', () => {
   assert.doesNotMatch(html, /Placeholder|Add your UI|Add your real content|Add the real dashboards/i);
   assert.doesNotMatch(html, /href="index\.html\?section=/);
-  assert.match(html, /Market data can be delayed or unavailable/);
+  assert.match(html, /Market data can be delayed\./);
 });
 
 const inline = html.match(/<script data-market-redirect>([\s\S]*?)<\/script>/);

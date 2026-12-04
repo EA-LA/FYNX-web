@@ -33,13 +33,13 @@
       const q=data.quotes[item.symbol],older=olderSource(q,now),a=document.createElement('a');a.href='/tools/research-heatmap.html';a.className='terminal-ticker-item';
       if(older)olderCount++;
       const name=document.createElement('strong');name.textContent=item.shortName+(item.group==='ETF'?' ETF':'')+(older?' · Older':'');
-      const price=document.createElement('span');price.textContent=q?format(q):'Unavailable';
+      const price=document.createElement('span');price.textContent=q?format(q):'Updating…';
       const movement=document.createElement('span');movement.textContent=q?change(q):'—';
       if(q){movement.className=q.changePercent>0?'terminal-up':q.changePercent<0?'terminal-down':'';a.title=`${item.name} · ${q.currency} · ${q.source} · As of ${new Date(q.asOf).toLocaleString()} · ${q.basis}${q.delayed?' · Delayed':' · Indicative'}${data.stale?' · Saved quote':''}${older?' · Older source quote':''}`;
         if(previous?.quotes[item.symbol]&&previous.quotes[item.symbol].price!==q.price)price.classList.add('terminal-price-changed');}
       a.append(name,price,movement);inner.append(a);
     }
-    const status=document.createElement('small');status.className='terminal-ticker-status';status.textContent=data.status==='unavailable'?'Quotes unavailable':`${data.stale?'Saved':'Indicative / may be delayed'}${olderCount?' · '+olderCount+' older source quote'+(olderCount===1?'':'s'):''} · ${data.fetchedAt?new Date(data.fetchedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''} · Checks every minute`;
+    const status=document.createElement('small');status.className='terminal-ticker-status';status.textContent=data.status==='unavailable'?'Reconnecting to market quotes…':`${data.stale?'Saved':'Indicative / may be delayed'}${olderCount?' · '+olderCount+' older source quote'+(olderCount===1?'':'s'):''} · ${data.fetchedAt?new Date(data.fetchedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''} · Checks every minute`;
     inner.append(status);track.append(inner);
     const controls=document.createElement('div');controls.className='terminal-ticker-controls';
     for(const [text,label,action] of [['‹','Previous market quotes',()=>move(-1)],['›','Next market quotes',()=>move(1)]]){
