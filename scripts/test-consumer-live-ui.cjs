@@ -1454,11 +1454,11 @@ test('paid Journal distinguishes an empty sample from real zero win rate and exp
    assert.equal(metric('Expectancy'),expectancy);
    assert.equal(metric('Trades'),trades);
   };
-  for(const [sample,win,expectancy,trades] of [[empty,'—','—','0'],[invalid,'—','—','0'],[breakEven,'0%','0','1'],[loss,'0%','-10','1'],[mixed,'50%','0','2'],[win,'100%','10','1']]){
+  for(const [sample,expectedWinRate,expectancy,trades] of [[empty,'—','—','0'],[invalid,'—','—','0'],[breakEven,'0%','0','1'],[loss,'0%','-10','1'],[mixed,'50%','0','2'],[win,'100%','10','1']]){
    current=sample;
    doc.getElementById('toolForm').onsubmit({preventDefault(){}});
    await new Promise(resolve=>setImmediate(resolve));
-   check(win,expectancy,trades);
+   check(expectedWinRate,expectancy,trades);
   }
   doc.querySelector('#savedItems article button').onclick();
   check('—','—','0');
