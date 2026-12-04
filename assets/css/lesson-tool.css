@@ -111,3 +111,8 @@ body.dark-mode .lesson-tool-table.sm-table td.sm-open{color:#f97066}
 @media(max-width:360px){.lesson-tool-table.cx-table{font-size:12px}.lesson-tool-table.cx-table th,.lesson-tool-table.cx-table td{padding:8px 3px}.lesson-tool-table.cx-table thead th{font-size:11px}}
 .lesson-tool .cx-h3{margin:20px 0 6px;font-size:15px}
 .lesson-tool .cx-list{margin:0;padding-left:20px;font-size:14px;line-height:1.6}
+/* site-qa run 131: share size for two stops */
+.lesson-tool-table.pz-table tbody th{white-space:normal;min-width:7em;font-weight:500}
+.lesson-tool-table.pz-table tr.lesson-yours th{font-weight:700}
+.lesson-tool-table.pz-table td{white-space:normal}
+@media(max-width:360px){.lesson-tool-table.pz-table{font-size:12px}.lesson-tool-table.pz-table th,.lesson-tool-table.pz-table td{padding:8px 3px}}

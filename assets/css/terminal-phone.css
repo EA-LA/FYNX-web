@@ -155,3 +155,6 @@
   html body.fx-terminal #fx-mood:not([hidden]){display:none}
   html body.fx-terminal #fx-scan-btn{padding:0 10px!important;font-size:12px!important}
 }
+/* site-qa run 131: the command bar's search box kept its built-in ~248px minimum, so on
+   iPhone SE (320px) the bar ran 38px past the screen and the whole Terminal zoomed out. */
+@media (max-width:760px){html body.fx-terminal .fx-cmd{min-width:0!important}html body.fx-terminal .fx-cmd input{width:0}}
