@@ -28,6 +28,31 @@ ok(a.quotes.every(q => q.call === (q.K >= q.F)) && a.train.length + a.test.lengt
 const S = a.sc;
 ok(S.quad.inside > 0.9 && S.nn.inside > 0.6 && S.flat.inside < 0.3 && S.nn.ivRmse < S.term.ivRmse && S.term.ivRmse < S.flat.ivRmse, `in spread: flat ${(S.flat.inside * 100).toFixed(0)}%, term ${(S.term.inside * 100).toFixed(0)}%, quadratic ${(S.quad.inside * 100).toFixed(0)}%, neural net ${(S.nn.inside * 100).toFixed(0)}%`);
 const evaluation = a.exps.map(e => [e.date, a.evaluation.get(e.date)]);
+const flatDecemberCalls = a.evaluation.get('2026-12-03').sides.calls.scores.flat;
+const call515 = flatDecemberCalls.misses.find(q => q.strike === 515);
+ok(a.test.some(q => q.exp === '2026-12-03' && q.K === 515 && q.call) &&
+  !!call515 && call515.below && Math.abs(call515.price - 1.2684378730317403) < 1e-8 &&
+  Math.abs(call515.distance - 0.02286212696825962) < 1e-8,
+  'inspector gives the evaluation price (below bid), not the all-data refit (inside)');
+for (const [date, bucket] of evaluation.filter(([, b]) => b)) {
+  for (const [side, row] of [['all', bucket], ...Object.entries(bucket.sides)]) {
+    if (!row) continue;
+    for (const {insideCount, outside, unavailable, misses} of Object.values(row.scores)) {
+      ok(insideCount + outside + unavailable === row.n && misses.length === Math.min(outside, 5), 'complete evaluation counts and top-five cap');
+      ok(misses.every((m, i) => (i === 0 || misses[i - 1].distance >= m.distance) &&
+        (side === 'all' || m.call === (side === 'calls')) &&
+        a.test.some(q => q.exp === date && q.K === m.strike && q.call === m.call)), 'sorted, held-out and scoped to selected expiry/side');
+    }
+  }
+}
+const exact = {F:100,K:100,Tm:1,D:1,call:true,mid:c,iv:0.2,bid:c,ask:c};
+const nearExact = {...exact, bid:c + 0.5e-9, ask:c + 1};
+const modelsAtBoundary = Object.fromEntries(Object.keys(S).map(k => [k, () => 0.2]));
+ok(O.score(modelsAtBoundary, [exact, nearExact], true).flat.outside === 0,
+  'equality and sub-epsilon rounding both remain inside');
+const badPriceModels = Object.fromEntries(Object.keys(S).map(k => [k, () => Infinity]));
+ok(O.score(badPriceModels, [{...exact, F:Infinity}], true).flat.unavailable === 1,
+  'unusable model prices do not fabricate an outside quote');
 ok(evaluation.reduce((n, [, row]) => n + (row?.n || 0), 0) === a.test.length, 'expiry evaluation uses the evaluation subset only');
 for (const model of Object.keys(S)) {
   const withQuotes = evaluation.map(([, row]) => row).filter(Boolean);
