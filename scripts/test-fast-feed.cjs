@@ -58,3 +58,24 @@ test('podcasts: newest playable episodes with large artwork; shows without audio
   assert.equal(parsePodcast({results: [show]}, p), null);
   assert.equal(parsePodcast({}, p), null);
 });
+
+// Mock upstream feeds; no external requests or live publisher credentials needed.
+test('video and live endpoints deduplicate upstream videos and keep on-air items out of broadcasts', async () => {
+  const handler = require('../fn/feed.js');
+  const priorFetch = global.fetch;
+  const timestamp = '2026-12-03T20:00:00Z';
+  const xml = '<feed>' + entry('AbCdEfGhIj0', 'Full show', timestamp) + entry('AbCdEfGhIj0', 'Full show duplicate', timestamp) + entry('AbCdEfGhIj1', 'Market update', timestamp) + entry('AbCdEfGhIj2', 'Another update', timestamp) + '</feed>';
+  global.fetch = async url => ({ok: true, text: async () => String(url).includes('/live') ? '<link rel="canonical" href="https://www.youtube.com/watch?v=AbCdEfGhIj0">"isLiveNow":true' : xml});
+  const request = async kind => {
+    const response = {setHeader() {}, status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; }};
+    await handler({method: 'GET', query: {kind}}, response);
+    assert.equal(response.code, 200);
+    return response.body;
+  };
+  try {
+    const videos = await request('videos');
+    assert.deepEqual(videos.items.map(v => v.id), ['AbCdEfGhIj0', 'AbCdEfGhIj1', 'AbCdEfGhIj2']);
+    const live = await request('live');
+    assert.deepEqual(live.broadcasts.map(v => v.id), ['AbCdEfGhIj1', 'AbCdEfGhIj2']);
+  } finally { global.fetch = priorFetch; }
+});
