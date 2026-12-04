@@ -787,6 +787,22 @@ test('paid Portfolio Stress groups repeated symbols and ranks losses separately 
  }finally{h.close();}
 });
 
+
+test('paid Portfolio Stress preserves genuine small symbol drivers and removes false fractional residuals',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const h=await load({user:true,tier:'plus',query:'?tool=portfolio',handler:d=>d.action==='run'?{result:run(d.product,d.input)}:undefined});
+ try{
+  const $=id=>h.document.getElementById(id);
+  $('tool-shock').value='100';
+  $('tool-positions').value='GAIN, 1000000000\ngain, 0.00000001\nGAIN, -1000000000\nLOSS, -1000000000\nloss, -0.00000001\nLOSS, 1000000000\nFLAT, 0.1\nflat, 0.2\nFLAT, -0.1\nFLAT, -0.2';
+  $('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+  const details=h.document.querySelector('.portfolio-drivers');assert.ok(details);
+  const rows=[...details.querySelectorAll('tbody tr')].map(r=>[...r.children].map(c=>c.textContent));
+  assert.deepEqual(rows,[['LOSS','Loss','-1e-8','100.0%'],['GAIN','Gain','1e-8','100.0%']]);
+  assert.match(details.textContent,/1 symbol has no net change/);
+ }finally{h.close();}
+});
+
 test('portfolio breakdown works when opening an entitled saved result, but is absent when locked',async()=>{
  const {run}=require('../backend/consumer-core.cjs');
  const input={balance:10000,shock:10,positions:[{symbol:'ONE',value:1500},{symbol:'TWO',value:500}]};
