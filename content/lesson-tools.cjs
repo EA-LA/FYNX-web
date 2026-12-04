@@ -133,6 +133,6 @@ module.exports = {
   '/learn/lessons/stocks/earnings-trading-gap-fade-or-continuation.html': {
     toc: ['egBox', 'Try the numbers'],
     html: earningsGapHTML,
-    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261204-site-qa-137"><script src="/assets/js/earnings-gap.js?v=20261204-site-qa-137" defer></script>',
+    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261204-site-qa-137"><script src="/assets/js/earnings-gap.js?v=20261204-csv-text-1" defer></script>',
   },
 };
