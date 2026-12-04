@@ -117,3 +117,18 @@ test('lesson page and generator config both carry the widget', () => {
   const i = html.indexOf('<form class="lesson-tool" id="cxBox"');
   assert.equal(html.slice(i, html.indexOf('</form>', i) + 7), cfg.html);
 });
+
+test('rejects ambiguous numeric formatting without treating it as a blank or different value', () => {
+  for (const input of ['1,5', '1 0', '2$5', '1%%', '$15%', '12,34', '1,000,00', '1.2,3', '$', '%']) {
+    assert.ok(Number.isNaN(X.parseNumber(input)), input);
+    assert.ok(Number.isNaN(X.parseOptional(input, 0)), input);
+    assert.ok(X.analyse({ ...lesson, move: X.parseNumber(input) }).error, input);
+    assert.ok(X.analyse({ ...lesson, gap: X.parseOptional(input, 0) }).error, input);
+  }
+  for (const [input, expected] of [['  $ 1,234.50  ', 1234.5], ['15 %', 15], ['.5', 0.5], ['0', 0], ['1,000,000', 1000000], ['12.50', 12.5]]) {
+    assert.equal(X.parseNumber(input), expected, input);
+  }
+  assert.equal(X.parseOptional('  ', 0), 0);
+  assert.equal(X.parseOptional('0%', 9), 0);
+  assert.equal(X.analyse({ ...lesson, move: X.parseNumber('15%'), gap: X.parseOptional('10 %', 0) }).afterGap.equity, -250);
+});
