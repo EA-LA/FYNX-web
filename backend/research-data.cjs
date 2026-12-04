@@ -1,5 +1,5 @@
 'use strict';
-const C=require('./research-core.cjs'),E=require('./earnings-core.cjs'),F=require('./filings-core.cjs');
+const C=require('./research-core.cjs'),E=require('./earnings-core.cjs'),F=require('./filings-core.cjs'),K=require('./investor-kit-core.cjs');
 const SEC_AGENT='FYNX Finance World Research https://www.fynxfinanceworld.com/contact.html';
 
 function createResearchService({fetcher=fetch,now=()=>Date.now()}={}) {
@@ -113,6 +113,54 @@ function createResearchService({fetcher=fetch,now=()=>Date.now()}={}) {
       if(!/^\d{1,10}$/.test(String(params.cik))||Number(params.cik)<1)throw Object.assign(Error('Choose a valid SEC company.'),{status:400});
       const cik=Number(params.cik);
       return cached('filings:'+cik,3600000,async()=>({...F.recentFilings(await json(`https://data.sec.gov/submissions/CIK${String(cik).padStart(10,'0')}.json`,8000000),cik),source:'SEC EDGAR submissions',fetchedAt:new Date(now()).toISOString()}));
+    }
+    if(action==='macro') {
+      // FRED public CSV download (no key). Ten years of monthly data plus one year to compute year-over-year inflation.
+      return cached('macro',3*3600000,async()=>{
+        const since=new Date(now()-10*365.25*86400000).toISOString().slice(0,10),from=new Date(now()-11.2*365.25*86400000).toISOString().slice(0,10);
+        const series=await Promise.all(K.FRED_SERIES.map(async d=>K.macroSeries(d,K.parseFredCsv(await body(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${d.id}&cosd=${from}`,3000000,'text/csv,text/plain'),d.id),since)));
+        return {series,story:K.macroStory(series),source:'FRED, Federal Reserve Bank of St. Louis (BLS CPI and unemployment, Federal Reserve H.15)',sourceURL:'https://fred.stlouisfed.org/',fetchedAt:new Date(now()).toISOString()};
+      });
+    }
+    if(action==='quarters') {
+      if(!/^\d{1,10}$/.test(String(params.cik))||Number(params.cik)<1)throw Object.assign(Error('Choose a valid SEC company.'),{status:400});
+      const cik=Number(params.cik);
+      return cached('quarters:'+cik,12*3600000,async()=>{const facts=await json(`https://data.sec.gov/api/xbrl/companyfacts/CIK${String(cik).padStart(10,'0')}.json`);return {cik,name:String(facts.entityName||'').slice(0,120),revenue:K.quarterlyRevenue(facts).slice(-24),source:'SEC EDGAR XBRL (10-Q and 10-K; Q4 = full year minus nine months)',fetchedAt:new Date(now()).toISOString()};});
+    }
+    if(action==='risks') {
+      if(!/^\d{1,10}$/.test(String(params.cik))||Number(params.cik)<1)throw Object.assign(Error('Choose a valid SEC company.'),{status:400});
+      const cik=Number(params.cik),pad=String(cik).padStart(10,'0');
+      return cached('risks:'+cik,24*3600000,async()=>{
+        const sub=await json(`https://data.sec.gov/submissions/CIK${pad}.json`,8000000),reports=K.annualReports(sub,2);
+        if(reports.length<2)throw Object.assign(Error('This company has fewer than two annual reports on EDGAR.'),{status:400});
+        const url=r=>`https://www.sec.gov/Archives/edgar/data/${cik}/${r.accession.replace(/-/g,'')}/${r.doc}`;
+        const [latest,previous]=await Promise.all(reports.map(async r=>K.riskSection(K.htmlToLines(await body(url(r),15000000,'text/html,text/plain')))));
+        if(!latest||!previous)throw Error('Item 1A (Risk Factors) could not be located in both annual reports.');
+        return {cik,name:String(sub.name||'').slice(0,120),latest:{...reports[0],url:url(reports[0])},previous:{...reports[1],url:url(reports[1])},diff:K.diffRisks(previous,latest),topics:K.TOPIC_NAMES,
+          source:'SEC EDGAR annual reports, Item 1A. FYNX compares paragraphs and labels topics; company text is not reproduced.',fetchedAt:new Date(now()).toISOString()};
+      });
+    }
+    if(action==='rivals') {
+      if(!/^\d{1,10}$/.test(String(params.cik))||Number(params.cik)<1)throw Object.assign(Error('Choose a valid SEC company.'),{status:400});
+      const cik=Number(params.cik),pad=String(cik).padStart(10,'0');
+      return cached('rivals:'+cik,12*3600000,async()=>{
+        const sub=await json(`https://data.sec.gov/submissions/CIK${pad}.json`,8000000),sic=String(sub.sic||'');
+        if(!/^\d{4}$/.test(sic))throw Object.assign(Error('SEC has no industry code for this company.'),{status:400});
+        const industry=await cached('sic:'+sic,24*3600000,async()=>{const all=[];for(let k=0;k<8;k++){const page=K.parseSicList(await body(`https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&SIC=${sic}&type=10-K&owner=include&count=100&start=${k*100}`,3000000,'text/html'));all.push(...page);if(page.length<100)break;}return all;});
+        const tickers=await cached('tickers-exchange',24*3600000,async()=>K.tickerIndex(await json('https://www.sec.gov/files/company_tickers_exchange.json',8000000)));
+        let shares=new Map();for(const fr of K.recentFrames(now(),3)){try{shares=await cached('frame-shares:'+fr,24*3600000,async()=>K.frameIndex(await json(`https://data.sec.gov/api/xbrl/frames/dei/EntityCommonStockSharesOutstanding/shares/${fr}.json`,30000000)));if(shares.size>1000)break;}catch(_){}}
+        const y=new Date(now()).getUTCFullYear()-1,revenue=new Map();
+        for(const tag of ['Revenues','RevenueFromContractWithCustomerExcludingAssessedTax']){try{const m=await cached(`frame-rev:${tag}:${y}`,24*3600000,async()=>K.frameIndex(await json(`https://data.sec.gov/api/xbrl/frames/us-gaap/${tag}/USD/CY${y}.json`,30000000)));for(const [k,v] of m)if(!revenue.has(k))revenue.set(k,v);}catch(_){}}
+        const seen=new Set(industry.map(c=>c.cik));if(!seen.has(cik))industry.push({cik,name:String(sub.name||'')});
+        const listed=industry.map(c=>({...c,...(tickers.get(c.cik)||{})})).filter(c=>c.symbol);
+        const prices={};
+        for(let i=0;i<listed.length;i+=20){const batch=listed.slice(i,i+20).map(c=>c.symbol.replace('.','-'));try{Object.assign(prices,K.sparkCloses(await json(`https://query1.finance.yahoo.com/v8/finance/spark?symbols=${batch.map(encodeURIComponent).join(',')}&range=5d&interval=1d`,2000000)));}catch(_){}}
+        const rows=listed.map(c=>{const px=prices[c.symbol.replace('.','-')],sh=shares.get(c.cik)?.val,cap=C.finite(px)&&C.finite(sh)?px*sh:null,rev=revenue.get(c.cik)?.val??null;return {cik:c.cik,symbol:c.symbol,name:c.name,exchange:c.exchange,price:C.finite(px)?px:null,cap,revenue:rev,size:K.sizeOf(cap)};})
+          .sort((a,b)=>(b.cap??-1)-(a.cap??-1)||(b.revenue??-1)-(a.revenue??-1));
+        const self=rows.find(r=>r.cik===cik)||{cik,name:String(sub.name||''),cap:null,revenue:revenue.get(cik)?.val??null};
+        return {cik,name:String(sub.name||'').slice(0,120),sic,industry:String(sub.sicDescription||'').slice(0,120),total:industry.length,listed:rows.length,self,companies:rows,closest:K.closestRivals(self,rows,10),sizes:K.SIZES.map(([id,label])=>({id,label})),
+          source:'SEC EDGAR (SIC industry list, listed tickers, XBRL shares outstanding and revenue frames); Yahoo Finance last close',fetchedAt:new Date(now()).toISOString()};
+      });
     }
     if(action==='history') {
       if(!C.symbolMap[params.symbol]||C.symbolMap[params.symbol].group==='FX')throw Object.assign(Error('Choose a supported USD instrument.'),{status:400});
