@@ -165,3 +165,20 @@ body.dark-mode .lesson-tool-table.sm-table td.sm-open{color:#f97066}
 @media(max-width:400px){.lesson-tool-table.ds-table th:nth-child(4),.lesson-tool-table.ds-table td:nth-child(4){display:table-cell}.lesson-tool-table.ds-table{font-size:12px}.lesson-tool-table.ds-table th,.lesson-tool-table.ds-table td{padding:8px 3px}}
 @media(max-width:600px){#dsBox>.lesson-tool-fields{grid-template-columns:1fr}}
 @media(max-width:380px){#dsBox fieldset.ds-group .lesson-tool-fields{grid-template-columns:1fr 1fr}}
+/* Earnings gap reaction worksheet (site-qa run 137) */
+#egBox>.lesson-tool-fields{margin:0 0 14px}
+#egBox fieldset.eg-group{margin:0 0 14px;padding:0;border:0;min-width:0}
+#egBox fieldset.eg-group legend{padding:0 0 8px;font-size:14px;font-weight:700}
+#egBox .eg-wide{grid-column:1/-1}
+#egBox .eg-main{grid-column:1/-1}
+#egBox .eg-main dd#egReading{font-size:22px}
+#egBox .eg-actions{margin:16px 0 0}
+#egBox .eg-actions button:disabled{opacity:.45;cursor:not-allowed}
+#egBox #egAdd{border-color:var(--fynx-accent,currentColor)}
+.eg-table thead th{white-space:normal;vertical-align:bottom}
+.eg-table tbody th{white-space:normal;font-weight:600;min-width:5em}
+.eg-table .eg-row-label{display:block;font-weight:400;font-size:.85em;opacity:.8}
+.eg-table tr.eg-yours th,.lesson-tool-table.eg-table tr.eg-yours td{font-weight:700}
+.eg-table th:nth-child(4),.lesson-tool-table.eg-table td:nth-child(4){display:table-cell}
+@media(max-width:440px){.eg-table:not(.eg-log) th:nth-child(3),.lesson-tool-table.eg-table:not(.eg-log) td:nth-child(3){display:none}.eg-table{font-size:12px}.eg-table th,.lesson-tool-table.eg-table td{padding:8px 3px}.eg-table tbody th{min-width:4.5em}}
+@media(max-width:360px){.eg-table{font-size:11px}.eg-table th,.lesson-tool-table.eg-table td{padding:8px 2px}.eg-table tbody th{min-width:0}#egBox fieldset.eg-group .lesson-tool-fields{grid-template-columns:1fr 1fr}}
