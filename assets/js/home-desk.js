@@ -417,10 +417,14 @@
     const grid = el('dl','hd-stats');
     const stat = (label, value) => { const d = el('div'); d.append(el('dt','',label), el('dd','',value)); grid.append(d); };
     stat('Position size', units.toLocaleString(undefined,{maximumFractionDigits:4}) + ' units');
+    const formatRatio = value => value.toLocaleString(undefined,{style:'percent',maximumFractionDigits:2});
+    const ratio = value => !finite(value) ? '—' : value > 0 && value < 0.0001 ? '<' + formatRatio(0.0001) : formatRatio(value);
     stat('Position value', money(units * entry, cur));
     stat('Risk if stopped', money(units * distance, cur));
     stat('Side', stop < entry ? 'Long' : 'Short');
-    out.append(grid, el('p','hd-note','Units of the instrument in your account currency, before fees and slippage.'));
+    stat('Stop distance', ratio(distance / entry));
+    stat('Position / balance', ratio((units * entry) / r.account));
+    out.append(grid, el('p','hd-note','Units of the instrument in your account currency, before fees and slippage. Position / balance compares position value with your entered balance; it is not a margin or buying-power check.'));
   }
 
   /* ---------- market pulse: cross-asset risk tone ---------- */
