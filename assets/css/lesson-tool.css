@@ -122,3 +122,10 @@ body.dark-mode .lesson-tool-table.sm-table td.sm-open{color:#f97066}
 .lesson-tool-table.etf-table tr.lesson-yours th{font-weight:700}
 @media(max-width:400px){.lesson-tool-table.etf-table th:nth-child(4),.lesson-tool-table.etf-table td:nth-child(4){display:table-cell}.lesson-tool-table.etf-table{font-size:12px}.lesson-tool-table.etf-table th,.lesson-tool-table.etf-table td{padding:8px 3px}}
 @media(max-width:440px){.lesson-tool-table.etf-table th:nth-child(5),.lesson-tool-table.etf-table td:nth-child(5){display:none}}
+/* site-qa run 133: Greeks P&L estimate */
+.lesson-tool-table.grk-table thead th{white-space:normal;vertical-align:bottom}
+.lesson-tool-table.grk-table tbody th{white-space:normal;font-weight:500;min-width:6em}
+.lesson-tool-table.grk-table tr.lesson-yours th{font-weight:700}
+#grkBox .lesson-tool-scroll+.lesson-tool-scroll{margin-top:14px}
+@media(max-width:400px){.lesson-tool-table.grk-table th:nth-child(4),.lesson-tool-table.grk-table td:nth-child(4){display:table-cell}.lesson-tool-table.grk-table{font-size:12px}.lesson-tool-table.grk-table th,.lesson-tool-table.grk-table td{padding:8px 3px}.lesson-tool-table.grk-table tbody th{min-width:4.5em}}
+@media(max-width:360px){.lesson-tool-table.grk-table{font-size:11.5px}.lesson-tool-table.grk-table th,.lesson-tool-table.grk-table td{padding:8px 2px}.lesson-tool-table.grk-table tbody th{min-width:0}}
