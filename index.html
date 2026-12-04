@@ -1318,7 +1318,7 @@
       </div>
       <div class="fw-calc-out" aria-live="polite">
         <div class="fw-calc-main"><span>Position size</span><strong data-out="lots">0.40 lots</strong><small data-out="units">40,000 units</small></div>
-        <div><span>Amount at risk</span><strong data-out="risk">$100.00</strong></div>
+        <div><span>Risk budget</span><strong data-out="risk">$100.00</strong><small data-out="loss">$100.00 lost at the stop</small></div>
         <div><span>Value per pip</span><strong data-out="pip">$4.00</strong></div>
       </div>
       <p class="fw-calc-note">For USD accounts on USD-quoted pairs (1 standard lot = 100,000 units, $10 per pip). Rounded down to 0.01 lot so you never risk more than planned.</p>
@@ -1336,10 +1336,12 @@
 (function(){var f=document.getElementById('fwCalc');if(!f)return;
 function v(k){var n=parseFloat(f.querySelector('[data-calc="'+k+'"]').value);return isFinite(n)&&n>0?n:0}
 function money(n){return '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
-function run(){var risk=v('balance')*Math.min(v('risk'),100)/100,stop=v('stop'),lots=stop?Math.floor(risk/(stop*10)*100+1e-9)/100:0;
-f.querySelector('[data-out="lots"]').textContent=lots.toFixed(2)+' lots';
-f.querySelector('[data-out="units"]').textContent=Math.round(lots*100000).toLocaleString('en-US')+' units';
-f.querySelector('[data-out="risk"]').textContent=money(risk);f.querySelector('[data-out="pip"]').textContent=money(lots*10);}
+function out(k,t){f.querySelector('[data-out="'+k+'"]').textContent=t}
+function run(){var risk=v('balance')*Math.min(v('risk'),100)/100,stop=v('stop'),lots=stop?Math.floor(risk/(stop*10)*100+1e-9)/100:0,loss=Math.round(lots*stop*10*100)/100;
+out('lots',lots.toFixed(2)+' lots');
+/* The loss at the stop uses the rounded-down lots, so it can be a little under the budget; never above it. */
+out('units',!risk||!stop?'Enter a balance, risk % and stop above 0':lots?Math.round(lots*100000).toLocaleString('en-US')+' units':'Below the 0.01 lot minimum: needs a '+money(stop*0.1)+' budget at this stop');
+out('risk',money(risk));out('loss',lots?money(loss)+' lost at the stop':'No trade at this size');out('pip',money(lots*10));}
 f.addEventListener('input',run);run();})();
 </script>
   <section class="fynx-faq" id="faqs">
@@ -1486,7 +1488,7 @@ f.addEventListener('input',run);run();})();
   </ul>
 </div>
     </div>
-    <style>.fynx-legal{box-sizing:border-box;width:100%;max-width:none;margin:24px 0 0;padding:20px 0 8px;border-top:1px solid rgba(127,127,127,.28);font:12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:inherit;text-align:left}.fynx-legal p{margin:0 0 10px;max-width:980px;color:inherit;opacity:.9}.fynx-legal strong{font-weight:700}.fynx-legal nav{display:flex!important;flex-wrap:wrap;gap:4px 16px;margin:0 0 10px!important;padding:0!important;background:none!important;position:static!important}.fynx-legal a,footer .fynx-legal a,footer .fynx-legal nav a{color:inherit!important;background:none!important;padding:0!important;margin:0!important;border:0!important;font:inherit!important;text-decoration:underline!important;text-underline-offset:3px;min-height:0!important}@media(max-width:640px){.fynx-legal{padding:18px 0 6px}.fynx-legal nav{gap:2px 14px}.fynx-legal nav a,footer .fynx-legal nav a{display:inline-block;padding:6px 0!important}}</style><div class="fynx-legal" data-fynx-legal><p><strong>Risk warning:</strong> Trading forex, CFDs, futures, options, crypto and stocks carries a high risk of loss and is not suitable for everyone. Leveraged products can lose money quickly. FYNX provides education, research and tools only. Nothing on this site is financial, investment or tax advice, and FYNX is not a broker or a registered investment adviser.</p><p>Market data may be delayed or indicative and comes from third parties including Yahoo Finance, Nasdaq, Coinbase, FRED and SEC EDGAR. News stories credit and link their original publishers.</p><nav aria-label="Legal and company information"><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/cookie-policy.html">Cookies</a><a href="/risk-disclosure.html">Risk disclosure</a><a href="/affiliate-disclosure.html">Affiliate disclosure</a><a href="/data-sources.html">Data sources</a></nav><p>FYNX Finance World is operated by Elham Amini, Idaho, USA · <a href="mailto:fynxteam5@gmail.com">fynxteam5@gmail.com</a></p></div>
+    <style>.fynx-legal{box-sizing:border-box;width:100%;max-width:none;margin:24px 0 0;padding:20px 0 8px;border-top:1px solid rgba(127,127,127,.28);font:12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:inherit;text-align:left}.fynx-legal p{margin:0 0 10px;max-width:980px;color:inherit;opacity:.9}.fynx-legal strong{font-weight:700}.fynx-legal nav{display:flex!important;flex-wrap:wrap;gap:4px 16px;margin:0 0 10px!important;padding:0!important;background:none!important;position:static!important}.fynx-legal a,footer .fynx-legal a,footer .fynx-legal nav a{color:inherit!important;background:none!important;padding:0!important;margin:0!important;border:0!important;font:inherit!important;text-decoration:underline!important;text-underline-offset:3px;min-height:0!important}@media(max-width:640px){.fynx-legal{padding:18px 0 6px}.fynx-legal nav{gap:0 16px}.fynx-legal nav a,footer .fynx-legal nav a{display:inline-flex;align-items:center;min-height:44px!important;padding:0!important}}</style><div class="fynx-legal" data-fynx-legal><p><strong>Risk warning:</strong> Trading forex, CFDs, futures, options, crypto and stocks carries a high risk of loss and is not suitable for everyone. Leveraged products can lose money quickly. FYNX provides education, research and tools only. Nothing on this site is financial, investment or tax advice, and FYNX is not a broker or a registered investment adviser.</p><p>Market data may be delayed or indicative and comes from third parties including Yahoo Finance, Nasdaq, Coinbase, FRED and SEC EDGAR. News stories credit and link their original publishers.</p><nav aria-label="Legal and company information"><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/cookie-policy.html">Cookies</a><a href="/risk-disclosure.html">Risk disclosure</a><a href="/affiliate-disclosure.html">Affiliate disclosure</a><a href="/data-sources.html">Data sources</a></nav><p>FYNX Finance World is operated by Elham Amini, Idaho, USA · <a href="mailto:fynxteam5@gmail.com">fynxteam5@gmail.com</a></p></div>
     <div class="copyright">
       © 2026 FYNX. All rights reserved.
     </div>
