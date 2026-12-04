@@ -69,8 +69,11 @@
       const w = clean(width * m);
       const low = clean(mid - w / 2);
       const high = clean(mid + w / 2);
-      if (!(clean(low - input.buffer) > 0)) return { multiple: m, width: w, low: null, high: null, yours: m === 1 };
+      if (!(clean(low - input.buffer) > 0)) return { multiple: m, width: w, low: null, high: null, yours: m === 1, unavailable: 'Short entry at or below 0' };
       const s = side('long', input, high, low);
+      if (!(s.distance > 0 && s.perUnit > 0) || !Number.isSafeInteger(s.units)) {
+        return { multiple: m, width: w, low, high, yours: m === 1, unavailable: 'Outside supported calculation precision' };
+      }
       return { multiple: m, width: w, low, high, distance: s.distance, perUnit: s.perUnit, units: s.units, loss: s.loss, yours: m === 1 };
     });
   }
@@ -169,7 +172,7 @@
       const twice = res.rows.find((r) => r.multiple === 2);
       f('orbWide').textContent = twice.units == null ? '—' : unitText(twice.units);
       f('orbWideSub').textContent = twice.units == null
-        ? 'A range twice as wide would reach 0 here.'
+        ? `${twice.unavailable}.`
         : `If the first 30 minutes had spanned ${fmt(twice.width, d)} points instead, with the same budget and stop rule.`;
       const rows = [
         ['Entry (range edge + buffer)', (r) => p(r.entry)],
@@ -194,8 +197,8 @@
         const tr = doc.createElement('tr');
         if (r.yours) tr.className = 'lesson-yours';
         cell(tr, 'th', `${num(r.multiple)}x${r.yours ? ' (yours)' : ''}: ${fmt(r.width, d)} pts`, 'row');
-        if (r.low == null) {
-          cell(tr, 'td', 'Range would reach 0');
+        if (r.units == null) {
+          cell(tr, 'td', r.unavailable);
           cell(tr, 'td', '—');
           cell(tr, 'td', '—');
         } else {
