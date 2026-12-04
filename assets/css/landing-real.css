@@ -115,3 +115,8 @@ html body .fw-tv .fw-front-news-heading nav a{padding:0;border-radius:0;font-siz
 @media(max-width:360px){.fw-calc-fields{grid-template-columns:minmax(0,1fr)}}
 @container (max-width:400px){.fw-calc-out{grid-template-columns:repeat(2,minmax(0,1fr))}.fw-calc-main{grid-column:1 / -1}}
 @container (max-width:250px){.fw-calc-fields,.fw-calc-out{grid-template-columns:minmax(0,1fr)}}
+
+/* Keep landing-page media controls reachable in short viewports and at enlarged text sizes. */
+html body[data-fynx-layout="landing"] #ftv-player{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
+html body[data-fynx-layout="landing"] #ftv-player :is(.ftv-dialog-meta,h3){overflow-wrap:anywhere}
+html body[data-fynx-layout="landing"] #ftv-player .ftv-dialog-actions :is(a,button):focus-visible{outline:2px solid #7fd3a6;outline-offset:3px}
