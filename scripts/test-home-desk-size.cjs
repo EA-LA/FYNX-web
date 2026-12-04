@@ -89,3 +89,55 @@ function runAlertCases(source, assert) {
 test('home price alerts preserve existing alerts on invalid edits and clear only on empty input', () => {
   runAlertCases(readFileSync(join(__dirname,'../assets/js/home-desk.js'),'utf8'), assert);
 });
+
+function runRiskBudgetCases(source, assert) {
+  const marker = "  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();";
+  assert.ok(source.includes(marker));
+  class Node {
+    constructor(tag) { this.tagName = tag; this.children = []; this.textContent = ''; this.style = {}; this.attrs = {}; }
+    append(...nodes) { this.children.push(...nodes); }
+    replaceChildren(...nodes) { this.children = nodes; }
+    setAttribute(key, value) { this.attrs[key] = value; }
+  }
+  const out = new Node('div');
+  const saved = {risk:{account:'10000',currency:'USD',dailyPct:'2',tradePct:'0.5'}};
+  const win = {document:{readyState:'complete',getElementById:id => id === 'hdRiskOut' ? out : null,createElement:tag => new Node(tag)},localStorage:{getItem:() => JSON.stringify(saved)}};
+  new Function('window',source.replace(marker,'  root.riskTest = {drawRisk, journal, localDay, state};\n' + marker))(win);
+  const {drawRisk,journal,localDay,state} = win.riskTest;
+  const render = (pl,currency = 'USD',extra = []) => {
+    journal.state = 'synced';
+    journal.trades = [{date:localDay(),pl,currency},...extra];
+    drawRisk();
+    return {verdict:out.children.find(n => n.className?.startsWith('hd-verdict')),meter:out.children.find(n => n.attrs.role === 'meter'),note:out.children.find(n => n.className === 'hd-note')};
+  };
+  const money = (x,currency = 'USD') => x.toLocaleString(undefined,{style:'currency',currency,maximumFractionDigits:currency === 'JPY' ? 0 : 2});
+  let result = render(-250);
+  assert.equal(result.verdict.textContent,`Daily limit exceeded by ${money(50)}. Your plan says stop for today.`);
+  assert.equal(result.meter.attrs['aria-valuenow'],'100');
+  assert.equal(result.meter.attrs['aria-valuetext'],result.verdict.textContent);
+  assert.match(result.verdict.className,/is-stop/);
+  result = render(-200);
+  assert.equal(result.verdict.textContent,'Daily limit reached. Your plan says stop for today.');
+  assert.equal(result.meter.attrs['aria-valuetext'],undefined);
+  result = render(-150);
+  assert.match(result.verdict.textContent,/left today/);
+  assert.equal(result.meter.attrs['aria-valuenow'],'75');
+  result = render(50);
+  assert.equal(result.meter.attrs['aria-valuenow'],'0');
+  assert.match(result.verdict.textContent,/left today/);
+  result = render(-200.001);
+  assert.match(result.verdict.textContent,/exceeded by a small amount/);
+  result = render(-250,'USD',[{date:localDay(),pl:-300,currency:'EUR'}]);
+  assert.match(result.note.textContent,/another currency not counted/);
+  assert.equal(result.verdict.textContent,`Daily limit exceeded by ${money(50)}. Your plan says stop for today.`);
+  state.risk.currency = 'JPY';
+  result = render(-250,'JPY');
+  assert.equal(result.verdict.textContent,`Daily limit exceeded by ${money(50,'JPY')}. Your plan says stop for today.`);
+  journal.state = 'unavailable'; drawRisk();
+  assert.ok(!out.children.some(n => n.attrs.role === 'meter'));
+  assert.match(out.children.find(n => n.className === 'hd-note').textContent,/unavailable/);
+}
+
+test('home daily risk plan displays the amount above the loss limit and keeps the meter accessible', () => {
+  runRiskBudgetCases(readFileSync(join(__dirname,'../assets/js/home-desk.js'),'utf8'), assert);
+});
