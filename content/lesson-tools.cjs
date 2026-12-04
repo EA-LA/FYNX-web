@@ -120,6 +120,6 @@ module.exports = {
   '/learn/lessons/futures/opening-drive-vs-balance-day.html': {
     toc: ['odbBox', 'Try the numbers'],
     html: sessionLabelHTML,
-    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261204-site-qa-135"><script src="/assets/js/session-label.js?v=20261204-site-qa-135" defer></script>',
+    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261204-site-qa-135"><script src="/assets/js/session-label.js?v=20261204-storage-status-1" defer></script>',
   },
 };

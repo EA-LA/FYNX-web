@@ -100,6 +100,7 @@ test('log: summary, mixed rules, CSV, storage failures', () => {
   assert.equal(S.loadLog(mem).length, 1);
   assert.equal(S.saveLog({ setItem() { throw new Error('quota'); } }, []), false);
   assert.deepEqual(S.loadLog(null), []);
+  assert.equal(S.saveLog(null, []), false);
 });
 
 test('lesson page carries the box, its TOC link and assets; config matches', () => {
@@ -118,4 +119,36 @@ test('lesson page carries the box, its TOC link and assets; config matches', () 
   }
   const entry = require('../content/lesson-tools.cjs')[route];
   assert.ok(entry && html.includes(entry.html) && html.includes(entry.head));
+});
+
+test('session log reports unavailable storage on add, undo and clear', () => {
+  const vm = require('node:vm');
+  const source = readFileSync(join(__dirname, '../assets/js/session-label.js'), 'utf8');
+  for (const mode of ['missing', 'blocked', 'working']) {
+    const nodes = new Map();
+    const make = () => ({ value: '', textContent: '', hidden: false, disabled: false,
+      handlers: {}, addEventListener(type, cb) { this.handlers[type] = cb; },
+      setAttribute() {}, appendChild() {}, querySelectorAll() { return []; } });
+    const get = id => { if (!nodes.has(id)) nodes.set(id, make()); return nodes.get(id); };
+    for (const [id, value] of Object.entries({ odbMinutes: 15, odbCheckpoint: 60, odbHigh: 102,
+      odbLow: 100, odbSessHigh: 103, odbSessLow: 100, odbLast: 101, odbK: 1 })) get(id).value = String(value);
+    const storage = { value: null, getItem() { return this.value; }, setItem(k, v) {
+      if (mode === 'blocked') throw new Error('quota'); this.value = v;
+    } };
+    const window = {};
+    Object.defineProperty(window, 'localStorage', { get() {
+      if (mode === 'missing') throw new Error('unavailable'); return storage;
+    } });
+    vm.runInNewContext(source, { window, document: { readyState: 'complete', getElementById: get, createElement: make }, confirm: () => true });
+    const click = id => get(id).handlers.click();
+    click('odbAdd');
+    assert.match(get('odbSaveMsg').textContent, mode === 'working' ? /^Saved session/ : /this visit only/);
+    click('odbUndo');
+    assert.match(get('odbSaveMsg').textContent, mode === 'working' ? /^Removed the last/ : /this visit only/);
+    click('odbAdd');
+    click('odbClear');
+    assert.match(get('odbSaveMsg').textContent, mode === 'working' ? /^Log cleared/ : /this visit only/);
+    assert.equal(get('odbLogWrap').hidden, true);
+    if (mode === 'working') assert.equal(storage.value, '[]');
+  }
 });
