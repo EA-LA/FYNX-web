@@ -133,6 +133,7 @@ function harness({account = false} = {}) {
     .replace(/<link[^>]+fonts\.(googleapis|gstatic)[^>]*>/g, '');
 }
 // Test account server: the real fynxAccountSync service over the in-memory database used by the backend tests.
+// The signed-in test user is a verified email account (unverified password accounts cannot save; see account-sync.test.cjs).
 const {FakeDB} = require('../backend/test-support/account-sync-fake-db.cjs');
 const {createService} = require('../backend/account-sync-service.cjs');
 function accountServer() {
@@ -141,10 +142,10 @@ function accountServer() {
     async handle(uid, payload) {
       if (server.down) return {ok: false, error: {message: 'Network error', code: 'unavailable'}};
       if (payload?.action === 'mutate') server.writes++; else server.reads++;
-      try { return {ok: true, data: await service.handle(payload, {auth: uid ? {uid, token: {firebase: {sign_in_provider: 'password'}}} : null})}; }
+      try { return {ok: true, data: await service.handle(payload, {auth: uid ? {uid, token: {email_verified: true, firebase: {sign_in_provider: 'password'}}} : null})}; }
       catch (e) { return {ok: false, error: {message: e.message, code: e.code, details: e.details}}; }
     },
-    async settings(uid) { const r = await service.handle({action: 'read', expectedUid: uid, domains: ['preferences']}, {auth: {uid, token: {firebase: {sign_in_provider: 'password'}}}}); return r.records.find(x => x.domain === 'preferences' && x.id === 'default')?.data?.savedSettings?.keys || {}; }
+    async settings(uid) { const r = await service.handle({action: 'read', expectedUid: uid, domains: ['preferences']}, {auth: {uid, token: {email_verified: true, firebase: {sign_in_provider: 'password'}}}}); return r.records.find(x => x.domain === 'preferences' && x.id === 'default')?.data?.savedSettings?.keys || {}; }
   };
   return server;
 }
