@@ -75,8 +75,16 @@
     const oneOff = (t) => base.premium + base.commissions + hold(base, t).exitSpread;
     const diff = (t) => hold(base, t).expense - oneOff(t);
     if (base.e === 0 || oneOff(0) <= 0) return null;
-    if (diff(100) < 0) return null;
     let lo = 0, hi = 100;
+    // With negative returns, the dollar cost difference can peak and then
+    // shrink toward zero. Search up to that peak to find the first crossing.
+    if (base.g < 1) {
+      const logGrowth = Math.log(base.g);
+      const logFee = Math.log1p(-base.e);
+      const peak = Math.log(logGrowth / ((1 + base.h) * (logGrowth + logFee))) / logFee;
+      hi = Math.min(hi, peak);
+    }
+    if (diff(hi) < 0) return null;
     for (let i = 0; i < 80; i++) {
       const mid = (lo + hi) / 2;
       if (diff(mid) < 0) lo = mid; else hi = mid;
@@ -225,7 +233,7 @@
       if (kind === 'premium') parts.push(`Paying ${pct(res.premiumPct, 2)} over NAV costs ${money(res.premium)} up front; it is lost if the premium has gone when you sell.`);
       if (kind === 'discount') parts.push(`Buying ${pct(-res.premiumPct, 2)} below NAV counts as a ${money(-res.premium)} gain here, but only if the discount has closed when you sell.`);
       if (res.crossover != null) {
-        parts.push(`Trading costs are paid once; the expense ratio keeps going. After about ${yearsText(res.crossover)} the expense ratio has cost more than the premium, spread and commissions together.`);
+        parts.push(`Trading costs are paid once; the expense ratio keeps going. At about ${yearsText(res.crossover)} the expense ratio first catches up with the premium, spread and commissions together. With falling prices, this comparison can reverse later.`);
       } else if (input.expensePct > 0 && res.premium + res.commissions <= 0 && res.spreadPct == null) {
         parts.push('Over a long hold the expense ratio becomes the main cost.');
       }
