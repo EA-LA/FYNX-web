@@ -102,6 +102,24 @@ test('independent brute force: units is the largest whole n with n x (d + s) x V
   }
 });
 
+test('comparison rows with unsafe unit counts or zero rounded risk are unavailable', () => {
+  const input = { ...lesson, buffer: 0, budget: 1e8, pointValue: 1e-8 };
+  const r = O.analyse(input);
+  assert.ok(!r.error);
+  assert.equal(r.long.units, 5000000000000000);
+  assert.equal(r.rows[0].units, undefined);
+  assert.match(r.rows[0].unavailable, /precision/);
+  assert.equal(r.rows[1].units, r.long.units);
+  assert.equal(r.rows[3].units, 2500000000000000);
+  const tiny = O.analyse({ ...input, budget: 1, pointValue: 3e-9 });
+  assert.ok(!tiny.error);
+  assert.equal(tiny.rows[0].units, undefined);
+  assert.match(tiny.rows[0].unavailable, /precision/);
+  const buffered = O.analyse({ ...lesson, high: 3, low: 2, buffer: 1.6 });
+  assert.equal(buffered.rows[3].units, undefined);
+  assert.match(buffered.rows[3].unavailable, /Short entry/);
+});
+
 test('validation messages', () => {
   assert.match(O.analyse({ ...lesson, high: 100 }).error, /high must be above/);
   assert.match(O.analyse({ ...lesson, low: NaN }).error, /range low/);
