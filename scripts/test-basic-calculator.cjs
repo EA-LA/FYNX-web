@@ -91,6 +91,37 @@ for (const [expression, expected] of [
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(status.textContent, '', 'late clipboard response cannot describe a new expression');
     assert.equal(copy.disabled, true);
+
+    // Paste is local to the calculator, replaces the entry, and still requires Equals.
+    function paste(value, target = keypad) {
+      const event = new window.Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'clipboardData', { value: { getData: type => type === 'text/plain' ? value : '' } });
+      target.dispatchEvent(event);
+      return event.defaultPrevented;
+    }
+    assert.equal(paste('200 + 5%'), true);
+    assert.equal(display.textContent, '200+5%');
+    assert.equal(copy.disabled, true);
+    key('Enter');
+    assert.equal(display.textContent, '210');
+    assert.equal(copy.disabled, false);
+    for (const invalid of ['1 250', '1,250', 'USD 5', '2\n3', '1e +2', '1e+ 2', '1'.repeat(201), 'alert(1)', '5\t6']) {
+      assert.equal(paste(invalid), true);
+      assert.equal(display.textContent, '210', invalid);
+      assert.equal(copy.disabled, false);
+    }
+    assert.equal(paste('  1e-3 × 2 '), true);
+    assert.equal(display.textContent, '1e-3×2');
+    key('Enter');
+    assert.equal(display.textContent, '0.002');
+    const editable = page.createElement('input');
+    keypad.append(editable);
+    assert.equal(paste('12', editable), false);
+    assert.equal(paste('12', page.body), false);
+    assert.equal(display.textContent, '0.002');
+    assert.equal(paste(' '), false);
+    key('Escape');
+    assert.equal(display.textContent, '0');
   } finally {
     dom.window.close();
   }
