@@ -112,6 +112,21 @@ test('validation: wrong-side stops, gap on the wrong side, fees above the budget
   assert.equal(Z.parseOptional('  ', null), null);
 });
 
+
+test('unrepresentable stop distances and share counts show validation instead of invalid results', () => {
+  const tiny = { ...lesson, entry: 1, stop1: 0.999999999, stop2: null };
+  assert.match(Z.analyse(tiny).error, /stop 1.*too small/);
+  assert.match(Z.analyse({ ...tiny, side: 'short', stop1: 1.000000001 }).error, /stop 1.*too small/);
+  assert.match(Z.analyse({ ...tiny, stop1: 0.5, stop2: 0.999999999 }).error, /stop 2.*too small/);
+  assert.match(Z.analyse({ ...tiny, budget: 1e12, stop1: 0.99999999 }).error, /share count is too large/);
+  assert.match(Z.analyse({ ...tiny, stop1: 0.5, stop2: 0.99999999, budget: 1e12 }).error, /share count is too large/);
+  assert.match(Z.analyse({ ...tiny, side: 'short', entry: 1e-10, stop1: 1, cash: 1e12 }).error, /share count is too large/);
+  const valid = Z.analyse({ ...tiny, stop1: 0.99, stop2: 0.98, cash: 100 });
+  assert.equal(valid.one.shares, 10000);
+  assert.equal(valid.two.shares, 5000);
+  assert.equal(valid.one.cashShares, 100);
+});
+
 test('lesson page and generator config both carry the widget', () => {
   const root = join(__dirname, '..');
   const route = '/learn/lessons/stocks/position-sizing-without-guesswork.html';
