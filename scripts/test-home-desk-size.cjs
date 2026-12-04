@@ -63,3 +63,29 @@ function runCases(source, assert) {
 test('home quick sizing shows stop distance and balance exposure, updates on input and clears invalid results', () => {
   runCases(readFileSync(join(__dirname,'../assets/js/home-desk.js'),'utf8'), assert);
 });
+
+function runAlertCases(source, assert) {
+  const marker = "  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();";
+  assert.ok(source.includes(marker));
+  const instrumented = source.replace(marker, '  root.alertTest = {setAlert, quotes};\n' + marker);
+  const saved = {watch:['AAPL'], alerts:{AAPL:{level:120,direction:'above',hitAt:null}}};
+  const win = {document:{readyState:'complete', getElementById:() => null}, localStorage:{getItem:() => JSON.stringify(saved)}};
+  new Function('window',instrumented)(win);
+  const {setAlert,quotes} = win.alertTest;
+  quotes.data.AAPL = {price:100};
+  for (const raw of ['abc','1,5','12oops','1 0','0','-1','Infinity','1e3','1.2.3','1,23.45']) {
+    assert.match(setAlert('AAPL',raw), /valid positive alert price/);
+    assert.equal(win.FynxHomeDesk.state.alerts.AAPL.level,120);
+  }
+  assert.match(setAlert('AAPL','1,234.50'), /Alert set/);
+  assert.equal(win.FynxHomeDesk.state.alerts.AAPL.level,1234.5);
+  assert.match(setAlert('AAPL','.5'), /Alert set/);
+  assert.equal(win.FynxHomeDesk.state.alerts.AAPL.direction,'below');
+  assert.equal(win.FynxHomeDesk.state.alerts.AAPL.level,0.5);
+  assert.match(setAlert('AAPL','  '), /Alert removed/);
+  assert.equal(win.FynxHomeDesk.state.alerts.AAPL,undefined);
+}
+
+test('home price alerts preserve existing alerts on invalid edits and clear only on empty input', () => {
+  runAlertCases(readFileSync(join(__dirname,'../assets/js/home-desk.js'),'utf8'), assert);
+});
