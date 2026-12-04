@@ -16,3 +16,11 @@ test('caps a feed at 30 entries', () => {
   const xml = '<feed>' + Array.from({length: 40}, (_, i) => entry('AbCdEfGhI' + String(i).padStart(2, '0'), 'T' + i, '2026-12-03T20:00:00Z')).join('') + '</feed>';
   assert.equal(parseYouTube(xml, ch).length, 30);
 });
+
+test('invalid numeric XML entities do not discard a channel or later videos', () => {
+  const xml = '<feed>' + entry('AbCdEfGhIj0', 'Bad &#x110000; &#999999999999999999999999; &#xD800; &#0;', '2026-12-03T20:00:00Z') + entry('AbCdEfGhIj1', 'Market &#x1F4C8; &#65; &constructor; &unknown;', '2026-12-03T20:00:00Z') + '</feed>';
+  const videos = parseYouTube(xml, ch);
+  assert.equal(videos.length, 2);
+  assert.equal(videos[0].title, 'Bad \uFFFD \uFFFD \uFFFD \uFFFD');
+  assert.equal(videos[1].title, 'Market 📈 A &constructor; &unknown;');
+});
