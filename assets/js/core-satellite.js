@@ -75,9 +75,10 @@
   }
 
   function parseNumber(text) {
-    const cleaned = String(text == null ? '' : text).replace(/[,$%\s]/g, '');
-    if (cleaned === '' || !/^\d*\.?\d+$/.test(cleaned)) return NaN;
-    return Number(cleaned);
+    // Validate grouping and affixes before stripping formatting: "1,5" is not 15.
+    const match = /^(?:(\$)\s*)?((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)(?:\s*(%))?$/.exec(String(text == null ? '' : text).trim());
+    if (!match || (match[1] && match[3])) return NaN;
+    return Number(match[2].replace(/,/g, ''));
   }
   function parseOptional(text) {
     return String(text == null ? '' : text).trim() === '' ? null : parseNumber(text);
