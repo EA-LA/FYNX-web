@@ -165,7 +165,7 @@
     } catch (e) { return []; }
   }
   function saveLog(storage, log) {
-    try { if (storage) storage.setItem(STORE, JSON.stringify(log.slice(-MAX_LOG))); return true; } catch (e) { return false; }
+    try { if (!storage) return false; storage.setItem(STORE, JSON.stringify(log.slice(-MAX_LOG))); return true; } catch (e) { return false; }
   }
 
   function mount(doc, storage) {
@@ -268,10 +268,10 @@
     box.addEventListener('change', (e) => { if (e.target.id !== 'odbSession') render(); });
     box.addEventListener('submit', (e) => { e.preventDefault(); render(); });
     f('odbAdd').addEventListener('click', add);
-    f('odbUndo').addEventListener('click', () => { log.pop(); saveLog(storage, log); f('odbSaveMsg').textContent = 'Removed the last session.'; renderLog(); });
+    f('odbUndo').addEventListener('click', () => { log.pop(); const saved = saveLog(storage, log); f('odbSaveMsg').textContent = saved ? 'Removed the last session.' : 'Removed for this visit only: browser storage could not be updated.'; renderLog(); });
     f('odbClear').addEventListener('click', () => {
       if (typeof confirm === 'function' && !confirm('Clear all saved sessions from this browser?')) return;
-      log = []; saveLog(storage, log); f('odbSaveMsg').textContent = 'Log cleared.'; renderLog();
+      log = []; const saved = saveLog(storage, log); f('odbSaveMsg').textContent = saved ? 'Log cleared.' : 'Cleared for this visit only: browser storage could not be updated.'; renderLog();
     });
     f('odbCopy').addEventListener('click', () => {
       const csv = toCSV(log);
