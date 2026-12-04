@@ -76,10 +76,20 @@ async function channelVideos(list) {
   return {lists, sources: list.map((ch, i) => ({id: ch.id, publisher: ch.publisher, show: ch.show, status: lists[i].status === 'fulfilled' ? 'fresh' : 'unavailable'}))};
 }
 
+// Upstream feeds can contain the same video more than once; retain the first ranked record.
+function uniqueVideos(items, excluded = []) {
+  const seen = new Set(excluded);
+  return items.filter(v => {
+    if (seen.has(v.id)) return false;
+    seen.add(v.id);
+    return true;
+  });
+}
+
 async function videos() {
   const {lists, sources} = await channelVideos(CHANNELS);
   // At most 10 per channel so one busy channel cannot crowd out the others.
-  const items = lists.flatMap(r => r.status === 'fulfilled' ? r.value.slice(0, 10) : []).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 48);
+  const items = uniqueVideos(lists.flatMap(r => r.status === 'fulfilled' ? uniqueVideos(r.value).slice(0, 10) : []).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))).slice(0, 48);
   return {kind: 'videos', items, sources, fetchedAt: new Date().toISOString()};
 }
 
@@ -105,12 +115,13 @@ async function live() {
   now.sort((a, b) => (a.world - b.world) || all.findIndex(c => c.id === a.source) - all.findIndex(c => c.id === b.source));
   // Recent full broadcasts (long programmes) from the same channels, for when few streams are on air.
   const {lists} = await recent;
-  const broadcasts = lists.flatMap(r => r.status === 'fulfilled' ? r.value.filter(v => /full (episode|show)|live|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/i.test(v.title)).slice(0, 3) : [])
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 9);
+  const onAir = now.map(v => v.id);
+  const broadcasts = uniqueVideos(lists.flatMap(r => r.status === 'fulfilled' ? uniqueVideos(r.value.filter(v => /full (episode|show)|live|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/i.test(v.title)), onAir).slice(0, 3) : [])
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)), onAir).slice(0, 9);
   // Never leave the tab empty: top up with the newest videos from the same broadcasters.
   if (broadcasts.length < 6) {
-    const have = new Set(broadcasts.map(v => v.id));
-    broadcasts.push(...lists.flatMap(r => r.status === 'fulfilled' ? r.value.slice(0, 4) : []).filter(v => !have.has(v.id)).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 6 - broadcasts.length));
+    const have = [...onAir, ...broadcasts.map(v => v.id)];
+    broadcasts.push(...uniqueVideos(lists.flatMap(r => r.status === 'fulfilled' ? uniqueVideos(r.value, have).slice(0, 4) : []).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)), have).slice(0, 6 - broadcasts.length));
   }
   return {kind: 'live', items: now, broadcasts, sources: all.map((ch, i) => ({id: ch.id, publisher: ch.publisher, show: ch.show, status: checks[i].status === 'fulfilled' ? (checks[i].value ? 'live' : 'offline') : 'unavailable'})), fetchedAt: new Date().toISOString()};
 }
