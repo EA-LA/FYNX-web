@@ -287,7 +287,7 @@
     busy = false; input.focus();
   }
   function build() {
-    loadCss('/assets/css/fynx-rail.css?v=20261204-rail-2');
+    loadCss('/assets/css/fynx-rail.css?v=20261204-rail-3');
     loadCss('/assets/css/fynx-assistant.css?v=20261204-assistant-1');
     root = document.createElement('div'); root.className = 'fa-root';
     root.innerHTML = '<button type="button" class="fa-launch" aria-expanded="false" aria-controls="fa-panel"><span aria-hidden="true">✦</span> Ask FYNX</button>'

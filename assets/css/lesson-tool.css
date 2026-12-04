@@ -198,3 +198,14 @@ body.dark-mode .lesson-tool-table.sm-table td.sm-open{color:#f97066}
 @media(max-width:600px){#ixBox .lesson-tool-fields{grid-template-columns:1fr 1fr}}
 @media(max-width:440px){.ix-table{font-size:12px}.ix-table th,.lesson-tool-table.ix-table td{padding:8px 3px}.ix-table tbody th{min-width:4em}}
 @media(max-width:360px){.ix-table{font-size:11px}.ix-table th,.lesson-tool-table.ix-table td{padding:8px 2px}.ix-table tbody th{min-width:0}}
+/* site-qa run 139: IV around an event */
+.lesson-tool .ive-hist{margin:20px 0 0;padding:14px 0 0;border:0;border-top:1px solid var(--fynx-line,#ddd);min-width:0}
+.lesson-tool .ive-hist legend{padding:0;font-weight:700}
+.lesson-tool .ive-hist .lesson-tool-fields{margin-top:10px}
+.lesson-tool .ive-hist .ive-wide{grid-column:1/-1}
+.lesson-tool .ive-hist textarea{width:100%;box-sizing:border-box;min-height:88px;padding:10px 12px;font:inherit;font-size:16px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--fynx-text,inherit);background:var(--fynx-bg,transparent);border:1px solid var(--fynx-line,#ccc);border-radius:6px;resize:vertical}
+.lesson-tool .ive-actions{margin:12px 0 0}
+.lesson-tool-table.ive-table tr.lesson-yours th{font-weight:700}
+@media(max-width:400px){.lesson-tool-table.ive-table th:nth-child(4),.lesson-tool-table.ive-table td:nth-child(4){display:table-cell}.lesson-tool-table.ive-table thead th{white-space:normal;vertical-align:bottom}}
+@media(max-width:360px){.lesson-tool-table.ive-table{font-size:12px}.lesson-tool-table.ive-table th,.lesson-tool-table.ive-table td{padding:8px 3px}}
+.lesson-tool-table.ive-table caption{white-space:normal}
