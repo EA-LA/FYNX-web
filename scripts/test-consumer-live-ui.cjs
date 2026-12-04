@@ -1439,9 +1439,11 @@ test('paid Journal distinguishes an empty sample from real zero win rate and exp
  const invalid=run('analytics',{},[{pl:null,currency:'USD'}]);
  const breakEven=run('analytics',{},[{pl:0,currency:'USD'}]);
  const loss=run('analytics',{},[{pl:-10,currency:'USD'}]);
+ const mixed=run('analytics',{},[{pl:10,currency:'USD'},{pl:-10,currency:'USD'}]);
+ const win=run('analytics',{},[{pl:10,currency:'USD'}]);
  let current=empty;
  const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>{
-  if(d.action==='list')return {items:[{id:'empty',name:'Empty sample',product:'analytics',input:{},result:empty}],limit:25};
+  if(d.action==='list')return {items:[{id:'empty',name:'Empty sample',product:'analytics',input:{},result:empty},{id:'mixed',name:'Mixed sample',product:'analytics',input:{},result:mixed}],limit:25};
   if(d.action==='run')return {result:current};
  }});
  try{
@@ -1452,7 +1454,7 @@ test('paid Journal distinguishes an empty sample from real zero win rate and exp
    assert.equal(metric('Expectancy'),expectancy);
    assert.equal(metric('Trades'),trades);
   };
-  for(const [sample,win,expectancy,trades] of [[empty,'—','—','0'],[invalid,'—','—','0'],[breakEven,'0','0','1'],[loss,'0','-10','1']]){
+  for(const [sample,win,expectancy,trades] of [[empty,'—','—','0'],[invalid,'—','—','0'],[breakEven,'0%','0','1'],[loss,'0%','-10','1'],[mixed,'50%','0','2'],[win,'100%','10','1']]){
    current=sample;
    doc.getElementById('toolForm').onsubmit({preventDefault(){}});
    await new Promise(resolve=>setImmediate(resolve));
@@ -1461,6 +1463,8 @@ test('paid Journal distinguishes an empty sample from real zero win rate and exp
   doc.querySelector('#savedItems article button').onclick();
   check('—','—','0');
   assert.match(doc.getElementById('result').textContent,/No trades have valid realized P\/L/);
+  [...doc.querySelectorAll('#savedItems article')].find(row=>row.querySelector('strong').textContent==='Mixed sample').querySelector('button').onclick();
+  check('50%','0','2');
   assert.equal(h.calls.some(d=>['save','delete'].includes(d.action)),false);
  }finally{h.close();}
 });
