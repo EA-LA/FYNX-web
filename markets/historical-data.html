@@ -95,9 +95,13 @@
       <div class="tool">
         <select id="asset" aria-label="Market">
           <option>EUR/USD</option>
+          <option>GBP/USD</option>
+          <option>USD/JPY</option>
           <option>BTC/USD</option>
+          <option>ETH/USD</option>
           <option>Gold</option>
           <option>S&P 500</option>
+          <option>Apple (AAPL)</option>
         </select>
         <select id="period" aria-label="Historical period">
           <option>1 Week</option>
@@ -131,9 +135,9 @@
 (function(){
   'use strict';
   const THEME_KEY="fynx_theme";
-  const symbols={"EUR/USD":"FX:EURUSD","BTC/USD":"BITSTAMP:BTCUSD","Gold":"OANDA:XAUUSD","S&P 500":"FOREXCOM:SPXUSD"};
+  const symbols={"EUR/USD":"FX:EURUSD","GBP/USD":"FX:GBPUSD","USD/JPY":"FX:USDJPY","BTC/USD":"BITSTAMP:BTCUSD","ETH/USD":"BITSTAMP:ETHUSD","Gold":"OANDA:XAUUSD","S&P 500":"FOREXCOM:SPXUSD","Apple (AAPL)":"NASDAQ:AAPL"};
   const ranges={"1 Week":"5D","1 Month":"1M","3 Months":"3M","1 Year":"12M"};
-  const marketIds=new Map([["eurusd","EUR/USD"],["btcusd","BTC/USD"],["gold","Gold"],["sp500","S&P 500"]]);
+  const marketIds=new Map([["eurusd","EUR/USD"],["gbpusd","GBP/USD"],["usdjpy","USD/JPY"],["btcusd","BTC/USD"],["ethusd","ETH/USD"],["gold","Gold"],["sp500","S&P 500"],["aapl","Apple (AAPL)"]]);
   const periodIds=new Map([["1w","1 Week"],["1m","1 Month"],["3m","3 Months"],["1y","1 Year"]]);
   const asset=document.getElementById("asset"), period=document.getElementById("period");
   const result=document.getElementById("histResult"), pending=document.getElementById("histPending");
