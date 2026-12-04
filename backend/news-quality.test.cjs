@@ -82,6 +82,17 @@ test('shared image budget finishes queued history without caching a permanent mi
  assert(Date.now()-started<500);assert(result.some(x=>x.imageError==='resolution_pending'));assert(requests<=8);
 });
 
+test('shared image deadline stops queued requests even before the wall clock advances',async t=>{
+ const fixed=Date.now();t.mock.method(Date,'now',()=>fixed);
+ let requests=0,ready=false;const picture='https://publisher.example/recovered.png';
+ const service=Images.createService({storage:null,metadataTimeoutMs:70,illustrations:{enabled:()=>false},request:async url=>{requests++;if(!ready)return new Promise(()=>{});return url===picture?imageResponse(url,png,'image/png'):imageResponse(url,'<meta property="og:image" content="'+picture+'">');}});
+ const rows=Array.from({length:24},(_,i)=>imageRow('clock-pending'+i));
+ const result=await service.enrich(rows,{maxRows:200,budgetMs:50});
+ assert.equal(requests,8);assert.equal(result.length,24);assert(result.every(x=>x.imageError==='resolution_pending'));
+ ready=true;const [recovered]=await service.enrich([rows[0]],{budgetMs:50});
+ assert(recovered.imageUrl);assert.equal(requests,10);
+});
+
 test('broken proxy image invalidates the selected version so the next resolution can recover',async()=>{
  const row=imageRow('breaking'),first='https://publisher.example/first.png',second='https://publisher.example/second.png';let broken=false;
  const service=Images.createService({storage:null,request:async url=>{if(url===row.url)return imageResponse(url,'<meta property="og:image" content="'+(broken?second:first)+'">');if(broken&&url===first)throw Object.assign(Error('gone'),{code:'http_error',httpStatus:404});return imageResponse(url,png,'image/png');}});
