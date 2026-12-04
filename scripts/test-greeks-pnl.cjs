@@ -113,3 +113,26 @@ test('lesson page carries the box, its assets and the table-of-contents link', (
   assert.ok(html.includes(tools[route].html), 'page matches content/lesson-tools.cjs');
   assert.ok(html.includes(tools[route].head), 'head matches content/lesson-tools.cjs');
 });
+
+test('small per-share changes are not rounded away before scaling the position', () => {
+  const input = { ...lesson, contracts: 10000, multiplier: 1000, gamma: 0, theta: -0.000000004, vega: 0, move: 0, days: 1 };
+  for (const side of ['long', 'short']) {
+    const r = G.analyse({ ...input, side });
+    near(r.pnl, side === 'long' ? -0.04 : 0.04, 1e-9);
+    near(r.pnl, r.breakdown.find(b => b.greek === 'theta').position, 1e-9);
+    near(r.rows.find(row => row.yours).full, r.pnl, 1e-9);
+  }
+  const tiny = G.analyse({ ...input, theta: 0, move: 0.000000004 });
+  near(tiny.pnl, 0.016, 1e-9);
+  assert.equal(tiny.rows.length, 7);
+  assert.equal(tiny.rows.filter(row => row.yours).length, 1);
+  assert.equal(tiny.rows.find(row => row.yours).move, 0.000000004);
+  near(tiny.rows.find(row => row.yours).full, tiny.pnl, 1e-9);
+  assert.equal(G.moveLabel(0), 'No move');
+  assert.equal(G.moveLabel(0.000000004), '+$4.000e-9');
+  assert.equal(G.moveLabel(-0.000000004), '−$4.000e-9');
+  const floor = G.analyse({ ...input, price: 0.000000003, theta: -0.000000002, days: 2 });
+  assert.equal(floor.floored, true);
+  near(floor.newPrice, 0, 1e-12);
+  near(floor.pnl, -0.03, 1e-9);
+});
