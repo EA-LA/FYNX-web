@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-03 — Terminal investor kit: ECON, RISKS, RIVALS, PRC, BRIEF and IMPORT
+
+- New Terminal pages that cover the "7 free tools" checklist (see docs/INVESTOR-TOOLKIT.md for what was already there and what is new): `ECON` (US inflation, unemployment and Fed funds for ten years from FRED, with what moved in the latest release), `RISKS <TICKER>` (what is new in a company's 10-K risk factors vs last year, counted by topic), `RIVALS <TICKER>` (every US-listed company in the same SEC industry, by size, and the 10 closest), `PRC <TICKER>` (price vs the S&P 500 with quarterly revenue bars, zoomable, saved as an HTML file), `BRIEF` (the five headlines that matter on what you own, opinion left out) and `IMPORT` (broker CSV → Wealthfolio import file and your PORT holdings, plus this year's real return with dividends vs the S&P 500).
+- Research service gains `action=macro`, `risks`, `rivals` and `quarters`. Tests: backend/investor-kit.test.cjs, scripts/test-investor-kit.cjs, scripts/test-terminal-investor-kit.cjs.
+
 ## 2026-12-03 (run 130) — [site-qa] Crypto high-volatility lesson gets a price, collateral and gap stress test
 
 - New: the "Risk During High-Volatility Regimes" crypto lesson has a "Stress test: price, collateral and a gap" box: https://www.fynxfinanceworld.com/learn/lessons/crypto/risk-during-high-volatility-regimes.html#cxBox. Enter a hypothetical long or short crypto position, the collateral behind it, how far the price moves against you, how much the collateral falls at the same time, an extra move while you cannot trade and a maintenance margin. It shows the loss from the price move, what is left of the account, what is left after the extra move, how far the price can move before the maintenance margin is reached (and how much sooner when the collateral falls too), a table of larger moves, and a list of what a simple stress like this leaves out (liquidation fees, funding, collateral haircuts, shared collateral, outages) — the two things the lesson's practice asks for. It starts with the lesson's $10,000 position falling 15%.

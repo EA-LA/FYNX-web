@@ -211,7 +211,10 @@ window.FynxTerminalPages = T => {
     const g = grid('pg-desks');
     for (const k of T.DESK_ORDER) { const d = T.DESK_DEFS[k], b = btn('', 'pg-desk' + (k === S.deskKey ? ' on' : ''), () => { closeAll(); T.setDesk(k); }); b.append(el('b', '', d.label), el('small', '', d.slots.map(s => s.toUpperCase()).join(' · '))); g.append(b); }
     s3.append(g);
-    host.append(s1, s2, s3, sourceNote('Everything opens inside the terminal. Links marked ↗︎ go to an outside source in a new tab. Exit (top right) returns to the website.'));
+    const s4 = section('Investor kit');
+    kv(s4, [['ECON', 'US inflation, unemployment and the Fed funds rate for ten years (FRED) and what moved in the latest release'], ['RISKS AAPL', 'What is new in a company’s 10-K risk factors vs last year'], ['RIVALS AMD', 'Every US-listed company in the same industry, grouped by size, and the 10 closest rivals'],
+      ['PRC NVDA', 'Price vs the S&P 500 with quarterly revenue bars; zoom and save as an HTML file'], ['BRIEF', 'The 5 headlines that matter on what you own, opinion left out'], ['IMPORT', 'Broker CSV → Wealthfolio file and your portfolio; real return this year with dividends vs the S&P 500']]);
+    host.append(s1, s2, s3, s4, sourceNote('Everything opens inside the terminal. Links marked ↗︎ go to an outside source in a new tab. Exit (top right) returns to the website.'));
   };
 
   PAGES.sources = host => {
