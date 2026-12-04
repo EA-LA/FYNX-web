@@ -110,9 +110,10 @@ async function live() {
   const all = [...CHANNELS.filter(ch => ch.live), ...WORLD_LIVE];
   const recent = channelVideos(CHANNELS);
   const checks = await Promise.allSettled(all.map(async ch => parseLivePage(await fetchText('https://www.youtube.com/channel/' + ch.channel + '/live', {timeout: 8000, accept: 'text/html', limit: 4e6}), ch)));
-  const now = checks.map(r => r.status === 'fulfilled' ? r.value : null).filter(Boolean);
+  let now = checks.map(r => r.status === 'fulfilled' ? r.value : null).filter(Boolean);
   // Markets channels first, then world news.
   now.sort((a, b) => (a.world - b.world) || all.findIndex(c => c.id === a.source) - all.findIndex(c => c.id === b.source));
+  now = uniqueVideos(now);
   // Recent full broadcasts (long programmes) from the same channels, for when few streams are on air.
   const {lists} = await recent;
   const onAir = now.map(v => v.id);
