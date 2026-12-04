@@ -26,5 +26,12 @@ ok(f.data[0].y.join() === '100,150,300' && f.data[1].y.join() === '100,110,120',
 ok(f.data[2].yaxis === 'y2' && f.data[2].x.join() === '2025-03-31,2025-12-31' && f.data[2].y.join() === '2,3', 'revenue bars in $B on the lower axis, only inside the chart window');
 ok(f.layout.xaxis.rangeslider.visible && f.layout.yaxis2.domain[1] < f.layout.yaxis.domain[0], 'zoom slider on; revenue panel sits under the price panel');
 
+const rejects = (input, message) => { try { T.InvestorKit.prcFigure('NVDA', input, null); return false; } catch (e) { return message.test(e.message); } };
+ok(rejects({dates: c.dates, series: {NVDA: [100, 150, 300]}}, /benchmark history is unavailable/), 'missing benchmark produces readable error');
+ok(rejects({dates: c.dates, series: {SPY: [500, 550, 600]}}, /No price history/), 'missing stock produces readable error');
+ok(rejects({dates: c.dates, series: {NVDA: [100, null, null], SPY: [null, 550, 600]}}, /No usable overlapping/), 'non-overlapping histories do not generate an invalid chart');
+ok(rejects({dates: c.dates, series: {NVDA: [0, 150, 300], SPY: [500, 550, 600]}}, /No usable overlapping/), 'zero base cannot generate infinite chart values');
+ok(rejects({dates: c.dates, series: {NVDA: [100, 150], SPY: [500, 550, 600]}}, /history is incomplete/), 'misaligned date and price arrays rejected');
+
 if (fail) { console.error(fail + ' investor-kit check(s) failed'); process.exit(1); }
 console.log('investor kit plugin: all checks passed');

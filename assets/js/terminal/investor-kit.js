@@ -119,7 +119,13 @@
   let plotly = null;
   const loadPlotly = () => plotly ||= new Promise((resolve, reject) => { if (window.Plotly) return resolve(window.Plotly); const s = el('script'); s.src = '/assets/js/quant/plotly.min.js'; s.onload = () => resolve(window.Plotly); s.onerror = () => { s.remove(); plotly = null; reject(new Error('The chart library could not load.')); }; document.head.append(s); });
   function prcFigure(sym, c, q) {
-    const a = c.series[sym], b = c.series.SPY, i0 = a.findIndex((v, i) => finite(v) && finite(b[i])), base = [a[i0], b[i0]];
+    const a = c?.series?.[sym], b = c?.series?.SPY, dates = c?.dates;
+    if (!Array.isArray(a) || !a.length) throw new Error(`No price history for ${sym}.`);
+    if (!Array.isArray(b) || !b.length) throw new Error('S&P 500 benchmark history is unavailable. Try again shortly.');
+    if (!Array.isArray(dates) || dates.length !== a.length || dates.length !== b.length) throw new Error('Price history is incomplete. Try again shortly.');
+    const i0 = a.findIndex((v, i) => finite(v) && finite(b[i]));
+    if (i0 < 0 || a[i0] <= 0 || b[i0] <= 0) throw new Error('No usable overlapping price history for this comparison. Try a different range.');
+    const base = [a[i0], b[i0]];
     const reb = (s, k) => s.map(v => finite(v) ? Math.round(v / base[k] * 10000) / 100 : null);
     const rev = (q?.revenue || []).filter(r => r.end >= c.dates[i0]);
     return {data: [
@@ -136,15 +142,15 @@
     const ctl = card('CHART', symbolBox(S.sym, s => { S.sym = s; save('prc', S); PG.rerender(); }, 'US stock: NVDA, AAPL, COST'), chips([['1y', '1 year'], ['2y', '2 years'], ['5y', '5 years'], ['10y', '10 years']], S.range, r => { S.range = r; save('prc', S); PG.rerender(); }));
     w.append(ctl);
     const st = status(w, 'Loading prices, SEC revenue and the chart library…');
-    let c, q, P;
+    let c, q, P, fig;
     try {
       [c, q, P] = await Promise.all([T.fnMarket({op: 'closes', symbols: `${S.sym},SPY`, range: S.range}, 30000),
         cikOf(S.sym).then(co => once('quarters:' + co.cik, () => research('action=quarters&cik=' + co.cik, x => Array.isArray(x?.revenue)))).catch(e => { report('kit-quarters', e); return null; }), loadPlotly()]);
-      if (!c?.series?.[S.sym]) throw new Error(`No price history for ${S.sym}.`);
+      fig = prcFigure(S.sym, c, q);
     } catch (e) { st.textContent = e.message; return; }
     if (!w.isConnected) return;
     st.textContent = q?.revenue?.length ? `Revenue: ${q.source}. Grey bars are fourth quarters derived from the annual report.` : 'Quarterly revenue is not available for this market; the chart shows prices only.';
-    const fig = prcFigure(S.sym, c, q), box = el('div'); box.style.cssText = 'height:560px;width:100%'; w.append(box);
+    const box = el('div'); box.style.cssText = 'height:560px;width:100%'; w.append(box);
     P.newPlot(box, fig.data, fig.layout, {responsive: true, displaylogo: false, toImageButtonOptions: {filename: `${S.sym}-vs-SP500`}});
     w.append(chips([['html', 'Save as HTML file (opens in any browser, zoomable, works offline)']], '', async () => {
       try {
