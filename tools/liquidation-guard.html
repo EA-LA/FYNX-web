@@ -534,6 +534,12 @@
               <label for="stopPrice">Planned Stop Loss Price</label>
               <input id="stopPrice" type="number" min="0" step="0.0001" value="96.00" />
             </div>
+
+            <div class="field full">
+              <label for="worseFillPrice">Hypothetical worse stop fill (optional)</label>
+              <input id="worseFillPrice" type="number" min="0" step="any" aria-describedby="worseFillHint" />
+              <small id="worseFillHint">Enter a price below the planned stop for a long, or above it for a short.</small>
+            </div>
           </div>
 
           <div class="button-row">
@@ -643,6 +649,12 @@
         </div>
       </div>
 
+      <section id="worseFillCard" class="lev-card" aria-labelledby="worseFillTitle" hidden>
+        <h2 id="worseFillTitle">Worse stop-fill scenario</h2>
+        <p id="worseFillResult" role="status"></p>
+        <p>Hypothetical only. No fill is guaranteed. Actual venues may use mark price, fees and tiered maintenance.</p>
+      </section>
+
       <div class="hint">
         Best use: keep your planned stop clearly away from liquidation, reduce leverage if your liquidation buffer is too small, and never size a trade so large that one normal move can erase your margin.
       </div>
@@ -733,7 +745,34 @@
       descEl.textContent = desc;
     }
 
+    function showWorseFill(message = ""){
+      document.getElementById("worseFillCard").hidden = !message;
+      document.getElementById("worseFillResult").textContent = message;
+    }
+
+    function renderWorseFill({side, stop, liqPrice, positionSize}){
+      const input = document.getElementById("worseFillPrice");
+      if(input.value === "" && !input.validity.badInput) return showWorseFill();
+      const fill = input.valueAsNumber;
+      if(!Number.isFinite(fill) || fill <= 0) return showWorseFill("Enter a positive hypothetical fill price.");
+      if(!(side === "long" ? fill < stop : fill > stop)){
+        return showWorseFill(side === "long" ? "For a long, enter a fill below the planned stop." : "For a short, enter a fill above the planned stop.");
+      }
+      if(!Number.isFinite(liqPrice) || !Number.isFinite(positionSize) || positionSize <= 0){
+        return showWorseFill("This scenario is outside the model’s calculation range.");
+      }
+      const distance = side === "long" ? fill - liqPrice : liqPrice - fill;
+      const tolerance = 8 * Number.EPSILON * Math.max(Math.abs(fill), Math.abs(liqPrice));
+      if(distance <= tolerance) return showWorseFill("At or beyond estimated liquidation. No modeled stop-fill loss shown.");
+      const extra = Math.abs(fill - stop) * positionSize;
+      if(!Number.isFinite(extra)) return showWorseFill("This scenario is outside the model’s calculation range.");
+      const buffer = distance < 0.0001 ? "<0.0001" : formatNumber(distance, 4);
+      const extraLoss = extra < 0.01 ? "<$0.01" : formatCurrency(extra);
+      showWorseFill(`${buffer} price units to estimated liquidation. Modeled additional loss versus the planned stop: ${extraLoss}.`);
+    }
+
     function resetOutput(){
+      showWorseFill();
       document.getElementById("liqPriceValue").textContent = "—";
       document.getElementById("liqDistanceValue").textContent = "—";
       document.getElementById("notionalValue").textContent = "—";
@@ -939,6 +978,7 @@
       ];
 
       renderLeverageTable({ side, entry, marginUsed, leverage, maintenance, stop, maxRounded });
+      renderWorseFill({side, stop, liqPrice, positionSize});
 
       document.getElementById("detailsBody").innerHTML = rows.map(row => `
         <tr>
@@ -996,12 +1036,13 @@
       document.getElementById("leverage").value = "10";
       document.getElementById("maintenanceMargin").value = "0.5";
       document.getElementById("stopPrice").value = "96.00";
+      document.getElementById("worseFillPrice").value = "";
       calculateGuard();
     });
 
     // Recalculate as the inputs change so the result never shows numbers for an older trade.
     let liveTimer = null;
-    ["positionSide","entryPrice","accountBalance","riskAllocation","leverage","maintenanceMargin","stopPrice"].forEach(id => {
+    ["positionSide","entryPrice","accountBalance","riskAllocation","leverage","maintenanceMargin","stopPrice","worseFillPrice"].forEach(id => {
       const el = document.getElementById(id);
       const schedule = () => { clearTimeout(liveTimer); liveTimer = setTimeout(calculateGuard, 250); };
       el.addEventListener("input", schedule);

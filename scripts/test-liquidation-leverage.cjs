@@ -22,6 +22,9 @@ function run(values) {
   doc.getElementById('calculateBtn').click();
   const rows = [...doc.querySelectorAll('#levTable tbody tr')].map(tr => [...tr.cells].map(td => td.textContent.replace(/\s+/g, ' ').trim()));
   const out = { price:doc.getElementById('liqPriceValue').textContent, title:doc.getElementById('riskTitle').textContent, rows, hidden: doc.getElementById('levCard').hidden, pill: doc.getElementById('maxLeveragePill').textContent, bad: [...doc.querySelectorAll('#levTable tbody tr.lev-bad')].length };
+  out.worseFillHidden = doc.getElementById('worseFillCard')?.hidden;
+  out.worseFill = doc.getElementById('worseFillResult')?.textContent;
+  out.shareFields = doc.getElementById('shareScenarioBtn').dataset.scenarioFields.split(',');
   dom.window.close();
   return out;
 }
@@ -79,4 +82,39 @@ test('an explicitly entered zero maintenance margin still calculates', () => {
   const {price,hidden} = run({maintenanceMargin:'0'});
   assert.equal(price,'90');
   assert.equal(hidden,false);
+});
+
+test('an omitted worse fill keeps the existing estimate and is not shared', () => {
+  const initial = run({});
+  assert.equal(initial.worseFillHidden, true);
+  assert.equal(initial.worseFill, '');
+  assert.equal(initial.price, '90.5');
+  assert.ok(!initial.shareFields.includes('worseFillPrice'));
+});
+
+for (const [side, stop, before, close, at, past] of [
+  ['long', '96', '94', '90.51', '90.50', '90.49'],
+  ['short', '104', '106', '109.49', '109.50', '109.51']
+]) {
+  test(`${side}: hypothetical worse fill shows extra loss only before estimated liquidation`, () => {
+    const base = {positionSide:side, stopPrice:stop};
+    const atFill = value => run({...base, worseFillPrice:value});
+    const safer = atFill(before);
+    assert.match(safer.worseFill, /^3\.5 price units/);
+    assert.match(safer.worseFill, /additional loss versus the planned stop: \$50\.00/);
+    assert.deepEqual(safer.rows, run(base).rows, 'existing leverage table is unchanged');
+    assert.match(atFill(close).worseFill, /^0\.01 price units.*\$137\.25/);
+    for (const value of [at, past]) {
+      const r = atFill(value);
+      assert.match(r.worseFill, /At or beyond estimated liquidation/);
+      assert.doesNotMatch(r.worseFill, /\$/);
+    }
+    assert.match(atFill(stop).worseFill, /enter a fill (below|above) the planned stop/);
+    assert.match(atFill('0').worseFill, /Enter a positive/);
+    assert.equal(run({...base, worseFillPrice:before, entryPrice:'0'}).worseFillHidden, true);
+  });
+}
+test('tiny positive distance and loss are not displayed as zero', () => {
+  assert.match(run({worseFillPrice:'90.50000001'}).worseFill, /^<0\.0001 price units/);
+  assert.match(run({worseFillPrice:'95.999999'}).worseFill, /<\$0\.01/);
 });
