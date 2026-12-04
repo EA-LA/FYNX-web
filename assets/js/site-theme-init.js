@@ -23,6 +23,17 @@
   monitor.src = '/assets/js/monitoring.js?v=20261127-source-1';
   monitor.defer = true;
   document.head.appendChild(monitor);
+  // FYNX Assistant (site help and market information from FYNX's own data) on every top-level page.
+  // Embedded tool frames and pages that opt out with <body data-no-assistant> do not load it.
+  let topLevel = false;
+  try { topLevel = window.top === window.self; } catch {}
+  if (topLevel && typeof document.addEventListener === 'function') {
+    const startAssistant = () => {
+      if (document.body?.hasAttribute('data-no-assistant') || window.FynxAssistant) return;
+      const s = document.createElement('script'); s.src = '/assets/js/fynx-assistant.js?v=20261204-assistant-1'; s.defer = true; document.head.appendChild(s);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startAssistant, {once: true}); else startAssistant();
+  }
   // Saved settings follow the FYNX account (saved-settings.js). Before this page reads any setting, apply the
   // account's copy cached on this device, so the first render already matches the user's other devices.
   // Rules: a value from the account is applied when it is newer than what this device last confirmed and this
