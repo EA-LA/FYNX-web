@@ -76,7 +76,9 @@
     const before = bs(i.spot, i.spot, i.iv1 / 100, i.d1 / i.year);
     const afterAt = (movePct) => bs(i.spot * (1 + movePct / 100), i.spot, base / 100, (i.d1 - 1) / i.year);
     const straddle0 = before.call + before.put;
-    const rows = MOVE_STEPS.map((k) => {
+    // The additive normal-move approximation can imply impossible stock prices.
+    // Black-Scholes requires a positive underlying; omit only those scenarios.
+    const rows = MOVE_STEPS.filter((k) => k * typical > -100).map((k) => {
       const m = k * typical;
       const a = afterAt(m);
       return {
@@ -256,6 +258,7 @@
         body.appendChild(tr);
       }
       const msg = [];
+      if (res.rows.length < MOVE_STEPS.length) msg.push('Downside scenarios implying a price of zero or less are omitted because the option-pricing model requires a positive underlying price.');
       const be = res.straddleBreakeven;
       if (be.up != null && be.down != null) msg.push(`Bought the day before and sold the day after, the straddle needs a move beyond about ${pct(be.up, 2)} or ${pct(be.down, 2)} just to get its money back; with no move it loses ${money(res.straddle - res.noMoveStraddle)} per share (${money((res.straddle - res.noMoveStraddle) * 100)} per 100-share contract) as the event premium leaves.`);
       if (res.callBreakeven != null) msg.push(`The call alone needs a rise of about ${pct(res.callBreakeven, 2)} to break even. A smaller rise still loses money, as in the lesson’s worked example: the fall in implied volatility and the lost day outweigh the move.`);

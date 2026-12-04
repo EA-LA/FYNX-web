@@ -70,6 +70,22 @@ test('independent Black-Scholes check (numerical integration over the lognormal)
   near(I.normCdf(1.96), 0.9750021, 1e-6);
 });
 
+test('extreme event moves omit impossible underlying prices without dropping valid scenarios', () => {
+  for (const year of [365, 252]) {
+    const input = { spot: 100, year, d1: 30, iv1: 500, d2: 60, iv2: 360 };
+    const r = I.analyse(input);
+    assert.ok(!r.error);
+    assert.ok(r.rows.length < I.MOVE_STEPS.length);
+    assert.deepEqual(r.rows.map(row => row.step), I.MOVE_STEPS.filter(step => step * r.typical > -100));
+    for (const row of r.rows) {
+      assert.ok(row.price > 0);
+      assert.ok([row.price, row.straddle, row.call, row.put].every(Number.isFinite));
+      const after = I.bs(row.price, input.spot, r.base / 100, (input.d1 - 1) / year);
+      near(row.straddle, after.call + after.put - r.straddle);
+    }
+  }
+});
+
 test('impossible term structures and bad inputs are explained, not computed', () => {
   assert.match(I.analyse({ ...lesson, iv2: 20 }).error, /less total variance/);
   assert.match(I.analyse({ ...lesson, iv1: 30 }).error, /no extra variance/);

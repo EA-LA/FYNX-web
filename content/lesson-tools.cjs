@@ -145,6 +145,6 @@ module.exports = {
   '/learn/lessons/options/iv-regimes-and-strategy-selection.html': {
     toc: ['iveBox', 'Try the numbers'],
     html: ivEventHTML,
-    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261204-site-qa-139"><script src="/assets/js/iv-event.js?v=20261204-site-qa-139" defer></script>',
+    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261204-site-qa-139"><script src="/assets/js/iv-event.js?v=20261204-public-iv-positive-price" defer></script>',
   },
 };
