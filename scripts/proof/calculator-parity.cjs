@@ -16,6 +16,8 @@ async function browserResult(f){
  const html=fs.readFileSync(path.join(root,'tools',f.file+'.html'),'utf8');const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://www.fynxfinanceworld.com/tools/'+f.file+'.html'}),w=dom.window;
  w.alert=()=>{w.__alert=true;};w.fetch=async()=>{throw new Error('Network disabled in fixture test');};w.setInterval=()=>0;w.clearInterval=()=>{};
  const decimalFile=path.join(root,'assets/vendor/decimal.js');if(fs.existsSync(decimalFile))w.eval(fs.readFileSync(decimalFile,'utf8'));
+ // Pages that load the shared decimal-input helper need it before their inline script runs.
+ if(html.includes('/assets/js/calculator-decimal-input.js'))w.eval(fs.readFileSync(path.join(root,'assets/js/calculator-decimal-input.js'),'utf8'));
  const script=[...w.document.querySelectorAll('script:not([src])')].map(x=>x.textContent).find(s=>s.includes(f.marker));if(!script)throw new Error('Calculator script missing: '+f.file);
  w.eval(script+'\nwindow.__proof=async()=>{'+f.invoke+';};');
  for(const [id,value]of Object.entries(f.fields)){const el=w.document.getElementById(id);if(!el)throw new Error('Missing field '+id);el.value=value;}

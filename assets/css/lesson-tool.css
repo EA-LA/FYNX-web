@@ -116,3 +116,9 @@ body.dark-mode .lesson-tool-table.sm-table td.sm-open{color:#f97066}
 .lesson-tool-table.pz-table tr.lesson-yours th{font-weight:700}
 .lesson-tool-table.pz-table td{white-space:normal}
 @media(max-width:360px){.lesson-tool-table.pz-table{font-size:12px}.lesson-tool-table.pz-table th,.lesson-tool-table.pz-table td{padding:8px 3px}}
+/* site-qa run 132: ETF cost of owning */
+.lesson-tool-table.etf-table thead th{white-space:normal;vertical-align:bottom}
+.lesson-tool-table.etf-table tbody th{white-space:normal;font-weight:500}
+.lesson-tool-table.etf-table tr.lesson-yours th{font-weight:700}
+@media(max-width:400px){.lesson-tool-table.etf-table th:nth-child(4),.lesson-tool-table.etf-table td:nth-child(4){display:table-cell}.lesson-tool-table.etf-table{font-size:12px}.lesson-tool-table.etf-table th,.lesson-tool-table.etf-table td{padding:8px 3px}}
+@media(max-width:440px){.lesson-tool-table.etf-table th:nth-child(5),.lesson-tool-table.etf-table td:nth-child(5){display:none}}

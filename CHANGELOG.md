@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04 (run 132) — [site-qa] ETF Basics lesson gets a cost-of-owning calculator; calculator proof tests run again
+
+- New: the "ETF Basics for New Traders" lesson has a "What owning an ETF really costs" box: https://www.fynxfinanceworld.com/learn/lessons/funds/etf-basics-for-new-traders.html#etfBox. Enter a hypothetical amount, the fund's NAV per share, the price you pay and the bid, any commission, the expense ratio and how long you plan to hold (plus an optional yearly return). It shows the premium or discount you pay, the spread, what the expense ratio costs over your hold and the total, with a table from 1 month to 20 years and the point where the yearly fee overtakes the one-off trading costs. It starts on the lesson's own $100.10 price against a $100.00 NAV: on $10,000 held 5 years at 0.20%, the total cost is $110.47 (1.10%), most of it the expense ratio. All numbers are ones you enter; no market data.
+- Fixed (test tools): the calculator proof checks had stopped working after the Risk/Reward and Position Size pages started using a shared number-reading helper on Dec 1. The live pages were fine; the checks now load the helper the same way the pages do and pass again.
+- Checked on iPhone SE, 14, 15 Pro Max and desktop (Chromium; WebKit unavailable): 231 public pages with no sideways scrolling, script errors or missing local files (the only small phone field is the known backtester file picker). The new box fits every iPhone without sideways scrolling for all three examples, its fields use 16px text and every field and button is at least 44px tall. Numbers checked against an independent Python calculation. Re-checked the open backlog: Correlation pages, Position Size heading and header/calculator tap targets are all fine.
+
 ## 2026-12-04 (run 131) — [site-qa] Terminal header fits iPhone SE and 1440 screens; Position Sizing lesson gets a two-stop share size calculator
 
 - Fixed on iPhone: in the Terminal (https://www.fynxfinanceworld.com/terminal.html) the search/command bar was wider than an iPhone SE screen, so its GO button was cut off and the whole Terminal was zoomed out a little. The bar now fits the screen.
