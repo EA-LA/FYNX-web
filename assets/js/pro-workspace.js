@@ -120,9 +120,15 @@ function renderPortfolioDrivers(area,rows){
   if(typeof row?.symbol!=='string'||!Number.isFinite(row.scenarioPL))return;
   const symbol=row.symbol.trim().toUpperCase();
   if(!symbol)return;
-  bySymbol.set(symbol,(bySymbol.get(symbol)??0)+row.scenarioPL);
+  // Compensate per-symbol sums just as the backend protects aggregate net exposure.
+  // Otherwise large opposing rows can erase a small genuine driver or create a false one.
+  const state=bySymbol.get(symbol)??{sum:0,correction:0};
+  const value=row.scenarioPL,next=state.sum+value;
+  state.correction+=Math.abs(state.sum)>=Math.abs(value)?(state.sum-next)+value:(value-next)+state.sum;
+  state.sum=next;
+  bySymbol.set(symbol,state);
  }
- const symbols=[...bySymbol];
+ const symbols=[...bySymbol].map(([symbol,{sum,correction}])=>[symbol,sum+correction]);
  const losses=symbols.filter(([,pl])=>pl<0).sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0]));
  const gains=symbols.filter(([,pl])=>pl>0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
  const totalLoss=losses.reduce((total,[,pl])=>total-pl,0),totalGain=gains.reduce((total,[,pl])=>total+pl,0);
