@@ -844,3 +844,25 @@ test('Professional simulation median maximum drawdown averages both central path
   assert.equal(result.lossFrequency,50);
  }
 });
+
+test('paid Portfolio Stress retains small net exposure when large offsetting positions surround it',()=>{
+ const calc=values=>run('portfolio',{balance:1,shock:100,positions:values.map((value,i)=>({symbol:'POS'+i,value}))});
+ for(const values of [[1e9,1e-8,-1e9],[-1e9,1e9,1e-8],[1e-8,-1e9,1e9]]){
+  const r=calc(values);
+  assert.equal(r.netExposure,1e-8);
+  assert.equal(r.scenarioPL,1e-8);
+  assert.equal(r.scenarioEquity,1+1e-8);
+  assert.equal(r.netExposureShareOfGross,'+<0.001%');
+  assert.equal(r.shockToZeroEquity,'Outside ±100%');
+ }
+});
+test('paid Portfolio Stress does not invent residual exposure for offsetting fractional notionals',()=>{
+ const values=[1e9,0.1,-1e9,-0.1];
+ const r=run('portfolio',{balance:10000,shock:-7,positions:values.map((value,i)=>({symbol:'POS'+i,value}))});
+ assert.equal(r.netExposure,0);
+ assert.equal(r.scenarioPL,0);
+ assert.equal(r.scenarioEquity,10000);
+ assert.equal(r.netExposureShareOfGross,'0%');
+ assert.equal(r.shockToZeroEquity,'None (zero net exposure)');
+ assert.equal(r.rows[1].scenarioPL,0.1*-7/100);
+});

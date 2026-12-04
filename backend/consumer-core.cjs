@@ -190,7 +190,18 @@ function run(product,d={},trades=[]){
   const duplicateNotice=repeated.size?' Repeated symbols: '+[...repeated].join(', ')+'. Only the first occurrence of each is kept.':'';
   return {symbols,notes,uniqueSymbols:symbols.length,duplicateEntriesSkipped,notice:'A saved research list. Prices are not supplied by this tool.'+duplicateNotice};
  }
- if(product==='portfolio'){const balance=number(d.balance,'Balance',1),shock=number(d.shock,'Shock percent',-100,100);if(!Array.isArray(d.positions)||!d.positions.length||d.positions.length>30)throw Error('Enter 1–30 positions.');const rows=d.positions.map((p,i)=>{const position=i+1;if(!p||typeof p!=='object'||Array.isArray(p))throw Error(`Position ${position} needs a symbol and signed value.`);const value=number(p.value,`Signed position value for position ${position}`,-1e9,1e9);return {symbol:label(p.symbol,30,`Position ${position} needs a symbol (1–30 characters).`),value,scenarioPL:value*shock/100};});const grossExposure=rows.reduce((a,p)=>a+Math.abs(p.value),0),netExposure=rows.reduce((a,p)=>a+p.value,0),scenarioPL=rows.reduce((a,p)=>a+p.scenarioPL,0);const grossLongExposure=rows.reduce((a,p)=>a+Math.max(0,p.value),0);
+ if(product==='portfolio'){const balance=number(d.balance,'Balance',1),shock=number(d.shock,'Shock percent',-100,100);if(!Array.isArray(d.positions)||!d.positions.length||d.positions.length>30)throw Error('Enter 1–30 positions.');const rows=d.positions.map((p,i)=>{const position=i+1;if(!p||typeof p!=='object'||Array.isArray(p))throw Error(`Position ${position} needs a symbol and signed value.`);const value=number(p.value,`Signed position value for position ${position}`,-1e9,1e9);return {symbol:label(p.symbol,30,`Position ${position} needs a symbol (1–30 characters).`),value,scenarioPL:value*shock/100};});const grossExposure=rows.reduce((a,p)=>a+Math.abs(p.value),0);
+  // Compensated summation retains small residuals when large opposing positions cancel.
+  let sum=0,correction=0;
+  for(const {value} of rows){
+   const next=sum+value;
+   correction+=Math.abs(sum)>=Math.abs(value)?(sum-next)+value:(value-next)+sum;
+   sum=next;
+  }
+  const netExposure=sum+correction;
+  // A uniform shock is linear in signed net exposure. Avoid a second cancellation
+  // in the aggregate P/L; individual position contributions remain unchanged.
+  const scenarioPL=shock===0||netExposure===0?0:netExposure*shock/100;const grossLongExposure=rows.reduce((a,p)=>a+Math.max(0,p.value),0);
   const grossShortExposure=rows.reduce((a,p)=>a+Math.max(0,-p.value),0);
   const signedPercent=percent=>{
    const rounded=Number(percent.toFixed(3));
