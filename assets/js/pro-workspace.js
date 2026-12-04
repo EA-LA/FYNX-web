@@ -23,7 +23,7 @@ const fmt=(v,key,digits=key==='units'?6:3)=>{
  if(typeof v!=='number')return v===null?'—':String(v);
  if(!Number.isFinite(v))return '—';
  // Keep the unit attached to both ordinary and very small nonzero financial metrics.
- const suffix=['lossFrequency','profitFrequency','breakEvenFrequency','drawdownP90','lossAtStopPctOfEquity','profitAtTargetPctOfEquity'].includes(key)?'%':['entryNotionalToEquity','grossLeverage'].includes(key)?'×':'';
+ const suffix=['winRate','lossFrequency','profitFrequency','breakEvenFrequency','drawdownP90','lossAtStopPctOfEquity','profitAtTargetPctOfEquity'].includes(key)?'%':['entryNotionalToEquity','grossLeverage'].includes(key)?'×':'';
  // Do not present a nonzero modeled amount or ratio as zero merely because it is small.
  if(v!==0&&Math.abs(v)<0.5*10**(-digits))
   return v.toLocaleString(undefined,{maximumSignificantDigits:3,notation:Math.abs(v)<1e-6?'scientific':'standard'})+suffix;
@@ -411,7 +411,8 @@ function renderJournalSnapshot(saved,createdAt){
    const before=read(saved),after=monetary&&!currentUnit?null:read(current);
    const hasDelta=before!==null&&after!==null&&(!monetary||!!sharedUnit);
    const digits=key==='winRate'?2:3;
-   const format=v=>fmt(v,key,digits);
+   // The comparison applies its own percent and percentage-point units below.
+   const format=v=>fmt(v,undefined,digits);
    const diff=hasDelta?after-before:null;
    const tr=node('tr'),th=node('th',label);th.scope='row';
    const savedSuffix=monetary?(savedUnit?' '+savedUnit:' (historical currency unverified)'):unit;
