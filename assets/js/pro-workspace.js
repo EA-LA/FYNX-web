@@ -23,7 +23,7 @@ const fmt=(v,key,digits=key==='units'?6:3)=>{
  if(typeof v!=='number')return v===null?'—':String(v);
  if(!Number.isFinite(v))return '—';
  // Keep the unit attached to both ordinary and very small nonzero financial metrics.
- const suffix=['lossFrequency','profitFrequency','breakEvenFrequency','lossAtStopPctOfEquity','profitAtTargetPctOfEquity'].includes(key)?'%':key==='entryNotionalToEquity'?'×':'';
+ const suffix=['lossFrequency','profitFrequency','breakEvenFrequency','drawdownP90','lossAtStopPctOfEquity','profitAtTargetPctOfEquity'].includes(key)?'%':['entryNotionalToEquity','grossLeverage'].includes(key)?'×':'';
  // Do not present a nonzero modeled amount or ratio as zero merely because it is small.
  if(v!==0&&Math.abs(v)<0.5*10**(-digits))
   return v.toLocaleString(undefined,{maximumSignificantDigits:3,notation:Math.abs(v)<1e-6?'scientific':'standard'})+suffix;
