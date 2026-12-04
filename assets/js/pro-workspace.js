@@ -21,11 +21,13 @@ const title=k=>k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCas
 // Position sizing returns values down to 0.000001; rounding units to 3 decimals can falsely show zero.
 const fmt=(v,key,digits=key==='units'?6:3)=>{
  if(typeof v!=='number')return v===null?'—':String(v);
+ if(!Number.isFinite(v))return '—';
+ // Keep the unit attached to both ordinary and very small nonzero financial metrics.
+ const suffix=['lossFrequency','profitFrequency','breakEvenFrequency','lossAtStopPctOfEquity','profitAtTargetPctOfEquity'].includes(key)?'%':key==='entryNotionalToEquity'?'×':'';
  // Do not present a nonzero modeled amount or ratio as zero merely because it is small.
- if(Number.isFinite(v)&&v!==0&&Math.abs(v)<0.5*10**(-digits))
-  return v.toLocaleString(undefined,{maximumSignificantDigits:3,notation:Math.abs(v)<1e-6?'scientific':'standard'});
- const formatted=v.toLocaleString(undefined,{maximumFractionDigits:digits});
- return ['lossFrequency','profitFrequency','breakEvenFrequency'].includes(key)?formatted+'%':formatted;
+ if(v!==0&&Math.abs(v)<0.5*10**(-digits))
+  return v.toLocaleString(undefined,{maximumSignificantDigits:3,notation:Math.abs(v)<1e-6?'scientific':'standard'})+suffix;
+ return v.toLocaleString(undefined,{maximumFractionDigits:digits})+suffix;
 };
 function node(tag,text,className){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(className)e.className=className;return e;}
 // Paid result tables may overflow on narrow screens; let keyboard users focus and scroll them.
