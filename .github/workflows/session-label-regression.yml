@@ -1,0 +1,22 @@
+name: Opening drive session log regression
+on:
+  pull_request:
+    paths:
+      - 'assets/js/session-label.js'
+      - 'scripts/test-session-label.cjs'
+      - 'content/lesson-tools.cjs'
+      - 'learn/lessons/futures/opening-drive-vs-balance-day.html'
+      - '.github/workflows/session-label-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/test-session-label.cjs
