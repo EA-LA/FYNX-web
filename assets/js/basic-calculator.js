@@ -139,8 +139,35 @@
       });
     }
     const keys = ['C', '⌫', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '-', '1', '2', '3', '+', '(', ')', '0', '.', '='];
+    const pasteHelp = 'Paste an expression while focused here to replace the current entry.';
+    const pasteStatus = root.document.createElement('p');
+    pasteStatus.className = 'calc-note';
+    pasteStatus.setAttribute('role', 'status');
+    pasteStatus.textContent = pasteHelp;
+    grid.after(pasteStatus);
+    host.addEventListener('paste', event => {
+      if (event.defaultPrevented || event.target.closest('input, textarea, [contenteditable]')) return;
+      const pasted = event.clipboardData?.getData('text/plain')?.trim();
+      if (!pasted) return;
+      event.preventDefault();
+      const compact = pasted.replace(/[ \t]+/g, '');
+      // Never silently turn separated numbers or formatted currency into another amount.
+      if (pasted.length > 200 || /[\r\n]/.test(pasted) ||
+          /[\d.]\s+[\d.]|[eE]\s|\s[eE]|[eE][+-]\s/.test(pasted) ||
+          !/^[0-9.eE+*/×÷−%()-]+$/.test(compact)) {
+        pasteStatus.textContent = 'Paste a single arithmetic expression of up to 200 characters, without currency symbols or grouping separators.';
+        return;
+      }
+      revision++;
+      expression = compact;
+      completed = false;
+      display.textContent = expression;
+      updateCopyState();
+      pasteStatus.textContent = pasteHelp;
+    });
     function press(key) {
       revision++;
+      pasteStatus.textContent = pasteHelp;
       if (key === 'C') { expression = ''; completed = false; }
       else if (key === '⌫') { expression = expression.slice(0, -1); completed = false; }
       else if (key === '=') {
