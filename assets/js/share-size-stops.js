@@ -30,6 +30,7 @@
     if (!Number.isFinite(stop) || stop < 0 || stop > 1e9) return `Enter ${which} as a price of 0 or more.`;
     if (side === 'long' && !(stop < entry)) return `For a long, ${which} must be below the entry price.`;
     if (side === 'short' && !(stop > entry)) return `For a short, ${which} must be above the entry price.`;
+    if (clean(Math.abs(entry - stop)) === 0) return `Enter ${which} farther from the entry price; the distance is too small for this calculator.`;
     return '';
   }
 
@@ -91,6 +92,9 @@
     if (error) return { error };
     const one = sizeFor(input, input.stop1);
     const two = input.stop2 != null ? sizeFor(input, input.stop2) : null;
+    if ([one, two].some((r) => r && (!Number.isSafeInteger(r.shares) || (r.cashShares != null && !Number.isSafeInteger(r.cashShares))))) {
+      return { error: 'The share count is too large to calculate reliably. Increase the stop distance or reduce the budget or buying power.' };
+    }
     const res = { side: input.side, one, two };
     if (two) {
       res.distanceRatio = clean(two.distance / one.distance);
