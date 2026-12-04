@@ -182,3 +182,19 @@ body.dark-mode .lesson-tool-table.sm-table td.sm-open{color:#f97066}
 .eg-table th:nth-child(4),.lesson-tool-table.eg-table td:nth-child(4){display:table-cell}
 @media(max-width:440px){.eg-table:not(.eg-log) th:nth-child(3),.lesson-tool-table.eg-table:not(.eg-log) td:nth-child(3){display:none}.eg-table{font-size:12px}.eg-table th,.lesson-tool-table.eg-table td{padding:8px 3px}.eg-table tbody th{min-width:4.5em}}
 @media(max-width:360px){.eg-table{font-size:11px}.eg-table th,.lesson-tool-table.eg-table td{padding:8px 2px}.eg-table tbody th{min-width:0}#egBox fieldset.eg-group .lesson-tool-fields{grid-template-columns:1fr 1fr}}
+/* Index weighting comparer (site-qa run 138) */
+#ixBox fieldset.ix-member,#ixBox fieldset.ix-test{margin:0 0 14px;padding:0 0 14px;border:0;border-bottom:1px solid var(--fynx-line,#ddd);min-width:0}
+#ixBox fieldset.ix-test{margin:18px 0 0;padding:0;border-bottom:0}
+#ixBox fieldset.ix-member legend,#ixBox fieldset.ix-test legend{padding:0 0 8px;font-size:14px;font-weight:700}
+#ixBox .lesson-tool-fields{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+#ixBox .ix-remove,#ixBox #ixAddRow{min-height:44px;margin-top:10px;padding:8px 14px;border:1px solid var(--fynx-line,#ccc);border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+#ixBox #ixAddRow{margin-top:0}
+#ixBox .ix-remove:disabled,#ixBox #ixAddRow:disabled{opacity:.45;cursor:not-allowed}
+#ixBox .ix-wide{grid-column:1/-1}
+.ix-table thead th{white-space:normal;vertical-align:bottom}
+.ix-table tbody th{white-space:normal;font-weight:600;min-width:5em;overflow-wrap:anywhere}
+.ix-table .ix-sub{display:block;font-weight:400;font-size:.85em;opacity:.8}
+.ix-table th:nth-child(4),.lesson-tool-table.ix-table td:nth-child(4){display:table-cell}
+@media(max-width:600px){#ixBox .lesson-tool-fields{grid-template-columns:1fr 1fr}}
+@media(max-width:440px){.ix-table{font-size:12px}.ix-table th,.lesson-tool-table.ix-table td{padding:8px 3px}.ix-table tbody th{min-width:4em}}
+@media(max-width:360px){.ix-table{font-size:11px}.ix-table th,.lesson-tool-table.ix-table td{padding:8px 2px}.ix-table tbody th{min-width:0}}
