@@ -35,7 +35,9 @@ for (const [topic, items] of Object.entries(outlines)) {
 const aliases = {'tools/heatmap.html':'tools/research-heatmap.html','learn/risk-management.html':'risk-management.html','learn/trading-psychology.html':'trading-psychology.html','resources/market-analysis.html':'market-analysis.html','resources/quizzes.html':'trading-quizzes.html','resources/trading-glossary.html':'trading-glossary.html','tools/profit-loss.html':'tools/stock.html','tools/options-payoff.html':'tools/debt-payoff.html','waitlist.html':'home.html'};
 // Company pages retain their editorial navigation and curated onward links.
 const companyFiles = new Set(['about.html', 'founder.html', 'products.html']);
-const privateFiles = new Set(['home.html','learn/topic.html','waitlist.html']);
+const privateFiles = new Set(['learn/topic.html','waitlist.html']);
+// Indexable, but kept out of the sitemap and the ad-verification set: the signed-in market overview.
+const unlistedFiles = new Set(['home.html']);
 function allHTML(dir='') {
  return publicSiteFiles(root).filter(file=>!dir||file.startsWith(dir+'/'));
 }
@@ -78,7 +80,7 @@ for(const file of allHTML()) {
  const dom=new JSDOM(clean), doc=dom.window.document;
  if(privateFiles.has(file))html=setHead(html,/<meta\b[^>]*name=["']robots["'][^>]*>/gi,'noindex,follow',v=>`<meta name="robots" content="${v}">`);
  const noindex=privateFiles.has(file)||doc.querySelector('meta[name="robots"]')?.content.includes('noindex');
- if(noindex||aliases[file]) {
+ if(noindex||aliases[file]||unlistedFiles.has(file)) {
   if(aliases[file])html=setHead(html,/<link\b[^>]*rel=["']canonical["'][^>]*>/gi,base+'/'+aliases[file],v=>`<link rel="canonical" href="${v}">`);
   write(file,html);dom.window.close();continue;
  }

@@ -15,7 +15,7 @@ async function setup(items=[]){
     <p id="landingNewsStatus"></p>
     <section id="landingHeadlineGrid"></section>
     <p id="landingHeadlineStatus"></p>
-    <table><tbody id="landingQuoteRows"><tr><td>Checking indicative market quotes…</td></tr></tbody></table>
+    <table>${html.match(/<tbody id="landingQuoteRows">[\s\S]*?<\/tbody>/)[0]}</table>
     <p id="landingQuoteStatus">Checking sources…</p>
   </body></html>`,{url:'https://www.fynxfinanceworld.com/',runScripts:'outside-only',pretendToBeVisual:true});
   const w=dom.window, requests=[];
@@ -41,17 +41,24 @@ const sample={
   quotes:{'EURUSD=X':{symbol:'EURUSD=X',price:1.0831,sourceURL:'https://example.com/eurusd',source:'Exchange reference',currency:'USD',asOf:'2026-11-23T15:00:00Z',changePercent:0.12,basis:'Previous close'}}
 };
 
-test('first quote request failure replaces indefinite loading placeholder with an honest error',async()=>{
+test('the landing quote table ships real instrument rows instead of a loading placeholder',()=>{
+  const rows=html.match(/<tbody id="landingQuoteRows">([\s\S]*?)<\/tbody>/)[1];
+  assert.doesNotMatch(rows,/Checking|Loading/i);
+  assert.equal((rows.match(/<tr data-fynx-static>/g)||[]).length,5);
+  assert.match(rows,/S&amp;P 500 ETF|S&P 500 ETF/);
+});
+
+test('first quote request failure keeps the instrument rows and never says unavailable',async()=>{
   const a=await setup();
   try{
     a.requests.shift().reject(new Error('Network unavailable'));
     await tick();
     const rows=a.w.document.getElementById('landingQuoteRows');
     const status=a.w.document.getElementById('landingQuoteStatus');
-    assert.doesNotMatch(rows.textContent,/Checking indicative market quotes/);
-    assert.match(rows.textContent,/quotes are unavailable/i);
-    assert.equal(rows.querySelector('td').colSpan,3);
-    assert.match(status.textContent,/No quote values have been loaded/i);
+    assert.doesNotMatch(rows.textContent,/Checking|unavailable/i);
+    assert.equal(rows.querySelectorAll('tr[data-fynx-static]').length,5);
+    assert.doesNotMatch(status.textContent,/unavailable/i);
+    assert.match(status.textContent,/refresh automatically/i);
   }finally{a.dom.window.close();}
 });
 
@@ -81,15 +88,15 @@ test('later failed refresh keeps dated quotes visible, explicitly marks them as 
   }finally{a.dom.window.close();}
 });
 
-test('an empty verified-source snapshot is an unavailable state and never erases prior dated quotes',async()=>{
+test('an empty verified-source snapshot keeps the instrument rows and never erases prior dated quotes',async()=>{
   const a=await setup();
   try{
     const rows=a.w.document.getElementById('landingQuoteRows');
     const status=a.w.document.getElementById('landingQuoteStatus');
     a.requests.shift().resolve({quotes:{},status:'unavailable'});
     await tick();
-    assert.match(rows.textContent,/quotes are unavailable/i);
-    assert.match(status.textContent,/No quote values have been loaded/i);
+    assert.equal(rows.querySelectorAll('tr[data-fynx-static]').length,5);
+    assert.doesNotMatch(rows.textContent+status.textContent,/unavailable/i);
 
     await a.refresh();
     a.requests.shift().resolve(sample);

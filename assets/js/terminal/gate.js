@@ -111,7 +111,7 @@ function render() {
   gate = h('div', {class: 'ftg', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ftg-title'},
     h('header', {class: 'ftg-top'}, h('a', {class: 'ftg-brand', href: '/home.html'}, h('strong', {text: 'FYNX'}), h('span', {text: 'TERMINAL'})), h('div', {class: 'ftg-top-actions'}, auth.currentUser ? null : h('button', {type: 'button', class: 'ftg-guest-back', text: 'Continue as guest'}), h('a', {class: 'ftg-back', href: '/home.html', text: 'Back to FYNX website'}))),
     h('main', {class: 'ftg-main'}, panel),
-    h('footer', {class: 'ftg-foot'}, h('span', {text: `© ${new Date().getFullYear()} FYNX Finance World`}), h('nav', {}, h('a', {href: '/contact.html', text: 'Contact us'}), h('a', {href: 'https://site.fynxfinanceworld.com/terms.html', text: 'Terms of Service'}), h('a', {href: 'https://site.fynxfinanceworld.com/privacy.html', text: 'Privacy Policy'}))));
+    h('footer', {class: 'ftg-foot'}, h('span', {text: `© ${new Date().getFullYear()} FYNX Finance World`}), h('nav', {}, h('a', {href: '/contact.html', text: 'Contact us'}), h('a', {href: '/terms.html', text: 'Terms of Service'}), h('a', {href: '/privacy.html', text: 'Privacy Policy'}))));
   document.body.append(gate);
   gate.querySelector('.ftg-guest-back')?.addEventListener('click', guest);
   gate.addEventListener('keydown', e => { if (e.key === 'Escape' && !auth.currentUser) guest(); });
