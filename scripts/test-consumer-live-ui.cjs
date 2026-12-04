@@ -1905,3 +1905,38 @@ test('paid result formatter preserves percentage units at small magnitudes and n
   assert.equal(metrics['Break Even Frequency'],'—');
  }finally{h.close();}
 });
+
+test('Professional P90 drawdown has percentage units in results and comparison',async()=>{
+ let result={endingEquityMedian:10000,drawdownP90:12.5,lossFrequency:20,medianMaximumDrawdown:'5%'};
+ const h=await load({user:true,tier:'pro',query:'?tool=simulation',handler:d=>d.action==='run'?{result}:undefined});
+ try{
+  const doc=h.document;
+  const submit=async()=>{doc.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));};
+  const metrics=()=>Object.fromEntries([...doc.querySelectorAll('#result .metric')].map(card=>[card.querySelector('small').textContent,card.querySelector('strong').textContent]));
+  await submit();
+  assert.equal(metrics()['Drawdown P90'],(12.5).toLocaleString()+'%');
+  assert.equal(metrics()['Median Maximum Drawdown'],'5%');
+  doc.querySelector('.simulation-compare button').click();
+  result={...result,drawdownP90:10};
+  await submit();
+  assert.equal(metrics()['Drawdown P90'],'10%');
+  const row=[...doc.querySelectorAll('.simulation-compare tbody tr')][1];
+  assert.deepEqual([...row.cells].slice(1).map(cell=>cell.textContent),[(12.5).toLocaleString()+'%','10%',(-2.5).toLocaleString()+' pp']);
+ }finally{h.close();}
+});
+
+test('Plus portfolio stress labels gross leverage as a multiple, including zero',async()=>{
+ let result={grossLeverage:1.2,scenarioPL:-300};
+ const h=await load({user:true,tier:'plus',query:'?tool=portfolio',handler:d=>d.action==='run'?{result}:undefined});
+ try{
+  const doc=h.document;
+  const submit=async()=>{doc.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));};
+  const metrics=()=>Object.fromEntries([...doc.querySelectorAll('#result .metric')].map(card=>[card.querySelector('small').textContent,card.querySelector('strong').textContent]));
+  await submit();
+  assert.equal(metrics()['Gross Leverage'],(1.2).toLocaleString()+'×');
+  assert.equal(metrics()['Scenario P/L'],(-300).toLocaleString());
+  result={...result,grossLeverage:0};
+  await submit();
+  assert.equal(metrics()['Gross Leverage'],'0×');
+ }finally{h.close();}
+});
