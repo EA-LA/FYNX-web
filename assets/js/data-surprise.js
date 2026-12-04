@@ -28,10 +28,11 @@
   const has = (v) => v !== null && v !== undefined;
 
   function parseNumber(text) {
-    let raw = String(text == null ? '' : text).trim().replace(/−/g, '-').replace(/\s+/g, '');
-    if (raw.endsWith('%')) raw = raw.slice(0, -1);
-    if (raw.startsWith('+')) raw = raw.slice(1);
-    if (!/^-?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)$/.test(raw)) return NaN;
+    let raw = String(text == null ? '' : text).trim().replace(/−/g, '-');
+    // Only whitespace before the optional percent suffix is harmless. Never
+    // concatenate separated digits or strip a sign before validating the token.
+    if (raw.endsWith('%')) raw = raw.slice(0, -1).trimEnd();
+    if (!/^[+-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)$/.test(raw)) return NaN;
     return Number(raw.replace(/,/g, ''));
   }
   // Blank -> null (not entered); anything else must parse.
@@ -43,14 +44,13 @@
     const raw = String(text == null ? '' : text).trim();
     if (!raw) return [];
     return raw.replace(/−/g, '-').split(/[\s,;]+/).filter(Boolean).map((t) => {
-      const s = t.startsWith('+') ? t.slice(1) : t;
-      return /^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(s) ? Number(s) : NaN;
+      return /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(t) ? Number(t) : NaN;
     });
   }
   function decimalsOf(...texts) {
     let d = 0;
     for (const t of texts) {
-      const m = /\.(\d+)%?$/.exec(String(t == null ? '' : t).trim());
+      const m = /\.(\d+)(?:\s*%)?$/.exec(String(t == null ? '' : t).trim());
       if (m) d = Math.max(d, m[1].length);
     }
     return Math.min(d, 4);
