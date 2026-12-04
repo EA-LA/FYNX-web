@@ -155,3 +155,23 @@ test('lesson page carries the box, its TOC link and assets; config matches', () 
   const entry = cfg['/learn/lessons/economy/how-markets-react-to-data-surprises.html'];
   assert.ok(entry && html.includes(entry.html) && html.includes(entry.head));
 });
+
+
+test('release numbers reject ambiguous spacing and repeated signs without changing valid formats', () => {
+  for (const raw of ['1 250', '1\t2', '1\n2', '1 .5', '- 1', '+-1', '+−1', '++1', '1, 250', '1,5', '1%2', '2%%']) {
+    assert.ok(Number.isNaN(D.parseNumber(raw)), raw);
+    assert.ok(Number.isNaN(D.parseOptional(raw)), raw);
+  }
+  for (const [raw, value] of [[' +1,250.50 % ', 1250.5], ['−0.3', -0.3], ['+.5', 0.5], ['-1,000', -1000], ['2.0%', 2], ['0', 0]]) {
+    assert.equal(D.parseNumber(raw), value, raw);
+  }
+  assert.equal(D.decimalsOf('1.250 %'), 3);
+  assert.equal(D.parseOptional('   '), null);
+  assert.deepEqual(D.parseList('+1; −2 .5'), [1, -2, 0.5]);
+  for (const token of ['+-2', '+−2', '++2', '--2']) {
+    const past = D.parseList('1, ' + token + ', 3');
+    assert.ok(Number.isNaN(past[1]), token);
+    assert.match(D.validate({ ...base, past }), /plain numbers/);
+  }
+  assert.match(D.validate({ ...base, actual: D.parseNumber('1 250') }), /actual published number/);
+});

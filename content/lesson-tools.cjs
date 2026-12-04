@@ -128,7 +128,7 @@ module.exports = {
   '/learn/lessons/economy/how-markets-react-to-data-surprises.html': {
     toc: ['dsBox', 'Try the numbers'],
     html: dataSurpriseHTML,
-    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261204-site-qa-136"><script src="/assets/js/data-surprise.js?v=20261204-site-qa-136" defer></script>',
+    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261204-site-qa-136"><script src="/assets/js/data-surprise.js?v=20261204-site-qa-136-input-validation" defer></script>',
   },
   '/learn/lessons/stocks/earnings-trading-gap-fade-or-continuation.html': {
     toc: ['egBox', 'Try the numbers'],
