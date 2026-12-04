@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-03T07:41:27.479Z",
+ "generatedAt": "2026-12-04T06:51:47.345Z",
  "items": [
   {
    "reason": "sensitive subject",
@@ -35,23 +35,6 @@
     "Coin Edition"
    ],
    "at": "2026-12-01T06:58:49.990Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Cardano's Hoskinson Predicts Sweeping 2027 Crypto Probes as Senate Panel Sets Jan. 4 Records Deadline",
-   "sources": [
-    "BigGo Finance",
-    "24/7 Wall St."
-   ],
-   "at": "2026-11-30T15:38:45.466Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Gold’s Recovery a Dead-Cat Bounce?",
-   "sources": [
-    "Investing.com UK"
-   ],
-   "at": "2026-11-30T15:38:45.466Z"
   }
  ]
 }
