@@ -782,7 +782,7 @@
             </svg>
           </button>
 
-          <div class="user-avatar" id="topAvatar">FX</div>
+          <div class="user-avatar" id="avatarInitials">FX</div>
         </div>
       </div>
 
@@ -1011,18 +1011,26 @@
       return (a + b).toUpperCase();
     }
 
+    // Your account photo (the same one every other page shows) comes first, then a photo saved on this device,
+    // then initials. A photo that fails to load falls back to initials instead of a broken-image icon.
     function renderAvatar(el, profile){
       if (!el) return;
       el.innerHTML = "";
-      if (profile.avatarDataUrl){
+      const id = window.FynxIdentity || {};
+      const src = (/^(https:\/\/|data:image\/)/.test(id.photoURL || "") && id.photoURL) || profile.avatarDataUrl || "";
+      const name = profile.name || id.displayName || id.email || "";
+      if (src){
         const img = document.createElement("img");
-        img.src = profile.avatarDataUrl;
-        img.alt = "Avatar";
+        img.alt = "Profile photo";
+        img.referrerPolicy = "no-referrer";
+        img.onerror = () => { el.innerHTML = ""; el.textContent = initialsFromName(name); };
+        img.src = src;
         el.appendChild(img);
       } else {
-        el.textContent = initialsFromName(profile.name);
+        el.textContent = initialsFromName(name);
       }
     }
+    window.addEventListener("fynx:identity", () => { try { renderAvatar(document.getElementById("profileAvatarLarge"), getProfile()); } catch (_) {} });
 
     function loadMetrics(){
       return window.FynxProfileState?.metrics || { total: 0, winRate: null, avgReturn: null, memberSince: "—" };
@@ -1066,7 +1074,6 @@
 
       // ✅ FIX 5: avatar behaves like IG/WhatsApp (circle image)
       renderAvatar(document.getElementById("profileAvatarLarge"), profile);
-      renderAvatar(document.getElementById("topAvatar"), profile);
 
       const m = loadMetrics();
 

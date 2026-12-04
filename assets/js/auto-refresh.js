@@ -8,6 +8,11 @@
   'use strict';
   if (window.__fynxAutoRefresh) return; window.__fynxAutoRefresh = true;
   const EVERY = 10 * 60 * 1000;
+  // News sections refresh by themselves every 5 minutes (the feeds' own cadence) with no button or countdown:
+  // a reader should never have to press Refresh to see the latest stories.
+  const NEWS_EVERY = 5 * 60 * 1000;
+  const SILENT = '[data-newsroom-refresh],[data-news-refresh],[data-release-refresh],[data-your-refresh],[data-reader-refresh],#homeBriefingRefresh,#refreshNewsBtn,#landingNewsRefresh';
+  let nextNews = Date.now() + NEWS_EVERY, lastNews = Date.now();
   const SELECT = [
     '[data-newsroom-refresh]', '[data-news-refresh]', '[data-release-refresh]', '[data-your-refresh]', '[data-reader-refresh]',
     '#homeBriefingRefresh', '#refresh-portfolio', '#refresh-heatmap', '#refreshData', '#md-refresh', '#sentimentRefresh',
@@ -23,6 +28,7 @@
     const st = document.createElement('style'); st.id = 'fx-auto-style';
     st.textContent = '.fx-auto{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;border:1px solid rgba(31,90,63,.25);background:rgba(31,90,63,.06);color:#1f5a3f;font:600 11px/1.2 "IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em;white-space:nowrap;vertical-align:middle;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;flex-shrink:1}'
       + '.fx-auto[hidden]{display:none}'
+      + '.fx-auto-silent{display:none!important}'
       + '.fx-auto i{width:7px;height:7px;border-radius:50%;background:#1f8a5a;flex:0 0 auto;animation:fx-auto-pulse 2s infinite}'
       + '.fx-auto.is-updating i{background:#d08a00}'
       + '@keyframes fx-auto-pulse{0%{box-shadow:0 0 0 0 rgba(31,138,90,.5)}70%{box-shadow:0 0 0 7px rgba(31,138,90,0)}100%{box-shadow:0 0 0 0 rgba(31,138,90,0)}}'
@@ -56,7 +62,9 @@
     if (!(button instanceof HTMLElement) || button.dataset.fxAuto) return false;
     return !excluded(button) && matchesRefresh(button);
   }
+  const silent = button => button.matches(SILENT);
   function adopt(button) {
+    if (silent(button)) { button.dataset.fxAuto = 'silent'; button.classList.add('fx-auto-silent'); button.setAttribute('aria-hidden', 'true'); button.tabIndex = -1; return; }
     // Automatic updates must not remove the user's immediate Refresh/Retry action.
     // A failed request should never force someone to wait for the next 10-minute tick.
     button.dataset.fxAuto = '1';
@@ -90,7 +98,8 @@
   // Check at click time so a panel becoming visible can refresh on the next cycle.
   function canAutoRefresh(button) {
     if (!button.isConnected || excluded(button) || !matchesRefresh(button) || button.matches(':disabled') || button.getAttribute('aria-disabled') === 'true') return false;
-    for (let element = button; element; element = element.parentElement) {
+    // A silent news control is hidden on purpose; only its section has to be visible.
+    for (let element = button.dataset.fxAuto === 'silent' ? button.parentElement : button; element; element = element.parentElement) {
       if (element.hasAttribute('hidden') || element.hasAttribute('inert') || element.getAttribute('aria-hidden') === 'true') return false;
       // A closed native disclosure hides all but its first direct summary, even
       // when computed display/visibility on the descendants still look visible.
@@ -103,9 +112,11 @@
     }
     return true;
   }
-  function run() {
-    last = Date.now(); next = last + EVERY;
+  function run(news = false) {
+    if (news) { lastNews = Date.now(); nextNews = lastNews + NEWS_EVERY; }
+    else { last = Date.now(); next = last + EVERY; }
     document.querySelectorAll('[data-fx-auto]').forEach(button => {
+      if ((button.dataset.fxAuto === 'silent') !== news) return;
       if (!canAutoRefresh(button)) return;
       const chip = button.nextElementSibling && button.nextElementSibling.classList.contains('fx-auto') ? button.nextElementSibling : null;
       if (chip) { chip.classList.add('is-updating'); chip.lastChild.textContent = 'Checking…'; setTimeout(() => { chip.classList.remove('is-updating'); paint(); }, 2500); }
@@ -134,8 +145,8 @@
       attributeFilter: ['id', 'data-newsroom-refresh', 'data-news-refresh',
         'data-release-refresh', 'data-your-refresh', 'data-reader-refresh']
     });
-    setInterval(() => { if (document.hidden) return; if (Date.now() >= next) run(); else paint(); }, 1000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last >= EVERY) run(); });
+    setInterval(() => { if (document.hidden) return; if (Date.now() >= nextNews) run(true); if (Date.now() >= next) run(); else paint(); }, 1000);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (Date.now() - lastNews >= NEWS_EVERY) run(true); if (Date.now() - last >= EVERY) run(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -479,6 +479,21 @@
         grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
       }
     }
+    /* The calendar flows with the page: no box inside a box, no inner scroll area. */
+    .widget-wrap{padding:.35rem 1.05rem 1.05rem}
+    .widget-shell{border:0;background:transparent;border-radius:0;min-height:0;overflow:visible}
+    #fynxCalendar.fc-full .fc-list{max-height:none;overflow:visible}
+    #fynxCalendar .fc-chip{border-radius:999px!important;padding:8px 14px!important;min-height:40px!important;line-height:1.2!important;font-size:13.5px!important}
+    #fynxCalendar .fc-search{max-width:none}
+    #fynxCalendar .fc-day{position:static}
+    @media (max-width: 700px){
+      .content{padding:.25rem 0 0;gap:1rem}
+      .main-panel,.side-panel{border-radius:16px}
+      .section-head{padding:.95rem .9rem}
+      .widget-wrap{padding:.2rem .9rem .9rem}
+      .widget-toolbar{display:none}
+      #fynxCalendar .fc-glabel{min-width:100%}
+    }
     @media (max-width: 700px){
       .hero-top{
         padding:1.35rem 1rem 1rem;
@@ -510,7 +525,7 @@
   <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
 <meta name="description" content="Review scheduled economic releases, inflation data and central bank events with the embedded economic calendar.">
 <meta name="robots" content="index, follow, max-image-preview:large">
-<style>body .content{grid-template-columns:minmax(0,1fr)}body .side-panel{display:none}body .hero{gap:20px}body .widget-shell,body #tvCalendarWrap{height:760px;min-height:760px}body #tvCalendarWrap>div{height:100%}@media(max-width:600px){body .widget-shell,body #tvCalendarWrap{height:620px;min-height:620px}}</style>
+<style>body .content{grid-template-columns:minmax(0,1fr)}body .side-panel{display:none}body .hero{gap:20px}body .widget-shell{height:auto;min-height:0}body #tvCalendarWrap{height:760px;min-height:760px}body #tvCalendarWrap>div{height:100%}@media(max-width:600px){body #tvCalendarWrap{height:620px;min-height:620px}}</style>
 <link rel="stylesheet" href="/assets/css/fynx-calendar.css?v=20261120-site-qa-108">
 <script src="/assets/js/fynx-calendar.js?v=20261201-calendar-event-identity-1&amp;results=count-1&amp;share=manual-link-1"></script>
 <style>.fynx-cal-host{--terminal-text:var(--text);--terminal-muted:var(--text-soft);--terminal-line:var(--border);--terminal-green:var(--green);--terminal-bg:var(--bg-2);padding:6px 14px 12px}.widget-shell{min-height:0}</style>

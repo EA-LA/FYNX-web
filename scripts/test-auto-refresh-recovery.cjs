@@ -366,17 +366,17 @@ test('an explicit refresh marker assigned after insertion registers the control'
     assert.equal(button.dataset.fxAuto, undefined);
     button.setAttribute('data-newsroom-refresh', '');
     await new Promise(resolve => app.window.setTimeout(resolve, 0));
-    assert.equal(button.dataset.fxAuto, '1');
-    const chip = button.nextElementSibling;
-    assert.equal(chip.classList.contains('fx-auto'), true);
+    // News controls refresh silently every 5 minutes: hidden, no countdown chip.
+    assert.equal(button.dataset.fxAuto, 'silent');
+    assert.equal(button.classList.contains('fx-auto-silent'), true);
+    assert.equal(button.nextElementSibling?.classList.contains('fx-auto') || false, false);
     let calls = 0;
     button.addEventListener('click', () => calls++);
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(5 * 60 * 1000 + 1);
     assert.equal(calls, 1);
     button.removeAttribute('data-newsroom-refresh');
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(5 * 60 * 1000 + 1);
     assert.equal(calls, 1, 'removed marker must not trigger an unrelated action');
-    assert.equal(chip.hidden, true);
   } finally { app.close(); }
 });
 
@@ -391,13 +391,13 @@ test('a late refresh ID registers without bypassing manual-only opt-outs', async
     button.id = 'refreshNewsBtn';
     manual.id = 'homeBriefingRefresh';
     await new Promise(resolve => app.window.setTimeout(resolve, 0));
-    assert.equal(button.dataset.fxAuto, '1');
+    assert.equal(button.dataset.fxAuto, 'silent');
     assert.equal(manual.dataset.fxAuto, undefined);
-    assert.equal(toolbar.querySelectorAll('.fx-auto').length, 1);
+    assert.equal(toolbar.querySelectorAll('.fx-auto').length, 0, 'news refresh controls show no countdown chip');
     let calls = 0, manualCalls = 0;
     button.addEventListener('click', () => calls++);
     manual.addEventListener('click', () => manualCalls++);
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(5 * 60 * 1000 + 1);
     assert.equal(calls, 1);
     assert.equal(manualCalls, 0);
   } finally { app.close(); }

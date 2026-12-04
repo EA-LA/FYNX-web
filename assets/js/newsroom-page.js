@@ -281,7 +281,7 @@
       const focused = focusedHeadline();
       $('[data-newsroom-secondary]').hidden = true;
       $('[data-newsroom-latest-section]').hidden = true;
-      $('[data-newsroom-lead]').replaceChildren(message(result.status === 'unavailable' ? 'Coverage is temporarily unavailable.' : 'No recent reports in this edition.', 'The source directory and original FYNX reading guide remain available. You can refresh or choose another edition.'));
+      $('[data-newsroom-lead]').replaceChildren(message('Loading the latest reporting…', 'This desk updates automatically every few minutes. The source directory and FYNX reading guide are below.'));
       restoreHeadlineFocus(focused);
     }
     setStatus(result);

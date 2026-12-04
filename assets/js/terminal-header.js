@@ -260,7 +260,8 @@
     };
     paint();
     window.addEventListener('fynx:identity', paint);
-    box.append(bell, avatar, account);
+    // Same order as the workspace pages' header: Profile, then the bell, then the photo.
+    box.append(account, bell, avatar);
     import('/assets/js/account-identity.js?v=20261112-identity-1').catch(function () {});
     if (!document.querySelector('script[data-fx-account-menu]')) {
       const menu = document.createElement('script');

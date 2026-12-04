@@ -99,14 +99,14 @@
       const url = window.FYNXNewsReaderData?.href(item) || '/news/article.html'; if (!link(item.url)) return '';
       const official = isOfficial(item), saved = item.status === 'cached' || item.stale === true;
       return (index===1?'<div class="fn-following-heading"><span>Latest coverage</span><span>Source · publication date</span></div>':'')+'<article class="fn-story '+(index===0?'fn-lead':'')+'" data-article-id="'+esc(item.articleId||item.id)+'" data-story-kind="'+(official?'official-release':item.kind==='analysis'?'analysis':'headline')+'"'+(index>0?' data-thumb-index="'+index+'"':'')+'><div class="fn-story-content"><div class="fn-story-topline">'+(index===0?'<span class="fn-lead-flag">'+(official?'OFFICIAL RELEASE':'TOP STORY')+'</span>':'')+'<span class="fn-story-source">'+esc(item.source)+'</span><span class="fn-story-category">'+esc(official?'Official release':category==='all'?'Market news':category)+'</span></div><h3><a class="fn-story-link" href="'+esc(url)+'">'+esc(item.title)+' <span aria-hidden="true">→</span></a></h3><div class="fn-story-date"><time datetime="'+esc(item.publishedAt)+'">'+esc(date(item.publishedAt))+'</time>'+(item.via?' · via '+esc(item.via):'')+(saved?'<span class="fn-story-saved">Saved coverage</span>':'')+'</div></div>'+saveButton(item,'headline:')+'</article>';
-    }).join('') : empty(query?'No headlines match your search.':headlineState==='loading'?'Checking the latest coverage.':headlineState==='unavailable'?'Headlines are temporarily unavailable.':'Fresh coverage for this desk is on its way.',query?'Try another phrase or choose a different market.':'Sources refresh every few minutes. Meanwhile, the official video, audio and institution libraries below are ready to explore.'));
+    }).join('') : empty(query?'No headlines match your search.':headlineState==='loading'?'Checking the latest coverage.':headlineState==='unavailable'?'Loading the latest coverage.':'Fresh coverage for this desk is on its way.',query?'Try another phrase or choose a different market.':'Sources refresh every few minutes. Meanwhile, the official video, audio and institution libraries below are ready to explore.'));
     window.FYNXNewsReaderData?.prefetch(matched.slice(0,6));
     addThumbs(matched);
     addLeadImage(matched[0]);
   }
   function status(result, target) {
-    const prefix = result.status === 'cached' ? 'Saved coverage' : result.status === 'unavailable' ? 'Refresh unavailable' : result.coverage === 'official-releases' ? 'Official releases' : result.stale || result.partial ? 'Partly refreshed' : 'Updated';
-    target.textContent = prefix + (result.fetchedAt ? ' · retrieved '+date(result.fetchedAt) : '') + (result.status !== 'fresh' || result.stale || result.partial ? '. '+result.message : ' · Past 24 hours · Checks every 5 minutes · Publication times shown.');
+    const prefix = result.status === 'cached' ? 'Latest coverage' : result.status === 'unavailable' ? 'Updating' : result.coverage === 'official-releases' ? 'Official releases' : result.stale || result.partial ? 'Partly refreshed' : 'Updated';
+    target.textContent = prefix + (result.fetchedAt ? ' · retrieved '+date(result.fetchedAt) : '') + (result.status !== 'fresh' || result.stale || result.partial ? '. '+result.message : ' · Updates automatically every 5 minutes · Publication times shown.');
   }
   async function loadNews(force=false) {
     const run = ++newsRun, requested = category, code = edition;
@@ -165,6 +165,51 @@
     if (!note) {note = document.createElement('p');note.className = 'fn-media-edition fn-source-note';$('[data-media-grid]').before(note);}
     note.textContent = editionLabel()+' edition · Global publisher libraries. Library contents and regional access are set by each publisher.';
   }
+  /* ---- FYNX TV: the latest CNBC Television and Bloomberg Television videos (same channels as the FYNX app) ----
+     Shown instantly from this browser's last copy, then refreshed through FYNX's CDN feed every 10 minutes.
+     Videos play here in a privacy-enhanced YouTube player; nothing is downloaded or re-hosted. */
+  const TV_CACHE = 'fynx_tv_videos_v1', TV_FEED = /(^|\.)vercel\.app$/.test(location.hostname) ? '/fn/feed.js?kind=videos' : 'https://fynxfinanceworld.vercel.app/fn/feed.js?kind=videos';
+  let tvVideos = (() => { try { const v = JSON.parse(localStorage.getItem(TV_CACHE) || 'null'); return v && Array.isArray(v.items) && Date.now() - Date.parse(v.fetchedAt) < 7 * 864e5 ? v.items : []; } catch { return []; } })();
+  let tvLoadedAt = 0, tvLoading = null;
+  const tvId = v => /^[\w-]{11}$/.test(v?.id || '') ? v.id : null;
+  const ago = iso => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 60 ? Math.max(1, m) + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(iso).toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'}); };
+  function loadVideos() {
+    if (tvLoading || Date.now() - tvLoadedAt < 600000) return tvLoading;
+    tvLoading = fetch(TV_FEED, {credentials: 'omit', signal: AbortSignal.timeout?.(15000)}).then(r => r.ok ? r.json() : null).then(d => {
+      const items = (d?.items || []).filter(v => tvId(v) && v.title && Number.isFinite(Date.parse(v.publishedAt)));
+      if (items.length) { tvVideos = items; tvLoadedAt = Date.now(); try { localStorage.setItem(TV_CACHE, JSON.stringify({fetchedAt: new Date().toISOString(), items})); } catch {} if (mediaCategory === 'videos') renderMedia(); }
+    }).catch(() => {}).finally(() => { tvLoading = null; });
+    return tvLoading;
+  }
+  function videoCards(publisher) {
+    const list = tvVideos.filter(v => publisher === 'all' || v.publisher.toLowerCase().includes(publisher === 'cnbc' ? 'cnbc' : publisher === 'bloomberg' ? 'bloomberg' : '\u0000')).slice(0, 9);
+    if (!list.length) return tvVideos.length || publisher !== 'all' ? '' : '<div class="fn-tv-grid" aria-busy="true">' + Array.from({length: 3}, () => '<div class="fn-tv-card fn-tv-skeleton"><span class="fn-tv-thumb"></span><span class="fn-tv-line"></span><span class="fn-tv-line short"></span></div>').join('') + '</div>';
+    return '<div class="fn-tv-grid">' + list.map(v => '<button type="button" class="fn-tv-card" data-tv-play="' + esc(v.id) + '" aria-label="Play video: ' + esc(v.title) + '">'
+      + '<span class="fn-tv-thumb"><img src="https://i.ytimg.com/vi/' + esc(v.id) + '/hqdefault.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="fn-tv-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span></span>'
+      + '<span class="fn-tv-meta"><span class="fn-tv-source">' + esc(v.publisher) + '</span><time datetime="' + esc(v.publishedAt) + '">' + esc(ago(v.publishedAt)) + '</time></span>'
+      + '<span class="fn-tv-title">' + esc(v.title) + '</span><span class="fn-tv-action">→ Watch video</span></button>').join('') + '</div>';
+  }
+  function playVideo(id) {
+    const v = tvVideos.find(x => x.id === id); if (!v || !tvId(v)) return;
+    let dlg = document.getElementById('fn-tv-player');
+    if (!dlg) {
+      dlg = document.createElement('dialog'); dlg.id = 'fn-tv-player'; dlg.className = 'fn-tv-dialog'; dlg.setAttribute('aria-labelledby', 'fn-tv-player-title');
+      dlg.innerHTML = '<div class="fn-tv-frame"></div><div class="fn-tv-dialog-body"><p class="fn-tv-dialog-meta"></p><h3 id="fn-tv-player-title"></h3><div class="fn-tv-dialog-actions"><a target="_blank" rel="noopener noreferrer">Open on YouTube ↗</a><button type="button" data-tv-close>Close</button></div></div>';
+      dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-tv-close]')) dlg.close(); });
+      dlg.addEventListener('close', () => { dlg.querySelector('.fn-tv-frame').replaceChildren(); });
+      document.body.append(dlg);
+    }
+    const frame = document.createElement('iframe');
+    frame.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.id) + '?autoplay=1&rel=0&playsinline=1';
+    frame.title = v.title; frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; frame.allowFullscreen = true; frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    dlg.querySelector('.fn-tv-frame').replaceChildren(frame);
+    dlg.querySelector('.fn-tv-dialog-meta').textContent = v.show + ' · ' + new Date(v.publishedAt).toLocaleString(undefined, {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
+    dlg.querySelector('h3').textContent = v.title;
+    dlg.querySelector('a').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.id);
+    if (typeof dlg.showModal === 'function') dlg.showModal(); else window.open(dlg.querySelector('a').href, '_blank', 'noopener');
+  }
+  app.addEventListener('click', e => { const b = e.target.closest('[data-tv-play]'); if (b) { e.preventDefault(); playVideo(b.dataset.tvPlay); } });
+  setInterval(() => { if (!document.hidden && mediaCategory === 'videos') loadVideos(); }, 60000);
   function renderMedia() {
     const publisher = $('[data-media-publisher]').value, topic = $('[data-media-topic]').value;
     const selected = availablePublishers().filter(p => (publisher==='all'||p.id===publisher) && (topic==='all'||p.topics.includes(topic)));
@@ -172,7 +217,10 @@
       const url = link(d.url); if (!url) return '';
       return '<article class="fn-media-card"><div class="fn-media-brand"><span class="fn-media-monogram" aria-hidden="true">'+esc(p.name==='The Wall Street Journal'?'WSJ':p.name==='Financial Times'?'FT':p.id==='cnbc'?'CNBC':p.id==='bloomberg'?'B':p.id==='yahoo'?'Y!':p.name.slice(0,3).toUpperCase())+'</span><span class="fn-media-type">'+esc(d.categoryLabel)+'</span></div><h3>'+esc(p.name)+'</h3><p>'+esc(p.summary)+'</p><div class="fn-media-topics">'+p.topics.map(t=>'<span>'+esc(t)+'</span>').join('<span aria-hidden="true"> · </span>')+'</div><p class="fn-media-access">'+esc(d.access)+'</p><a class="fn-media-action" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+(mediaCategory==='podcasts'?'Explore podcasts':mediaCategory==='live'?'Open broadcast page':'Explore videos')+' <span aria-hidden="true">↗︎</span></a></article>';
     }));
-    $('[data-media-grid]').innerHTML = cards.length ? cards.join('') : '<div class="fn-empty"><h3>No libraries match these filters.</h3><p>Choose another publisher or topic to see available destinations.</p><button type="button" class="fn-refresh" data-media-reset>Clear filters</button></div>';
+    const tv = mediaCategory === 'videos' ? videoCards(publisher) : '';
+    if (mediaCategory === 'videos') loadVideos();
+    const libraries = cards.length ? (tv ? '<h3 class="fn-tv-subhead">Publisher video libraries</h3>' : '') + '<div class="fn-media-libraries">' + cards.join('') + '</div>' : '';
+    $('[data-media-grid]').innerHTML = tv || libraries ? tv + libraries : '<div class="fn-empty"><h3>No libraries match these filters.</h3><p>Choose another publisher or topic to see available destinations.</p><button type="button" class="fn-refresh" data-media-reset>Clear filters</button></div>';
     $('[data-media-grid]').setAttribute('aria-live','polite');
   }
   function institutionRegion(item) {
