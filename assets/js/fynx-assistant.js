@@ -26,7 +26,16 @@
   }
   function loadCss(href) { if (document.querySelector('link[href^="' + href.split('?')[0] + '"]')) return; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.append(l); }
   const jsonCache = {};
-  function getJSON(url) { return jsonCache[url] || (jsonCache[url] = fetch(url, {credentials: 'omit'}).then(r => r.ok ? r.json() : null).catch(() => null)); }
+  function getJSON(url) {
+    if (!jsonCache[url]) {
+      jsonCache[url] = fetch(url, {credentials: 'omit'}).then(r => r.ok ? r.json() : null).catch(() => null).then(data => {
+        // Do not permanently cache a transient network, HTTP or parse failure.
+        if (data === null) delete jsonCache[url];
+        return data;
+      });
+    }
+    return jsonCache[url];
+  }
 
   /* ------------------------------------------------------------------ markets */
   const ALIASES = [
