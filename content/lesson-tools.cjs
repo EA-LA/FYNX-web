@@ -114,6 +114,6 @@ module.exports = {
   '/learn/lessons/indices/opening-range-strategy.html': {
     toc: ['orbBox', 'Try the numbers'],
     html: openingRangeHTML,
-    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261204-site-qa-134"><script src="/assets/js/opening-range.js?v=20261204-site-qa-134" defer></script>',
+    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261204-site-qa-134"><script src="/assets/js/opening-range.js?v=20261204-opening-range-precision" defer></script>',
   },
 };
