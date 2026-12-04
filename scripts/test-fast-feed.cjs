@@ -76,6 +76,7 @@ test('video and live endpoints deduplicate upstream videos and keep on-air items
     const videos = await request('videos');
     assert.deepEqual(videos.items.map(v => v.id), ['AbCdEfGhIj0', 'AbCdEfGhIj1', 'AbCdEfGhIj2']);
     const live = await request('live');
+    assert.deepEqual(live.items.map(v => v.id), ['AbCdEfGhIj0']);
     assert.deepEqual(live.broadcasts.map(v => v.id), ['AbCdEfGhIj1', 'AbCdEfGhIj2']);
   } finally { global.fetch = priorFetch; }
 });
