@@ -209,8 +209,11 @@
     if (changed) save();
   }
   function setAlert(symbol, value) {
-    const level = num(value), q = quotes.data[symbol];
-    if (level === null || level <= 0) { delete state.alerts[symbol]; save(); return 'Alert removed.'; }
+    const raw = String(value ?? '').trim(), q = quotes.data[symbol];
+    if (!raw) { delete state.alerts[symbol]; save(); return 'Alert removed.'; }
+    // Only a deliberately empty field removes an alert; reject partial or ambiguous numbers.
+    const level = /^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)$/.test(raw) ? Number(raw.replace(/,/g,'')) : NaN;
+    if (!Number.isFinite(level) || level <= 0) return 'Enter a valid positive alert price, or clear the field to remove the alert.';
     if (!q) return 'Wait for a live quote before setting an alert.';
     state.alerts[symbol] = {level, direction:level >= q.price ? 'above' : 'below', hitAt:null};
     save();
