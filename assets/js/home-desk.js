@@ -334,7 +334,12 @@
       if (today.counted) line.append(el('b', moveClass(today.pl), (today.pl >= 0 ? '+' : '−') + money(Math.abs(today.pl), cur)));
       out.append(line, bar);
       const verdict = el('p','hd-verdict' + (used >= 1 ? ' is-stop' : ''));
-      if (used >= 1) verdict.textContent = 'Daily limit reached. Your plan says stop for today.';
+      if (lost > r.dailyLimit) {
+        const excess = money(lost - r.dailyLimit, cur);
+        const amount = excess === money(0, cur) ? 'a small amount' : excess;
+        verdict.textContent = `Daily limit exceeded by ${amount}. Your plan says stop for today.`;
+        bar.setAttribute('aria-valuetext', verdict.textContent);
+      } else if (used >= 1) verdict.textContent = 'Daily limit reached. Your plan says stop for today.';
       else if (r.perTrade) verdict.textContent = `${money(remaining, cur)} left today · ${Math.floor(remaining / r.perTrade + 1e-9)} more trade${Math.floor(remaining / r.perTrade + 1e-9) === 1 ? '' : 's'} at your size`;
       else verdict.textContent = `${money(remaining, cur)} left before your daily limit`;
       out.append(verdict);
