@@ -6,7 +6,7 @@ const {restoreTimestamps}=require('./account-sync-service.cjs');
 const core=require('./account-sync-core.cjs');
 const {createMembership,appleValid,capabilities}=require('./account-sync-membership.cjs');
 const {deleteAccount,cleanupAccount}=require('./account-sync-delete.cjs');
-const at=1800000000000,ctx={auth:{uid:'alice',token:{firebase:{sign_in_provider:'password'}}}};
+const at=1800000000000,ctx={auth:{uid:'alice',token:{email_verified:true,firebase:{sign_in_provider:'password'}}}};
 const setup=()=>{const db=new FakeDB();return{db,service:createService({db,now:()=>at})};};
 const op=(domain,id,data,expectedRevision=0,more={})=>({domain,id,data,expectedRevision,mutationId:randomUUID(),...more});
 const call=(service,mutations,uid='alice')=>service.handle({expectedUid:uid,action:'mutate',mutations},{...ctx,auth:{...ctx.auth,uid}});
@@ -77,3 +77,8 @@ test('complete snapshots page records in bounded chunks without duplicates',asyn
 test('read size limit stops before later domains and never returns partial success',async()=>{const{service,db}=setup();for(let n=0;n<100;n++){const data={text:'x'.repeat(120000)};db.seed(paths(db,'alice','researchChats','chat'+String(n).padStart(3,'0')).meta.path,{domain:'researchChats',id:'chat'+n,revision:1,updatedAt:at,deleted:false,data,fingerprint:core.hash(data)});}await assert.rejects(service.handle({expectedUid:'alice',action:'read',domains:['researchChats','journalTrades']},ctx),{code:'resource-exhausted'});assert.equal(db.queryLog.some(q=>q.path.includes('journalTrades')||q.path==='users/alice/trades'),false);const pages=db.queryLog.filter(q=>q.path.endsWith('researchChats/items'));assert.ok(pages.length<=3);assert.ok(pages.every(q=>q.returned<=32));});
 test('mutation quota inventory projects IDs instead of loading every saved payload',async()=>{const{service,db}=setup();await call(service,[op('researchNotes','item',{title:'Note'})]);const inventories=db.queryLog.filter(q=>q.path.endsWith('researchNotes/items'));assert.equal(inventories.length,1);assert.equal(inventories[0].onlyIDs,true);});
 test('legacy non-JSON reference objects cannot recursively expand SDK internals',()=>{class Reference{constructor(){this.parent=this;}}assert.throws(()=>core.wire({legacy:new Reference()}),{code:'failed-precondition'});assert.deepEqual(core.wire({createdAt:{toMillis:()=>123}}),{createdAt:123});});
+test('email/password accounts must verify their email before saving',async()=>{const{service}=setup();const unverified={...ctx,auth:{uid:'alice',token:{email_verified:false,firebase:{sign_in_provider:'password'}}}};
+await assert.rejects(service.handle({expectedUid:'alice',action:'mutate',mutations:[op('researchNotes','n1',{title:'x'})]},unverified),e=>e.code==='permission-denied'&&/Verify your email/.test(e.message));
+await assert.doesNotReject(service.handle({expectedUid:'alice',action:'read',domains:['researchNotes']},unverified));
+const google={...ctx,auth:{uid:'alice',token:{firebase:{sign_in_provider:'google.com'}}}};
+await assert.doesNotReject(service.handle({expectedUid:'alice',action:'mutate',mutations:[op('researchNotes','n1',{title:'x'})]},google));});

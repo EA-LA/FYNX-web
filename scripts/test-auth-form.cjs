@@ -14,6 +14,7 @@ async function setup(kind, api = {}, failLoad = false) {
     if (url.includes('firebase-auth')) return api;
     if (url.includes('firebase.js')) return {auth:{},authPersistenceReady:Promise.resolve()};
     if (url.includes('mfa')) return {withMfa:operation=>operation()};
+    if (url.includes('account-security')) return {lockedSeconds:()=>0,noteFailedSignIn(){},clearFailedSignIns(){},needsVerification:()=>false,emailProblem:()=>'',passwordProblem:()=>'',sendVerification:async()=>({sent:true}),verifyUrl:path=>'/auth/verify.html?returnTo='+encodeURIComponent(path)};
     return {safeReturnTo:()=>'/home.html'};
   };
   w.eval(script); await settle();

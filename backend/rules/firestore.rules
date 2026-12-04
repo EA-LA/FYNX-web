@@ -3,6 +3,12 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    // Email/password accounts must confirm their address before they can create content.
+    // Google, Apple, app hand-off (custom) and guest sessions are not affected.
+    function verifiedAccount() {
+      return signedIn() && !(request.auth.token.firebase.sign_in_provider == 'password' && request.auth.token.email_verified != true);
+    }
+    function verifiedOwner(uid) { return isOwner(uid) && verifiedAccount(); }
     function isAdmin() {
       return signedIn() && (
         request.auth.token.admin == true ||
@@ -40,8 +46,9 @@ service cloud.firestore {
         allow read, write: if isOwner(userId) && documentId in ['profile', 'preferences', 'notificationPreferences', 'security'];
       }
       match /trades/{tradeId} {
-        allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId)
+        allow read: if isOwner(userId);
+        allow delete: if verifiedOwner(userId);
+        allow create, update: if verifiedOwner(userId)
           && request.resource.data.symbol is string
           && request.resource.data.pl is number;
       }
@@ -146,7 +153,7 @@ service cloud.firestore {
       }
       match /builderProjects/{projectId} {
         allow read: if isOwner(userId);
-        allow create, update: if isOwner(userId)
+        allow create, update: if verifiedOwner(userId)
           && projectId.matches('^p[a-z0-9]{8,24}$')
           && request.resource.data.keys().hasOnly(['name', 'description', 'category', 'version', 'visibility', 'authorUid', 'main', 'updatedAt', 'versions'])
           && request.resource.data.name is string
@@ -170,7 +177,7 @@ service cloud.firestore {
       }
       match /builderInstalls/{documentId} {
         allow read: if isOwner(userId);
-        allow create, update: if isOwner(userId)
+        allow create, update: if verifiedOwner(userId)
           && documentId == 'current'
           && request.resource.data.keys().hasOnly(['widgets'])
           && builderWidgets(request.resource.data.widgets);
@@ -182,7 +189,7 @@ service cloud.firestore {
     // Only the owner writes their vote; signed-in users can count votes.
     match /communityVotes/{day}/votes/{voterId} {
       allow read: if signedIn();
-      allow create, update: if isOwner(voterId)
+      allow create, update: if verifiedOwner(voterId)
         && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && request.resource.data.keys().hasOnly(['side', 'at'])
         && request.resource.data.side in ['bull', 'bear']
@@ -197,7 +204,7 @@ service cloud.firestore {
 
     match /payouts/{payoutId} {
       allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
-      allow create: if signedIn()
+      allow create: if verifiedAccount()
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.status == "requested"
         && verifiedForPayout(request.auth.uid);
@@ -236,7 +243,7 @@ service cloud.firestore {
 
     match /tickets/{ticketId} {
       allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
-      allow create: if signedIn()
+      allow create: if verifiedAccount()
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.status == "open";
       allow update: if isAdmin() || (

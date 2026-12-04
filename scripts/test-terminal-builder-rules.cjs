@@ -119,3 +119,14 @@ test('create, save, reload, install, and remove stay inside the owner account', 
   await assertSucceeds(setDoc(doc(alice, 'users/alice/trades/t1'), {symbol: 'SPY', pl: 1.5}));
   await assertFails(setDoc(doc(bob, 'users/alice/trades/t2'), {symbol: 'SPY', pl: 1}));
 });
+
+test('email/password accounts must verify their email before writing their data', async () => {
+  const unverified = env.authenticatedContext('carol', {email: 'carol@fynx.test', email_verified: false, firebase: {sign_in_provider: 'password'}}).firestore();
+  await assertFails(setDoc(doc(unverified, 'users/carol/builderProjects/' + id), {...project, authorUid: 'carol'}));
+  await assertFails(setDoc(doc(unverified, 'users/carol/trades/t1'), {symbol: 'EURUSD', pl: 12}));
+  await assertFails(setDoc(doc(unverified, 'communityVotes/2026-12-03/votes/carol'), {side: 'bull', at: new Date()}));
+  const verified = env.authenticatedContext('carol', {email: 'carol@fynx.test', email_verified: true, firebase: {sign_in_provider: 'password'}}).firestore();
+  await assertSucceeds(setDoc(doc(verified, 'users/carol/builderProjects/' + id), {...project, authorUid: 'carol'}));
+  const google = env.authenticatedContext('dave', {email: 'dave@fynx.test', firebase: {sign_in_provider: 'google.com'}}).firestore();
+  await assertSucceeds(setDoc(doc(google, 'users/dave/builderProjects/' + id), {...project, authorUid: 'dave'}));
+});

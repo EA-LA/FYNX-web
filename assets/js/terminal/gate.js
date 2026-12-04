@@ -8,6 +8,7 @@ import {
   sendPasswordResetEmail, sendEmailVerification, GoogleAuthProvider, OAuthProvider, signInWithPopup,
   setPersistence, browserLocalPersistence, browserSessionPersistence, signOut
 } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
+import {needsVerification, emailProblem, passwordProblem, PASSWORD_HINT, sendVerification, verifyUrl, noteFailedSignIn, clearFailedSignIns, lockedSeconds} from '/assets/js/account-security.js?v=20261203-security-1';
 
 const root = document.documentElement;
 const MESSAGES = {
@@ -16,7 +17,7 @@ const MESSAGES = {
   'auth/user-not-found': 'The FYNX ID or password is incorrect.',
   'auth/invalid-email': 'Enter the email address of your FYNX account.',
   'auth/email-already-in-use': 'An account already uses this email. Sign in instead.',
-  'auth/weak-password': 'Use at least 8 characters with letters and a number.',
+  'auth/weak-password': PASSWORD_HINT,
   'auth/password-does-not-meet-requirements': 'Use a longer password with uppercase and lowercase letters, a number and a symbol.',
   'auth/network-request-failed': 'We couldn’t reach FYNX. Check your connection and try again.',
   'auth/too-many-requests': 'Too many attempts. For your security, wait a few minutes and try again.',
@@ -25,7 +26,10 @@ const MESSAGES = {
   'auth/popup-blocked': 'Allow pop-ups for this site to continue with Google or Apple.',
   'auth/account-exists-with-different-credential': 'Use the sign-in method you originally chose for this email.',
   'auth/unauthorized-domain': 'This sign-in method is unavailable on this address. Use your FYNX ID and password.',
-  'auth/cancelled': 'Two-step verification was cancelled.'
+  'auth/cancelled': 'Two-step verification was cancelled.',
+  'auth/internal-error': 'Sign-in hit a temporary problem. Try again, or use your FYNX ID and password.',
+  'auth/web-storage-unsupported': 'This browser is blocking the storage sign-in needs. Allow site data for fynxfinanceworld.com.',
+  'auth/cancelled-popup-request': 'Sign-in was cancelled. Try again.'
 };
 const LOCK_KEY = 'fynx.terminal.lock';
 let mode = 'login', busy = false, gate;
@@ -42,7 +46,7 @@ function noteFailure() {
   try { sessionStorage.setItem(LOCK_KEY, JSON.stringify(s)); } catch {}
 }
 function clearFailures() { try { sessionStorage.removeItem(LOCK_KEY); } catch {} }
-function lockedFor() { const u = lockState().until || 0; return u > Date.now() ? Math.ceil((u - Date.now()) / 1000) : 0; }
+function lockedFor() { const u = lockState().until || 0; return Math.max(u > Date.now() ? Math.ceil((u - Date.now()) / 1000) : 0, lockedSeconds()); }
 
 function unlock() { root.classList.remove('ftg-locked', 'ftg-checking', 'ftg-guest'); gate?.remove(); gate = null; document.querySelector('.ftg-guest-bar')?.remove(); }
 function lock() { root.classList.remove('ftg-checking'); root.classList.add('ftg-locked'); render(); }
@@ -69,7 +73,6 @@ function guestBar() {
 function guest() { root.classList.remove('ftg-checking', 'ftg-locked'); root.classList.add('ftg-guest'); gate?.remove(); gate = null; guestBar(); }
 const wantsLogin = () => { try { return new URLSearchParams(location.search).get('login') === '1'; } catch { return false; } };
 
-function strong(pw) { return pw.length >= 8 && /[A-Za-z]/.test(pw) && /\d/.test(pw); }
 
 function render() {
   gate?.remove();
@@ -77,7 +80,7 @@ function render() {
   const status = h('p', {class: 'ftg-status', role: 'status', 'aria-live': 'polite'});
   const say = (msg, ok = false) => { status.textContent = msg; status.dataset.kind = ok ? 'ok' : 'error'; };
   const email = h('input', {id: 'ftg-email', name: 'username', type: 'email', autocomplete: 'username', required: true, placeholder: 'you@domain.com', spellcheck: 'false'});
-  const pw = h('input', {id: 'ftg-password', name: 'password', type: 'password', autocomplete: signup ? 'new-password' : 'current-password', required: !reset, placeholder: 'Password', minlength: signup ? 8 : false});
+  const pw = h('input', {id: 'ftg-password', name: 'password', type: 'password', autocomplete: signup ? 'new-password' : 'current-password', required: !reset, placeholder: 'Password', minlength: signup ? 10 : false});
   const name = h('input', {id: 'ftg-name', name: 'name', type: 'text', autocomplete: 'name', maxlength: 80, placeholder: 'Your name', required: signup});
   const show = h('button', {type: 'button', class: 'ftg-show', 'aria-label': 'Show password', 'aria-pressed': 'false', text: 'Show'});
   show.onclick = () => { const on = pw.type === 'password'; pw.type = on ? 'text' : 'password'; show.textContent = on ? 'Hide' : 'Show'; show.setAttribute('aria-pressed', String(on)); };
@@ -89,7 +92,7 @@ function render() {
     signup ? field('Name', name) : null,
     field('FYNX ID (email)', email),
     reset ? null : field('Password', h('div', {class: 'ftg-pw'}, pw, show), signup ? null : forgot),
-    signup ? h('p', {class: 'ftg-hint', text: 'At least 8 characters, with letters and a number.'}) : null,
+    signup ? h('p', {class: 'ftg-hint', text: PASSWORD_HINT}) : null,
     reset ? null : h('label', {class: 'ftg-keep'}, keep, h('span', {text: 'Keep me signed in on this device'})),
     status,
     h('div', {class: 'ftg-actions'}, submit));
@@ -121,7 +124,7 @@ function render() {
     if (!navigator.onLine) { say('You’re offline. Reconnect to continue.'); return; }
     busy = true; gate.querySelectorAll('button,input').forEach(b => b.disabled = true); submit.dataset.label = submit.textContent; submit.textContent = 'Please wait…'; status.textContent = '';
     try { await authPersistenceReady; await fn(); }
-    catch (e) { if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found'].includes(e?.code)) noteFailure(); say(MESSAGES[e?.code] || 'We couldn’t complete this request. Please try again.'); }
+    catch (e) { if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found'].includes(e?.code)) { noteFailure(); noteFailedSignIn(); } say(MESSAGES[e?.code] || e?.fynxMessage || `We couldn’t complete this request. Please try again.${e?.code ? ` (${e.code})` : ''}`); }
     finally { busy = false; gate?.querySelectorAll('button,input').forEach(b => b.disabled = false); if (submit.isConnected) submit.textContent = submit.dataset.label; }
   }
   async function persistence() { await setPersistence(auth, keep.checked ? browserLocalPersistence : browserSessionPersistence); }
@@ -133,28 +136,33 @@ function render() {
     if (reset) return run(async () => { try { await sendPasswordResetEmail(auth, id, {url: location.origin + '/terminal.html'}); } catch (err) { if (err.code !== 'auth/user-not-found') throw err; } say('If an account exists for this email, a reset link is on its way. Check your inbox and spam folder.', true); });
     if (!pw.value) { say('Enter your password.'); pw.focus(); return; }
     if (signup && !name.value.trim()) { say('Enter your name.'); name.focus(); return; }
-    if (signup && !strong(pw.value)) { say('Use at least 8 characters with letters and a number.'); pw.focus(); return; }
+    if (signup) { const issue = emailProblem(id) || passwordProblem(pw.value, id); if (issue) { say(issue); (emailProblem(id) ? email : pw).focus(); return; } }
     run(async () => {
       await persistence();
       if (signup) {
         const cred = await createUserWithEmailAndPassword(auth, id, pw.value);
         try { await updateProfile(cred.user, {displayName: name.value.trim()}); } catch {}
-        try { await sendEmailVerification(cred.user, {url: location.origin + '/terminal.html'}); } catch {}
+        try { await sendVerification({sendEmailVerification}, cred.user, location.origin + verifyUrl('/terminal.html')); } catch {}
       } else await mfa(() => signInWithEmailAndPassword(auth, id, pw.value));
-      clearFailures(); try { localStorage.setItem('fynx_auth_email', id); localStorage.setItem('mode', 'live'); } catch {}
+      clearFailures(); clearFailedSignIns(); try { localStorage.setItem('fynx_auth_email', id); localStorage.setItem('mode', 'live'); } catch {}
     });
   });
   gate.querySelectorAll('[data-provider]').forEach(b => b.addEventListener('click', () => run(async () => {
     await persistence();
     const provider = b.dataset.provider === 'google' ? new GoogleAuthProvider() : new OAuthProvider('apple.com');
-    await mfa(() => signInWithPopup(auth, provider)); clearFailures();
+    await mfa(() => signInWithPopup(auth, provider)); clearFailures(); clearFailedSignIns();
   })));
 }
 
 /* Signed out (or session expired) → lock; signed in on the website or here → open the Terminal. */
 /* Signed out → guest preview (or the sign-in panel with ?login=1); signed in on the website or here → full Terminal. */
 let first = true;
-onAuthStateChanged(auth, user => {
+onAuthStateChanged(auth, async user => {
+  // Email accounts confirm their address before the Terminal opens (Google and Apple are verified already).
+  if (user && needsVerification(user)) {
+    try { await user.reload(); } catch {}
+    if (needsVerification(auth.currentUser)) { location.replace(verifyUrl('/terminal.html' + location.search)); return; }
+  }
   if (user) { unlock(); first = false; return; }
   if (first) { if (wantsLogin()) lock(); else guest(); } else if (!gate) guest();
   first = false;
