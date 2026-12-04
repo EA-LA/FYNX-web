@@ -1171,17 +1171,17 @@ const NYSE_CORE_EXCEPTIONS_2026 = {
 };
 const DAY_MS = 86400000;
 
-function nyseCalendarDateMs({year, month, day}){
+function scheduleDateMs({year, month, day}){
   return Date.UTC(year, month - 1, day);
 }
 
-function nyseWallTime(ymd, hour, minute, tz){
-  const wallMs = nyseCalendarDateMs(ymd) + (hour * 60 + minute) * 60000;
+function scheduleWallTime(ymd, hour, minute, tz){
+  const wallMs = scheduleDateMs(ymd) + (hour * 60 + minute) * 60000;
   let utcMs = wallMs;
   for(let i = 0; i < 3; i++){
     const shown = partsInTZ(new Date(utcMs), tz);
     // Some engines return 24:xx on the already-correct calendar date.
-    const shownMs = nyseCalendarDateMs(shown) + ((shown.hour % 24) * 60 + shown.minute) * 60000;
+    const shownMs = scheduleDateMs(shown) + ((shown.hour % 24) * 60 + shown.minute) * 60000;
     if(shownMs === wallMs) break;
     utcMs += wallMs - shownMs;
   }
@@ -1189,28 +1189,28 @@ function nyseWallTime(ymd, hour, minute, tz){
 }
 
 function nyseCoreWindow(ymd){
-  const dayMs = nyseCalendarDateMs(ymd);
+  const dayMs = scheduleDateMs(ymd);
   const calendar = new Date(dayMs);
   const key = calendar.toISOString().slice(0, 10);
   const exception = NYSE_CORE_EXCEPTIONS_2026[key];
   if(exception && exception.endHour === undefined) return {note:exception.note};
   if([0, 6].includes(calendar.getUTCDay())) return {note:'Weekend: closed (ET)'};
   return {
-    start: nyseWallTime(ymd, 9, 30, NYSE_TZ),
-    end: nyseWallTime(ymd, exception?.endHour ?? 16, 0, NYSE_TZ),
+    start: scheduleWallTime(ymd, 9, 30, NYSE_TZ),
+    end: scheduleWallTime(ymd, exception?.endHour ?? 16, 0, NYSE_TZ),
     note: exception?.note ?? 'Core equities: regular hours (ET)'
   };
 }
 
-function nyseIntervalsForDisplayDay(now, displayTZ){
+function scheduledIntervalsForDisplayDay(now, displayTZ, venueTZ, windowForDay){
   const day = ymdInTZ(now, displayTZ);
-  const start = nyseWallTime(day, 0, 0, displayTZ);
-  const end = nyseWallTime(addDaysYMD(day, 1), 0, 0, displayTZ);
-  const first = ymdInTZ(start, NYSE_TZ);
-  const lastMs = nyseCalendarDateMs(ymdInTZ(new Date(end.getTime() - 1), NYSE_TZ));
+  const start = scheduleWallTime(day, 0, 0, displayTZ);
+  const end = scheduleWallTime(addDaysYMD(day, 1), 0, 0, displayTZ);
+  const first = ymdInTZ(start, venueTZ);
+  const lastMs = scheduleDateMs(ymdInTZ(new Date(end.getTime() - 1), venueTZ));
   const intervals = [];
-  for(let offset = 0; nyseCalendarDateMs(addDaysYMD(first, offset)) <= lastMs; offset++){
-    const window = nyseCoreWindow(addDaysYMD(first, offset));
+  for(let offset = 0; scheduleDateMs(addDaysYMD(first, offset)) <= lastMs; offset++){
+    const window = windowForDay(addDaysYMD(first, offset));
     if(!window.start) continue;
     const left = Math.max(start, window.start);
     const right = Math.min(end, window.end);
@@ -1224,17 +1224,17 @@ function nyseIntervalsForDisplayDay(now, displayTZ){
   return intervals;
 }
 
-function nextNyseEvent(now, displayTZ){
-  const nyseDay = ymdInTZ(now, NYSE_TZ);
-  const displayDay = nyseCalendarDateMs(ymdInTZ(now, displayTZ));
+function nextScheduledEvent(now, displayTZ, venueTZ, windowForDay){
+  const venueDay = ymdInTZ(now, venueTZ);
+  const displayDay = scheduleDateMs(ymdInTZ(now, displayTZ));
   for(let i = 0; i < 7; i++){
-    const window = nyseCoreWindow(addDaysYMD(nyseDay, i));
+    const window = windowForDay(addDaysYMD(venueDay, i));
     if(!window.start || window.end <= now) continue;
     const opens = window.start > now;
     const date = opens ? window.start : window.end;
     const p = partsInTZ(date, displayTZ);
     return {
-      inDays: (nyseCalendarDateMs(p) - displayDay) / DAY_MS,
+      inDays: (scheduleDateMs(p) - displayDay) / DAY_MS,
       atMin: (p.hour % 24) * 60 + p.minute,
       atMs: date.getTime(),
       kind: opens ? 'opens' : 'closes'
@@ -1243,9 +1243,21 @@ function nextNyseEvent(now, displayTZ){
   return null;
 }
 
+const isForexSession = session => MARKETS.forex.sessions.includes(session);
+function forexWindow(session, ymd){
+  const day = new Date(scheduleDateMs(ymd)).getUTCDay();
+  // Match the overlap planner: these are typical venue-local weekday windows, not live or holiday-adjusted.
+  if(day === 0 || day === 6) return {};
+  return {
+    start: scheduleWallTime(ymd, session.open.h, session.open.m, session.tz),
+    end: scheduleWallTime(ymd, session.close.h, session.close.m, session.tz)
+  };
+}
+
 /* ---------- Session calculations ---------- */
 function sessionIntervalsForDisplayDay(session, displayTZ, baseDate){
-  if(session.id === "nyse") return nyseIntervalsForDisplayDay(baseDate, displayTZ);
+  if(session.id === "nyse") return scheduledIntervalsForDisplayDay(baseDate, displayTZ, NYSE_TZ, nyseCoreWindow);
+  if(isForexSession(session)) return scheduledIntervalsForDisplayDay(baseDate, displayTZ, session.tz, day => forexWindow(session, day));
   const ymd = ymdInTZ(baseDate, displayTZ);
 
   const startWall = {year: ymd.year, month: ymd.month, day: ymd.day, hour: session.open.h, minute: session.open.m, second:0};
@@ -1302,7 +1314,11 @@ function isOpenNow(session, displayTZ, now){
   if(session.continuous) return {state:"continuous", next:null};
   if(session.id === "nyse"){
     const {start, end} = nyseCoreWindow(ymdInTZ(now, NYSE_TZ));
-    return {state: start && now >= start && now < end ? "open" : "closed", next: nextNyseEvent(now, displayTZ)};
+    return {state: start && now >= start && now < end ? "open" : "closed", next: nextScheduledEvent(now, displayTZ, NYSE_TZ, nyseCoreWindow)};
+  }
+  if(isForexSession(session)){
+    const {start, end} = forexWindow(session, ymdInTZ(now, session.tz));
+    return {state: start && now >= start && now < end ? "open" : "closed", next: nextEventForSession(session, displayTZ, now)};
   }
   const ints = sessionIntervalsForDisplayDay(session, displayTZ, now);
   if(!ints.length) return {state:'closed', next: null};
@@ -1322,7 +1338,8 @@ function isOpenNow(session, displayTZ, now){
 
 function nextEventForSession(session, displayTZ, now){
   if(session.continuous) return null;
-  if(session.id === "nyse") return nextNyseEvent(now, displayTZ);
+  if(session.id === "nyse") return nextScheduledEvent(now, displayTZ, NYSE_TZ, nyseCoreWindow);
+  if(isForexSession(session)) return nextScheduledEvent(now, displayTZ, session.tz, day => forexWindow(session, day));
   const todayInts = sessionIntervalsForDisplayDay(session, displayTZ, now);
   const todayBreaks = breakIntervalsForDisplayDay(session, displayTZ, now);
   const nowMin = minutesSinceMidnightInTZ(now, displayTZ);
@@ -1372,6 +1389,7 @@ function computeNextGlobalChange(activeKey, displayTZ, now){
   if(!events.length) return null;
 
   events.sort((a,b)=>{
+    if(a.atMs != null && b.atMs != null) return a.atMs - b.atMs;
     const ta = a.atMin + a.inDays*1440;
     const tb = b.atMin + b.inDays*1440;
     return ta - tb;
@@ -1458,7 +1476,7 @@ function renderList(activeKey, displayTZ, now){
     } else if(s.id === "nyse" && ints.length){
       openStr = minutesToHM(ints[0].startMin);
       closeStr = minutesToHM(ints[ints.length - 1].endMin);
-    } else if(ints.length){
+    } else if(ints.length && !isForexSession(s)){
       const ymd = ymdInTZ(now, displayTZ);
       const openUtc = zonedWallTimeToUtcDate({year: ymd.year, month: ymd.month, day: ymd.day, hour:s.open.h, minute:s.open.m, second:0}, s.tz);
       let closeUtc = zonedWallTimeToUtcDate({year: ymd.year, month: ymd.month, day: ymd.day, hour:s.close.h, minute:s.close.m, second:0}, s.tz);
@@ -1499,7 +1517,7 @@ function renderList(activeKey, displayTZ, now){
       kv.appendChild(b); kv.appendChild(d);
     };
 
-    addKV('LOCAL', `${openStr} → ${closeStr}`);
+    addKV('LOCAL', isForexSession(s) && ints.length ? ints.map(i => `${minutesToHM(i.startMin)} → ${minutesToHM(i.endMin)}`).join(' · ') : `${openStr} → ${closeStr}`);
     addKV('EXCHANGE', `${s.tz}`);
 
     let nextTxt = s.continuous ? 'No scheduled close in this model' : '—';
@@ -1547,7 +1565,8 @@ function renderList(activeKey, displayTZ, now){
       const title = document.createElement('b'); title.textContent = 'MODE';
       const val = document.createElement('div');
       val.textContent = s.continuous ? 'Typical spot schedule; venue maintenance may vary.'
-        : s.id === 'nyse' ? nyseCoreWindow(ymdInTZ(now, NYSE_TZ)).note : 'Continuous session (no break)';
+        : s.id === 'nyse' ? nyseCoreWindow(ymdInTZ(now, NYSE_TZ)).note
+        : isForexSession(s) ? 'Venue weekday model. Not holiday-adjusted.' : 'Continuous session (no break)';
       kv2.appendChild(title); kv2.appendChild(val);
       right.appendChild(kv2);
     }
