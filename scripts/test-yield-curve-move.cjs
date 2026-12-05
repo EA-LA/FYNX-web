@@ -137,3 +137,27 @@ test('lesson page carries the box, its assets and the generator config', () => {
   assert.ok(html.includes('<a href="#ycBox">Try the numbers</a>'));
   for (const id of ['ycY2a', 'ycY10a', 'ycY5a', 'ycY2b', 'ycY10b', 'ycY5b', 'ycDurS', 'ycDurL', 'ycStatus', 'ycMove', 'ycSpread', 'ycShort', 'ycLong', 'ycRows', 'ycNote', 'ycSaveMsg']) assert.ok(html.includes(`id="${id}"`), id);
 });
+
+
+test('small opposing moves are twists, not parallel rises or falls', () => {
+  const cases = [
+    [-2, 2, 'Steepening twist', 1],
+    [2, -2, 'Flattening twist', -1],
+    [-1, 1, 'Steepening twist', 1],
+    [1, -1, 'Flattening twist', -1],
+    [-2.5, 2.5, 'Steepening twist', 1],
+  ];
+  for (const [d2, d10, label, steeper] of cases) {
+    const move = Y.classify(d2, d10);
+    assert.equal(move.label, label);
+    assert.equal(move.steeper, steeper);
+    assert.equal(move.twist, true);
+  }
+  const { x, r } = run(['4.00', '4.50', '', '4.02', '4.48', '']);
+  assert.equal(r.move.label, 'Flattening twist');
+  assert.equal(r.change, -4);
+  assert.match(Y.explain(x, r).join(' '), /opposite directions/);
+  assert.equal(Y.classify(2, 3).label, 'Roughly parallel rise');
+  assert.equal(Y.classify(-2, -3).label, 'Roughly parallel fall');
+  assert.equal(Y.classify(-0.4, 0.4).label, 'Little change');
+});
