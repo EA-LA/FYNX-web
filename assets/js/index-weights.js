@@ -27,7 +27,8 @@
 
   // Positive or signed decimal; accepts 1,234.5, $ and % signs, a leading + and the minus sign −.
   function parseNumber(text, signed) {
-    let s = String(text == null ? '' : text).trim().replace(/[$%\s]/g, '').replace(/−/g, '-');
+    let s = String(text == null ? '' : text).trim().replace(/−/g, '-');
+    s = signed ? s.replace(/\s*%$/, '') : s.replace(/^\$\s*/, '');
     if (!s) return NaN;
     const re = signed ? /^[+-]?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$|^[+-]?\.\d+$/ : /^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$|^\.\d+$/;
     if (!re.test(s)) return NaN;
