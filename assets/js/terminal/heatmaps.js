@@ -96,6 +96,14 @@
     }
   }
   function tileSVG(w, h) { const sv = svg('svg', {viewBox: `0 0 ${w} ${h}`, width: '100%', height: '100%', class: 'hm-svg', role: 'img'}); return sv; }
+  function bindTileAction(node, activate) {
+    node.addEventListener('click', activate);
+    node.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      if (!event.repeat) activate();
+    });
+  }
   function tile(sv, r, {label, sub, fill, title, onClick, labelMin = 26}) {
     const g = svg('g', {class: 'hm-tile', tabindex: '0', role: 'button', 'aria-label': title});
     g.append(svg('rect', {x: r.x + 0.5, y: r.y + 0.5, width: Math.max(0, r.w - 1), height: Math.max(0, r.h - 1), fill}));
@@ -105,7 +113,7 @@
       if (sub && r.h > fs * 2.4 && r.w > 34) { const s2 = svg('text', {x: r.x + r.w / 2, y: r.y + r.h / 2 + fs * 0.95, 'text-anchor': 'middle', 'font-size': (fs * 0.72).toFixed(1), class: 'hm-s', 'data-fit': Math.max(0, r.w - 6).toFixed(0)}); s2.textContent = sub; g.append(s2); }
     }
     const tt = svg('title'); tt.textContent = title; g.append(tt);
-    g.addEventListener('click', onClick); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } });
+    bindTileAction(g, onClick);
     sv.append(g); return g;
   }
   const openSym = (sym, name) => T.setSymbol ? T.setSymbol({symbol: sym, name}) : focusOn(sym);
@@ -137,7 +145,7 @@
         if (r > 11) { const fs = Math.max(8, Math.min(20, r / 2.2)); const t = svg('text', {x: cx, y: cy + (r > 22 ? -fs * 0.15 : fs * 0.35), 'text-anchor': 'middle', 'font-size': fs.toFixed(1), class: 'hm-l', 'data-fit': (r * 1.7).toFixed(0)}); t.textContent = p.sym; g.append(t);
           if (r > 22) { const s2 = svg('text', {x: cx, y: cy + fs * 0.95, 'text-anchor': 'middle', 'font-size': (fs * 0.72).toFixed(1), class: 'hm-s'}); s2.textContent = pct(p.chg); g.append(s2); } }
         const tt = svg('title'); tt.textContent = `${p.name} (${p.sym}) · ${pct(p.chg)} · ${big(p.cap)} · ${p.industry}`; g.append(tt);
-        const go = () => openSym(p.sym, p.name); g.addEventListener('click', go); g.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+        bindTileAction(g, () => openSym(p.sym, p.name));
         sv.append(g);
       }
       box.append(sv); fitText(sv);

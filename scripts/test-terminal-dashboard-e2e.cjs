@@ -77,6 +77,7 @@ function equities() {
 function scanner() {
   const rows = STOCKS.filter(s => s[0] !== 'BRK-B').map(([s, n, sec, ind, capv, chg], i) => [s, n, closesFor(i, chg).p, chg, 1e7 + i * 1e6, capv, 'Technology', ind, 'United States', null, []]);
   rows.push(['ZZZP', 'Penny Rocket Corp', 0.5, 80, 5e8, 1e7, 'Technology', 'x', 'United States', null, []], ['UPUP', 'Up Up Inc.', 12.5, 25.5, 4e6, 2e9, 'Industrials', 'x', 'United States', null, []], ['DOWN', 'Down Co', 8.2, -18.2, 3e6, 1e9, 'Industrials', 'x', 'United States', null, []], ['TSM', 'Taiwan Semiconductor', 342.34, 0, 2e7, 1.78e12, 'Technology', 'Semis', 'Taiwan', null, []]);
+  for (const row of rows) if (['NVDA', 'MSFT'].includes(row[0])) row[10] = ['ai'];
   return {version: 1, generatedAt: new Date(NOW).toISOString(), stocks: {fields: ['symbol', 'name', 'price', 'changePct', 'volume', 'marketCap', 'sector', 'industry', 'country', 'ipoYear', 'themes'], rows}, etfs: {rows: []}, crypto: {rows: []}};
 }
 function markets() {
@@ -769,3 +770,27 @@ test('Terminal menu places a late Plan first and restores original full-size hea
     assert.deepEqual(errors,[]);
   } finally { await ctx.close(); }
 });
+
+for (const width of [1365, 390]) {
+  test(`Terminal AI heatmap bubbles support Space and the existing activation at ${width}px`, async () => {
+    const phone = width === 390, hash = '#heatmaps/aimap';
+    const {ctx, page, errors} = await boot({width, height: 900, phone, hash});
+    try {
+      const bubbles = page.locator('#fx-page .hm-bubble');
+      const nvda = bubbles.filter({has: page.locator('title', {hasText: 'NVDA'})});
+      await nvda.waitFor();
+      await nvda.focus();
+      assert.equal(await nvda.evaluate(node => node === document.activeElement), true);
+      await page.keyboard.press('Space');
+      assert.equal(new URL(page.url()).searchParams.get('sym'), 'NVDA');
+      await page.goto(ORIGIN + '/terminal.html' + hash);
+      await page.clock.runFor(2000);
+      const msft = bubbles.filter({has: page.locator('title', {hasText: 'MSFT'})});
+      await msft.waitFor();
+      if (phone) await msft.tap();
+      else await msft.press('Enter');
+      assert.equal(new URL(page.url()).searchParams.get('sym'), 'MSFT');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+}
