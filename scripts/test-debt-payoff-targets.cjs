@@ -9,7 +9,7 @@ const { JSDOM } = require("jsdom");
 const html = fs.readFileSync(path.resolve(__dirname, "../tools/debt-payoff.html"), "utf8");
 const pick = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return html.slice(i, j); };
 const src = pick("    function formatCurrency(value){", "    function resetOutput(){")
-  + pick("    function simulatePayoff(loan, monthlyRate, payment){", "    function renderFasterOptions(")
+  + pick("    const MAX_PAYOFF_MONTHS =", "    function renderFasterOptions(")
   + pick("    function paymentForMonths(loan, monthlyRate, n){", "    function calculatePayoff(){");
 assert.ok(html.includes('id="targetList"'), "target list must be on the page");
 

@@ -720,9 +720,11 @@
     }
 
     // Months and interest for a fixed payment (same monthly model as the schedule below).
+    const MAX_PAYOFF_MONTHS = 1200;
+
     function simulatePayoff(loan, monthlyRate, payment){
       let balance = loan, months = 0, interestTotal = 0, paid = 0;
-      while (balance > 0.005 && months < 1200) {
+      while (balance > 0.005 && months < MAX_PAYOFF_MONTHS) {
         months++;
         const interest = balance * monthlyRate;
         const pay = Math.min(payment, balance + interest);
@@ -770,7 +772,7 @@
         if (balance <= 0.005) return { months: 0, interest: 0 };
         if (monthlyPayment <= balance * rate) return null;
         const payoff = simulatePayoff(balance, rate, monthlyPayment);
-        return payoff && payoff.months < 1200 && Number.isFinite(payoff.interest) ? payoff : null;
+        return payoff && Number.isFinite(payoff.interest) ? payoff : null;
       }
       function describe(payoff, balance){
         if (payoff) return payoff.months === 0
@@ -919,9 +921,8 @@
       let rows = "";
       const csvRows = [];
       let allRowsFinite = true;
-      const maxMonths = 1200;
 
-      while (balance > 0.005 && month < maxMonths) {
+      while (balance > 0.005 && month < MAX_PAYOFF_MONTHS) {
         month++;
         const startingBalance = balance;
         const interest = balance * monthlyRate;
@@ -952,7 +953,7 @@
         `;
       }
 
-      if (month >= maxMonths) {
+      if (balance > 0.005) {
         resetOutput();
         statusEl.className = "result-status error";
         statusEl.textContent = "Calculation exceeded the allowed range. Please increase the payment.";
@@ -975,11 +976,16 @@
       summaryEl.textContent = `A ${formatCurrency(originalLoan)} debt at ${annualRate.toFixed(2)}% interest with monthly payments of ${formatCurrency(monthlyPaymentInput)} will be paid off in ${plural(month, "month")} (${yearsRounded} years). You will pay ${formatCurrency(totalInterest)} in interest and ${formatCurrency(totalPaid)} in total.`;
 
       const extraUsed = monthlyPaymentInput - basePayment;
+      const baseCannotReduceBalance = basePayment <= firstMonthInterest;
+      const plainPlan = baseCannotReduceBalance ? null : simulatePayoff(originalLoan, monthlyRate, basePayment);
+      const beyondLimit = `the payoff takes longer than the ${MAX_PAYOFF_MONTHS.toLocaleString("en-US")}-month calculation limit.`;
       if (extraUsed > 0) {
-        const plain = simulatePayoff(originalLoan, monthlyRate, basePayment);
-        summaryEl.textContent += plain
-          ? ` Without the ${formatCurrency(extraUsed)} extra it would take ${plural(plain.months, "month")} and ${formatCurrency(plain.interest)} in interest, so the extra saves ${plural(plain.months - month, "month")} and ${formatCurrency(Math.max(0, plain.interest - totalInterest))}.`
-          : ` Without the ${formatCurrency(extraUsed)} extra, ${formatCurrency(basePayment)} does not cover the monthly interest, so the debt would never be paid off.`;
+        const withoutExtra = ` Without the ${formatCurrency(extraUsed)} extra`;
+        summaryEl.textContent += plainPlan
+          ? `${withoutExtra} it would take ${plural(plainPlan.months, "month")} and ${formatCurrency(plainPlan.interest)} in interest, so the extra saves ${plural(plainPlan.months - month, "month")} and ${formatCurrency(Math.max(0, plainPlan.interest - totalInterest))}.`
+          : withoutExtra + (baseCannotReduceBalance
+            ? `, ${formatCurrency(basePayment)} does not reduce the balance after monthly interest, so the debt would never be paid off.`
+            : `, ${beyondLimit}`);
       }
       if (targetMonths > 0) {
         const targetPay = paymentForMonths(originalLoan, monthlyRate, targetMonths);
@@ -988,9 +994,8 @@
           ? ` Your target of ${termLabel(targetMonths)} is on track: you finish ${month === targetMonths ? "right on time" : plural(targetMonths - month, "month") + " early"}.`
           : ` To be debt-free in ${termLabel(targetMonths)} you would pay ${formatCurrency(targetPay)} a month, ${formatCurrency(Math.max(0, gap))} more than now.`;
       }
-      const plainPlan = simulatePayoff(originalLoan, monthlyRate, basePayment);
       if (plainPlan) renderFasterOptions(originalLoan, monthlyRate, basePayment, plainPlan, extraUsed);
-      else document.getElementById("fasterList").innerHTML = `<li class="faster-mine"><strong>${formatCurrency(monthlyPaymentInput)}/month (+${formatCurrency(extraUsed)}, your extra)</strong><span>Paid off in ${plural(month, "month")}. Without the extra, the debt would never be paid off.</span></li>`;
+      else document.getElementById("fasterList").innerHTML = `<li class="faster-mine"><strong>${formatCurrency(monthlyPaymentInput)}/month (+${formatCurrency(extraUsed)}, your extra)</strong><span>Paid off in ${plural(month, "month")}. Without the extra, ${baseCannotReduceBalance ? "the debt would never be paid off." : beyondLimit}</span></li>`;
 
       renderTargets(originalLoan, monthlyRate, monthlyPaymentInput, targetMonths);
       scheduleBody.innerHTML = rows;
