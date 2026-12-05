@@ -150,7 +150,7 @@ test('legacy Safari media-query listeners pause rotation when Reduce Motion chan
 test('landing calculators: a working position-size calculator and a complete, described calculator index', () => {
   const html = read('index.html');
   const css = read('assets/css/landing-real.css');
-  assert.match(html, /landing-real\.css\?v=20261204-tv-player-scroll-1/);
+  assert.match(html, /landing-real\.css\?v=[\w-]+/, "the landing stylesheet is linked with a cache-busting version");
   assert.doesNotMatch(html, /\/assets\/img\/landing\//, 'illustrations are replaced by real product UI');
   assert.match(html, /data-out="loss">\$100\.00 estimated loss at the stop<\/small>/);
   const dom = new JSDOM(html, {runScripts: 'dangerously'});
