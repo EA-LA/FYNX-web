@@ -810,6 +810,11 @@
                 <li><span class="rel-k" id="rollSameLabel">Windows with the same sign as all pairs</span><span class="rel-v" id="rollSame">—</span></li>
                 <li><span class="rel-k" id="rollCritLabel">r one window needs to pass the 5% test</span><span class="rel-v" id="rollCrit">—</span></li>
               </ul>
+              <div class="roll-controls">
+                <button class="btn secondary" type="button" id="rollExportBtn" disabled aria-describedby="rollExportHelp rollExportStatus">Download rolling windows CSV</button>
+              </div>
+              <p class="export-status" id="rollExportHelp">Downloads pair ranges and Pearson r for the selected window size. It excludes the entered values and labels and stays on your device.</p>
+              <p class="export-status" id="rollExportStatus" role="status"></p>
               <div class="rel-note">Put the oldest pair first so “last window” means the most recent data. Short windows are noisy: swings smaller than the shaded band (the 5% test level for one window) can happen by chance. This describes your past data only; it is not a forecast.</div>
             </section>
           </div>
@@ -1102,8 +1107,16 @@
 
     const rollCard = document.getElementById("rollCard");
     const rollWindowSel = document.getElementById("rollWindow");
+    const rollExportBtn = document.getElementById("rollExportBtn");
+    const rollExportStatus = document.getElementById("rollExportStatus");
     let rollData = null;
-    function hideRolling(){ rollCard.hidden = true; rollData = null; }
+    let rollExportResult = null;
+    function resetRollingExport(){
+      rollExportResult = null;
+      rollExportBtn.disabled = true;
+      rollExportStatus.textContent = "";
+    }
+    function hideRolling(){ rollCard.hidden = true; rollData = null; resetRollingExport(); }
     function rollRange(win){ return `pairs\u00a0${win.start}\u2060–\u2060${win.end}`; }
     function rollR(win){ return win && win.r !== null ? relR(win.r) : "—"; }
     function drawRolling(res){
@@ -1133,6 +1146,7 @@
       title.textContent = `Rolling ${res.window}-pair correlation from ${rollR(res.first)} (${rollRange(res.first)}) to ${rollR(res.last)} (${rollRange(res.last)}), lowest ${relR(res.min.r)}, highest ${relR(res.max.r)}.`;
     }
     function renderRolling(){
+      resetRollingExport();
       if(!rollData || !window.FynxCorrelationStats || !window.FynxCorrelationStats.rolling){ rollCard.hidden = true; return; }
       const S = window.FynxCorrelationStats;
       const w = Number(rollWindowSel.value);
@@ -1162,6 +1176,8 @@
       else verdict = `The link changed: rolling r ranged from ${relR(res.min.r)} (${rollRange(res.min)}) to ${relR(res.max.r)} (${rollRange(res.max)}), more than ${w}-pair windows usually vary by chance.`;
       document.getElementById("rollVerdict").textContent = verdict + flatNote;
       drawRolling(res);
+      rollExportResult = res;
+      rollExportBtn.disabled = false;
     }
     function showRolling(seriesA, seriesB, labelA, labelB){
       const S = window.FynxCorrelationStats;
@@ -1175,6 +1191,20 @@
       renderRolling();
     }
     rollWindowSel.addEventListener("change", renderRolling);
+    rollExportBtn.addEventListener("click", () => {
+      if(!rollExportResult) return;
+      const { window: pairs, windows } = rollExportResult;
+      const rows = ["First pair,Last pair,Pairs per window,Pearson r,Status"];
+      for(const { start, end, r } of windows){
+        rows.push([start, end, pairs, r === null ? "" : r, r === null ? "Unavailable" : "Available"].join(","));
+      }
+      try {
+        downloadCorrelationCsv("\uFEFF" + rows.join("\r\n") + "\r\n", "fynx-correlation-rolling-windows.csv");
+        rollExportStatus.textContent = `CSV prepared locally: ${windows.length} windows of ${pairs} pairs.`;
+      } catch {
+        rollExportStatus.textContent = "Could not prepare the CSV. Try downloading again.";
+      }
+    });
 
     function invalidateCorrelation(){
       hideReliability();
@@ -1277,18 +1307,25 @@
       document.getElementById(id).addEventListener("input", invalidateCorrelation);
     });
 
+    function downloadCorrelationCsv(csv, filename){
+      const link = document.createElement("a");
+      const objectUrl = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      try {
+        link.href = objectUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      }
+    }
+
     exportCsvBtn.addEventListener("click", () => {
       if(!completedCorrelation) return;
       try {
         const csv = window.FynxCorrelationCSV.makeCsv(completedCorrelation);
-        const objectUrl = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-        const link = document.createElement("a");
-        link.href = objectUrl;
-        link.download = "fynx-correlation-paired-observations.csv";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        downloadCorrelationCsv(csv, "fynx-correlation-paired-observations.csv");
         exportStatus.textContent = "CSV prepared locally. Nothing was sent to a server.";
       } catch (error) {
         exportStatus.textContent = "CSV export could not be prepared. Recalculate and try again.";
