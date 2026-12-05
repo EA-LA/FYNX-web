@@ -262,3 +262,19 @@ test('control clicks keep focus, while a tap on blank space can dismiss a text i
   fire('tapDismiss', 'click', { detail: 1 });
   assert.equal(document.activeElement, null);
 });
+
+
+test('losing streak reports no qualifying run when even one loss is below 50%', () => {
+  const { el, calculate } = boot();
+  for (const [win, chance] of [['99.9', 'about 10%'], ['99.5', 'about 39%'], ['99.999', 'less than 1%'], ['99.31', 'less than 50%']]) {
+    el('winRate').value = win;
+    calculate();
+    assert.equal(el('streakOut').textContent, 'No run reaches 50%', win);
+    assert.ok(el('streakNote').textContent.includes(chance), win);
+    assert.match(el('streakNote').textContent, /losses remain possible/);
+  }
+  el('winRate').value = '99.3';
+  calculate();
+  assert.equal(el('streakOut').textContent, '1 in a row');
+  assert.match(el('streakNote').textContent, /at least 1 losses/);
+});
