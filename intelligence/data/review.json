@@ -1,6 +1,14 @@
 {
- "generatedAt": "2026-12-05T01:02:31.535Z",
+ "generatedAt": "2026-12-05T10:51:42.131Z",
  "items": [
+  {
+   "reason": "sensitive subject",
+   "title": "Warren Buffett Dies, Payrolls Turn Negative, Bitcoin Sinks: This Week On Wall Street - Apple (NASDAQ:AAPL",
+   "sources": [
+    "Benzinga"
+   ],
+   "at": "2026-12-05T10:51:42.131Z"
+  },
   {
    "reason": "sensitive subject",
    "title": "Nvidia CEO Jensen Huang Faces Bipartisan Senate Grilling Over Alleged Chinese AI Chip Smuggling, National Security Failures and Trump’s Intervention",
@@ -25,25 +33,6 @@
     "MarketWatch"
    ],
    "at": "2026-12-03T07:41:27.479Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Investing Legend Warren Buffett Dies At 96",
-   "sources": [
-    "NDTV",
-    "Forbes",
-    "Yahoo Finance",
-    "Chosunbiz",
-    "Yahoo Finance Australia",
-    "CNBC",
-    "The Motley Fool",
-    "DD India",
-    "Yahoo News Singapore",
-    "The Economic Times",
-    "Outlook Luxe",
-    "Global Banking & Finance Review"
-   ],
-   "at": "2026-12-02T05:53:06.967Z"
   }
  ]
 }
