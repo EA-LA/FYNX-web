@@ -7,7 +7,7 @@
   const fields = ['entryPrice','stopLoss','stock-exit-total','stock-exit-first','stock-exit-target-one','stock-exit-target-two'].map(byId);
   const status = byId('stock-exit-status');
   const results = byId('stock-exit-results');
-  const metrics = ['stock-exit-both','stock-exit-reverse','stock-exit-stop'].map(byId);
+  const metrics = ['stock-exit-both','stock-exit-reverse','stock-exit-stop','stock-exit-breakeven'].map(byId);
   const maxPrice = new Decimal('1000000000');
   const maxShares = new Decimal('1000000');
 
@@ -49,9 +49,16 @@
 
     const remainder = total.minus(first);
     const firstProfit = targetOneMove.times(first);
+    const stopMove = move(stop);
     metrics[0].textContent = pnl(firstProfit.plus(targetTwoMove.times(remainder)));
-    metrics[1].textContent = pnl(firstProfit.plus(move(stop).times(remainder)));
-    metrics[2].textContent = pnl(move(stop).times(total));
+    metrics[1].textContent = pnl(firstProfit.plus(stopMove.times(remainder)));
+    metrics[2].textContent = pnl(stopMove.times(total));
+    // With x shares at target one, P/L = x × gain − (total − x) × loss.
+    const loss = stopMove.negated();
+    const minimum = total.times(loss).dividedBy(targetOneMove.plus(loss)).ceil();
+    metrics[3].textContent = minimum.gte(total)
+      ? `You would need to exit all ${total} shares at the first target, leaving none for the second.`
+      : `${minimum} of ${total} shares`;
     status.textContent = `${direction > 0 ? 'Long' : 'Short'} model: ${first} shares at the first target, ${remainder} at the second. Gross profit or loss:`;
     results.hidden = false;
   });
