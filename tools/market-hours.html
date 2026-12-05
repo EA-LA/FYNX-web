@@ -762,6 +762,8 @@
         <label for="fx-overlap-date">Date (UTC)<input id="fx-overlap-date" type="date" min="2000-01-01" max="2100-12-31" required></label>
       </fieldset>
       <button class="btn" id="fx-overlap-run" type="submit" disabled>Find overlap</button>
+      <button class="btn" id="fx-overlap-next" type="submit" disabled aria-describedby="fx-overlap-next-note">Find next overlap</button>
+      <p id="fx-overlap-next-note">Search up to 14 UTC days after the selected date for the next modeled overlap.</p>
     </form>
     <p id="fx-overlap-result" role="status" aria-live="polite" aria-atomic="true"></p>
     <p id="fx-overlap-limits">Uses modeled local weekday hours and daylight saving time. It is not a live status check and does not account for holidays, broker schedules, or interruptions.</p>
@@ -1661,7 +1663,7 @@ setInterval(tickClock, 15000);
 setInterval(tickMain, 30000);
 </script>
 
-<script src="/assets/js/fx-session-overlap.js?v=20261128-calendar-1"></script>
+<script src="/assets/js/fx-session-overlap.js?v=20261204-next-1"></script>
 <footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
 </body>
 </html>
