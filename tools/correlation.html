@@ -448,10 +448,15 @@
       overflow:auto;
       margin-top:1rem;
     }
-    table{
+    html body[data-fynx-layout] .table-wrap:focus-visible{outline-offset:-3px}
+    .table-wrap > table{
+      display:table;
       width:100%;
       border-collapse:collapse;
-      min-width:640px;
+      min-width:340px;
+      max-width:none;
+      table-layout:fixed;
+      overflow-wrap:anywhere;
     }
     th,td{
       padding:.9rem .85rem;
@@ -459,7 +464,7 @@
       text-align:center;
       font-size:.94rem;
     }
-    th{
+    thead th{
       background:var(--panel-bg);
       position:sticky;
       top:0;
@@ -753,23 +758,23 @@
               </div>
             </div>
 
-            <div class="table-wrap">
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Correlation matrix">
               <table>
                 <thead>
                   <tr>
-                    <th>Pair / Asset</th>
-                    <th id="headA">Series A</th>
-                    <th id="headB">Series B</th>
+                    <th scope="col">Pair / Asset</th>
+                    <th scope="col" id="headA">Series A</th>
+                    <th scope="col" id="headB">Series B</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td id="rowA">Series A</td>
+                    <th scope="row" id="rowA">Series A</th>
                     <td class="matrix-diagonal"><span class="corr-cell corr-flat">—</span></td>
                     <td id="matrixAB"><span class="corr-cell corr-flat">—</span></td>
                   </tr>
                   <tr>
-                    <td id="rowB">Series B</td>
+                    <th scope="row" id="rowB">Series B</th>
                     <td id="matrixBA"><span class="corr-cell corr-flat">—</span></td>
                     <td class="matrix-diagonal"><span class="corr-cell corr-flat">—</span></td>
                   </tr>
