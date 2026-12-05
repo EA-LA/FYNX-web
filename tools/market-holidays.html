@@ -260,7 +260,15 @@
     /* Heatmap table */
     .tableWrap{overflow:auto;border:1px solid rgba(255, 255, 255, .10);border-radius:18px}
     body:not(.dark-mode) .tableWrap{border:1px solid rgba(0, 0, 0, .10)}
-    table{width:100%;min-width:900px;border-collapse:collapse}
+    .tableWrap:focus-visible{outline:2px solid #fff;outline-offset:3px}
+    body:not(.dark-mode) .tableWrap:focus-visible{outline-color:#161616}
+    table{width:100%;min-width:900px;border-collapse:separate;border-spacing:0}
+    .tableWrap th:first-child{
+      position:sticky;inset-inline-start:0;z-index:1;background:#121212;color:#e2e2e2;
+      border-inline-end:1px solid #494949;
+    }
+    body:not(.dark-mode) .tableWrap th:first-child{background:#f3f3f3;color:#242424;border-inline-end-color:#c3c3c3}
+    #holidayHeatmapTitle{font-size:1.6rem;font-weight:300;margin-bottom:.8rem}
     thead{background:rgba(255, 255, 255, .04)}
     body:not(.dark-mode) thead{background:rgba(0, 0, 0, .03)}
     th,td{padding:.9rem .7rem;border-bottom:1px solid rgba(255, 255, 255, .10)}
@@ -582,24 +590,22 @@
 
     <!-- Heatmap -->
     <div class="section hidden" id="secHeatmap">
-      <div style="font-size:1.6rem;font-weight:300;margin-bottom:.8rem">
-        Annual Holiday Distribution (<span id="heatYear">2026</span>)
-      </div>
-      <div class="tableWrap">
-        <table>
+      <h2 id="holidayHeatmapTitle">Annual Holiday Distribution (<span id="heatYear">2026</span>)</h2>
+      <div class="tableWrap" role="region" aria-label="Scrollable holiday counts by month" aria-describedby="holidayHeatmapHelp" tabindex="0">
+        <table aria-labelledby="holidayHeatmapTitle">
           <thead>
             <tr>
-              <th>Region</th>
-              <th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>May</th><th>Jun</th>
-              <th>Jul</th><th>Aug</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th>
+              <th scope="col">Region</th>
+              <th scope="col">Jan</th><th scope="col">Feb</th><th scope="col">Mar</th><th scope="col">Apr</th><th scope="col">May</th><th scope="col">Jun</th>
+              <th scope="col">Jul</th><th scope="col">Aug</th><th scope="col">Sep</th><th scope="col">Oct</th><th scope="col">Nov</th><th scope="col">Dec</th>
             </tr>
           </thead>
           <tbody id="heatBody"></tbody>
         </table>
       </div>
-      <div style="margin-top:.8rem;opacity:.60;font-size:.8rem">
-        Heatmap counts events matching your Region, Market Type and High Impact filters for the selected year. Each cell shows the number of events.
-      </div>
+      <p id="holidayHeatmapHelp" style="margin-top:.8rem;opacity:.72;font-size:.8rem">
+        Heatmap counts events matching your Region, Market Type and High Impact filters for the selected year. Each cell shows the number of events. On narrow screens, swipe across the table or focus it and use the left and right arrow keys. Region names stay in view.
+      </p>
     </div>
 
     <!-- Trading Notes -->
