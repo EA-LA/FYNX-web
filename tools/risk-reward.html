@@ -871,8 +871,15 @@
             ? `${winsTxt} this setup gains about ${Math.abs(expectancy).toFixed(2)}R per trade on average (${Math.abs(expectancy).toFixed(2)} × your risk), before costs.`
             : `${winsTxt} this setup loses about ${Math.abs(expectancy).toFixed(2)}R per trade on average. You need more than ${(100 / (1 + rr)).toFixed(1)}% wins at this R:R, before costs.`;
         const streak = likelyLosingStreak(p, 100);
-        el.streakOut.textContent = `${streak.k} in a row`;
-        el.streakNote.textContent = `${winsTxt}, there is about a ${Math.round(streak.prob * 100)}% chance of at least ${streak.k} losses in a row somewhere in 100 trades (−${streak.k}R if you risk the same each time). Size each trade so that run is survivable.`;
+        if (streak.k === 0) {
+          const pct = Math.round(streak.prob * 100);
+          const chance = pct === 0 ? "less than 1%" : pct === 50 ? "less than 50%" : `about ${pct}%`;
+          el.streakOut.textContent = "No run reaches 50%";
+          el.streakNote.textContent = `The chance of at least one loss in 100 independent trades is ${chance}. No losing run is more likely than not under this model, but losses remain possible.`;
+        } else {
+          el.streakOut.textContent = `${streak.k} in a row`;
+          el.streakNote.textContent = `${winsTxt}, there is about a ${Math.round(streak.prob * 100)}% chance of at least ${streak.k} losses in a row somewhere in 100 trades (−${streak.k}R if you risk the same each time). Size each trade so that run is survivable.`;
+        }
       }
     }
 
@@ -893,6 +900,9 @@
     // Longest losing run that is more likely than not (chance >= 50%) over n trades.
     function likelyLosingStreak(winP, n){
       const lossP = 1 - winP; let k = 1, prob = lossRunChance(lossP, n, 1);
+      // When even one loss is below the threshold, there is no qualifying run.
+      // In that case retain the probability of at least one loss for the explanation.
+      if (prob < 0.5) return {k: 0, prob};
       while (k < n){ const nextProb = lossRunChance(lossP, n, k + 1); if (nextProb < 0.5) break; k++; prob = nextProb; }
       return {k, prob};
     }
