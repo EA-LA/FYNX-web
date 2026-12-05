@@ -356,6 +356,18 @@ console.log('Market Holidays heatmap regression checks passed');
     get('clearHolidayFilters').click();
     assert.equal(visible(), true);
     assert.equal(next(), 'Day After Thanksgiving (Early Close)');
+    // A user can interact before a throttled background timer runs.
+    now = new NativeDate(2026, 10, 28, 0, 1).getTime();
+    choose('marketSel', 'Stocks');
+    assert.equal(visible(), true);
+    assert.notEqual(next(), 'Day After Thanksgiving (Early Close)', 'filter changes must read the current day before the timer fires');
+    choose('marketSel', 'all');
+    assert.notEqual(next(), 'Day After Thanksgiving (Early Close)');
+
+    // Independently check the periodic refresh after a clock correction.
+    now = new NativeDate(2026, 10, 27, 12).getTime();
+    tick();
+    assert.equal(next(), 'Day After Thanksgiving (Early Close)');
     now = new NativeDate(2026, 10, 28, 0, 1).getTime();
     tick();
     assert.notEqual(next(), 'Day After Thanksgiving (Early Close)', 'the local calendar date was advanced');
