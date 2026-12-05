@@ -474,6 +474,7 @@
     };
 
     let selectedCategory = "all";
+    let attemptCategory = "all";
     let activeQuestions = [];
     let currentIndex = 0;
     let selectedAnswers = [];
@@ -543,9 +544,9 @@
     }
 
     function getPool(){
-      return selectedCategory === "all"
+      return attemptCategory === "all"
         ? QUIZ_BANK
-        : QUIZ_BANK.filter(q => q.category === selectedCategory);
+        : QUIZ_BANK.filter(q => q.category === attemptCategory);
     }
 
     let activeAttempt = null;
@@ -556,7 +557,8 @@
     }
 
     function startQuiz(){
-      activeAttempt = {attempt:crypto.randomUUID(),topic:selectedCategory==='all'?'general':selectedCategory};
+      attemptCategory = selectedCategory;
+      activeAttempt = {attempt:crypto.randomUUID(),topic:attemptCategory==='all'?'general':attemptCategory};
       window.dispatchEvent(new CustomEvent('fynx:quiz-started',{detail:activeAttempt}));
       beginQuestions(shuffle(getPool()).slice(0, 10));
     }
@@ -574,11 +576,11 @@
       practiceMissedBtn.hidden = true;
       currentIndex = 0;
       selectedAnswers = Array(activeQuestions.length).fill(null);
-      quizTitle.textContent = practice ? "Practice missed questions" : CATEGORY_LABELS[selectedCategory] + " Quiz";
+      quizTitle.textContent = practice ? "Practice missed questions" : CATEGORY_LABELS[attemptCategory] + " Quiz";
       quizSubtitle.textContent = practice
         ? "Revisit only the questions you missed. This practice score is not saved."
         : "10 randomized questions. Review every answer at the end.";
-      selectedCategoryLabel.textContent = "Category: " + CATEGORY_LABELS[selectedCategory];
+      selectedCategoryLabel.textContent = "Category: " + CATEGORY_LABELS[attemptCategory];
       resultsSection.classList.remove("active");
       quizSection.classList.add("active");
       renderQuestion();
@@ -708,7 +710,10 @@
       activeAttempt = null;
       beginQuestions(missedQuestions, true);
     });
-    retryBtn.addEventListener("click", startQuiz);
+    retryBtn.addEventListener("click", () => {
+      setSelectedCategory(attemptCategory);
+      startQuiz();
+    });
     newSetupBtn.addEventListener("click", () => {
       resultsSection.classList.remove("active");
       focusQuizStage(document.getElementById("quizSetupHeading"));
