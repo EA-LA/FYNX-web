@@ -45,6 +45,17 @@ ok(outcomes.beats === 2 && outcomes.beatN === 0 && near(outcomes.missReact, outc
 ok(st.rho > 0.8 && st.rhoN === 5, `tone ranks with reactions: rho ${st.rho.toFixed(2)}`);
 ok(near(E.spearman([1, 2, 3, 4], [10, 20, 30, 40]), 1) && near(E.spearman([1, 2, 3, 4], [4, 3, 2, 1]), -1) && Number.isNaN(E.spearman([1, 2], [1, 2])), 'Spearman rank correlation edge cases');
 
+// Pearson correlation of average ranks: [.5,.5,2,3] and [0,1.5,1.5,3].
+const tx = [1, 1, 2, 3], ty = [1, 2, 2, 3], reorder = [3, 1, 0, 2];
+ok(near(E.spearman(tx, ty), 5 / 6), 'shared ranks for ties give the hand-computed 5/6');
+ok(near(E.spearman(reorder.map(i => tx[i]), reorder.map(i => ty[i])), 5 / 6), 'a common reorder cannot change a tied-rank correlation');
+ok(Number.isNaN(E.spearman([0, 0, 0, 0], ty)), 'constant tone has no defined rank correlation');
+ok(Number.isNaN(E.spearman(tx, [1, 1, 1, 1])), 'constant reaction has no defined rank correlation');
+ok(near(E.spearman([1, 2, 3, 4], [2, 4, 1, 3]), 0), 'a real zero correlation is not missing');
+ok(Number.isNaN(E.spearman(tx, [1, 3, 4])) && Number.isNaN(E.spearman([NaN, 1, 2, 3], ty)), 'misaligned or non-finite ranks are undefined');
+const badTone = E.study({...d, releases:d.releases.map((r, i) => i === 0 ? {...r, tone:{...r.tone, tone:null}} : r)}, B, SPY);
+ok(badTone.rows.length === 5 && badTone.rhoN === 4 && Number.isFinite(badTone.rho), 'comparison counts only finite matched tone and reaction while retaining the history row');
+
 // Next date: the calendar wins; otherwise estimated from the usual spacing, always in the future.
 const dateFromNow = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 const scheduledDate = dateFromNow(4);
