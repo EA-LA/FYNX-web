@@ -80,3 +80,45 @@ test('the public tool directory links to the original currency tool',t=>{
   t.after(()=>dom.window.close());
   assert.ok(dom.window.document.querySelector('article a[href="/tools/currency.html"]'));
 });
+
+test('break-even budget explains both sides and does not change the current comparison',t=>{
+  const p=open(t);
+  p.edit('amount','50');
+  assert.deepEqual(p.compare('1','10','0.90','0'),['40.00 EUR','45.00 EUR']);
+  assert.equal(p.id('currency-offer-switch-row').hidden,false);
+  const summary=p.mode('currency-offer-switch');
+  assert.match(summary,/^100\.00 USD[.] .*Offer B delivers more below .*Offer A delivers more above/);
+  assert.match(p.status(),/^Offer B delivers 5.00 EUR more/);
+  p.edit('amount','100');
+  assert.equal(p.id('currency-offer-switch-row').hidden,true);
+  assert.equal(p.mode('currency-offer-switch'),'');
+  p.id('currency-offer-run').click();
+  assert.equal(p.status(),'Both offers deliver the same amount.');
+  assert.equal(p.mode('currency-offer-switch'),summary);
+  p.edit('amount','200');
+  assert.deepEqual(p.compare('0.90','0','1','10'),['180.00 EUR','190.00 EUR']);
+  assert.match(p.mode('currency-offer-switch'),/Offer A delivers more below .*Offer B delivers more above/);
+  p.id('swapBtn').click();
+  assert.equal(p.id('currency-offer-switch-row').hidden,true);
+});
+
+test('equal, out-of-range and rounded break-even budgets are explicit',t=>{
+  const p=open(t);
+  p.compare('1','10','1','10');
+  assert.match(p.mode('currency-offer-switch'),/^Always tied/);
+  const noSwitch=/does not switch within the valid budget range/;
+  for(const offers of [
+    ['1','0','1','10'], ['1','10','0.9','10'],
+    ['1','100','0.99999995','0'], ['1','100','0.9999999','0']
+  ]) {
+    p.compare(...offers);
+    assert.match(p.mode('currency-offer-switch'),noSwitch);
+  }
+  p.compare('1','10','0.7','0');
+  assert.match(p.mode('currency-offer-switch'),/^About 33\.33333333 USD/);
+  p.compare('1','10','0.75','0');
+  assert.match(p.mode('currency-offer-switch'),/^40\.00 USD/);
+  p.compare('1','1000','0.90','0');
+  assert.equal(p.id('currency-offer-switch-row').hidden,true);
+  assert.equal(p.mode('currency-offer-switch'),'');
+});

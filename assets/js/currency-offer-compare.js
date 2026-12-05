@@ -12,6 +12,8 @@
   const status = id('currency-offer-status');
   const results = id('currency-offer-results');
   const net = [id('offer-a-net'),id('offer-b-net')];
+  const switchRow = id('currency-offer-switch-row');
+  const switchText = id('currency-offer-switch');
   const maximum = new Decimal('1000000000');
 
   const currentPair = () => from.value + '/' + to.value;
@@ -25,6 +27,10 @@
   function clear(message = '') {
     results.hidden = true;
     net.forEach(el => { el.textContent = ''; });
+    if (switchRow && switchText) {
+      switchRow.hidden = true;
+      switchText.textContent = '';
+    }
     status.textContent = message;
   }
   function updatePair() {
@@ -50,6 +56,30 @@
   function format(value, currency) {
     return `${value.toFixed(Math.max(2, value.decimalPlaces()))} ${currency}`;
   }
+  function showSwitch(rateA, feeA, rateB, feeB) {
+    if (!switchRow || !switchText) return;
+    if (rateA.eq(rateB) && feeA.eq(feeB)) {
+      switchText.textContent = 'Always tied within the valid budget range with these rates and fees.';
+    } else {
+      const aWinsAbove = rateA.gt(rateB);
+      const highRate = aWinsAbove ? rateA : rateB, lowRate = aWinsAbove ? rateB : rateA;
+      const highFee = aWinsAbove ? feeA : feeB, lowFee = aWinsAbove ? feeB : feeA;
+      const numerator = highRate.times(highFee).minus(lowRate.times(lowFee));
+      const denominator = highRate.minus(lowRate);
+      // Both offers must be valid on either side; check boundaries before rounding the quotient.
+      if (denominator.isZero() || numerator.lte(Decimal.max(feeA, feeB).times(denominator)) ||
+          numerator.gte(maximum.times(denominator))) {
+        switchText.textContent = 'The better offer does not switch within the valid budget range.';
+      } else {
+        const rounded = numerator.div(denominator).toDecimalPlaces(8);
+        const approximate = !rounded.times(denominator).eq(numerator);
+        const above = aWinsAbove ? 'A' : 'B', below = aWinsAbove ? 'B' : 'A';
+        switchText.textContent = `${approximate ? 'About ' : ''}${format(rounded,from.value)}. With these rates and fees, ` +
+          `Offer ${below} delivers more below the break-even point and Offer ${above} delivers more above it.`;
+      }
+    }
+    switchRow.hidden = false;
+  }
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (updatePair()) return;
@@ -71,6 +101,7 @@
     const difference = a.minus(b);
     status.textContent = difference.isZero() ? 'Both offers deliver the same amount.'
       : `Offer ${difference.gt(0) ? 'A' : 'B'} delivers ${format(difference.abs(),to.value)} more in this model.`;
+    showSwitch(rateA,feeA,rateB,feeB);
     results.hidden = false;
   });
   for (const input of [amount,...fields]) {
