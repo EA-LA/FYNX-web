@@ -150,3 +150,47 @@ test('lesson page carries the generator html and head', () => {
   assert.ok(page.includes('<a href="#brBox">Try the numbers</a>'));
   for (const k of B.FIELDS) assert.ok(page.includes(`id="br${k.charAt(0).toUpperCase()}${k.slice(1)}"`), k);
 });
+
+
+function mountBreadth(source, storage) {
+  const nodes = new Map();
+  function node(id) {
+    if (!nodes.has(id)) nodes.set(id, {
+      value: '', textContent: '', hidden: false, handlers: {},
+      addEventListener(event, fn) { this.handlers[event] = fn; },
+      querySelectorAll() { return []; }, appendChild() {}, focus() {}
+    });
+    return nodes.get(id);
+  }
+  const doc = { readyState: 'complete', defaultView: { localStorage: storage }, getElementById: node, createElement: () => ({ textContent: '', appendChild() {} }) };
+  const mod = { exports: {} };
+  new Function('module', 'document', source)(mod, doc);
+  return { node, api: mod.exports, clear: () => node('brClear').handlers.click(), input: () => node('brBox').handlers.input() };
+}
+function storageWith(api) {
+  let saved = JSON.stringify(Object.fromEntries(api.FIELDS.map((k,i) => [k,api.PRESETS.lesson.v[i]])));
+  return { blocked: false, getItem() { return saved; }, setItem(k,v) { if (this.blocked) throw Error('blocked'); saved = v; } };
+}
+
+
+test('clear replaces persisted inputs, reload remains empty, invalid edits report unsaved', () => {
+  const source = readFileSync(join(__dirname, '..', 'assets/js/breadth-check.js'), 'utf8');
+  const store = storageWith(B);
+  const ui = mountBreadth(source, store);
+  ui.input();
+  ui.node('brIdx').value = '';
+  ui.input();
+  assert.match(ui.node('brSaveMsg').textContent, /not saved/);
+  ui.clear();
+  assert.ok(Object.values(JSON.parse(store.getItem())).every(v => v === ''));
+  assert.equal(mountBreadth(source, store).node('brIdx').value, '');
+});
+test('clear reports when browser storage is blocked', () => {
+  const source = readFileSync(join(__dirname, '..', 'assets/js/breadth-check.js'), 'utf8');
+  const store = storageWith(B);
+  const ui = mountBreadth(source, store);
+  store.blocked = true;
+  ui.clear();
+  assert.match(ui.node('brSaveMsg').textContent, /screen only/);
+  assert.equal(ui.node('brIdx').value, '');
+});
