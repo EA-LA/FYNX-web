@@ -17,6 +17,25 @@ function recordedCurrency(value){
  const code=typeof value==='string'?value.trim().toUpperCase():'';
  return /^[A-Z]{3}$/.test(code)?code:null;
 }
+// Retain small realized P/L when large opposing amounts cancel. Keep the
+// existing unavailable-result behavior if an intermediate sum overflows.
+function journalAccumulator(){
+ let sum=0,correction=0;
+ return value=>{
+  const next=sum+value;
+  if(Number.isFinite(next)){
+   correction+=Math.abs(sum)>=Math.abs(value)?(sum-next)+value:(value-next)+sum;
+  }
+  sum=next;
+  return Number.isFinite(sum)?sum+correction:sum;
+ };
+}
+function journalTotal(values){
+ const add=journalAccumulator();
+ let total=0;
+ for(const value of values)total=add(value);
+ return total;
+}
 function analytics(trades){
  const realized=trades.map(trade=>({pl:decimalValue(trade?.pl),date:trade?.date,currency:recordedCurrency(trade?.currency)})).filter(trade=>Number.isFinite(trade.pl));
  const recorded=[...new Set(realized.map(trade=>trade.currency).filter(Boolean))].sort();
@@ -28,12 +47,12 @@ function analytics(trades){
  const milestone=ordinal=>({ordinal,date:ordinal===0?null:recordedJournalDate(realized[ordinal-1].date)});
  let equity=0,peak=0,drawdown=0,winStreak=0,lossStreak=0,longestWinStreak=0,longestLossStreak=0;
  let peakOrdinal=0,peakAtWorst=0,maxDrawdownPeriod=null;
- const curve=[];
+ const curve=[],addEquity=journalAccumulator();
  values.forEach((pl,index)=>{
   winStreak=pl>0?winStreak+1:0;lossStreak=pl<0?lossStreak+1:0;
   longestWinStreak=Math.max(longestWinStreak,winStreak);longestLossStreak=Math.max(longestLossStreak,lossStreak);
   if(!moneyAvailable)return;
-  equity+=pl;
+  equity=addEquity(pl);
   const ordinal=index+1;
   // On equal peaks, the last touch before the decline starts the period.
   if(equity>=peak)peakOrdinal=ordinal;
@@ -59,7 +78,7 @@ function analytics(trades){
  if(unit&&Number.isFinite(grossWin)&&grossWin>0){
   const largestWin=wins.reduce((a,b)=>Math.max(a,b),0);
   const omitted=values.indexOf(largestWin);
-  const remaining=values.reduce((total,pl,index)=>index===omitted?total:total+pl,0);
+  const remaining=journalTotal(values.filter((_,index)=>index!==omitted));
   if(Number.isFinite(remaining))outlierMetrics={
    netWithoutLargestWin:remaining,
    largestWinShareOfGrossWins:Number((100*(largestWin/grossWin)).toFixed(1))+'%'
@@ -68,7 +87,7 @@ function analytics(trades){
  // The callable supplies dated history oldest-first; exclude invalid P/L before taking the recent sample.
  const recent=values.slice(-20),recentTrades=recent.length;
  const recentWinRate=recentTrades?Number((recent.filter(pl=>pl>0).length*100/recentTrades).toFixed(1))+'%':null;
- const recentNetPL=moneyAvailable&&recentTrades?recent.reduce((sum,pl)=>sum+pl,0):null;
+ const recentNetPL=moneyAvailable&&recentTrades?journalTotal(recent):null;
  // Finite recorded P/L can still overflow when accumulated or divided.
  // Never send or persist Infinity/NaN as a financial result.
  const finiteOrNull=value=>Number.isFinite(value)?value:null;
