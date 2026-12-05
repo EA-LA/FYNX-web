@@ -50,6 +50,22 @@ const nearExact = {...exact, bid:c + 0.5e-9, ask:c + 1};
 const modelsAtBoundary = Object.fromEntries(Object.keys(S).map(k => [k, () => 0.2]));
 ok(O.score(modelsAtBoundary, [exact, nearExact], true).flat.outside === 0,
   'equality and sub-epsilon rounding both remain inside');
+const directionalSet = [exact, nearExact, ...Array(6).fill({...exact,bid:c+0.02,ask:c+0.04}),
+  ...Array(4).fill({...exact,bid:c-0.04,ask:c-0.02}), {...exact,F:Infinity}];
+const band = O.score(modelsAtBoundary,directionalSet,true).flat;
+ok(band.insideCount === 2 && band.belowBid === 6 && band.aboveAsk === 4 && band.unavailable === 1
+  && band.outside === 10 && band.misses.length === 5,
+  'directional counts include the whole held-out sample, not just the five ranked misses');
+for (const [,bucket] of evaluation) {
+ if(!bucket) continue;
+ for(const model of Object.keys(S)){
+  const all=bucket.scores[model], parts=Object.values(bucket.sides).filter(Boolean);
+  ok(all.belowBid + all.aboveAsk === all.outside
+   && all.belowBid === parts.reduce((n,p)=>n+p.scores[model].belowBid,0)
+   && all.aboveAsk === parts.reduce((n,p)=>n+p.scores[model].aboveAsk,0),
+   'directional counts reconcile across call and put filters');
+ }
+}
 const badPriceModels = Object.fromEntries(Object.keys(S).map(k => [k, () => Infinity]));
 ok(O.score(badPriceModels, [{...exact, F:Infinity}], true).flat.unavailable === 1,
   'unusable model prices do not fabricate an outside quote');
