@@ -287,7 +287,11 @@
     function render(persist) {
       const x = readInputs(raw(), dz);
       const status = f('soStatus'), out = f('soResult');
-      if (x.error) { status.textContent = x.error; status.hidden = false; out.hidden = true; return; }
+      if (x.error) {
+        status.textContent = x.error; status.hidden = false; out.hidden = true;
+        f('soSaveMsg').textContent = 'Current entries are not saved. Correct the error to save them.';
+        return;
+      }
       status.hidden = true; out.hidden = false;
       const r = analyse(x);
       const [a, b] = r.days;
