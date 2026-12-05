@@ -364,3 +364,81 @@ test('removing with unavailable storage reports a temporary removal rather than 
     assert.match(dom.window.document.querySelector('.discovery-toast').textContent, /Removed for this visit/);
   } finally { dom.window.close(); }
 });
+
+function setupExplore() {
+  const dom = new JSDOM(`<main><form><input id="resource-query"></form>
+    <section data-discovery-library><button type="button" data-filter="All">All</button><button data-filter="Saved">Saved</button>
+    <div id="discovery-count"></div><div id="discovery-empty"></div><div class="discovery-grid">
+    <article class="discovery-card" data-resource-url="${resource}" data-category="Tools" data-search="position size">
+      <h2><a href="${resource}">Position size</a></h2><button data-save-resource="${resource}">Save</button></article>
+    <article class="discovery-card" data-resource-url="${secondResource}" data-category="Tools" data-search="debt payoff">
+      <h2><a href="${secondResource}">Debt payoff</a></h2><button data-save-resource="${secondResource}">Save</button></article>
+    </div></section></main>`, {url:'https://www.fynxfinanceworld.com/explore.html',runScripts:'outside-only'});
+  const requests = [], doc = dom.window.document, input = doc.getElementById('resource-query');
+  dom.window.fetch = url => new Promise(resolve => requests.push({url,resolve}));
+  dom.window.eval(source);
+  return {dom,doc,input,requests,button:doc.querySelector('[data-save-resource]')};
+}
+
+test('Explore keeps a focused Save control during a single pending request and after saving', async () => {
+  const {dom,doc,button,requests} = setupExplore();
+  try {
+    button.focus(); button.click(); button.click();
+    assert.equal(requests.length, 1);
+    assert.equal(button.disabled, false);
+    assert.equal(button.getAttribute('aria-disabled'),'true');
+    assert.equal(doc.activeElement,button);
+    requests[0].resolve({ok:true,json:async()=>[{url:resource}]});
+    await flush();
+    assert.equal(button.hasAttribute('aria-disabled'),false);
+    assert.equal(button.getAttribute('aria-pressed'),'true');
+    assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)),[resource]);
+    assert.equal(doc.activeElement,button);
+  } finally {dom.window.close();}
+});
+
+test('Explore leaves focus where the reader moved and re-enables a failed Save', async () => {
+  const {dom,doc,input,button,requests} = setupExplore();
+  try {
+    button.focus(); button.click();
+    assert.equal(button.getAttribute('aria-disabled'),'true');
+    input.focus();
+    requests[0].resolve({ok:false}); await flush();
+    assert.equal(button.hasAttribute('aria-disabled'),false);
+    assert.equal(doc.activeElement,input);
+    assert.match(doc.querySelector('.discovery-toast').textContent,/cannot be saved/i);
+    button.click();
+    assert.equal(requests.length,2);
+    requests[1].resolve({ok:true,json:async()=>[{url:resource}]});
+    await flush();
+    assert.equal(doc.activeElement,input);
+    assert.equal(button.getAttribute('aria-pressed'),'true');
+  } finally {dom.window.close();}
+});
+
+test('Explore sends focus to Search when removal hides the last focused saved card', async () => {
+  const {dom,doc,input,button,requests} = setupExplore();
+  try {
+    button.click();
+    requests[0].resolve({ok:true,json:async()=>[{url:resource}]});
+    await flush();
+    doc.querySelector('[data-filter="Saved"]').click();
+    button.focus(); button.click();
+    await flush();
+    assert.equal(button.closest('article').hidden,true);
+    assert.equal(doc.activeElement,input);
+    assert.equal(requests.length,1);
+  } finally {dom.window.close();}
+});
+
+test('Explore preserves a focused card link when a refresh reorders cards', async () => {
+  const {dom,doc} = setupExplore();
+  try {
+    const link = doc.querySelector('h2 a');
+    link.focus();
+    dom.window.history.replaceState(null,'','?q=position');
+    dom.window.dispatchEvent(new dom.window.PopStateEvent('popstate'));
+    assert.equal(doc.activeElement,link);
+    assert.equal(doc.querySelector('[data-resource-url="/tools/debt-payoff.html"]').hidden,true);
+  } finally {dom.window.close();}
+});

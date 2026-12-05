@@ -75,7 +75,11 @@
   function setSavePending(url,pending){
     document.querySelectorAll('[data-save-resource]').forEach(button=>{
       if(saveURL(button)!==url)return;
-      button.disabled=pending;
+      // Explore bookmarks stay focusable while the pendingSaves guard blocks repeats.
+      if(button.closest('[data-discovery-library] .discovery-card')){
+        if(pending)button.setAttribute('aria-disabled','true');
+        else button.removeAttribute('aria-disabled');
+      }else button.disabled=pending;
       if(pending)button.setAttribute('aria-busy','true');
       else button.removeAttribute('aria-busy');
     });
@@ -167,6 +171,8 @@
     const matches=(tokens,i)=>tokens.every(t=>[t,...(synonyms[t]||[])].some(word=>hit(word,info[i])));
     const inView=card=>isPublished(card)&&(selected==='All'||selected===card.dataset.category||(selected==='Saved'&&saved.has(card.dataset.resourceUrl)));
     filterLibrary=()=>{
+      const grid=library.querySelector('.discovery-grid'), active=document.activeElement;
+      const cardFocus=grid.contains(active)?active:null;
       const query=input.value.trim();let tokens=normalize(query).replace(/\btake[\s-]+profits?\b/g,'takeprofit').split(/\s+/).filter(Boolean),fixed=null;
       const countFor=list=>cards.reduce((n,card,i)=>n+(matches(list,i)&&inView(card)?1:0),0);
       if(tokens.length&&!countFor(tokens)){const alt=tokens.map(correct);if(alt.join(' ')!==tokens.join(' ')&&countFor(alt)){fixed=alt.join(' ');tokens=alt;}}
@@ -177,7 +183,7 @@
         const row=info[i],titleWords=wordsOf(row.title);
         return {card,i,score:tokens.reduce((n,t)=>n+(titleWords.some(w=>w.startsWith(t))?10:row.title.includes(t)||(t.length>=6&&titleWords.join('').includes(t))?6:0),0)+(card.dataset.category==='Tools'&&tokens.length?1:0)};
       });
-      const grid=library.querySelector('.discovery-grid');ranked.sort((a,b)=>b.score-a.score||a.i-b.i).forEach(row=>grid.append(row.card));
+      ranked.sort((a,b)=>b.score-a.score||a.i-b.i).forEach(row=>grid.append(row.card));
       const label=`${count} ${count===1?'resource':'resources'}`;
       const countEl=document.getElementById('discovery-count');countEl.style.whiteSpace=fixed?'normal':'';countEl.style.flexBasis=fixed?'100%':'';countEl.textContent=fixed?`No exact match for \u201c${query}\u201d. Showing ${label} for \u201c${fixed}\u201d.`:`${label}${query?' found':''}`;
       if(storyMessage)storyMessage.hidden=selected!=='All'&&selected!=='Saved'&&![...storyCards.keys()].some(card=>card.dataset.category===selected);
@@ -185,6 +191,11 @@
       if(checking)countEl.textContent='Checking Intelligence stories…';
       document.getElementById('discovery-empty').hidden=count!==0||checking;
       buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===selected)));
+      if(cardFocus){
+        // A Saved item can disappear on removal. Return to the search rather than the page body.
+        if(cardFocus.closest('[hidden]'))input.focus();
+        else if(document.activeElement!==cardFocus)cardFocus.focus({preventScroll:true});
+      }
     };
     function urlUpdate(){const url=new URL(location.href);input.value.trim()?url.searchParams.set('q',input.value.trim()):url.searchParams.delete('q');selected==='All'?url.searchParams.delete('category'):url.searchParams.set('category',selected);try{history.replaceState(null,'',url);}catch{}filterLibrary();}
     input.addEventListener('input',urlUpdate);form.addEventListener('submit',e=>{e.preventDefault();urlUpdate();library.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
@@ -205,9 +216,7 @@
         .finally(()=>{
           checkingStories=false;
           if(!library.isConnected)return;
-          const focus=document.activeElement;
           filterLibrary();
-          if(library.contains(focus)&&!focus.closest('[hidden]')&&document.activeElement!==focus)focus.focus({preventScroll:true});
         });
     }
   }
