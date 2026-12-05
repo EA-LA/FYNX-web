@@ -2048,3 +2048,79 @@ test('paid Journal snapshot omits a monetary change that overflows the numerical
   assert.equal(rows[2][3],'+100 pp');
  }finally{h.close();}
 });
+
+test('paid watchlist comparisons copy only the complete unique symbol set, not saved names or notes',async()=>{
+ const watch=(id,symbols)=>({id,name:'Private '+id,product:'watchlist',result:{symbols,notes:'Private research'}});
+ const items=[watch('a',[' aapl ','BRK.B','AAPL']),watch('b',['EURUSD','BRK.B']),watch('c',['SPY'])];
+ const h=await load({user:true,tier:'starter',query:'?tool=watchlist',handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const doc=h.document,w=doc.defaultView,writes=[];
+  Object.defineProperty(w.navigator,'clipboard',{configurable:true,value:{writeText:async value=>{writes.push(value);}}});
+  const panel=doc.querySelector('.saved-watchlist-compare'),[first,second]=panel.querySelectorAll('select');
+  const change=(e,value)=>{e.value=value;e.dispatchEvent(new w.Event('change'));};
+  const button=()=>[...panel.querySelectorAll('button')].find(b=>b.textContent==='Copy combined symbols');
+  assert.equal(button(),undefined);
+  change(first,'a');change(second,'b');
+  const prior=h.calls.length;
+  const stale=button();assert.ok(stale);
+  await stale.onclick();
+  assert.deepEqual(writes,['AAPL, BRK.B, EURUSD']);
+  assert.match(panel.textContent,/Copied 3 symbols/);
+  assert.equal(panel.querySelector('textarea').closest('label').hidden,true);
+  change(second,'c');
+  await stale.onclick();
+  assert.equal(writes.length,1,'a detached pair cannot be copied');
+  h.setFirebaseUser({uid:'different-before-auth-observer'});
+  await button().onclick();
+  assert.equal(writes.length,1,'cannot copy after identity changed');
+  assert.equal(h.calls.length,prior,'copy invokes no account or usage callable');
+ }finally{h.close();}
+});
+
+test('paid watchlist copy offers a complete manual fallback without truncating the combined set',async()=>{
+ const watched=(id,count,base)=>({id,name:'Fixture list',product:'watchlist',result:{symbols:Array.from({length:count},(_,i)=>base+i)}});
+ const items=[watched('a',30,'A'),watched('b',2,'B'),{id:'c',name:'Legacy',product:'watchlist',result:{symbols:['UNSAFE,SEPARATOR']}}];
+ const h=await load({user:true,tier:'starter',handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const doc=h.document,w=doc.defaultView;
+  Object.defineProperty(w.navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('denied');}}});
+  const panel=doc.querySelector('.saved-watchlist-compare'),[first,second]=panel.querySelectorAll('select');
+  const change=(e,value)=>{e.value=value;e.dispatchEvent(new w.Event('change'));};
+  change(first,'a');change(second,'b');
+  const button=panel.querySelector('button');assert.ok(button,'combined copy is offered');
+  assert.match(panel.textContent,/32 unique symbols/);
+  assert.match(panel.textContent,/up to 30/);
+  await button.onclick();
+  const field=panel.querySelector('textarea');
+  assert.equal(field.closest('label').hidden,false);
+  assert.equal(field.readOnly,true);
+  assert.equal(field.value.split(', ').length,32);
+  assert.ok(field.value.endsWith('B0, B1'));
+  assert.match(panel.textContent,/Copy unavailable/);
+  change(second,'c');
+  assert.equal(panel.querySelector('button'),null);
+  assert.equal(panel.querySelector('textarea'),null);
+  assert.match(panel.textContent,/separator/);
+  change(second,'a');
+  assert.equal(panel.querySelector('textarea'),null);
+ }finally{h.close();}
+});
+
+test('late clipboard rejection cannot reveal an old watchlist pair after selection changes',async()=>{
+ const items=['A','B','C'].map(symbol=>({id:symbol,name:symbol,product:'watchlist',result:{symbols:[symbol]}}));
+ const h=await load({user:true,tier:'starter',handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const doc=h.document,w=doc.defaultView;let reject;
+  Object.defineProperty(w.navigator,'clipboard',{configurable:true,value:{writeText:()=>new Promise((_,r)=>{reject=r;})}});
+  const panel=doc.querySelector('.saved-watchlist-compare'),[first,second]=panel.querySelectorAll('select');
+  const change=(e,value)=>{e.value=value;e.dispatchEvent(new w.Event('change'));};
+  change(first,'A');change(second,'B');
+  const copy=panel.querySelector('button');assert.ok(copy);
+  const pending=copy.onclick();
+  change(second,'C');
+  reject(Error('denied'));await pending;
+  assert.equal(panel.querySelector('textarea').closest('label').hidden,true);
+  assert.equal(panel.querySelector('textarea').value,'');
+  assert.doesNotMatch(panel.textContent,/Copy unavailable/);
+ }finally{h.close();}
+});
