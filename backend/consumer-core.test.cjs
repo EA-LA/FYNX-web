@@ -866,3 +866,23 @@ test('paid Portfolio Stress does not invent residual exposure for offsetting fra
  assert.equal(r.shockToZeroEquity,'None (zero net exposure)');
  assert.equal(r.rows[1].scenarioPL,0.1*-7/100);
 });
+
+test('Portfolio Stress mirrors only the chosen parallel shock using the compensated result',()=>{
+ const fixtures=[
+  {values:[6000,-2000],shock:-5,balance:10000,expected:['+5%',200,10200]},
+  {values:[2000,-6000],shock:-5,balance:10000,expected:['+5%',-200,9800]},
+  {values:[6000,-6000],shock:5,balance:10000,expected:['-5%',0,10000]},
+  {values:[6000,-2000],shock:100,balance:4000,expected:['-100%',-4000,0]},
+  {values:[1e9,1e-9,-1e9],shock:100,balance:10000,expected:['-100%',-1e-9,10000-1e-9]}
+ ];
+ for(const {values,balance,shock,expected} of fixtures){
+  const input={balance,shock,positions:values.map((value,i)=>({symbol:'P'+i,value}))};
+  const result=run('portfolio',input),reversed=run('portfolio',{...input,shock:-shock});
+  assert.deepEqual([result.oppositeShock,result.oppositeShockPL,result.oppositeShockEquity],expected);
+  assert.equal(result.oppositeShockPL,reversed.scenarioPL);
+  assert.equal(result.oppositeShockEquity,reversed.scenarioEquity);
+  if(!result.oppositeShockEquity)assert.match(result.notice,/opposite shock would reach.*not a liquidation threshold/i);
+ }
+ const zero=run('portfolio',{balance:10000,shock:0,positions:[{symbol:'AAPL',value:6000}]});
+ for(const k of ['oppositeShock','oppositeShockPL','oppositeShockEquity'])assert.equal(Object.hasOwn(zero,k),false);
+});

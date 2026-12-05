@@ -54,6 +54,11 @@
     $('wlPrev').disabled = step === 0;
     $('wlNext').textContent = step === steps.length - 1 ? 'Open your Terminal →' : 'Next →';
   }
+  function paintMembership(membership) {
+    const owner = membership.tier === 'pro' && membership.owner === true;
+    $('wlPlan').textContent = owner ? P.OWNER_LABEL : P.NAMES[membership.tier];
+    $('wlPrice').textContent = owner ? 'Lifetime · complimentary' : P.PRICES[membership.tier] + ' / month';
+  }
   function welcome(membership) {
     const {tier, uid} = membership;
     activeMembership = {tier, uid};
@@ -63,7 +68,7 @@
     $('wlKick').textContent = `${name.toUpperCase()} MEMBERSHIP ACTIVE`;
     $('wlTitle').textContent = `Thank you. Welcome to FYNX ${name}.`;
     $('wlLead').textContent = LEADS[tier];
-    $('wlPlan').textContent = P.owner ? P.label : name; $('wlPrice').textContent = P.owner ? 'Lifetime · complimentary' : P.PRICES[tier] + ' / month';
+    paintMembership(membership);
     paintAllowance();
     const perks = $('wlPerks'); perks.replaceChildren();
     P.PERKS[tier].forEach((x, i) => { const li = document.createElement('li'); li.textContent = x; li.style.animationDelay = (i * 90) + 'ms'; perks.append(li); });
@@ -107,6 +112,9 @@
       show(membershipView(s));
       return;
     }
+    // Owner access and a paid Professional subscription share the same tier.
+    // Refresh the displayed billing label even when the tier and account stay the same.
+    paintMembership(s);
     paintAllowance();
   });
   async function check() {
@@ -143,8 +151,9 @@
         const confirmed = latest !== before ? latest : r;
         if (r.verified === true && confirmed?.verified === true &&
             identity(confirmed) === uid && confirmed.tier === r.tier &&
+            (confirmed.owner === true) === (r.owner === true) &&
             ['starter', 'plus', 'pro'].includes(r.tier)) {
-          welcome(r);
+          welcome(confirmed);
           verification = null;
           return;
         }

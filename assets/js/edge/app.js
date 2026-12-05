@@ -1,4 +1,4 @@
-import * as view from './render.js?v=20261113-shared-account-2';
+import * as view from './render.js?v=20261204-public-event-clock';
 import { publishedResearch } from './public-research.js?v=20261113-shared-account-2';
 const researchService = window.FynxResearchService;
 const $=id=>document.getElementById(id),root=$('edge-main'),symbol=document.body.dataset.edgeSymbol;
@@ -27,10 +27,60 @@ function expirePlans(guard){
  for(const plan of Object.values(state.market.tradePlans)){const time=Date.parse(plan.executionQuote?.asOf||plan.basisAt);if(plan.available&&(!guard?.connected||!Number.isFinite(time)||Date.now()-time>=180000)){Object.assign(plan,{available:false,entry:null,stop:null,target:null,lots:null,riskAmount:null,executionQuote:null,reason:'Fresh broker reporting is required. The previous executable plan has expired.'});changed=true;}}
  if(changed&&$('edge-trade-plan'))$('edge-trade-plan').outerHTML=view.tradePlan(state.market,state.selected);
 }
-function renderMain(){const s=state.snapshot;if(!s)return;$('edge-summary').innerHTML=view.summary(s,state.tz);$('edge-primary').innerHTML=view.radar(s.markets,state.filter,state.sort,state.order)+view.strategies(s.strategies,!!s.guest,!!state.user)+view.regimeMap(s.regimeMap);$('edge-side').innerHTML=view.events(s.markets,state.tz)+view.cot(s.markets)+'<div id="edge-risk-warnings">'+view.warnings(s.doubleRisk||[],s.guard?.currency)+'</div>'+view.moodDetails(s.mood);renderGuard(s.guard);clock();}
-function renderDetail(){const m=state.market;if(!m)return;const fit=m.fits.find(f=>f.strategyId===state.selected)||m.bestFit||m.fits[0];state.selected=fit?.strategyId||null;root.querySelector('h1').textContent=config.find(s=>s.id===symbol)?.label||symbol;$('edge-back').hidden=false;$('edge-brief').textContent=m.name+' · '+(m.state.regime.value||'Regime unavailable');$('edge-summary').innerHTML=view.detailSummary(m,fit);$('edge-actions').innerHTML=`<a class="edge-button edge-primary" href="${view.quantURL(symbol,state.selected)}">Open in Quant →</a>${fit?`<button class="edge-button" data-alert="${view.esc(fit.strategyId)}" data-symbol="${view.esc(symbol)}">Set score alert</button>`:''}`;$('edge-primary').innerHTML=view.fitBreakdown(m,fit,state.selected)+view.regimeHistory(m)+view.similar(fit)+view.headlines(state.headlines,state.headlinesReason);$('edge-side').innerHTML=view.tradePlan(m,state.selected)+view.marketStats(m,(m.correlations||[]).filter(c=>c.value!=null).sort((a,b)=>Math.abs(b.value)-Math.abs(a.value)).slice(0,4).map(c=>({...c,correlation:c.value})))+view.positioningHistory(m)+view.events([m],state.tz);renderGuard(state.snapshot?.guard);}
+let calendarTimer;
+function projectCalendar(now){const s=state.snapshot;return s?.publicResearch?view.publicCalendar(s,symbol?[state.market]:s.markets,state.tz,now):null;}
+function armCalendar(calendar,now=Date.now()){
+ clearTimeout(calendarTimer);
+ if(Number.isFinite(calendar?.transition))calendarTimer=setTimeout(refreshPublicCalendar,Math.min(2147483647,Math.max(1,calendar.transition-now)));
+}
+function orderNodes(entries){
+ if(entries.some((node,index)=>node!==node.parentElement.children[index])){
+  const focused=document.activeElement;
+  const hasFocus=entries.some(node=>node.contains(focused));
+  entries.forEach((node,index)=>{
+   const parent=node.parentElement,at=parent.children[index];
+   if(node===at)return;
+   if(typeof parent.moveBefore==='function')parent.moveBefore(node,at);
+   else parent.insertBefore(node,at);
+  });
+  if(hasFocus&&document.activeElement!==focused)focused.focus({preventScroll:true});
+ }
+}
+function refreshPublicCalendar(){
+ const now=Date.now(),calendar=projectCalendar(now);
+ armCalendar(calendar,now);
+ if(!calendar)return;
+ const side=root.querySelector('[data-edge-public-calendar]');
+ if(side){
+  const replacement=document.createElement('template');
+  replacement.innerHTML=view.events(calendar.markets,state.tz,true);
+  // Preserve the persistent Calendar link (and its focus) on a clock tick.
+  const list=side.querySelector('.edge-events'),next=replacement.content.querySelector('.edge-events');
+  if(list.innerHTML!==next.innerHTML)list.replaceChildren(...next.childNodes);
+ }
+ if(!symbol){
+  $('edge-brief').textContent=calendar.brief;
+  const tile=$('edge-summary').querySelector('.mobile-event');
+  if(tile?.querySelector('[data-countdown]')?.dataset.countdown!==calendar.nextEvent?.time && tile)tile.outerHTML=view.eventTile(calendar.nextEvent,state.tz,true);
+  const bySymbol=new Map(calendar.markets.map(m=>[m.symbol,m]));
+  const cells=new Map([...root.querySelectorAll('[data-edge-event-risk]')].map(cell=>[cell.dataset.edgeEventRisk,cell]));
+  for(const [key,cell] of cells){
+   const html=view.eventRisk(bySymbol.get(key));
+   if(cell.innerHTML!==html)cell.innerHTML=html;
+  }
+  if(state.sort==='event'){
+   const list=new Map([...root.querySelectorAll('[data-edge-mobile-market]')].map(node=>[node.dataset.edgeMobileMarket,node]));
+   const sorted=view.radarMarkets(calendar.markets,state.filter,state.sort,state.order);
+   orderNodes(sorted.map(m=>cells.get(m.symbol)?.parentElement).filter(Boolean));
+   orderNodes(sorted.map(m=>list.get(m.symbol)).filter(Boolean));
+  }
+ }
+ clock();
+}
+function renderMain(){const s=state.snapshot;if(!s)return;const calendar=projectCalendar(),markets=calendar?.markets||s.markets;$('edge-summary').innerHTML=view.summary(calendar?{...s,nextEvent:calendar.nextEvent}:s,state.tz,!!calendar);$('edge-primary').innerHTML=view.radar(markets,state.filter,state.sort,state.order)+view.strategies(s.strategies,!!s.guest,!!state.user)+view.regimeMap(s.regimeMap);$('edge-side').innerHTML=view.events(markets,state.tz,!!calendar)+view.cot(s.markets)+'<div id="edge-risk-warnings">'+view.warnings(s.doubleRisk||[],s.guard?.currency)+'</div>'+view.moodDetails(s.mood);renderGuard(s.guard);if(calendar)$('edge-brief').textContent=calendar.brief;armCalendar(calendar);clock();}
+function renderDetail(){const m=state.market;if(!m)return;const calendar=projectCalendar();const fit=m.fits.find(f=>f.strategyId===state.selected)||m.bestFit||m.fits[0];state.selected=fit?.strategyId||null;root.querySelector('h1').textContent=config.find(s=>s.id===symbol)?.label||symbol;$('edge-back').hidden=false;$('edge-brief').textContent=m.name+' · '+(m.state.regime.value||'Regime unavailable');$('edge-summary').innerHTML=view.detailSummary(m,fit);$('edge-actions').innerHTML=`<a class="edge-button edge-primary" href="${view.quantURL(symbol,state.selected)}">Open in Quant →</a>${fit?`<button class="edge-button" data-alert="${view.esc(fit.strategyId)}" data-symbol="${view.esc(symbol)}">Set score alert</button>`:''}`;$('edge-primary').innerHTML=view.fitBreakdown(m,fit,state.selected)+view.regimeHistory(m)+view.similar(fit)+view.headlines(state.headlines,state.headlinesReason);$('edge-side').innerHTML=view.tradePlan(m,state.selected)+view.marketStats(m,(m.correlations||[]).filter(c=>c.value!=null).sort((a,b)=>Math.abs(b.value)-Math.abs(a.value)).slice(0,4).map(c=>({...c,correlation:c.value})))+view.positioningHistory(m)+view.events(calendar?.markets||[m],state.tz,!!calendar);renderGuard(state.snapshot?.guard);armCalendar(calendar);}
 function render(){symbol?renderDetail():renderMain();root.setAttribute('aria-busy','false');}
-function updateMeta(data){state.tz=data.publicResearch?(Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'):(data.userTimezone||data.timeZone||state.tz);$('edge-updated').textContent=`${view.date(data.asOf,state.tz)} · ${state.tz} · ${data.guest?'PUBLIC RESEARCH':'YOUR RADAR'}`;if(!symbol)$('edge-brief').textContent=data.brief;const issues=[...(data.providerIssues||[]).filter(x=>typeof x==='string'),...Object.entries(data.providerStatus||{}).filter(([,p])=>p.status==='unavailable'||p.configured===false).map(([name])=>name==='vix'?'VIX unavailable':name==='calendar'?'Calendar unavailable':name==='quotes'?'Showing daily closes':name+' unavailable')];if(data.publicResearch){
+function updateMeta(data){state.tz=data.publicResearch?(Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'):(data.userTimezone||data.timeZone||state.tz);$('edge-updated').textContent=`${view.date(data.asOf,state.tz)} · ${state.tz} · ${data.guest?'PUBLIC RESEARCH':'YOUR RADAR'}`;if(!symbol&&!data.publicResearch)$('edge-brief').textContent=data.brief;const issues=[...(data.providerIssues||[]).filter(x=>typeof x==='string'),...Object.entries(data.providerStatus||{}).filter(([,p])=>p.status==='unavailable'||p.configured===false).map(([name])=>name==='vix'?'VIX unavailable':name==='calendar'?'Calendar unavailable':name==='quotes'?'Showing daily closes':name+' unavailable')];if(data.publicResearch){
   const ageLabel=Date.now()-Date.parse(data.generatedAt)>2*86400000?'Last published research':'Published research';
   status(`${ageLabel} · generated ${view.date(data.generatedAt,state.tz)} ${state.tz}. ${state.user?'Showing public markets and built-in strategies. ':''}${issues.slice(0,3).join(' · ')}`);
   if(data.sources?.length)$('edge-sources').textContent=data.sources.join(' · ');
@@ -161,8 +211,9 @@ root.addEventListener('click',e=>{const button=e.target.closest('button');if(!bu
 root.addEventListener('change',e=>{if(e.target.id==='edge-strategy'){state.selected=e.target.value;renderDetail();$('edge-strategy')?.focus();}});
 dialog.addEventListener('click',e=>{if(e.target.closest('[data-close]'))dialog.close();});dialog.addEventListener('submit',e=>{if(e.target.id?.startsWith('edge-')){e.preventDefault();submit(e.target);}});
 matchMedia('(max-width:639px)').addEventListener('change',placeGuard);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPublicCalendar();});
 const clockTimer=setInterval(()=>{clock();if(lastGuard)renderGuard(lastGuard);},30000);
-async function initializeIdentity(){try{const [{auth:firebaseAuth},{onAuthStateChanged}]=await Promise.all([import('/auth/firebase.js'),import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);await firebaseAuth.authStateReady();onAuthStateChanged(firebaseAuth,user=>{const changed=(user?.uid||null)!==(state.user?.uid||null);state.user=user;if(!changed)return;state.identityVersion++;state.request++;clearTimeout(state.poll);state.snapshot=null;state.market=null;state.headlines=null;state.selected=null;dialog.close();$('edge-dialog-body').replaceChildren();if(symbol)$('edge-actions').replaceChildren();$('edge-updated').textContent='LOADING THIS ACCOUNT’S RESEARCH';$('edge-brief').textContent='Preparing your watchlist and strategy fits.';$('edge-summary').replaceChildren();$('edge-side').replaceChildren();$('edge-primary').innerHTML='<section class="edge-panel edge-loading"><h2>Loading your research…</h2><p>Retrieving this account’s watchlist and strategies.</p></section>';renderGuard(null);load();});}catch{}}
+async function initializeIdentity(){try{const [{auth:firebaseAuth},{onAuthStateChanged}]=await Promise.all([import('/auth/firebase.js'),import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);await firebaseAuth.authStateReady();onAuthStateChanged(firebaseAuth,user=>{const changed=(user?.uid||null)!==(state.user?.uid||null);state.user=user;if(!changed)return;state.identityVersion++;state.request++;clearTimeout(state.poll);clearTimeout(calendarTimer);state.snapshot=null;state.market=null;state.headlines=null;state.selected=null;dialog.close();$('edge-dialog-body').replaceChildren();if(symbol)$('edge-actions').replaceChildren();$('edge-updated').textContent='LOADING THIS ACCOUNT’S RESEARCH';$('edge-brief').textContent='Preparing your watchlist and strategy fits.';$('edge-summary').replaceChildren();$('edge-side').replaceChildren();$('edge-primary').innerHTML='<section class="edge-panel edge-loading"><h2>Loading your research…</h2><p>Retrieving this account’s watchlist and strategies.</p></section>';renderGuard(null);load();});}catch{}}
 
 // Public delayed quotes (Vercel market proxy) when the research service has no quote provider.
 // Metals are excluded: the public source only lists futures, which differ from the spot series used here.
@@ -197,4 +248,5 @@ quoteTimer=setInterval(refreshQuotes,60000);
 
 load();initializeIdentity();
 guardTimer=setInterval(async()=>{if(!state.user||document.hidden||state.snapshot?.guest)return;try{const guard=await api('guard');renderGuard(guard);if(symbol){const detail=await api('market/'+encodeURIComponent(symbol));if(detail.market&&state.market){state.market.tradePlans=detail.market.tradePlans;state.snapshot.guard=guard;if($('edge-trade-plan'))$('edge-trade-plan').outerHTML=view.tradePlan(state.market,state.selected);}}else if(state.snapshot){const latest=await api('today');if(latest.markets){state.snapshot.guard=guard;state.snapshot.doubleRisk=latest.doubleRisk;const warnings=$('edge-risk-warnings');if(warnings)warnings.innerHTML=view.warnings(latest.doubleRisk||[],guard.currency);}}}catch{/* Existing snapshot keeps its timestamp; do not invent connectivity. */}},60000);
-window.addEventListener('pagehide',()=>{clearTimeout(state.poll);clearInterval(guardTimer);clearInterval(quoteTimer);clearInterval(clockTimer);state.request++;});
+window.addEventListener('pageshow',event=>{if(event.persisted)refreshPublicCalendar();});
+window.addEventListener('pagehide',()=>{clearTimeout(state.poll);clearTimeout(calendarTimer);clearInterval(guardTimer);clearInterval(quoteTimer);clearInterval(clockTimer);state.request++;});

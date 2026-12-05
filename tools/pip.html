@@ -711,13 +711,25 @@
 
     function shareText(){
       const header = "FYNX • Pip Calculator";
-      const inputs = `Quote-to-account rate: ${el.price.value.trim() || "—"}\nLots: ${el.lots.value.trim() || "—"}`;
-      const result = (el.resultsBox.style.display === "none")
+      const currency = acctEl.value;
+      const inputs = [
+        "Selected pair: " + (pairEl.value === "custom" ? "Other / unspecified" : pairEl.value),
+        "Account currency: " + currency,
+        "Quote-to-account rate: " + (el.price.value.trim() || "—"),
+        "Lots: " + (el.lots.value.trim() || "—")
+      ].join("\n");
+      const result = el.resultsBox.style.display === "none"
         ? "No result yet — tap Calculate."
-        : `Pip size: ${el.pipSizeOut.textContent}\nPip value (per 1.00 lot): ${el.perLotOut.textContent}\nPip value (your lots): ${el.yourOut.textContent}` +
-          [...el.moveBody.rows].filter(r => r.classList.contains("pm-yours")).map(r => `\nYour move ${r.cells[0].textContent.replace(" (yours)", "")}: ${r.cells[2].textContent} account units`).join("") +
-          (el.riskOut.hidden ? "" : "\n" + [...el.riskOut.querySelectorAll("p")].map(p => p.textContent).join("\n"));
-      return `${header}\n\n${inputs}\n\nResult:\n${result}\n`;
+        : [
+          "Pip size: " + el.pipSizeOut.textContent,
+          "Pip value (per 1.00 lot): " + el.perLotOut.textContent,
+          "Pip value (your lots): " + el.yourOut.textContent,
+          "Modeled price moves:",
+          ...Array.from(el.moveBody.rows, r => r.cells[0].textContent + " | Price distance: " + r.cells[1].textContent + " | Value: " + r.cells[2].textContent + " " + currency),
+          ...(el.riskOut.hidden ? [] : Array.from(el.riskOut.querySelectorAll("p"), p => p.textContent)),
+          "Assumptions: standard lot = 100,000 base units. Verify the conversion rate and contract size with your broker. Moves are examples, not forecasts; spread, commission and slippage are not included."
+        ].join("\n");
+      return header + "\n\n" + inputs + "\n\nResult:\n" + result + "\n";
     }
 
     function calculate(){

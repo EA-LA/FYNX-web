@@ -326,6 +326,60 @@
     return {R, B, res, ann, N, s0, cut, bh, sig: significance(res.eq, bh, res.pos, s0, N - 1, ann), all: perf(res.eq, s0, N - 1, ann), is: perf(res.eq, s0, cut, ann), oos: perf(res.eq, cut, N - 1, ann), bhAll: perf(bh, s0, N - 1, ann), bhOos: perf(bh, cut, N - 1, ann),
       tstats: {n: closed.length, win: closed.length ? wins.length / closed.length : NaN, avgW: wins.length ? mean(wins.map(t => t.ret)) : NaN, avgL: losses.length ? mean(losses.map(t => t.ret)) : NaN, pf: gl > 0 ? gp / gl : NaN, exposure: inMkt / (N - s0), avgBars: closed.length ? mean(closed.map(t => t.bars)) : NaN}};
   }
+  function tradeExitBreakdown(trades, from = 0) {
+    const groups = new Map([
+      ['signal', 'Rule signal'], ['stop', 'Stop'], ['target', 'Profit target'], ['time', 'Max hold'], ['other', 'Other']
+    ].map(([key, label]) => [key, {label, count: 0, wins: 0, flat: 0, mean: 0}]));
+    for (const t of trades) {
+      if (!t || t.open || !finite(t.ret) || !Number.isInteger(t.entryI) || !Number.isInteger(t.exitI) ||
+          t.entryI < from || t.exitI < t.entryI) continue;
+      const row = groups.get(t.why) || groups.get('other');
+      row.count++;
+      if (t.ret > 0) row.wins++;
+      if (t.ret === 0) row.flat++;
+      // Incremental weighted mean avoids overflowing a sum of finite returns.
+      row.mean = row.mean * ((row.count - 1) / row.count) + t.ret / row.count;
+    }
+    return [...groups.values()].filter(row => row.count);
+  }
+  function tradeExitBreakdownCard(r) {
+    const details = el('details', 'fx-sl-trade-exits'), summary = el('summary', '', 'What closed the trades?');
+    summary.style.cssText = 'min-height:44px;align-content:center;cursor:pointer';
+    const controls = el('div', 'fx-ql-row'), label = el('label', '', 'Trade sample '), select = el('select');
+    select.style.minHeight = '44px';
+    for (const [value, title] of [['all', 'All closed trades'], ['later', 'Entered on or after the split']]) {
+      const option = el('option', '', title); option.value = value; select.append(option);
+    }
+    label.append(select); controls.append(label);
+    const status = note(''); status.setAttribute('role', 'status');
+    const scroll = el('div');
+    scroll.style.overflowX = 'auto';
+    const table = el('table', 'fx-ql-tbl'), head = el('thead'), header = el('tr'), body = el('tbody');
+    table.setAttribute('aria-label', 'Closed trades by exit reason');
+    for (const label of ['Exit reason', 'Trades', 'Wins', 'Flat', 'Avg. return']) {
+      const th = el('th', '', label); th.scope = 'col'; header.append(th);
+    }
+    head.append(header); table.append(head, body); scroll.append(table);
+    const render = () => {
+      const later = select.value === 'later', rows = tradeExitBreakdown(r.res.trades, later ? r.cut : 0);
+      body.replaceChildren();
+      for (const row of rows) {
+        const tr = el('tr'), th = el('th', '', row.label); th.scope = 'row';
+        tr.append(th, el('td', '', String(row.count)), el('td', '', String(row.wins)), el('td', '', String(row.flat)),
+          el('td', '', spct(row.mean, 2)));
+        body.append(tr);
+      }
+      scroll.hidden = !rows.length;
+      const count = rows.reduce((sum, row) => sum + row.count, 0);
+      status.textContent = count ? count + (count === 1 ? ' closed trade' : ' closed trades') +
+        (later ? ' entered on or after the split.' : ' in this run.') :
+        (later ? 'No closed trades entered on or after the split.' : 'No usable closed trades in this run.');
+    };
+    select.addEventListener('change', render);
+    details.append(summary, note('Open trades are excluded. Average return is per simulated trade after the selected costs, not a portfolio return.'), controls, status, scroll);
+    render();
+    return card('TRADE EXIT BREAKDOWN', details);
+  }
   function tradeCsv(trades, time, sym, tf) {
     const headers = ['trade', 'symbol', 'interval', 'side', 'status', 'entry_bar_utc', 'entry_price', 'exit_bar_utc', 'exit_price', 'bars_held', 'closed_return_pct', 'exit_reason'];
     const csvCell = v => {
@@ -474,7 +528,7 @@
     grid.append(card('LAST 160 BARS · ▲ ENTRY ▼ EXIT', pc), card('MONTHLY RETURNS (%)', mc)); out.append(grid);
     const tbl = el('table', 'fx-ql-tbl'), th = el('tr'); ['#', 'SIDE', 'ENTRY', 'EXIT', 'BARS', 'RETURN', 'EXIT REASON'].forEach(x => th.append(el('th', '', x))); tbl.append(th);
     r.res.trades.slice(-40).reverse().forEach((t, k) => { const tr = el('tr'), rc2 = el('td', '', spct(t.ret, 2)); rc2.style.color = t.ret >= 0 ? '#3ecf8e' : '#ff5a4f'; tr.append(el('td', '', String(r.res.trades.length - k)), el('td', '', t.side > 0 ? 'LONG' : 'SHORT'), el('td', '', `${r.B.day[t.entryI]} @ ${num(t.entry, t.entry < 10 ? 4 : 2)}`), el('td', '', t.open ? 'open' : `${r.B.day[t.exitI]} @ ${num(t.exit, t.exit < 10 ? 4 : 2)}`), el('td', '', String(t.bars)), rc2, el('td', '', t.why)); tbl.append(tr); });
-    out.append(tradeExportCard(r, tbl, exportSym, exportTf));
+    out.append(tradeExitBreakdownCard(r), tradeExportCard(r, tbl, exportSym, exportTf));
     out.append(card('HOW THE ENGINE WORKS', ...['Event-driven and bar by bar: rules are checked at each bar’s close, market orders fill at the next bar’s open, so there is no look-ahead. Stops and targets trigger inside the bar; a gap through the level fills at the open; if both are touched in one bar the stop is assumed (conservative).', 'Prices are Yahoo Finance bars (daily bars adjusted for splits and dividends). Each fill pays the selected fee and slippage. Volatility sizing scales exposure to a 15% annual target (max 1.5×) using the last 20 bars.', 'Out-of-sample = the last part of history, shown separately because rules tuned on the full history usually look better than they will be. The probabilistic Sharpe ratio (Bailey & López de Prado) estimates the chance the true Sharpe is above zero.', 'Research only: FYNX does not send orders. For FX lots, prop-firm rules and MT5/cTrader code, use the full Quant Analyst.'].map(note)));
     const ql = el('a', 'fx-ql-btn', 'Open Quant Analyst ↗'); ql.href = `/quant-analyst.html?symbol=${encodeURIComponent(BV.sym)}`; ql.target = '_blank'; ql.rel = 'noopener'; ql.style.cssText = 'align-self:flex-start;display:inline-flex;align-items:center;text-decoration:none'; out.append(ql);
     requestAnimationFrame(() => {
@@ -938,5 +992,5 @@
       grid: {cols: '1fr 1fr 1fr 1fr 1fr 1fr', areas: ['s1 s1 s1 s2 s2 s2', 's1 s1 s1 s2 s2 s2', 's3 s3 s3 s4 s4 s4']}};
     const qi = T.DESK_ORDER.indexOf('quant'); T.DESK_ORDER.splice(qi >= 0 ? qi + 1 : 1, 0, 'strategy');
   }
-  T.StrategyLab = {optimizerConcentration, optimizerRiskShares, tradeCsv, worstDrawdownEpisode, significance, parseRules, normalizeText, backtest, perf, covEstimate, hrp, erc, minVarLambda, projCapped, weightsFor, features, forecastAt, fcastAnalogRows, fcastBandOutcomes, smaArr, emaArr, rsiArr, atrArr, candleChart};
+  T.StrategyLab = {optimizerConcentration, optimizerRiskShares, tradeExitBreakdown, tradeCsv, worstDrawdownEpisode, significance, parseRules, normalizeText, backtest, perf, covEstimate, hrp, erc, minVarLambda, projCapped, weightsFor, features, forecastAt, fcastAnalogRows, fcastBandOutcomes, smaArr, emaArr, rsiArr, atrArr, candleChart};
 });
