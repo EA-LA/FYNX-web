@@ -6,7 +6,7 @@ const path=require('node:path');
 const {JSDOM}=require('jsdom');
 const root=path.resolve(__dirname,'..');
 const {SCOPES}=require('../backend/developer-access.cjs');
-const PREVIEW=['finance:calculate','options:calculate'];
+const PREVIEW=['finance:calculate','options:calculate','journal:calculate','simulation:calculate','plan:calculate'];
 const legacy=SCOPES.filter(scope=>!PREVIEW.includes(scope));
 function workspace(extra={}){
  const dom=new JSDOM(fs.readFileSync(path.join(root,'api/workspace.html'),'utf8'),{url:'https://www.fynxfinanceworld.com/api/workspace.html#keys',runScripts:'outside-only'});
@@ -30,7 +30,7 @@ test('predeployment backend keeps six existing scopes and excludes finance from 
  assert(routes.some(route=>route.startsWith('risk/')));
  assert(routes.some(route=>route.startsWith('markets/')));
  assert(routes.every(route=>!route.startsWith('finance/')&&!route.startsWith('options/')));
- assert.match(d.querySelector('#panel .notice').textContent,/Finance Tools and Options are in preview/);
+ assert.match(d.querySelector('#panel .notice').textContent,/Finance Tools, Options, Trade Journal Analytics, Strategy Lab,? and Pre-Trade Check are in preview/);
  dom.window.close();
 });
 test('finance-enabled backend reveals seven finance presets and preserves explicit selection',()=>{
@@ -83,5 +83,17 @@ test('a new key comes with a ready-to-run first call for a product it can use',(
 test('a preview product is never offered as the first call before activation',()=>{
  const {dom,w}=workspace();
  assert.match(w.testApi.firstCall('k',['options:calculate','markets:read']),/\/v1\/markets\/status/);
+ dom.window.close();
+});
+
+test('the three trader products appear with ready-to-run presets once the backend supports them',()=>{
+ const {dom,w,d}=workspace({supported_scopes:[...SCOPES]});
+ for(const scope of ['journal:calculate','simulation:calculate','plan:calculate'])assert(d.getElementById('key-form').querySelector(`[value="${scope}"]`),scope);
+ w.location.hash='playground';w.testApi.render();
+ const routes=[...d.querySelectorAll('#run-form option')].map(n=>n.value);
+ assert.equal(routes.filter(r=>r.startsWith('journal/')).length,3);
+ assert.equal(routes.filter(r=>r.startsWith('simulation/')).length,3);
+ assert.deepEqual(routes.filter(r=>r.startsWith('plan/')),['plan/evaluate']);
+ assert.equal(d.querySelector('#panel .notice'),null);
  dom.window.close();
 });

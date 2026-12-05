@@ -699,3 +699,73 @@ for (const width of [1365, 390]) {
     } finally { await ctx.close(); }
   });
 }
+
+test('Terminal phone menu leaves mounted controls and keyboard focus alone as the header updates', async () => {
+  const {ctx, page, errors} = await boot({width:390,height:900,phone:true});
+  try {
+    const menu = page.getByRole('button',{name:'Menu',exact:true});
+    const edit = page.locator('#fx-msheet #fx-edit');
+    const editBar = page.locator('#fx-editbar');
+    await menu.tap();
+    await edit.focus();
+    // Count only direct child-list changes, not changing market/status text inside the controls.
+    await page.evaluate(() => {
+      const grid = document.querySelector('#fx-msheet .fx-mgrid');
+      window.__menuEdits = 0;
+      window.__phoneControls = [...grid.children];
+      new MutationObserver(records => { window.__menuEdits += records.length; }).observe(grid,{childList:true});
+      window.__lateHeaderNote = document.createElement('span');
+      document.querySelector('header.fx-top').append(window.__lateHeaderNote);
+    });
+    await page.clock.runFor(220);
+    assert.deepEqual(await page.evaluate(() => {
+      const grid = document.querySelector('#fx-msheet .fx-mgrid');
+      return {mutations:window.__menuEdits, sameNodes:window.__phoneControls.every((node,i)=>grid.children[i]===node),
+        activeId:document.activeElement?.id};
+    }),{mutations:0,sameNodes:true,activeId:'fx-edit'});
+    assert.equal(await menu.getAttribute('aria-expanded'),'true');
+    await page.keyboard.press('Enter');
+    await page.clock.runFor(50);
+    assert.equal(await editBar.isVisible(),true,'the original Edit handler still runs');
+    assert.equal(await menu.getAttribute('aria-expanded'),'false');
+    assert.deepEqual(errors,[]);
+  } finally { await ctx.close(); }
+});
+
+test('Terminal menu places a late Plan first and restores original full-size header controls', async () => {
+  const {ctx, page, errors} = await boot({width:1365,height:900});
+  try {
+    const menu = page.locator('#fx-mmenu'), edit = page.locator('#fx-edit');
+    assert.equal(await menu.isVisible(),false);
+    await edit.waitFor();
+    await page.evaluate(() => {
+      window.__restoredControls = {};
+      for (const id of ['fx-live','fx-build','fx-edit','fx-classic']) {
+        const node=document.getElementById(id);
+        window.__restoredControls[id]={node,parent:node.parentElement};
+      }
+      // Simulate a plugin arriving after the mobile layout has already run.
+      document.getElementById('fx-plan')?.remove();
+    });
+    await page.setViewportSize({width:390,height:900});
+    await menu.waitFor();
+    await page.locator('#fx-msheet #fx-edit').waitFor({state:'attached'});
+    await menu.click();
+    await edit.focus();
+    await page.evaluate(() => {
+      const header=document.querySelector('header.fx-top');
+      const plan=document.createElement('button'); plan.id='fx-plan'; plan.textContent='Late Plan';
+      window.__latePlan=plan; header.append(plan);
+    });
+    await page.clock.runFor(140);
+    assert.equal(await page.locator('#fx-msheet .fx-mgrid > :first-child').getAttribute('id'),'fx-plan');
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),'fx-edit','inserting Plan does not move the focused control');
+    await page.setViewportSize({width:1365,height:900});
+    await page.clock.runFor(100);
+    assert.equal(await menu.isVisible(),false);
+    assert.equal(await page.evaluate(() => Object.values(window.__restoredControls).every(({node,parent})=>node.parentElement===parent) &&
+      window.__latePlan.parentElement===document.querySelector('header.fx-top') &&
+      document.querySelector('#fx-msheet .fx-mgrid').childElementCount===0),true);
+    assert.deepEqual(errors,[]);
+  } finally { await ctx.close(); }
+});

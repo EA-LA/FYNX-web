@@ -34,8 +34,31 @@
     throw new Error(last && /HTTP 400/.test(last.message) && RES.length === 1 ? 'That company could not be read from SEC EDGAR.' : 'Earnings filings are unavailable right now. Try again shortly.');
   }
   const fmtDay = d => { const x = new Date(d + 'T12:00:00Z'); return x.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'}); };
-  const rank = a => { const o = a.map((v, i) => [v, i]).sort((x, y) => x[0] - y[0]), r = new Array(a.length); o.forEach(([, i], k) => { r[i] = k; }); return r; };
-  const spearman = (x, y) => { const n = x.length; if (n < 4) return NaN; const rx = rank(x), ry = rank(y); let d = 0; for (let i = 0; i < n; i++) d += (rx[i] - ry[i]) ** 2; return 1 - 6 * d / (n * (n * n - 1)); };
+  // Equal observations share their average rank so filing order cannot decide their relationship.
+  const rank = values => {
+    const sorted = values.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]), ranks = new Array(values.length);
+    for (let i = 0; i < sorted.length;) {
+      let end = i + 1;
+      while (end < sorted.length && sorted[end][0] === sorted[i][0]) end++;
+      const average = (i + end - 1) / 2;
+      for (let j = i; j < end; j++) ranks[sorted[j][1]] = average;
+      i = end;
+    }
+    return ranks;
+  };
+  const spearman = (x, y) => {
+    const n = x.length;
+    if (n < 4 || y.length !== n || !x.every(finite) || !y.every(finite)) return NaN;
+    const rx = rank(x), ry = rank(y), center = (n - 1) / 2;
+    let cross = 0, xx = 0, yy = 0;
+    for (let i = 0; i < n; i++) {
+      const dx = rx[i] - center, dy = ry[i] - center;
+      cross += dx * dy;
+      xx += dx * dx;
+      yy += dy * dy;
+    }
+    return xx && yy ? Math.max(-1, Math.min(1, cross / Math.sqrt(xx * yy))) : NaN;
+  };
 
   /* -------------------------------------------- analysis -------------------------------------------- */
   // Place each release on its reaction day and measure abnormal returns against the S&P 500.
@@ -53,7 +76,7 @@
       rows.push({...r, i0, day: B.day[i0], raw: Math.log(B.c[i0] / B.c[i0 - 1]), react: ar(i0), car3: i0 + 1 < N ? sum(i0 - 1, i0 + 1) : NaN, drift: i0 + 10 < N ? sum(i0 + 1, i0 + 10) : NaN, volx: vAvg > 0 ? B.v[i0] / vAvg : NaN, path, surprise: sp || null});
     }
     rows.sort((a, b) => a.filed.localeCompare(b.filed));
-    const withTone = rows.filter(r => r.tone && finite(r.react));
+    const withTone = rows.filter(r => finite(r.tone?.tone) && finite(r.react));
     const beats = rows.filter(r => r.surprise && finite(r.surprise.surprisePct)), beatN = beats.filter(r => r.surprise.surprisePct > 0).length;
     const avgPath = Array.from({length: 16}, (_, t) => mean(rows.map(r => r.path[t])));
     const group = f => { const g = rows.filter(f); return g.length >= 2 ? Array.from({length: 16}, (_, t) => mean(g.map(r => r.path[t]))) : null; };
@@ -152,7 +175,7 @@
       ['LAST RELEASE TONE', last?.tone ? (last.tone.tone >= 0 ? '+' : '') + last.tone.tone.toFixed(2) : '—', last?.tone ? `guidance ${last.tone.guidance} · ${fmtDay(last.filed)}` : 'press release not read', last?.tone ? (last.tone.tone > 0.2 ? GREEN : last.tone.tone < -0.2 ? RED : AMBER) : null]]);
     const prevTones = S.rows.slice(0, -1).filter(x => x.tone).map(x => x.tone.tone), toneTrend = last?.tone && prevTones.length ? last.tone.tone - mean(prevTones) : NaN;
     const v = el('div', 'fx-ql-verdict'); v.style.borderColor = AMBER;
-    v.textContent = `${finite(im) ? `Options are pricing a move of about ±${pct(im, 1)} through the report, ${finite(rich) ? (rich > 1.2 ? 'more than' : rich < 0.8 ? 'less than' : 'close to') : ''} the ±${pct(S.avgMove, 1)} the stock has moved on average on its last ${S.rows.length} reaction days. ` : `The stock has moved ±${pct(S.avgMove, 1)} on average on its last ${S.rows.length} reaction days. `}${S.beats ? `It beat the consensus ${S.beatN} of ${S.beats} times; ` : ''}${finite(toneTrend) ? `the last press release was ${toneTrend > 0.1 ? 'more upbeat' : toneTrend < -0.1 ? 'more cautious' : 'about as upbeat'} than the ones before, with guidance ${last.tone.guidance}. ` : ''}${finite(S.rho) ? `Across releases, a more positive tone went with ${S.rho > 0.3 ? 'better' : S.rho < -0.3 ? 'worse' : 'no consistently different'} reactions (rank correlation ${S.rho.toFixed(2)}, ${S.rhoN} releases, too few to rely on). ` : ''}A move after earnings depends on guidance and expectations more than the headline number.`;
+    v.textContent = `${finite(im) ? `Options are pricing a move of about ±${pct(im, 1)} through the report, ${finite(rich) ? (rich > 1.2 ? 'more than' : rich < 0.8 ? 'less than' : 'close to') : ''} the ±${pct(S.avgMove, 1)} the stock has moved on average on its last ${S.rows.length} reaction days. ` : `The stock has moved ±${pct(S.avgMove, 1)} on average on its last ${S.rows.length} reaction days. `}${S.beats ? `It beat the consensus ${S.beatN} of ${S.beats} times; ` : ''}${finite(toneTrend) ? `the last press release was ${toneTrend > 0.1 ? 'more upbeat' : toneTrend < -0.1 ? 'more cautious' : 'about as upbeat'} than the ones before, with guidance ${last.tone.guidance}. ` : ''}${finite(S.rho) ? `Across releases, a more positive tone went with ${S.rho > 0.3 ? 'better' : S.rho < -0.3 ? 'worse' : 'no consistently different'} reactions (rank correlation ${S.rho.toFixed(2)}, ${S.rhoN} releases, too few to rely on). ` : S.rhoN >= 4 ? 'Tone and reaction cannot be correlated when one does not vary. ' : ''}A move after earnings depends on guidance and expectations more than the headline number.`;
     out.append(v);
     const two = el('div', 'fx-qr-two'); out.append(two);
     const ec = chartBox(260), bc = chartBox(260);

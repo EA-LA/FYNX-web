@@ -229,3 +229,38 @@ body.dark-mode .lesson-tool-table.sm-table td.sm-open{color:#f97066}
 @media(max-width:600px){#porBox .lesson-tool-fields{grid-template-columns:1fr 1fr}}
 @media(max-width:440px){.por-table{font-size:12px}.por-table th,.lesson-tool-table.por-table td{padding:8px 3px}.por-table tbody th{min-width:4em}}
 @media(max-width:360px){.por-table{font-size:11px}.por-table th,.lesson-tool-table.por-table td{padding:8px 2px}.por-table tbody th{min-width:0}}
+/* Yield curve move worksheet (site-qa run 141): before/after yields side by side on every screen. */
+#ycBox fieldset.yc-set{margin:0 0 14px;padding:0;border:0;min-width:0}
+#ycBox fieldset.yc-set legend{padding:0 0 8px;font-size:14px;font-weight:700}
+#ycBox fieldset.yc-set .lesson-tool-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#ycBox fieldset.yc-set:last-of-type .lesson-tool-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lesson-tool-table.yc-table th:nth-child(4),.lesson-tool-table.yc-table td:nth-child(4){display:table-cell}
+.yc-table thead th{white-space:normal;vertical-align:bottom}
+.yc-table tbody th{white-space:normal;min-width:9em}
+.yc-table .yc-sub{display:block;font-size:12px;font-weight:500;color:var(--fynx-muted,#5c5c5c)}
+#ycNote p{margin:10px 0 0}
+@media(max-width:440px){.yc-table{font-size:12px}.yc-table th,.lesson-tool-table.yc-table td{padding:8px 3px}.yc-table tbody th{min-width:7em}#ycBox fieldset.yc-set .lesson-tool-fields{gap:8px}#ycBox .lesson-tool-fields input{padding:10px 8px}}
+@media(max-width:360px){.yc-table tbody th{min-width:6em}.yc-table .yc-sub{font-size:11px}}
+/* Sector relative strength worksheet (site-qa run 142): name + two windows side by side on every screen. */
+#srBox fieldset.sr-set{margin:0 0 12px;padding:0;border:0;min-width:0}
+#srBox fieldset.sr-set legend{padding:0 0 6px;font-size:14px;font-weight:700}
+#srBox fieldset.sr-sector .lesson-tool-fields{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+#srBox fieldset.sr-bench .lesson-tool-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sr-table thead th{white-space:normal;vertical-align:bottom}
+.sr-table tbody th{white-space:normal;min-width:7em;overflow-wrap:anywhere}
+.sr-table .sr-sub{display:block;font-size:12px;font-weight:500;color:var(--fynx-muted,#5c5c5c)}
+#srBox.sr-one .sr-table th:nth-child(3),#srBox.sr-one .sr-table td:nth-child(3){display:none}
+#srNote p{margin:10px 0 0}
+@media(max-width:440px){.sr-table{font-size:13px}.sr-table th,.lesson-tool-table.sr-table td{padding:8px 4px}.sr-table tbody th{min-width:5em}#srBox fieldset.sr-set .lesson-tool-fields{gap:8px}#srBox .lesson-tool-fields input{padding:10px 8px}#srBox .lesson-tool-fields label{font-size:12px}}
+@media(max-width:360px){.sr-table .sr-sub{font-size:11px;white-space:normal}.sr-table th,.lesson-tool-table.sr-table td{padding:8px 3px}}
+/* Volatility regime sizing worksheet (site-qa run 143): four short fields per row on desktop, two on phones. */
+#vrBox .vr-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+.vr-table tbody th{white-space:normal}
+.vr-table .vr-sub{display:block;font-size:12px;font-weight:500;color:var(--fynx-muted,#5c5c5c)}
+#vrBox.vr-nopx .vr-table td:nth-child(2) .vr-sub{display:none}
+#vrNote p{margin:10px 0 0}
+@media(max-width:600px){#vrBox .vr-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+@media(max-width:400px){.lesson-tool-table.vr-table th:nth-child(4),.lesson-tool-table.vr-table td:nth-child(4){display:table-cell}.vr-table th,.lesson-tool-table.vr-table td{padding:8px 3px}#vrBox .lesson-tool-fields label{font-size:12px}#vrBox .lesson-tool-fields input{padding:10px 8px}}
+@media(max-width:380px){#vrBox .vr-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vr-table .vr-sub{font-size:11px}}
+.vr-table thead th{white-space:normal;vertical-align:bottom}
+@media(max-width:360px){.vr-table{font-size:12px}.vr-table .vr-sub{white-space:normal}}

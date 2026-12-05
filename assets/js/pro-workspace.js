@@ -233,8 +233,11 @@ function renderJournalDrawdown(area,result){
  section.append(list,node('p','Recovery is the first included trade that brought cumulative realized P/L back to the prior peak. Trade numbers follow the analysis order; the recorded day is not an execution time.'));
  area.append(section);
 }
-const journalUnit=result=>/^[A-Z]{3}$/.test(result?.journalCurrency?.unit||'')?result.journalCurrency.unit:null;
-const journalMoneyKeys=['netPL','expectancy','profitFactor','averageWin','averageLoss','payoffRatio','maxDrawdown','recentNetPL'];
+const journalUnit=result=>{
+ const unit=result?.journalCurrency?.unit;
+ return typeof unit==='string'&&/^[A-Z]{3}$/.test(unit)?unit:null;
+};
+const journalMoneyKeys=['netPL','expectancy','profitFactor','averageWin','averageLoss','payoffRatio','maxDrawdown','recentNetPL','netWithoutLargestWin','largestWinShareOfGrossWins'];
 function redactUnverifiedJournalMoney(result){
  const safe={...result,curve:[],maxDrawdownPeriod:{}};
  for(const key of journalMoneyKeys)if(Object.hasOwn(safe,key))safe[key]=null;
@@ -349,12 +352,12 @@ function render(result,simulationInput=null,historical=false){clearExportUrl();h
  const unit=selected==='analytics'?journalUnit(result):null;
  let shownNotice=result.notice;
  if(selected==='analytics'&&!unit){
-  if(historical&&!result.journalCurrency){
+  if(historical&&!Object.hasOwn(result,'journalCurrency')){
    area.append(node('p','Historical result. Its currency was not verified and the saved amounts are shown as originally recorded.'));
    if(typeof shownNotice==='string')shownNotice=shownNotice.replace(', in account currency','');
   }
   else if(result.trades!==0||!result.journalCurrency){
-   if(!result.journalCurrency)shownNotice='The currency for this run could not be verified. Monetary totals, session P/L and drawdown are withheld. Your Journal entries are unchanged.';
+   if(!result.journalCurrency||!shownNotice)shownNotice='The currency for this run could not be verified. Monetary totals, session P/L and drawdown are withheld. Your Journal entries are unchanged.';
    result=redactUnverifiedJournalMoney(result);
    if(shownNotice)area.append(node('p',shownNotice));
    shownNotice=null;
@@ -414,12 +417,14 @@ function renderJournalSnapshot(saved,createdAt){
   for(const [key,label,unit,deltaUnit] of [['trades','Trades with valid realized P/L','',''],['netPL','Net P/L','',''],['winRate','Win rate','%',' pp']]){
    const read=r=>Number.isFinite(r?.[key])&&(key!=='winRate'||r.trades>0)?r[key]:null;
    const monetary=key==='netPL';
-   const before=read(saved),after=monetary&&!currentUnit?null:read(current);
+   // Only genuinely legacy snapshots (no currency metadata at all) may show unverified saved money.
+   const before=monetary&&!savedUnit&&Object.hasOwn(saved,'journalCurrency')?null:read(saved),after=monetary&&!currentUnit?null:read(current);
    const hasDelta=before!==null&&after!==null&&(!monetary||!!sharedUnit);
    const digits=key==='winRate'?2:3;
    // The comparison applies its own percent and percentage-point units below.
    const format=v=>fmt(v,undefined,digits);
-   const diff=hasDelta?after-before:null;
+   const change=hasDelta?after-before:null;
+   const diff=Number.isFinite(change)?change:null;
    const tr=node('tr'),th=node('th',label);th.scope='row';
    const savedSuffix=monetary?(savedUnit?' '+savedUnit:' (historical currency unverified)'):unit;
    const currentSuffix=monetary&&currentUnit?' '+currentUnit:unit;
@@ -477,14 +482,27 @@ async function refresh(revision){
  }
  state=next;updateAccess();return true;
 }
+let savedSymbolIndex=()=>null;
+function savedWatchlistSymbols(item){
+ const symbols=item.result?.symbols;
+ if(item.product!=='watchlist'||item.locked===true||typeof item.id!=='string'||!item.id||
+    !Array.isArray(symbols)||!symbols.length||symbols.length>30||
+    symbols.some(value=>typeof value!=='string'||!value.trim()))return null;
+ return new Set(symbols.map(value=>value.trim().toUpperCase()));
+}
 function filterSaved(){
- const query=$('savedSearch').value.trim().toLocaleLowerCase(),tool=$('savedToolFilter').value;
+ const raw=$('savedSearch').value.trim(),query=raw.toLocaleLowerCase(),tool=$('savedToolFilter').value;
+ const bySymbol=/^symbol:/i.test(raw),ticker=bySymbol?raw.slice(7).trim().toUpperCase():'';
+ const symbols=bySymbol?savedSymbolIndex():null;
  const entries=$('savedItems').querySelectorAll('article');let matches=0;
  for(const entry of entries){
-  entry.hidden=(!entry.dataset.search.includes(query))||(tool!==''&&entry.dataset.product!==tool);
+  const matchesQuery=bySymbol?!!ticker&&symbols?.get(entry)?.has(ticker)===true:entry.dataset.search.includes(query);
+  entry.hidden=!matchesQuery||(tool!==''&&entry.dataset.product!==tool);
   if(!entry.hidden)matches++;
  }
- $('savedSearchCount').textContent=query||tool?`${matches} of ${entries.length} saved workspaces match.`:`${entries.length} saved workspaces shown.`;
+ $('savedSearchCount').textContent=bySymbol&&!symbols?'Saved watchlists are unavailable for this account.':
+  bySymbol&&!ticker?'Enter a complete symbol after symbol:.':
+  query||tool?`${matches} of ${entries.length} saved workspaces match.`:`${entries.length} saved workspaces shown.`;
 }
 function sortSavedWorkspaces(rows){
  const order=$('savedSort').value;
@@ -495,6 +513,7 @@ function sortSavedWorkspaces(rows){
  for(const row of ordered)$('savedItems').append(row.element);
 }
 function clearSavedView(message){
+ savedSymbolIndex=()=>null;
  $('savedSort').onchange=null;
  $('savedSearchControls').hidden=true;$('savedSearchCount').textContent='';$('savedItems').replaceChildren(node('p',message));
 }
@@ -579,7 +598,7 @@ async function loadSaved(revision=membershipRevision){
  $('savedSearchControls').hidden=false;$('savedItems').replaceChildren(node('p',`${d.items.length} / ${d.limit} saved`));const actionContexts=savedActionContexts(d.items);
  const comparison=compareSavedWatchlists(d.items,actionContexts,()=>current()&&accountIsCurrent(uid,epoch));
  if(comparison)$('savedItems').append(comparison);
- const rows=[];
+ const rows=[],symbolsByRow=new WeakMap();
  for(const [index,item] of d.items.entries()){const el=node('article');el.dataset.product=String(item.product||'');el.dataset.search=(String(item.name||'')+' '+(catalog[item.product]?.[0]||item.product||'')).toLocaleLowerCase();el.append(node('strong',item.name),node('p',catalog[item.product]?.[0]||item.product));
  const savedDate=node('p',undefined,'saved-workspace-date');savedDate.append(journalSnapshotDate(item.createdAt));el.append(savedDate);
  const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!accountIsCurrent(uid,epoch)){status('Account changed. Please retry.');return;}if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;render(item.result,null,true);if(item.product==='analytics')renderJournalSnapshot(item.result,item.createdAt);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
@@ -597,9 +616,13 @@ async function loadSaved(revision=membershipRevision){
    const heading=$('savedItems').closest('.saved').querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true});status(message);
   });
  el.append(open,remove,confirmDelete,cancelDelete);
+ const symbols=savedWatchlistSymbols(item);
+ if(symbols)symbolsByRow.set(el,symbols);
  rows.push({element:el,index,name:String(item.name||'Untitled workspace'),createdAt:item.createdAt});
  }
  sortSavedWorkspaces(rows);
+ // Search only the eligible saved results loaded for the current account and plan.
+ savedSymbolIndex=()=>current()&&accountIsCurrent(uid,epoch)&&state.plans[state.tier]?.products?.includes('watchlist')?symbolsByRow:null;
  filterSaved();
  $('savedSort').onchange=()=>{if(current()&&accountIsCurrent(uid,epoch)&&state.tier)sortSavedWorkspaces(rows);};
  return true;
@@ -682,6 +705,7 @@ try {
  billingAuth=config.auth;
  await config.authPersistenceReady;authSDK.onAuthStateChanged(config.auth,async u=>{
   const epoch=++authEpoch,revision=++membershipRevision;releaseOperation(busy);user=u;state={tier:null,plans:{}};
+  savedSymbolIndex=()=>null;
   saveAttempt=null;$('workspaceName').value='';$('savedSearch').value='';$('savedToolFilter').value='';$('savedSort').value='newest';$('savedSort').onchange=null;$('savedSearchControls').hidden=true;$('savedSearchCount').textContent='';$('savedItems').replaceChildren();selectTool(selected,undefined,{reset:true});
   try{
    if(!await refresh(revision)||!await loadSaved(revision))return;

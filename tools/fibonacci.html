@@ -308,6 +308,7 @@
       font-size:1.28rem;
       font-weight:900;
       letter-spacing:-.03em;
+      overflow-wrap:anywhere;
     }
     .metric-sub{
       margin-top:.35rem;
@@ -398,7 +399,8 @@
     #useCustomEntry{margin-top:.5rem;min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
     #useCustomEntry:disabled{opacity:.6;cursor:not-allowed;transform:none}
     #useCustomEntry:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-    table.fib-levels-table{min-width:0}
+    /* Keep scrolling on the named, keyboard-focusable wrapper, not the table. */
+    table.fib-levels-table{display:table;min-width:0}
     .fib-levels-table tr.is-entry-zone td{background:var(--chip);color:var(--text-strong);font-weight:800}
     .fib-levels-table tr.is-entry-zone td:first-child{box-shadow:inset 3px 0 0 var(--text-strong)}
     .fib-entry-tag{display:block;margin-top:.2rem;font-size:.72rem;font-weight:800;letter-spacing:.02em;color:var(--text-muted);white-space:nowrap}

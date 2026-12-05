@@ -9,10 +9,13 @@ const analytics=require('./developer-analytics.cjs');
 const marketHours=require('./developer-markets.cjs');
 const financeTools=require('./developer-finance.cjs');
 const optionsTools=require('./developer-options.cjs');
-// Stateless calculation routes (APIs 6, 7, 8, 11 and 12). They read only the request body and are metered like Risk calls.
+const traderTools=require('./developer-trader.cjs');
+// Stateless calculation routes (APIs 6, 7, 8, 11, 12, 13, 14 and 15). They read only the request body and are metered like Risk calls.
 function statelessRoute(route){
- const m=route.match(/^\/v1\/(indicators|portfolio|markets|finance|options)\/([a-z-]+)$/);if(!m)return null;
- const [,group,name]=m,fn=group==='indicators'?analytics.indicator:group==='portfolio'?analytics.portfolio:group==='finance'?financeTools.finance:group==='options'?optionsTools.options:marketHours.markets;
+ const m=route.match(/^\/v1\/(indicators|portfolio|markets|finance|options|journal|simulation|plan)\/([a-z-]+)$/);if(!m)return null;
+ const [,group,name]=m;
+ if(['journal','simulation','plan'].includes(group))return {group,name,run:input=>traderTools.trader(group,name,input)};
+ const fn=group==='indicators'?analytics.indicator:group==='portfolio'?analytics.portfolio:group==='finance'?financeTools.finance:group==='options'?optionsTools.options:marketHours.markets;
  return {group,name,run:input=>fn(name,input)};
 }
 const {payloadHash:canonicalHash,validateInput,entitlement,effectiveCap}=require('./developer-core.cjs');

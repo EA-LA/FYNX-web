@@ -324,3 +324,46 @@ test('FCAST with candles but no held-out tests does not report zero coverage', a
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });
+
+for (const width of [1365, 390]) {
+  const phone = width === 390;
+  test(`BTEST exit breakdown filters existing closed trades without reloading at ${width}px`, async () => {
+    const {ctx, page, barRequests, errors} = await boot({width, phone, bars: fcastBandFixture(480),
+      plan: {tier: 'pro', used: 0}, storage: {'fx-term-btest': JSON.stringify({sym: 'SPY', tf: '1d',
+        text: 'Buy when close > 0. Max hold 3 bars.', feeBps: 0, slipBps: 0, split: .7})}});
+    try {
+      await command(page, phone ? 'BACKTEST' : 'BTEST');
+      const details = page.locator('#fx-page-body .fx-sl-trade-exits');
+      const toggle = details.getByText('What closed the trades?', {exact: true});
+      await toggle.waitFor({timeout: 8000});
+      const initialUsage = await page.evaluate(() => window.__optimCharges);
+      assert.equal(initialUsage.filter(c => c.cat === 'backtest').length, 1);
+      assert.deepEqual(barRequests, ['SPY']);
+      await (phone ? toggle.tap() : toggle.press('Enter'));
+      const table = details.getByRole('table', {name: 'Closed trades by exit reason'});
+      assert.deepEqual(await table.getByRole('rowheader').allTextContents(), ['Max hold']);
+      const cells = table.getByRole('cell');
+      assert.equal(await cells.first().textContent(), '114');
+      const sample = details.getByLabel('Trade sample');
+      await sample.selectOption('later');
+      assert.equal(await cells.first().textContent(), '34');
+      assert.match(await details.getByRole('status').textContent(), /34 closed trades entered on or after the split/);
+      assert.equal(await details.evaluate(n => n.scrollWidth <= n.clientWidth + 1), true);
+      await sample.selectOption('all');
+      assert.equal(await cells.first().textContent(), '114');
+      assert.deepEqual(barRequests, ['SPY']);
+      assert.deepEqual(await page.evaluate(() => window.__optimCharges), initialUsage);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+
+  test(`BTEST exit breakdown stays behind exhausted access at ${width}px`, async () => {
+    const {ctx, page, barRequests} = await boot({width, phone, bars: fcastBandFixture(480), plan: {tier: 'free', used: 5}});
+    try {
+      await command(page, phone ? 'BACKTEST' : 'BTEST');
+      await page.locator('#fx-page-body .fxp-lock').waitFor({timeout: 5000});
+      assert.equal(await page.locator('.fx-sl-trade-exits').count(), 0);
+      assert.deepEqual(barRequests, []);
+    } finally { await ctx.close(); }
+  });
+}

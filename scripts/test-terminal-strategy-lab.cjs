@@ -116,5 +116,27 @@ ok(hits / n > 0.9, 'periodic pattern forecast hit rate ' + (hits / n).toFixed(2)
 }
 ok(T.DESK_DEFS.strategy?.slots.length === 4 && T.RENDER.btest && T.RENDER.optim && T.RENDER.fcast, 'registered');
 
+// ---- BTEST exit breakdown counts filled trades and keeps the out-of-sample entry boundary.
+{
+  const input = [
+    {entryI: 4, exitI: 7, why: 'stop', ret: -.05}, {entryI: 5, exitI: 5, why: 'signal', ret: 0},
+    {entryI: 6, exitI: 8, why: 'time', ret: .04}, {entryI: 9, exitI: 11, why: 'time', ret: -.02},
+    {entryI: 7, exitI: 9, why: 'target', ret: .3, open: true}, {entryI: 9, exitI: 10, why: 'target', ret: NaN},
+    {entryI: 9, exitI: 8, why: 'target', ret: .2}, {entryI: 7, exitI: null, why: 'stop', ret: -.02}, null
+  ];
+  ok(typeof S.tradeExitBreakdown === 'function', 'BTEST exposes a closed-trade exit breakdown');
+  if (S.tradeExitBreakdown) {
+    const all = S.tradeExitBreakdown(input);
+    const brief = rows => rows.map(({label, count, wins, flat}) => [label, count, wins, flat]);
+    ok(JSON.stringify(brief(all)) === JSON.stringify([['Rule signal', 1, 0, 1], ['Stop', 1, 0, 0], ['Max hold', 2, 1, 0]]), 'BTEST groups closed returns, treating flat as neither win nor loss');
+    ok(all[1].mean === -.05 && Math.abs(all[2].mean - .01) < 1e-12, 'BTEST reports the mean signed filled return');
+    ok(JSON.stringify(brief(S.tradeExitBreakdown(input, 5))) === JSON.stringify([['Rule signal', 1, 0, 1], ['Max hold', 2, 1, 0]]), 'BTEST includes exact split entry and excludes a pre-split entry closed later');
+    ok(!S.tradeExitBreakdown(input, 10).length && !S.tradeExitBreakdown([]).length, 'BTEST empty sample does not manufacture results');
+    const extra = S.tradeExitBreakdown([{entryI: 0, exitI: 0, why: 'target', ret: -.01},
+      {entryI: 1, exitI: 1, why: 'stop', ret: .01}, {entryI: 2, exitI: 3, why: 'new-reason', ret: 0}]);
+    ok(JSON.stringify(brief(extra)) === JSON.stringify([['Stop', 1, 1, 0], ['Profit target', 1, 0, 0], ['Other', 1, 0, 1]]), 'BTEST uses the actual return sign regardless of the exit label');
+  }
+}
+
 if (!fail) console.log('Strategy Lab: rule parser, next-bar fills, gap stops, costs, optimizer and forecaster checks passed.');
 process.exit(fail ? 1 : 0);

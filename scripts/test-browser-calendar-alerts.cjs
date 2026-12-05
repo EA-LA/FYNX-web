@@ -36,7 +36,7 @@ function mount(alerts, nowISO, Notification) {
       setItem(key, value) { saved[key] = value; }
     },
     crypto: { randomUUID() { return 'new-test-alert'; } },
-    Date: FixedDate, setInterval() {}, console
+    Date: FixedDate, TextEncoder, setInterval() {}, console
   };
   if (Notification) {
     context.Notification = Notification;
@@ -160,3 +160,36 @@ const dueLA = mount([instant,legacy], '2026-12-10T13:16:00Z', MockInstantNotific
 assert.deepEqual(JSON.parse(dueLA.saved.fynx_calendar_alerts).map(row=>row.notified), [true,false]);
 assert.equal(due, 1, 'only the fixed-time alert fired at the stable UTC instant');
 console.log('Calendar alerts: safe local date/time, legacy compatibility, fixed UTC display/export and notification retry passed.');
+
+// Exports must preserve characters after an actual UTF-8 encode/decode,
+// as Blob does in the browser, and count the fold's leading space.
+function calendarBytes(name, note = '') {
+  const t = mount([{...instant, name, note}], '2026-12-10T13:14:00Z');
+  vm.runInNewContext('downloadCalendarFile("new-test-alert")', t.context);
+  const text = Buffer.from(t.exported[0], 'utf8').toString('utf8');
+  return {text, lines:text.split('\r\n'), unfolded:text.replace(/\r\n /g,'').split('\r\n')};
+}
+{
+  const names = ['é'.repeat(62), 'a'.repeat(61) + '📅', '会議'.repeat(58) + '📈'];
+  const note = '日程'.repeat(42) + ',;\\\r\nsecond\rthird\nlast';
+  for (const name of names) {
+    const {text, lines, unfolded} = calendarBytes(name,note);
+    assert.ok(lines.every(line => Buffer.byteLength(line, 'utf8') <= 75), 'each physical line is at most 75 UTF-8 bytes');
+    assert.ok(lines.some(line => line.startsWith(' ')), 'long values are folded');
+    assert.doesNotMatch(text, /\uFFFD/, 'UTF-8 encoding never replaces a split surrogate pair');
+    assert.ok(unfolded.includes('SUMMARY:'+name));
+    assert.ok(unfolded.includes('DESCRIPTION:'+name), 'alarm repeats the whole title');
+    assert.ok(unfolded.some(line=>line.includes('日程'.repeat(42)+'\\,\\;\\\\\\nsecond\\nthird\\nlast')), 'escape sequences unfold without losing delimiters or newlines');
+    assert.ok(unfolded.includes('DTSTART:20261210T133000Z'));
+    assert.ok(unfolded.includes('TRIGGER:-PT15M'));
+  }
+  for (const tail of ['📅', ',', ';', '\\']) {
+    assert.ok(calendarBytes('a'.repeat(299)+tail).unfolded.includes('SUMMARY:'+'a'.repeat(299)), 'cap omits a whole scalar or escaped token');
+  }
+  assert.ok(calendarBytes('a'.repeat(298)+'📅').unfolded.includes('SUMMARY:'+'a'.repeat(298)+'📅'), 'a full scalar that fits the cap is preserved');
+  const boundary = calendarBytes('a'.repeat(67)+'b').lines;
+  const start = boundary.findIndex(line => line.startsWith('SUMMARY:'));
+  assert.equal(Buffer.byteLength(boundary[start]), 75);
+  assert.equal(boundary[start+1], ' b');
+}
+console.log('Calendar alerts: UTF-8 byte folding, continuation space, scalar-safe cap and escaped text passed.');

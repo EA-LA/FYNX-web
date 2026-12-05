@@ -60,8 +60,8 @@ async function entitlement(uid,s){const profile=(await root(uid).get()).data()||
 async function appleBridge(uid){if(process.env.FYNX_ACCOUNT_MEMBERSHIP_BRIDGE!=='pro-equivalent')return false;return appleValid((await admin.firestore().collection('intelligenceEntitlements').doc(uid).get()).data(),Date.now());}
 // Use the Journal's recorded session label, not a session inferred from the trade time.
 function journalSessionRows(history,unit){
- const groups=new Map(['Asia','London','New York','Other','Unclassified'].map(session=>[session,[]]));
- const aliases=new Map([['asia','Asia'],['london','London'],['new york','New York'],['ny','New York'],['other','Other']]);
+ const groups=new Map(['Asia','London','Overlap','New York','Other','Unclassified'].map(session=>[session,[]]));
+ const aliases=new Map([['asia','Asia'],['london','London'],['overlap','Overlap'],['new york','New York'],['ny','New York'],['other','Other']]);
  for(const trade of history){
   const label=typeof trade?.session==='string'?trade.session.trim().replace(/\s+/g,' ').toLowerCase():'';
   groups.get(aliases.get(label)||'Unclassified').push(trade);

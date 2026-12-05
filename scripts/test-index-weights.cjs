@@ -110,3 +110,17 @@ test('lesson page carries the box, its assets and the generator config', () => {
   assert.ok(html.includes('<a href="#ixBox">Try the numbers</a>'));
   for (const id of ['ixMembers', 'ixAddRow', 'ixStatus', 'ixCap', 'ixPrice', 'ixEqual', 'ixRows', 'ixPick', 'ixShock', 'ixShockRows', 'ixSaveMsg']) assert.ok(html.includes(`id="${id}"`), id);
 });
+
+
+test('reject embedded separators and misplaced units in index inputs', () => {
+  for (const value of ['1 00', '1, 000', '1$00', '100$', '$$100', '100%', '1\t00']) {
+    assert.ok(Number.isNaN(I.parseNumber(value, false)), value);
+    assert.match(I.readRows([{ name: 'A', price: value, shares: '1', change: '1' }]).error, /^A: enter a share price/);
+  }
+  for (const value of ['1 0', '1%0', '%10', '10%%', '$10', '+ 10', '1\n0']) {
+    assert.ok(Number.isNaN(I.parseNumber(value, true)), value);
+    assert.match(I.readRows([{ name: 'A', price: '10', shares: '1', change: value }]).error, /^A: enter today/);
+  }
+  assert.equal(I.parseNumber(' $ 1,234.50 ', false), 1234.5);
+  assert.equal(I.parseNumber(' −2.5 % ', true), -2.5);
+});
