@@ -398,7 +398,9 @@
     .field-note{margin-top:.35rem;color:var(--text-soft);font-size:.85rem;line-height:1.5}
     #useCustomEntry{margin-top:.5rem;min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
     #useCustomEntry:disabled{opacity:.6;cursor:not-allowed;transform:none}
-    #useCustomEntry:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+    #useCustomEntry:focus-visible,#fibLevelsExport:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+    #fibLevelsExport[hidden]{display:none}
+    #fibLevelsExport{text-decoration:none;margin:.75rem 0}
     /* Keep scrolling on the named, keyboard-focusable wrapper, not the table. */
     table.fib-levels-table{display:table;min-width:0}
     .fib-levels-table tr.is-entry-zone td{background:var(--chip);color:var(--text-strong);font-weight:800}
@@ -608,6 +610,7 @@
         </div>
       </div>
       <p id="fibError" role="alert" class="hint" hidden></p>
+      <a id="fibLevelsExport" class="btn secondary" download="fynx-fibonacci-levels.csv" hidden>Download levels (CSV)</a>
       <div class="levels-wrap" tabindex="0" role="region" aria-label="Fibonacci levels; scroll horizontally on small screens">
         <table class="fib-levels-table"><caption style="text-align:left;padding:16px;font-weight:700">Calculated price levels</caption><thead><tr><th scope="col">Type</th><th scope="col">Ratio</th><th scope="col">Price</th></tr></thead><tbody id="fibLevels"></tbody></table>
       </div>
@@ -617,7 +620,7 @@
   <!-- tool-guide:start --><section class="tool-explainer" aria-labelledby="tool-guide-title"><div class="discovery-kicker">HOW TO USE THIS TOOL</div><h2 id="tool-guide-title">Map retracement levels from a defined swing</h2><div class="tool-explainer-grid"><div><h3>Start with your inputs</h3><p>Choose a completed swing high and low, set the direction, and compare the generated levels with other market structure.</p><h3>The calculation or concept</h3><p>For an upward swing, retracement price = swing high − (swing high − swing low) × retracement fraction.</p></div><div class="tool-example"><h3>Worked example</h3><p>A move from 100 to 120 has a range of 20. A 50% retracement is 110; a 61.8% retracement is 107.64.</p><small>Hypothetical example, not a current quote.</small></div></div><details><summary>Assumptions and limitations</summary><p>Changing the swing changes every level. Fibonacci levels are reference points, not evidence that price must reverse there.</p></details></section><!-- tool-guide:end -->
 <!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/pivot.html"><strong>Pivot Point Support &amp; Resistance Calculator</strong><span>Calculate classic pivot points and support and resistance levels from the previous period&#39;s high, low and closing price.</span></a><a href="/tools/risk-reward.html"><strong>Risk-to-Reward Ratio Calculator</strong><span>Compare potential trade risk and reward using entry, stop-loss and target prices before planning a position.</span></a><a href="/tools/atr-stop.html"><strong>ATR Stop-Loss Calculator</strong><span>Estimate a volatility-based stop-loss distance using average true range and a chosen multiplier before planning a trade.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </main>
-  <script src="/assets/js/fibonacci-calculator.js?v=20261201-custom-entry-1" defer></script>
+  <script src="/assets/js/fibonacci-calculator.js?v=20261205-levels-export-1" defer></script>
   <style>.scenario-link-status{margin:10px 0 0;font-size:13px;line-height:1.5;color:inherit;opacity:.85}.scenario-link-status:empty{display:none}.scenario-link-box{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:16px;padding:10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit}</style>
   <script src="/assets/js/scenario-link.js?v=20261111-scenario-privacy-4" defer></script>
 <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
