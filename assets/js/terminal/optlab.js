@@ -74,7 +74,7 @@
   function score(models, test, collectMisses = false) {
     const out = {};
     for (const [k] of MODELS) {
-      let se = 0, ive = 0, ape = 0, inside = 0, outside = 0, unavailable = 0;
+      let se = 0, ive = 0, ape = 0, inside = 0, belowBid = 0, aboveAsk = 0, unavailable = 0;
       const misses = [];
       for (const q of test) {
         const s = models[k](q), p = black(q.F, q.K, q.Tm, s, q.D, q.call);
@@ -83,13 +83,13 @@
         else if (collectMisses) {
           if (!finite(p)) { unavailable++; continue; }
           const below = p < q.bid;
-          outside++;
+          if (below) belowBid++; else aboveAsk++;
           misses.push({strike: q.K, call: q.call, bid: q.bid, ask: q.ask, price: p,
             below, distance: below ? q.bid - p : p - q.ask});
         }
       }
       out[k] = {rmse: Math.sqrt(se / test.length), ivRmse: Math.sqrt(ive / test.length), mape: ape / test.length, inside: inside / test.length, insideCount: inside};
-      if (collectMisses) Object.assign(out[k], {outside, unavailable,
+      if (collectMisses) Object.assign(out[k], {outside: belowBid + aboveAsk, belowBid, aboveAsk, unavailable,
         misses: misses.sort((a, b) => b.distance - a.distance || a.strike - b.strike || Number(a.call) - Number(b.call)).slice(0, 5)});
     }
     return out;
@@ -204,17 +204,25 @@
       const option = el('option', '', name); option.value = value; inspectModel.append(option);
     }
     inspectModel.value = a.best; inspectModelLabel.append(inspectModel);
-    const missStatus = note(''), missRows = el('div');
+    const missStatus = note(''), missRows = el('div'), missCounts = el('ul', 'fx-ql-sub');
+    missCounts.setAttribute('aria-label', 'All held-out quote counts');
+    missCounts.style.paddingInlineStart = "1.25em";
     missStatus.setAttribute('role', 'status'); missRows.style.cssText = 'max-width:100%;overflow-x:auto';
     inspector.append(el('summary', '', 'Inspect largest held-out pricing misses'), inspectModelLabel,
-      note('Uses prices from the evaluation fit, not the all-quotes refit below. Distance is to the nearest edge of the delayed bid–ask spread, not a potential fill or trading signal.'), missStatus, missRows);
+      note('Uses prices from the evaluation fit, not the all-quotes refit below. Distance is to the nearest edge of the delayed bid–ask spread, not a potential fill or trading signal.'), missStatus, missCounts, missRows);
     inspectModel.addEventListener('change', () => renderMisses(es.value));
     const mark = n => '$' + (n < 10 ? n.toFixed(4) : n.toFixed(2));
     function renderMisses(date) {
       const expiry = a.evaluation.get(date), group = side.value === 'all' ? expiry : expiry?.sides[side.value];
       const result = group?.scores[inspectModel.value];
       missRows.replaceChildren(); missRows.removeAttribute('tabindex'); missRows.removeAttribute('role'); missRows.removeAttribute('aria-label');
+      missCounts.replaceChildren();
+      missCounts.hidden = !result;
       if (!result) { missStatus.textContent = 'No held-out quotes for this expiry and side.'; return; }
+      for (const [label, count] of [['Inside spread', result.insideCount], ['Below bid', result.belowBid],
+        ['Above ask', result.aboveAsk], ['Model price unavailable', result.unavailable]]) {
+        missCounts.append(el('li', '', label + ': ' + count.toLocaleString('en-US')));
+      }
       const missing = result.unavailable ? '; ' + result.unavailable + ' model prices unavailable' : '';
       missStatus.textContent = result.outside
         ? 'Showing ' + result.misses.length + ' of ' + result.outside + ' outside-spread quotes (' + group.n + ' held out' + missing + ').'
