@@ -18,19 +18,19 @@ function run(values) {
   const doc = dom.window.document;
   for (const [id, value] of Object.entries(values)) doc.getElementById(id).value = value;
   doc.getElementById('calculateBtn').click();
-  const rows = [...doc.querySelectorAll('#moveTable tbody tr')].map(tr => [...tr.cells].map(td => {
-    const cell = td.cloneNode(true);
-    cell.querySelectorAll('.mv-roi-inline').forEach(n => n.remove()); // phone-only copy of the ROI column
-    return cell.textContent.trim();
-  }));
-  const inlineRoi = [...doc.querySelectorAll('#moveTable tbody .mv-roi-inline')].map(n => n.textContent);
+  const table = doc.getElementById('moveTable');
+  const headers = [...doc.querySelectorAll('#moveTable thead th[scope="col"]')].map(th => th.textContent.trim());
+  const rowHeaders = [...doc.querySelectorAll('#moveTable tbody th[scope="row"]')].map(th => th.textContent.trim());
+  const rows = [...doc.querySelectorAll('#moveTable tbody tr')].map(tr => [...tr.cells].map(cell => cell.textContent.trim()));
+  const region = table && [table.parentElement.getAttribute('role'), table.parentElement.tabIndex,
+    doc.getElementById(table.parentElement.getAttribute('aria-labelledby'))?.textContent];
   const text = doc.getElementById('resultArea').textContent.replace(/\s+/g, ' ');
   dom.window.close();
-  return { rows, text, inlineRoi };
+  return { rows, text, headers, rowHeaders, region };
 }
 
 test('long BTC example: moves, your exit and break-even after fees (checked in Python)', () => {
-  const { rows, text, inlineRoi } = run({ capital: '1000', entryPrice: '65000', exitPrice: '70000', feePercent: '0.1', tradeType: 'long' });
+  const { rows, text, headers, rowHeaders, region } = run({ capital: '1000', entryPrice: '65000', exitPrice: '70000', feePercent: '0.1', tradeType: 'long' });
   const byLabel = Object.fromEntries(rows.map(r => [r[0], r.slice(1)]));
   assert.deepEqual(byLabel['−50%'], ['$32,500.00', '−$501.50', '−50.15%']);
   assert.deepEqual(byLabel['+10%'], ['$71,500.00', '+$97.90', '+9.79%']);
@@ -38,7 +38,9 @@ test('long BTC example: moves, your exit and break-even after fees (checked in P
   assert.deepEqual(byLabel['Your exit'], ['$70,000.00', '+$74.85', '+7.48%']);
   assert.deepEqual(byLabel['Break-even'], ['$65,130.13', '$0.00', '0.00%']);
   assert.equal(rows.length, 9);
-  assert.deepEqual(inlineRoi, rows.map(r => r[3]), 'phone ROI line matches the ROI column');
+  assert.deepEqual(headers, ['Move','Exit price','Net P/L','ROI']);
+  assert.deepEqual(rowHeaders, rows.map(r => r[0]));
+  assert.deepEqual(region, ['region',0,'If the price moves']);
   const prices = rows.map(r => Number(r[1].replace(/[$,]/g, '')));
   assert.deepEqual(prices, [...prices].sort((a, b) => a - b), 'rows sorted by price');
   assert.match(text, /Net Profit: \$74\.85/);
