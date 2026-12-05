@@ -12,7 +12,14 @@
   const result = get('fx-overlap-result');
   const next = get('fx-overlap-next');
   let nextClicked = false;
-  if (next) next.addEventListener('click', () => { nextClicked = true; });
+  const run = get('fx-overlap-run');
+  // Legacy submit events have no submitter. Keep the click intent only for
+  // its own activation, not a later submission after validation or cancellation.
+  if (next) next.addEventListener('click', () => {
+    nextClicked = true;
+    setTimeout(() => { nextClicked = false; }, 0);
+  });
+  run.addEventListener('click', () => { nextClicked = false; });
   const calendar = get('fx-overlap-calendar');
   const calendarStatus = get('fx-overlap-calendar-status');
   // Cached planner HTML can load this newer script without the calendar markup.
@@ -142,6 +149,8 @@
 
   form.addEventListener('submit', event => {
     event.preventDefault();
+    const wantsNext = !!next && (event.submitter ? event.submitter === next : nextClicked);
+    nextClicked = false;
     clearCalendar();
     const a = sessions.get(first.value);
     const b = sessions.get(second.value);
@@ -160,9 +169,6 @@
 
     try {
       let periods = [];
-      // event.submitter is missing in some older browsers; fall back to the button that was just clicked.
-      const wantsNext = !!next && (event.submitter ? event.submitter === next : nextClicked);
-      nextClicked = false;
       if (wantsNext) {
         // Search strictly after the selected UTC date, not after the current clock.
         const last = Date.parse('2100-12-31T00:00:00.000Z');
@@ -206,6 +212,7 @@
     }
   });
   const invalidate = () => {
+    nextClicked = false;
     clearCalendar();
     if (hasResult) result.textContent = 'Selection changed. Find overlap again for the current inputs.';
   };
@@ -214,6 +221,6 @@
     input.addEventListener('change', invalidate);
   }
   get('fx-overlap-fields').disabled = false;
-  get('fx-overlap-run').disabled = false;
+  run.disabled = false;
   if (next) next.disabled = false;
 })();
