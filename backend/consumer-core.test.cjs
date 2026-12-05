@@ -886,3 +886,18 @@ test('Portfolio Stress mirrors only the chosen parallel shock using the compensa
  const zero=run('portfolio',{balance:10000,shock:0,positions:[{symbol:'AAPL',value:6000}]});
  for(const k of ['oppositeShock','oppositeShockPL','oppositeShockEquity'])assert.equal(Object.hasOwn(zero,k),false);
 });
+
+test('paid Journal preserves small realized totals after offsetting large trades',()=>{
+ const r=usdAnalytics([{pl:1e16},{pl:1},{pl:-1e16}]);
+ assert.equal(r.netPL,1);
+ assert.equal(r.recentNetPL,1);
+ assert.equal(r.expectancy,1/3);
+ assert.deepEqual(r.curve,[1e16,1e16,1]);
+ const reversed=usdAnalytics([{pl:-1e16},{pl:-1},{pl:1e16}]);
+ assert.equal(reversed.netPL,-1);
+ assert.equal(reversed.recentNetPL,-1);
+});
+test('paid Journal retains small remaining P/L after omitting one largest win',()=>{
+ const r=usdAnalytics([{pl:2e16},{pl:1e16},{pl:1},{pl:-1e16}]);
+ assert.equal(r.netWithoutLargestWin,1);
+});
