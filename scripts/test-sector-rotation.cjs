@@ -159,3 +159,15 @@ test('lesson page carries the box, its assets and the generator config', () => {
   for (const k of S.FIELDS) assert.ok(html.includes(`id="sr${k.charAt(0).toUpperCase() + k.slice(1)}"`), k);
   for (const id of ['srStatus', 'srLead1', 'srLead2', 'srHeld', 'srBench', 'srRows', 'srNote', 'srSaveMsg', 'srClear']) assert.ok(html.includes(`id="${id}"`), id);
 });
+
+
+test('reject malformed percentages without changing valid inputs', () => {
+  for (const input of ['1 0', '1 0%', '1\t0', '1\n0', '%2', '2%%', '2%5', '+ 2', '− 2', '1. 5', '1% 5']) {
+    assert.ok(Number.isNaN(S.parseNumber(input)), input);
+    assert.match(S.readInputs(raw([input, '', 'A', '2'])).error, /benchmark return for window 1/);
+    assert.match(S.readInputs(raw(['1', '2', 'A', '3', input])).error, /A's window 2 return/);
+  }
+  for (const [input, expected] of [['2', 2], ['+2 %', 2], ['−1.5%', -1.5], ['–.5 %', -0.5], [' 0.25 % ', 0.25], ['0', 0]]) {
+    assert.equal(S.parseNumber(input), expected, input);
+  }
+});
