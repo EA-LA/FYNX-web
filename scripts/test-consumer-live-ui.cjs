@@ -2006,3 +2006,45 @@ test('guest and signed-in free accounts do not load a saved symbol index or see 
   }finally{h.close();}
  }
 });
+
+test('paid Journal withholds explicitly unverified saved money and outlier metrics consistently',async()=>{
+ const mixed={id:'mixed',product:'analytics',name:'Mixed currency snapshot',input:{},result:{trades:2,netPL:98765,winRate:50,netWithoutLargestWin:87654,largestWinShareOfGrossWins:'93.7%',curve:[98765],journalCurrency:{unit:null,recorded:['USD','JPY']}}};
+ const malformed={...mixed,id:'malformed',name:'Malformed currency snapshot',result:{...mixed.result,journalCurrency:{unit:['USD']}}};
+ const legacy={...mixed,id:'legacy',name:'Legacy snapshot',result:{trades:1,netPL:60,winRate:100}};
+ let current={trades:1,netPL:123,winRate:100,journalCurrency:{unit:'USD'}};
+ const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>{
+  if(d.action==='list')return {items:[mixed,malformed,legacy],limit:25};
+  if(d.action==='run')return {result:current};
+ }});
+ try{
+  const area=h.document.getElementById('result'),open=[...h.document.querySelectorAll('#savedItems article button')].filter(b=>b.textContent==='Open');
+  const compare=async()=>{await area.querySelector('[aria-labelledby="journal-snapshot-title"] button').onclick();return [...area.querySelectorAll('section table tbody tr')].map(tr=>[...tr.cells].map(c=>c.textContent));};
+  for(const button of open.slice(0,2)){
+   button.onclick();
+   assert.doesNotMatch(area.textContent,/98,?765|87,?654|93\.7%/);
+   assert.equal(area.querySelector('svg'),null);
+   assert.deepEqual((await compare())[1],['Net P/L','—','123 USD','—']);
+   assert.deepEqual((await compare())[2],['Win rate','50%','100%','+50 pp']);
+  }
+  open[2].onclick();
+  assert.deepEqual((await compare())[1],['Net P/L','60 (historical currency unverified)','123 USD','—']);
+  current={...current,journalCurrency:{unit:['USD']}};
+  assert.deepEqual((await compare())[1],['Net P/L','60 (historical currency unverified)','—','—']);
+  assert.equal(h.calls.some(d=>['save','delete'].includes(d.action)),false);
+ }finally{h.close();}
+});
+test('paid Journal snapshot omits a monetary change that overflows the numerical range',async()=>{
+ const saved={id:'huge',product:'analytics',name:'Large snapshot',input:{},result:{trades:1,netPL:-1e308,winRate:0,journalCurrency:{unit:'USD'}}};
+ const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>{
+  if(d.action==='list')return {items:[saved],limit:25};
+  if(d.action==='run')return {result:{trades:1,netPL:1e308,winRate:100,journalCurrency:{unit:'USD'}}};
+ }});
+ try{
+  const doc=h.document,area=doc.getElementById('result');
+  doc.querySelector('#savedItems article button').onclick();
+  await area.querySelector('[aria-labelledby="journal-snapshot-title"] button').onclick();
+  const rows=[...area.querySelectorAll('section table tbody tr')].map(tr=>[...tr.cells].map(c=>c.textContent));
+  assert.equal(rows[1][3],'—');
+  assert.equal(rows[2][3],'+100 pp');
+ }finally{h.close();}
+});
