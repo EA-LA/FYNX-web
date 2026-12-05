@@ -1084,7 +1084,8 @@
         const query = findValue();
         if (!query) { say('Type something to find.', 'error'); return; }
         if (!cm) { say('Replace is available in the code editor.', 'error'); return; }
-        if (cm.getSelection().toLowerCase() === query.toLowerCase()) cm.replaceSelection(replaceValue());
+        const selected = cm.getSelection(), next = replaceValue();
+        if (selected.toLowerCase() === query.toLowerCase() && selected !== next) cm.replaceSelection(next);
         findNext();
       }
       function replaceAll() {
@@ -1092,18 +1093,21 @@
         if (!query) { say('Type something to find.', 'error'); return; }
         if (!cm) { say('Replace is available in the code editor.', 'error'); return; }
         const next = replaceValue();
-        let count = 0;
+        let count = 0, found = false;
         cm.operation(() => {
           const cursor = cm.getSearchCursor(query, {line: 0, ch: 0}, {caseFold: true});
           while (cursor.findNext()) {
+            found = true;
+            if (cm.getRange(cursor.from(), cursor.to()) === next) continue;
             cursor.replace(next);
             count += 1;
             if (count > 2000) break;
           }
         });
-        draft.main = cm.getValue();
-        markDirty();
-        say(count ? 'Replaced ' + count + ' match' + (count === 1 ? '' : 'es') + '.' : 'No match for "' + query + '".', count ? 'ok' : 'error');
+        // CodeMirror's change listener updates the draft and schedules autosave only on a real edit.
+        say(count ? 'Replaced ' + count + ' match' + (count === 1 ? '' : 'es') + '.'
+          : found ? 'No changes: matching text already matches the replacement.' : 'No match for "' + query + '".',
+          found ? 'ok' : 'error');
       }
       function undo() {
         if (cm) { cm.undo(); cm.focus(); return; }
