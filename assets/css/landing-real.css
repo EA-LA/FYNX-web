@@ -122,3 +122,8 @@ html body[data-fynx-layout="landing"] #ftv-player .ftv-dialog-actions :is(a,butt
 
 /* Keep public process and calculator links stable and visibly keyboard focused. */
 html body[data-fynx-layout="landing"] :is(.fw-step,.fw-tool-row):focus-visible{outline:2px solid var(--fw-accent);outline-offset:-2px}
+
+/* Let short desktop viewports scroll the entire public calculator normally. */
+@media (max-height: 720px){
+  html body[data-fynx-layout="landing"] .fw-calc{position:static}
+}
