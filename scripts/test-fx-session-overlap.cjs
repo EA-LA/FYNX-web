@@ -158,7 +158,7 @@ test('mixed-version fixture: prior planner HTML computes an overlap with the cur
   const priorHtml = html.split('\n').filter(line =>
     !['fx-overlap-calendar', 'fx-overlap-calendar-note', 'fx-overlap-calendar-status']
       .some(id => line.includes(`id="${id}"`)))
-    .join('\n').replace('fx-session-overlap.js?v=20261128-calendar-1', 'fx-session-overlap.js?v=20261125');
+    .join('\n').replace(/fx-session-overlap\.js\?v=[^"]+/, 'fx-session-overlap.js?v=20261125');
   const p = open(t, priorHtml);
   assert.equal(p.id('fx-overlap-calendar'), null);
   assert.equal(p.id('fx-overlap-calendar-status'), null);

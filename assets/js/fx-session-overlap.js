@@ -11,6 +11,8 @@
   const displayZone = get('tz');
   const result = get('fx-overlap-result');
   const next = get('fx-overlap-next');
+  let nextClicked = false;
+  if (next) next.addEventListener('click', () => { nextClicked = true; });
   const calendar = get('fx-overlap-calendar');
   const calendarStatus = get('fx-overlap-calendar-status');
   // Cached planner HTML can load this newer script without the calendar markup.
@@ -158,7 +160,10 @@
 
     try {
       let periods = [];
-      if (next && event.submitter === next) {
+      // event.submitter is missing in some older browsers; fall back to the button that was just clicked.
+      const wantsNext = !!next && (event.submitter ? event.submitter === next : nextClicked);
+      nextClicked = false;
+      if (wantsNext) {
         // Search strictly after the selected UTC date, not after the current clock.
         const last = Date.parse('2100-12-31T00:00:00.000Z');
         for (let offset = 1; offset <= 14 && utcStart + offset * dayMs <= last; offset++) {
