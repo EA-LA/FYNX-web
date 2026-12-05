@@ -297,3 +297,34 @@ test('export guards against unsignaled changes and gracefully handles missing do
   assert.match(unsupported.el('scheduleBody').innerHTML,/<tr>/);
   assert.match(html,/id="scheduleExportStatus"[^>]*role="status"/);
 });
+
+test('a base payment beyond the modeled horizon is not called non-amortizing', () => {
+  const {el, fire} = boot();
+  el('loanAmount').value = '2400';
+  el('interestRate').value = '0';
+  el('monthlyPayment').value = '1';
+  el('extraPayment').value = '2';
+  fire('calculateBtn', 'click');
+  assert.equal(el('monthsValue').textContent, '800 months');
+  for (const copy of [el('summaryText').textContent, el('fasterList').innerHTML]) {
+    assert.match(copy, /Without the .*longer than the 1,200-month calculation limit/);
+    assert.doesNotMatch(copy, /never|does not cover/);
+  }
+});
+
+test('payoff exactly at the calculation limit is valid; just beyond it is not', () => {
+  const {el, fire} = boot();
+  el('loanAmount').value = '1200';
+  el('interestRate').value = '0';
+  el('monthlyPayment').value = '1';
+  el('upfrontPayment').value = '1';
+  fire('calculateBtn', 'click');
+  assert.match(el('monthsValue').textContent, /^1200 months$/);
+  assert.match(el('upfrontResult').textContent, /1200 months/);
+  el('loanAmount').value = '1201';
+  fire('loanAmount', 'input');
+  fire('calculateBtn', 'click');
+  assert.match(el('resultStatus').textContent, /exceeded the allowed range/);
+  assert.equal(el('monthsValue').textContent, '—');
+  assert.match(el('upfrontResult').textContent, /1200 months/);
+});
