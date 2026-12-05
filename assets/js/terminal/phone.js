@@ -33,12 +33,19 @@
 
   function park(n) { if (!homes.has(n)) { const ph = document.createComment('fx-home:' + (n.id || n.className)); n.before(ph); homes.set(n, ph); } }
   function toPhone() {
-    for (const id of MOVE) { const n = document.getElementById(id); if (n && n.parentElement !== grid) { park(n); grid.append(n); } }
-    // Keep the sheet in a fixed, predictable order whatever order the buttons appeared in.
-    for (const id of MOVE) { const n = document.getElementById(id); if (n) grid.append(n); }
     // Other scripts insert things next to these buttons (the market-mood pill goes before Feeds); keep those in the header.
     const stat = top.querySelector('.fx-mstat');
     for (const n of [...grid.children]) if (!MOVE.includes(n.id)) top.insertBefore(n, stat || right);
+    // Move only out-of-place controls. Re-appending an ordered node would both
+    // blur it and trigger another pass of our own child-list observer.
+    let next = grid.firstElementChild;
+    for (const id of MOVE) {
+      const n = document.getElementById(id);
+      if (!n) continue;
+      if (n === next) { next = next.nextElementSibling; continue; }
+      if (n.parentElement !== grid) park(n);
+      grid.insertBefore(n, next);
+    }
     const bell = top.querySelector('.fx-bellwrap'); if (bell && bell.parentElement !== right) { park(bell); right.prepend(bell); }
   }
   function toDesktop() {
