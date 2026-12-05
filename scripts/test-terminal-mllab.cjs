@@ -54,6 +54,11 @@ let fail = 0; const ok = (c, m) => { if (!c || process.env.VERBOSE) console.log(
   ok(L.directionCallCounts([.8], [1], []).usable === 0, 'MLPRED: no test days are not a measured miss');
   ok(p.res.every(m => m.calibration.reduce((n, b) => n + b.n, 0) === p.test.length &&
     Math.abs(m.calibration.reduce((n, b) => n + b.n * (b.observed || 0), 0) - p.ups) < 1e-8), 'MLPRED: real run calibration reconciles with holdout days and up days');
+  const forecastSides = L.volatilityForecastSides;
+  const sides = forecastSides([99, -3, -2, 0, NaN, Infinity, -1], [0, -2, -2, -1, -1, -1, NaN], [1, 2, 3, 4, 5, 6, 7]);
+  ok(JSON.stringify(sides) === JSON.stringify({below: 1, exact: 1, above: 1, unavailable: 4, usable: 3}),
+    'VOLML sides: test indices only, exact unrounded ties, valid zero, and missing or nonfinite results');
+  ok(forecastSides([1], [2], []).usable === 0, 'VOLML sides: empty sample is not a measured error');
   const fitGBM = M.gbmFit;
   let v;
   for (const H of [5, 10, 22]) {
@@ -63,6 +68,13 @@ let fail = 0; const ok = (c, m) => { if (!c || process.env.VERBOSE) console.log(
     try { result = await L.volmlRun('SPY', H); }
     finally { M.gbmFit = fitGBM; }
     if (H === 5) v = result;
+    for (const [model, predictions] of Object.entries(result.P)) {
+      const f = forecastSides(predictions, result.y, result.test);
+      const expected = result.test.filter(k => Math.exp(predictions[k]) < Math.exp(result.y[k])).length;
+      ok(f.below === expected && f.below + f.exact + f.above === f.usable &&
+        f.usable + f.unavailable === result.test.length && f.usable > 0,
+        `VOLML H=${H} ${model}: sides agree with realised and forecast volatility over the held-out sample`);
+    }
     const ends = [];
     for (let t0 = result.start; t0 < result.n; t0 += 252) ends.push(t0 - H);
     ends.push(result.n);
