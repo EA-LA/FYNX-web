@@ -47,7 +47,7 @@
   function create(options = {}) {
     const win = options.window, doc = win.document;
     let servicePromise, services, dialog, current, version = 0, accountUid = null, requestId, state, pending = false, trigger, budgetMessage;
-    let bookmarkDraft = null;
+    let bookmarkDraft = null, confirmed = false;
     const node = (tag, text, className) => { const el = doc.createElement(tag); if (text !== undefined) el.textContent = text; if (className) el.className = className; return el; };
     const timeout = (promise, message) => { let timer; return Promise.race([promise, new Promise((_, reject) => { timer = win.setTimeout(() => reject(Error(message)), 8500); })]).finally(() => win.clearTimeout(timer)); };
     function draftPath() { return ['/news.html', '/news/news.html', '/market-analysis.html'].includes(win.location.pathname) ? win.location.pathname : '/news.html'; }
@@ -59,6 +59,10 @@
       if (!current) return;
       try { win.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ article: current, notes: dialog.querySelector('[name="notes"]').value, labels: dialog.querySelector('[name="labels"]').value,
         ownerUid: accountUid, claimOnSignIn, requestId, createdAt: Date.now(), returnPath: draftPath() })); } catch {}
+    }
+    function setConfirmed(value) {
+      confirmed = value;
+      for (const name of ['labels', 'notes']) dialog.querySelector('[name="' + name + '"]').readOnly = value;
     }
     function status(text) { dialog.querySelector('[role="status"]').textContent = text; }
     function close() { version++; pending = false; bookmarkDraft = null; dialog.close(); trigger?.focus?.(); }
@@ -152,7 +156,7 @@
           if (next === accountUid) return;
           accountUid = next; state = null; version++; pending = false; bookmarkDraft = null;
           const draft = readDraft(); if (draft?.ownerUid && draft.ownerUid !== next) clearDraft();
-          if (dialog?.open) { dialog.querySelector('[name="notes"]').value = ''; dialog.querySelector('[name="labels"]').value = current?.symbols.join(', ') || 'Market news'; requestId = win.crypto.randomUUID(); renderActions('checking'); status('Your account changed. Refresh membership before saving.'); renderActions('error'); }
+          if (dialog?.open) { setConfirmed(false); dialog.querySelector('[name="notes"]').value = ''; dialog.querySelector('[name="labels"]').value = current?.symbols.join(', ') || 'Market news'; requestId = win.crypto.randomUUID(); renderActions('checking'); status('Your account changed. Refresh membership before saving.'); renderActions('error'); }
         }); return value;
       }).catch(error => { servicePromise = null; throw error; });
       return timeout(servicePromise, 'Sign-in services are taking too long. Your source remains free to read.');
@@ -176,6 +180,7 @@
     }
     async function refreshStatus() {
       if (!dialog?.open) return null;
+      if (confirmed) return state;
       const run = ++version; state = null; renderActions('checking'); status('Checking your web membership…');
       try {
         const svc = await connect(); if (run !== version) return null;
@@ -198,7 +203,7 @@
       } catch (error) { if (run === version) { renderActions('error'); status(error.message || 'Unable to verify membership. Please retry.'); } return null; }
     }
     async function save() {
-      if (pending || !dialog.querySelector('form').reportValidity()) return;
+      if (confirmed || pending || !dialog.querySelector('form').reportValidity()) return;
       if (!entitled(state) || !services?.getUser() || services.getUser().uid !== accountUid) { await refreshStatus(); return; }
       const uid = accountUid, run = version;
       const saveButton = dialog.querySelector('#newsMembershipActions button[type="submit"]');
@@ -220,15 +225,15 @@
           return;
         }
         const focusSavedLink = saveButton && doc.activeElement === saveButton;
-        clearDraft(); renderActions('checking');
+        clearDraft(); setConfirmed(true); renderActions('checking');
         const savedLink = addLink(dialog.querySelector('#newsMembershipActions'), 'View saved research', '/pro.html?tool=watchlist#workbench', 'news-member-primary');
-        status('Saved to your account. The original source and your note are together in Research watchlists.');
+        status('Saved to your account. This copy is read-only. Open Research watchlists to see the original source and your saved note.');
         if (focusSavedLink) savedLink.focus({ preventScroll: true });
       } catch (error) { if (run === version) { pending = false; if (/permission-denied|unauthenticated/.test(error.code || '')) { state = null; renderActions('error'); } status(error.message || 'Unable to save. Your note is still here.'); } }
       finally { if (run === version) { pending = false; saveButton?.removeAttribute('aria-disabled'); } }
     }
     async function saveResearch(input, draft) {
-      build(); trigger = doc.activeElement; current = normalizeArticle(input); requestId = draft?.requestId || win.crypto.randomUUID(); state = null; pending = false;
+      build(); setConfirmed(false); trigger = doc.activeElement; current = normalizeArticle(input); requestId = draft?.requestId || win.crypto.randomUUID(); state = null; pending = false;
       // Capture ownership before verification can claim an anonymous sign-in draft.
       const candidate = draft ? null : readDraft();
       bookmarkDraft = candidate?.ownerUid ? { openingId: requestId, draft: candidate } : null;
