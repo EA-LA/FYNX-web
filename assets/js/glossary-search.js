@@ -113,11 +113,13 @@
   function renderExtra(words, topic) {
     if (!more) return 0;
     if (!words.length || topic || !extra) {
+      const focusWasInResults = more.contains(document.activeElement);
       more.hidden = true;
       if (moreToggle) {
         moreToggle.hidden = true;
         moreToggle.setAttribute('aria-expanded', 'false');
       }
+      if (focusWasInResults) input.focus({ preventScroll: true });
       return 0;
     }
     // Whole-term matches first, then matches in the definition.
@@ -132,6 +134,7 @@
     const canExpand = !!moreToggle && hits.length > MORE_LIMIT;
     const showAll = canExpand && expanded;
     const visible = showAll ? hits : hits.slice(0, MORE_LIMIT);
+    const focusedToggle = !!moreToggle && active === moreToggle && !canExpand;
     if (moreToggle) {
       moreToggle.hidden = !canExpand;
       moreToggle.setAttribute('aria-expanded', String(showAll));
@@ -158,6 +161,7 @@
     moreNote.hidden = !moreNote.textContent;
     more.hidden = !hits.length;
     if (focusedResult) (restoredFocus || input).focus({ preventScroll: true });
+    else if (focusedToggle) input.focus({ preventScroll: true });
     return hits.length;
   }
 
@@ -230,7 +234,11 @@
     apply(false);
   });
   if (moreToggle) moreToggle.addEventListener('click', () => { expanded = !expanded; apply(false); });
-  finder.addEventListener('submit', event => { event.preventDefault(); input.blur(); });
+  finder.addEventListener('submit', event => {
+    event.preventDefault();
+    // Dismiss the mobile keyboard without dropping keyboard focus to the page body.
+    if (document.activeElement === input) status.focus({ preventScroll: true });
+  });
   for (const link of document.querySelectorAll('[data-glossary-topic]')) {
     link.addEventListener('click', event => {
       // Preserve native link activation (new tabs/windows and cancelled events).

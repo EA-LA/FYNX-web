@@ -104,6 +104,42 @@ const pages = {};
   query('');
   assert.equal(toggle.hidden, true);
   assert.equal(d.querySelector('[data-glossary-more]').hidden, true);
+  // Enter must not leave a keyboard user at the document body.
+  const finder = d.getElementById('glossary-search');
+  const status = finder.querySelector('[data-glossary-status]');
+  search.focus();
+  const submit = new win.Event('submit', { bubbles: true, cancelable: true });
+  finder.dispatchEvent(submit);
+  assert.equal(submit.defaultPrevented, true);
+  assert.equal(d.activeElement, status, 'search submission moves focus to results status');
+
+  // Browser history changes can hide the currently focused cross-market controls.
+  const restoreQuery = suffix => {
+    win.history.pushState(null, '', '/trading-glossary.html' + suffix);
+    win.dispatchEvent(new win.PopStateEvent('popstate'));
+  };
+  query('fixtureterm');
+  toggle.focus();
+  restoreQuery('');
+  assert.equal(d.activeElement, search, 'clearing via history restores focus');
+  query('fixtureterm');
+  toggle.focus();
+  restoreQuery('?q=unique-stocks');
+  assert.equal(toggle.hidden, true);
+  assert.equal(d.activeElement, search, 'narrowing via history restores focus');
+  query('fixtureterm');
+  toggle.focus();
+  restoreQuery('?q=fixtureterm&topic=' + encodeURIComponent(topic.options[1].value));
+  assert.equal(d.querySelector('[data-glossary-more]').hidden, true);
+  assert.equal(d.activeElement, search, 'topic filter restores focus from hidden results');
+  topic.value = '';
+  query('fixtureterm');
+  links()[0].focus();
+  restoreQuery('');
+  assert.equal(d.activeElement, search, 'hidden result link returns focus to search');
+  status.focus();
+  restoreQuery('?q=fixtureterm');
+  assert.equal(d.activeElement, status, 'unrelated focus is preserved');
   broad.window.close();
   console.log('Glossary term anchors and expandable market search results passed.');
 })().catch(e => { console.error(e); process.exit(1); });
