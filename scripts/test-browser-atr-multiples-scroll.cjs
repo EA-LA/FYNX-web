@@ -23,7 +23,7 @@ async function run() {
     for (const [width, dark] of [[390, false], [320, true], [1365, false]]) {
       const page = await browser.newPage({ viewport: { width, height: 820 } });
       await page.route('**/*', route => new URL(route.request().url()).port === String(server.address().port) ? route.continue() : route.abort());
-      if (dark) await page.addInitScript(() => { window.FynxPreferences = { getItem: key => key === 'fynx_theme' ? 'dark' : null }; });
+      if (dark) await page.addInitScript(() => { localStorage.setItem('fynx_theme', 'dark'); });
       await page.goto(`http://127.0.0.1:${server.address().port}/tools/atr-stop.html`);
       if (dark) assert.equal(await page.locator("body.dark-mode").count(), 1);
       const table = page.locator('.multTable');
