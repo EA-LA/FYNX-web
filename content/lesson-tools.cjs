@@ -165,6 +165,6 @@ module.exports = {
   '/learn/lessons/stocks/sector-rotation-playbook.html': {
     toc: ['srBox', 'Try the numbers'],
     html: sectorRotationHTML,
-    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261205-site-qa-142"><script src="/assets/js/sector-rotation.js?v=20261205-site-qa-142" defer></script>',
+    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261205-site-qa-142"><script src="/assets/js/sector-rotation.js?v=20261205-clear-fix" defer></script>',
   },
 };
