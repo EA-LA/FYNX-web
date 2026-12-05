@@ -159,3 +159,30 @@ test('lesson page carries the box, its assets and the generator config', () => {
   for (const k of S.FIELDS) assert.ok(html.includes(`id="sr${k.charAt(0).toUpperCase() + k.slice(1)}"`), k);
   for (const id of ['srStatus', 'srLead1', 'srLead2', 'srHeld', 'srBench', 'srRows', 'srNote', 'srSaveMsg', 'srClear']) assert.ok(html.includes(`id="${id}"`), id);
 });
+
+test('clear persists empty inputs and reports storage failure accurately', () => {
+  const vm = require('node:vm');
+  const source = readFileSync(join(__dirname, '../assets/js/sector-rotation.js'), 'utf8');
+  const state = raw(S.PRESETS.flip.v);
+  function fixture(blocked) {
+    const nodes = new Map();
+    const store = { value: JSON.stringify(state), getItem() { return this.value; }, setItem(k, v) { if (blocked) throw Error('blocked'); this.value = v; } };
+    const node = () => ({ value: '', textContent: '', hidden: false, classList: { toggle() {} }, appendChild() {}, focus() {}, querySelectorAll() { return []; }, addEventListener(name, fn) { this[name] = fn; } });
+    const doc = { readyState: 'complete', defaultView: { localStorage: store }, createElement: node, getElementById(id) { if (!nodes.has(id)) nodes.set(id, node()); return nodes.get(id); } };
+    vm.runInNewContext(source, { document: doc });
+    return { store, nodes, doc };
+  }
+  const good = fixture(false);
+  assert.equal(good.nodes.get('srB1').value, '4');
+  good.nodes.get('srClear').click();
+  assert.ok(Object.values(JSON.parse(good.store.value)).every(v => v === ''));
+  assert.match(good.nodes.get('srSaveMsg').textContent, /Saved inputs cleared/);
+  const blocked = fixture(true);
+  blocked.nodes.get('srClear').click();
+  assert.match(blocked.nodes.get('srSaveMsg').textContent, /screen only/);
+  assert.equal(JSON.parse(blocked.store.value).b1, '4');
+  const invalid = fixture(false);
+  invalid.nodes.get('srB1').value = '';
+  invalid.nodes.get('srBox').input();
+  assert.match(invalid.nodes.get('srSaveMsg').textContent, /not saved/);
+});
