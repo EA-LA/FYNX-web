@@ -153,6 +153,8 @@ async function handler(data,ctx){
   let attempt=(await ref.get()).data()?.checkoutAttempt;
   if(attempt?.session){
    const previous=await s.checkout.sessions.retrieve(attempt.session,{expand:['subscription']});
+   // Only Stripe's documented checkout states can justify replacing a tracked attempt.
+   if(!['open','complete','expired'].includes(previous?.status))fail('unavailable','An existing checkout status could not be verified. Please retry or contact support.');
    // A checkout can complete after the subscription list was read. Verify its linked subscription
    // before reusing another open checkout or creating a new one; only terminal states permit retry.
    if(previous.status==='complete'){

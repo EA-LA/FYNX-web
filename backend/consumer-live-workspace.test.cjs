@@ -593,3 +593,18 @@ test('paid workspace preserves parameterless tools and explicit null compatibili
  assert.equal(saved.result.score,0);
  assert.equal(Object.keys((await h.call({action:'list'})).items[0].input).length,0);
 });
+
+test('unknown tracked checkout status cannot authorize a replacement purchase',async()=>{
+ for(const status of [undefined,null,'pending','unexpected']){
+  for(const tier of ['starter','plus']){
+   const h=harness({customer:true}),path='fynxConsumerLive/owner';
+   const attempt={tier:'starter',at:Date.now()-1000,key:'original',session:'cs_unknown'};
+   h.data.set(path,{customer:'cus_owner',checkoutAttempt:attempt});
+   h.state.previousCheckout={status};
+   await assert.rejects(h.call({action:'checkout',tier}),{code:'unavailable'});
+   assert.equal(h.calls.filter(c=>c[0]==='checkout').length,0);
+   assert.deepEqual(h.data.get(path).checkoutAttempt,attempt);
+   assert.equal(h.data.get(path).checkoutLockUntil,0);
+  }
+ }
+});
