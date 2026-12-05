@@ -17,6 +17,7 @@ async function setup({initial = {uid: 'paid-a', signedIn: true}, response, refre
   w.FYNXPlan = {
     ready: async () => initial,
     refresh: async () => { calls++; return refresh ? refresh(calls, state => listener(state)) : response; },
+    OWNER_LABEL: 'FYNX Owner — Lifetime Unlimited Access',
     NAMES: {starter: 'Essential', plus: 'Plus', pro: 'Professional'},
     PRICES: {starter: '$5.99', plus: '$10.99', pro: '$30.99'},
     PERKS: {starter: ['Six Pro tools'], plus: ['Seven Pro tools'], pro: ['Eight Pro tools']},
@@ -173,5 +174,37 @@ test('welcome ignores a superseded verification after a second retry succeeds', 
     assert.equal(h.document.getElementById('wlWelcome').hidden, false);
     assert.equal(h.document.getElementById('wlPlan').textContent, 'Plus');
     assert.equal(h.calls, 2);
+  } finally { h.dom.window.close(); }
+});
+
+test('same-tier billing identity updates without resetting the Professional tour', async () => {
+  for (const owner of [true, false]) {
+    const membership = {...paid('paid-a', 'pro'), owner};
+    const h = await setup({response: membership});
+    try {
+      const d = h.document;
+      assert.equal(d.getElementById('wlPrice').textContent, owner ? 'Lifetime · complimentary' : '$30.99 / month');
+      d.getElementById('wlNext').click();
+      const step = d.querySelector('#wlSteps h3');
+      h.emit({...membership, owner: !owner});
+      assert.equal(d.getElementById('wlPrice').textContent, owner ? '$30.99 / month' : 'Lifetime · complimentary');
+      assert.equal(d.getElementById('wlPlan').textContent, owner ? 'Professional' : 'FYNX Owner — Lifetime Unlimited Access');
+      assert.equal(d.querySelector('#wlSteps h3'), step);
+      assert.equal(d.getElementById('wlWelcome').hidden, false);
+    } finally { h.dom.window.close(); }
+  }
+});
+
+test('welcome waits for matching owner status when a newer Professional membership event arrives', async () => {
+  const membership = {...paid('paid-a', 'pro'), owner: false};
+  const h = await setup({refresh: (n, emit) => {
+    if (n === 1) { emit(membership); return {...membership, owner: true}; }
+    return membership;
+  }});
+  try {
+    assert.equal(h.calls, 2);
+    assert.equal(h.document.getElementById('wlWelcome').hidden, false);
+    assert.equal(h.document.getElementById('wlPlan').textContent, 'Professional');
+    assert.equal(h.document.getElementById('wlPrice').textContent, '$30.99 / month');
   } finally { h.dom.window.close(); }
 });
