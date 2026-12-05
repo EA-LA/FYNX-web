@@ -5,6 +5,8 @@ import {app,auth,authPersistenceReady} from '/auth/firebase.js';
 import {onAuthStateChanged,GoogleAuthProvider,OAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,reload} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
 import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js';
 const $=s=>document.querySelector(s),escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Firebase loaded: from here on, slow or failed steps are explained by this module, not by the boot fallback.
+window.__fynxWorkspaceReady=true;
 const funcs=getFunctions(app,'us-central1');let state=null,env='test',busy=false,loadVersion=0;
 const endpoint='https://us-central1-fynx-c7a28.cloudfunctions.net/developerGateway';
 const call=async(action,data={})=>{const r=(await httpsCallable(funcs,'developerWorkspace',{timeout:60000})({action,environment:env,...data})).data;if(action==='run'&&r.status>=400&&data.route?.startsWith('/v1/propfirm/'))throw new Error(r.error?.message||'Event rejected.');return r;};
@@ -22,13 +24,13 @@ const field=(name,label,value='',type='text')=>`<label>${escape(label)}<input na
 const select=(name,label,opts)=>`<label>${label}<select name="${name}">${opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>`;
 const formData=f=>Object.fromEntries(new FormData(f));
 // API key scopes. Must match backend/developer-access.cjs (checked by scripts/test-openapi.cjs).
-const SCOPES=[['risk:calculate','Risk calculations'],['indicators:calculate','Indicators & screening'],['markets:read','Market hours & holidays'],['portfolio:calculate','Portfolio analytics'],['finance:calculate','Finance tools'],['options:calculate','Options pricing & greeks'],['propfirm:read','Prop firm: read accounts'],['propfirm:write','Prop firm: create & update']];
+const SCOPES=[['risk:calculate','Risk calculations'],['indicators:calculate','Indicators & screening'],['markets:read','Market hours & holidays'],['portfolio:calculate','Portfolio analytics'],['finance:calculate','Finance tools'],['options:calculate','Options pricing & greeks'],['journal:calculate','Trade journal analytics'],['simulation:calculate','Strategy Lab simulations'],['plan:calculate','Pre-trade check'],['propfirm:read','Prop firm: read accounts'],['propfirm:write','Prop firm: create & update']];
 const scopeLabel=k=>Array.isArray(k.scopes)?(k.scopes.length===SCOPES.length?'All products':k.scopes.map(s=>escape(s)).join('<br>')):'All products (legacy key)';
 // Older backend releases do not advertise capabilities. Keep their six products
 // usable and reveal preview products only after the server confirms activation.
-const PREVIEW={'finance:calculate':'Finance Tools','options:calculate':'Options'};
+const PREVIEW={'finance:calculate':'Finance Tools','options:calculate':'Options','journal:calculate':'Trade Journal Analytics','simulation:calculate':'Strategy Lab','plan:calculate':'Pre-Trade Check'};
 const LEGACY_SCOPES=SCOPES.filter(([scope])=>!PREVIEW[scope]).map(([scope])=>scope);
-const GROUP_SCOPE={risk:'risk:calculate',indicators:'indicators:calculate',markets:'markets:read',portfolio:'portfolio:calculate',finance:'finance:calculate',options:'options:calculate'};
+const GROUP_SCOPE={risk:'risk:calculate',indicators:'indicators:calculate',markets:'markets:read',portfolio:'portfolio:calculate',finance:'finance:calculate',options:'options:calculate',journal:'journal:calculate',simulation:'simulation:calculate',plan:'plan:calculate'};
 function availableScopes(){const supported=Array.isArray(state?.supported_scopes)?state.supported_scopes:LEGACY_SCOPES;return SCOPES.filter(([scope])=>supported.includes(scope));}
 function scopeAvailable(scope){return availableScopes().some(([s])=>s===scope);}
 function presetAvailable(route){const scope=GROUP_SCOPE[route.split('/')[0]];return !scope||scopeAvailable(scope);}
@@ -63,14 +65,21 @@ const presets={
  'options/implied-volatility':{option_type:'call',spot:'42',strike:'40',days_to_expiry:'182.5',risk_free_rate_percent:'10',option_price:'4.76'},
  'options/payoff':{legs:[{type:'call',side:'long',strike:'100',premium:'5'},{type:'call',side:'short',strike:'110',premium:'2'}]},
  'options/probability':{spot:'100',days_to_expiry:'30',volatility_percent:'25',target_prices:['110','90']},
- 'options/expected-move':{spot:'100',days_to_expiry:'30',volatility_percent:'25'}
+ 'options/expected-move':{spot:'100',days_to_expiry:'30',volatility_percent:'25'},
+ 'journal/summary':{trades:[{symbol:'EURUSD',pnl:'240',fees:'4',risk_amount:'100',opened_at:'2026-11-02T08:05:00Z',closed_at:'2026-11-02T09:10:00Z'},{symbol:'XAUUSD',pnl:'-110',fees:'4',risk_amount:'100',opened_at:'2026-11-02T13:40:00Z',closed_at:'2026-11-02T14:30:00Z'},{symbol:'EURUSD',pnl:'180',fees:'4',risk_amount:'100',opened_at:'2026-11-03T08:20:00Z',closed_at:'2026-11-03T09:00:00Z'}],starting_balance:'10000'},
+ 'journal/breakdown':{trades:[{symbol:'EURUSD',pnl:'240',opened_at:'2026-11-02T08:05:00Z'},{symbol:'XAUUSD',pnl:'-110',opened_at:'2026-11-02T13:40:00Z'},{symbol:'EURUSD',pnl:'180',opened_at:'2026-11-03T16:20:00Z'}],by:'session'},
+ 'journal/behavior':{trades:[{pnl:'-120',risk_amount:'100',opened_at:'2026-11-02T09:00:00Z',closed_at:'2026-11-02T09:40:00Z'},{pnl:'-260',risk_amount:'250',opened_at:'2026-11-02T09:48:00Z',closed_at:'2026-11-02T10:30:00Z'},{pnl:'150',risk_amount:'100',opened_at:'2026-11-02T11:00:00Z',closed_at:'2026-11-02T11:20:00Z'}]},
+ 'simulation/monte-carlo':{win_rate_percent:'45',average_win_r:'2',risk_percent:'1',starting_balance:'10000',trades:200,simulations:2000},
+ 'simulation/risk-of-ruin':{win_rate_percent:'45',average_win_r:'2',trades:200,simulations:1000,risk_percents:['0.5','1','2','3','5'],max_acceptable_ruin_percent:'1'},
+ 'simulation/streaks':{win_rate_percent:'50',trades:100},
+ 'plan/evaluate':{direction:'long',account_balance:'10000',risk_percent:'1',entry_price:'1.0850',stop_loss_price:'1.0820',take_profit_price:'1.0940',value_per_point:'100000',lot_step:'0.01',rules:{max_risk_percent:'2',min_reward_risk:'1.5'}}
 };
 async function load(){if(!auth.currentUser)return;const version=++loadVersion,uid=auth.currentUser.uid,requestedEnv=env;const next=await call('bootstrap');if(version!==loadVersion||uid!==auth.currentUser?.uid||requestedEnv!==env)return;state=next;$('#auth-panel').hidden=true;$('#app').hidden=false;$('#signout').hidden=false;$('#verification').hidden=state.emailVerified;notice('');render();}
 function render(){
  if(!state)return;const page=location.hash.slice(1)||'overview';document.querySelectorAll('.ws-nav a').forEach(a=>{if(a.hash==='#'+page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});const panel=$('#panel');
  const titles={overview:'Workspace overview',keys:'API keys',playground:'Request playground',history:'Request history',rules:'Rule sets',accounts:'Accounts & events',billing:'Billing & invoices',settings:'Settings & support'};
  panel.innerHTML=`<p class="eyebrow">${escape(env.toUpperCase())} ENVIRONMENT <span class="pill">${escape(state.limits.unlimited?'FYNX Owner — Lifetime Unlimited Access':state.limits.plan)}</span></p><h1>${titles[page]||titles.overview}</h1>`;
- const pending=pendingProducts();if(['keys','playground'].includes(page)&&pending.length)panel.innerHTML+=`<p class="notice">${escape(pending.join(' and '))} ${pending.length>1?'are':'is'} in preview and awaiting activation. Existing products remain available.</p>`;
+ const pending=pendingProducts();if(['keys','playground'].includes(page)&&pending.length)panel.innerHTML+=`<p class="notice">${escape(typeof Intl!=='undefined'&&Intl.ListFormat?new Intl.ListFormat('en',{type:'conjunction'}).format(pending):pending.join(' and '))} ${pending.length>1?'are':'is'} in preview and awaiting activation. Existing products remain available.</p>`;
  if(page==='overview'){
  panel.innerHTML+=`<p>${escape(state.profile.name)} · Usage resets on the first of each month at 00:00 UTC.</p><div class="stats"><div class="stat"><span>SUCCESSFUL CALLS / ${escape(state.month)}</span><strong>${state.usage.calls.toLocaleString()}</strong></div><div class="stat"><span>INCLUDED MONTHLY CALLS</span><strong>${state.limits.unlimited?'Unlimited':state.limits.monthlyCalls.toLocaleString()}</strong></div><div class="stat"><span>REQUESTS / SECOND</span><strong>${state.limits.rps}</strong></div></div><p>Saved monthly request cap: ${state.profile.requestCap?.toLocaleString()||'Plan allowance'}. ${env==='test'?'Test usage is unbilled.':state.limits.unlimited?'Complimentary owner access: no charges and no monthly allowance.':state.limits.overage?'Extra calls are billed only above your included allowance and only up to your saved cap.':'No extra-call charges on this plan.'}</p><h2>Recent requests</h2>`+historyMarkup(state.requests)+`<h2>Connect from your server</h2><p>Use the gateway URL below followed by an endpoint path. Send your key in the Authorization header.</p>`+json({base_url:endpoint,example_path:'/v1/risk/position-size',authorization:'Bearer YOUR_KEY'})+'<p class="help">Contract values are supplied by you. Examples are not broker-verified instrument specifications.</p>';
  }else if(page==='keys'){
@@ -142,10 +151,16 @@ $('#refresh-verification').onclick=()=>task(async()=>{await reload(auth.currentU
 $('#signout').onclick=()=>task(async()=>{await signOut(auth);state=null;$('#password').value='';$('#new-key').value='';$('#key-dialog').close();});
 $('#environment').onchange=()=>task(async()=>{env=$('#environment').value;await load();});
 window.addEventListener('hashchange',()=>{if(auth.currentUser)load().catch(e=>notice(e.message,true));});
+const friendly=e=>/deadline|timeout|unavailable|network|internal/i.test(String(e?.code||'')+' '+String(e?.message||''))?'The workspace service did not answer in time. Check your connection and select Retry.':(e?.message||'Something went wrong.');
+function retryNotice(text){notice(text,true);const b=document.createElement('button');b.type='button';b.className='text-button';b.textContent='Retry';b.onclick=()=>{notice('Opening your workspace…');load().catch(e=>retryNotice(friendly(e)));};$('#notice').append(' ',b);}
+// If the saved sign-in cannot be read (private browsing, blocked storage), show the sign-in form instead of waiting forever.
+let authSettled=false,slowTimer=0;setTimeout(()=>{if(!authSettled&&!auth.currentUser){$('#auth-panel').hidden=false;$('#app').hidden=true;notice('');}},8000);
 await authPersistenceReady;
-onAuthStateChanged(auth,user=>{if(user)(async()=>{
+onAuthStateChanged(auth,user=>{authSettled=true;if(user)(async()=>{
+ notice('Opening your workspace…');
+ clearTimeout(slowTimer);slowTimer=setTimeout(()=>{if(state===null&&auth.currentUser&&$('#notice').className!=='error')notice('Opening your workspace… The first request after a quiet period can take up to 30 seconds.');},7000);
  const returning=new URLSearchParams(location.search).get('checkout')==='complete';
  if(returning){env='live';$('#environment').value='live';}
  await load();
  if(returning){let summary;for(let attempt=0;attempt<4;attempt++){summary=await bill('summary');if(summary.plan&&summary.plan!=='free')break;if(attempt<3)await new Promise(resolve=>setTimeout(resolve,2000));}await load();notice(summary.plan&&summary.plan!=='free'?`Payment confirmed. ${(PLANS.find(p=>p[0]===summary.plan)||[0,'API Pro'])[1]} is active in your live environment. Create or use a live API key in API keys.`:'Payment is not confirmed yet. Refresh billing to check again; contact support if you were charged.');}
- })().catch(e=>notice(e.message,true));else{loadVersion++;state=null;$('#auth-panel').hidden=false;$('#app').hidden=true;$('#signout').hidden=true;$('#verification').hidden=true;notice('');}});
+ })().catch(e=>retryNotice(friendly(e))).finally(()=>clearTimeout(slowTimer));else{loadVersion++;state=null;$('#auth-panel').hidden=false;$('#app').hidden=true;$('#signout').hidden=true;$('#verification').hidden=true;notice('');}});
