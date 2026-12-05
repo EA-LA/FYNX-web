@@ -44,6 +44,18 @@
       "description": "Black-Scholes-Merton pricing and greeks, implied volatility, multi-leg payoff at expiry, price probabilities and expected move from caller-supplied numbers."
     },
     {
+      "name": "Trade Journal Analytics",
+      "description": "Statistics, breakdowns and a behaviour audit (revenge trading, overtrading, tilt) from the closed trades you send."
+    },
+    {
+      "name": "Strategy Lab",
+      "description": "Seeded Monte Carlo, risk of ruin by risk level and exact losing-streak probabilities for a strategy."
+    },
+    {
+      "name": "Pre-Trade Check",
+      "description": "Position size and a go / caution / no-go verdict against your own risk, loss-limit, trade-count, streak and news rules."
+    },
+    {
       "name": "Prop Firm Rules",
       "description": "Versioned evaluation rules, ordered account events and eligibility with audit history."
     }
@@ -6417,6 +6429,1591 @@
         }
       }
     },
+    "/v1/journal/summary": {
+      "post": {
+        "tags": [
+          "Trade Journal Analytics"
+        ],
+        "operationId": "journalSummary",
+        "summary": "Win rate, profit factor, expectancy, streaks, drawdown and R statistics from closed trades",
+        "description": "Requires the `journal:calculate` scope.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-fynx-scope": "journal:calculate",
+        "responses": {
+          "200": {
+            "description": "Success. The calculation is in `result`.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not include the scope this route requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Route or resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency or ordering conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input; see error.message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit or monthly allowance reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "trades"
+                ],
+                "properties": {
+                  "trades": {
+                    "$ref": "#/components/schemas/JournalTrades"
+                  },
+                  "starting_balance": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "decimals": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 12,
+                    "default": 2,
+                    "description": "Rounding of returned values."
+                  }
+                }
+              },
+              "example": {
+                "trades": [
+                  {
+                    "symbol": "EURUSD",
+                    "direction": "long",
+                    "pnl": "240",
+                    "fees": "4",
+                    "risk_amount": "100",
+                    "opened_at": "2026-11-02T08:05:00Z",
+                    "closed_at": "2026-11-02T09:10:00Z"
+                  },
+                  {
+                    "symbol": "XAUUSD",
+                    "direction": "short",
+                    "pnl": "-110",
+                    "fees": "4",
+                    "risk_amount": "100",
+                    "opened_at": "2026-11-02T13:40:00Z",
+                    "closed_at": "2026-11-02T14:30:00Z"
+                  }
+                ],
+                "starting_balance": "10000"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/journal/breakdown": {
+      "post": {
+        "tags": [
+          "Trade Journal Analytics"
+        ],
+        "operationId": "journalBreakdown",
+        "summary": "Performance grouped by symbol, setup, direction, weekday, hour, trading session or tag",
+        "description": "Requires the `journal:calculate` scope.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-fynx-scope": "journal:calculate",
+        "responses": {
+          "200": {
+            "description": "Success. The calculation is in `result`.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not include the scope this route requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Route or resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency or ordering conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input; see error.message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit or monthly allowance reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "trades"
+                ],
+                "properties": {
+                  "trades": {
+                    "$ref": "#/components/schemas/JournalTrades"
+                  },
+                  "by": {
+                    "type": "string",
+                    "enum": [
+                      "symbol",
+                      "setup",
+                      "direction",
+                      "weekday",
+                      "hour",
+                      "session",
+                      "tag"
+                    ],
+                    "default": "symbol"
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "description": "IANA time zone for weekday and hour. Default UTC."
+                  },
+                  "decimals": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 12,
+                    "default": 2,
+                    "description": "Rounding of returned values."
+                  }
+                }
+              },
+              "example": {
+                "trades": [
+                  {
+                    "symbol": "EURUSD",
+                    "pnl": "240",
+                    "opened_at": "2026-11-02T08:05:00Z"
+                  },
+                  {
+                    "symbol": "XAUUSD",
+                    "pnl": "-110",
+                    "opened_at": "2026-11-02T13:40:00Z"
+                  }
+                ],
+                "by": "session"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/journal/behavior": {
+      "post": {
+        "tags": [
+          "Trade Journal Analytics"
+        ],
+        "operationId": "journalBehavior",
+        "summary": "Behaviour audit: revenge trading, overtrading, size escalation, holding losers, tilt and undefined risk, with a discipline score",
+        "description": "Requires the `journal:calculate` scope.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-fynx-scope": "journal:calculate",
+        "responses": {
+          "200": {
+            "description": "Success. The calculation is in `result`.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not include the scope this route requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Route or resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency or ordering conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input; see error.message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit or monthly allowance reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "trades"
+                ],
+                "properties": {
+                  "trades": {
+                    "$ref": "#/components/schemas/JournalTrades"
+                  },
+                  "revenge_window_minutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1440,
+                    "default": 30
+                  },
+                  "max_trades_per_day": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  },
+                  "timezone": {
+                    "type": "string"
+                  },
+                  "decimals": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 12,
+                    "default": 2,
+                    "description": "Rounding of returned values."
+                  }
+                }
+              },
+              "example": {
+                "trades": [
+                  {
+                    "pnl": "-120",
+                    "risk_amount": "100",
+                    "opened_at": "2026-11-02T09:00:00Z",
+                    "closed_at": "2026-11-02T09:40:00Z"
+                  },
+                  {
+                    "pnl": "-260",
+                    "risk_amount": "250",
+                    "opened_at": "2026-11-02T09:48:00Z",
+                    "closed_at": "2026-11-02T10:30:00Z"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/simulation/monte-carlo": {
+      "post": {
+        "tags": [
+          "Strategy Lab"
+        ],
+        "operationId": "simulationMonteCarlo",
+        "summary": "Seeded Monte Carlo of a strategy: ending balance percentiles, drawdowns, probability of profit and of ruin",
+        "description": "Requires the `simulation:calculate` scope.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-fynx-scope": "simulation:calculate",
+        "responses": {
+          "200": {
+            "description": "Success. The calculation is in `result`.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not include the scope this route requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Route or resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency or ordering conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input; see error.message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit or monthly allowance reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "win_rate_percent": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "average_win_r": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "average_loss_r": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "r_multiples": {
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                          "description": "Decimal as a string, e.g. \"1.0850\"."
+                        }
+                      ],
+                      "description": "JSON number or decimal string."
+                    },
+                    "minItems": 5,
+                    "maxItems": 2000,
+                    "description": "Historical results in R to resample instead of win rate and averages."
+                  },
+                  "risk_percent": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "starting_balance": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "trades": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "default": 100
+                  },
+                  "simulations": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 10000,
+                    "default": 2000
+                  },
+                  "sizing": {
+                    "type": "string",
+                    "enum": [
+                      "fixed_fractional",
+                      "fixed"
+                    ],
+                    "default": "fixed_fractional"
+                  },
+                  "ruin_drawdown_percent": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "seed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4294967295,
+                    "default": 42
+                  },
+                  "decimals": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 12,
+                    "default": 2,
+                    "description": "Rounding of returned values."
+                  }
+                },
+                "description": "Send win_rate_percent and average_win_r, or r_multiples. trades × simulations ≤ 2,000,000."
+              },
+              "example": {
+                "win_rate_percent": "45",
+                "average_win_r": "2",
+                "risk_percent": "1",
+                "starting_balance": "10000",
+                "trades": 200,
+                "simulations": 5000
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/simulation/risk-of-ruin": {
+      "post": {
+        "tags": [
+          "Strategy Lab"
+        ],
+        "operationId": "simulationRiskOfRuin",
+        "summary": "Probability of ruin across risk-per-trade levels, and the highest level within your limit",
+        "description": "Requires the `simulation:calculate` scope.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-fynx-scope": "simulation:calculate",
+        "responses": {
+          "200": {
+            "description": "Success. The calculation is in `result`.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not include the scope this route requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Route or resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency or ordering conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input; see error.message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit or monthly allowance reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "win_rate_percent": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "average_win_r": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "average_loss_r": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "r_multiples": {
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                          "description": "Decimal as a string, e.g. \"1.0850\"."
+                        }
+                      ],
+                      "description": "JSON number or decimal string."
+                    },
+                    "minItems": 5,
+                    "maxItems": 2000
+                  },
+                  "risk_percents": {
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                          "description": "Decimal as a string, e.g. \"1.0850\"."
+                        }
+                      ],
+                      "description": "JSON number or decimal string."
+                    },
+                    "minItems": 1,
+                    "maxItems": 12
+                  },
+                  "max_acceptable_ruin_percent": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "ruin_drawdown_percent": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "trades": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "default": 100
+                  },
+                  "simulations": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 10000,
+                    "default": 2000
+                  },
+                  "sizing": {
+                    "type": "string",
+                    "enum": [
+                      "fixed_fractional",
+                      "fixed"
+                    ]
+                  },
+                  "seed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4294967295,
+                    "default": 42
+                  }
+                }
+              },
+              "example": {
+                "win_rate_percent": "45",
+                "average_win_r": "2",
+                "trades": 200,
+                "simulations": 2000,
+                "risk_percents": [
+                  "0.5",
+                  "1",
+                  "2",
+                  "3",
+                  "5"
+                ],
+                "max_acceptable_ruin_percent": "1"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/simulation/streaks": {
+      "post": {
+        "tags": [
+          "Strategy Lab"
+        ],
+        "operationId": "simulationStreaks",
+        "summary": "Exact probability of losing streaks over a number of trades, and the longest streak to expect",
+        "description": "Requires the `simulation:calculate` scope.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-fynx-scope": "simulation:calculate",
+        "responses": {
+          "200": {
+            "description": "Success. The calculation is in `result`.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not include the scope this route requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Route or resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency or ordering conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input; see error.message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit or monthly allowance reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "win_rate_percent"
+                ],
+                "properties": {
+                  "win_rate_percent": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "trades": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000,
+                    "default": 100
+                  },
+                  "max_streak": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50,
+                    "default": 15
+                  }
+                }
+              },
+              "example": {
+                "win_rate_percent": "50",
+                "trades": 100
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/plan/evaluate": {
+      "post": {
+        "tags": [
+          "Pre-Trade Check"
+        ],
+        "operationId": "planEvaluate",
+        "summary": "Pre-trade check: position size, reward-to-risk and your rules (risk, open risk, daily loss, trade count, losing streak, scheduled news) with a go / caution / no-go verdict",
+        "description": "Requires the `plan:calculate` scope.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-fynx-scope": "plan:calculate",
+        "responses": {
+          "200": {
+            "description": "Success. The calculation is in `result`.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not include the scope this route requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Route or resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency or ordering conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input; see error.message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit or monthly allowance reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "direction",
+                  "account_balance",
+                  "entry_price",
+                  "stop_loss_price",
+                  "value_per_point"
+                ],
+                "properties": {
+                  "direction": {
+                    "type": "string",
+                    "enum": [
+                      "long",
+                      "short"
+                    ]
+                  },
+                  "account_balance": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "risk_percent": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "risk_amount": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "entry_price": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "stop_loss_price": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "take_profit_price": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "value_per_point": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "Account-currency value of a 1.0 price move for 1 lot (e.g. 100000 for EURUSD in a USD account)."
+                  },
+                  "lot_step": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "minimum_lot": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "maximum_lot": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                        "description": "Decimal as a string, e.g. \"1.0850\"."
+                      }
+                    ],
+                    "description": "JSON number or decimal string."
+                  },
+                  "rules": {
+                    "type": "object",
+                    "properties": {
+                      "max_risk_percent": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                            "description": "Decimal as a string, e.g. \"1.0850\"."
+                          }
+                        ],
+                        "description": "JSON number or decimal string."
+                      },
+                      "min_reward_risk": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                            "description": "Decimal as a string, e.g. \"1.0850\"."
+                          }
+                        ],
+                        "description": "JSON number or decimal string."
+                      },
+                      "open_risk_percent": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                            "description": "Decimal as a string, e.g. \"1.0850\"."
+                          }
+                        ],
+                        "description": "JSON number or decimal string."
+                      },
+                      "max_open_risk_percent": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                            "description": "Decimal as a string, e.g. \"1.0850\"."
+                          }
+                        ],
+                        "description": "JSON number or decimal string."
+                      },
+                      "today_pnl": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                            "description": "Decimal as a string, e.g. \"1.0850\"."
+                          }
+                        ],
+                        "description": "JSON number or decimal string."
+                      },
+                      "daily_loss_limit_percent": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                            "description": "Decimal as a string, e.g. \"1.0850\"."
+                          }
+                        ],
+                        "description": "JSON number or decimal string."
+                      },
+                      "trades_today": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 10000
+                      },
+                      "max_trades_per_day": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10000
+                      },
+                      "consecutive_losses": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000
+                      },
+                      "stop_after_consecutive_losses": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      "news_buffer_minutes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1440,
+                        "default": 30
+                      }
+                    }
+                  },
+                  "events": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "title",
+                        "time"
+                      ],
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "time": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "impact": {
+                          "type": "string",
+                          "enum": [
+                            "low",
+                            "medium",
+                            "high"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Instant to evaluate (ISO 8601 with timezone). Defaults to now."
+                  },
+                  "decimals": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 12,
+                    "default": 2,
+                    "description": "Rounding of returned values."
+                  }
+                },
+                "description": "Send exactly one of risk_percent or risk_amount."
+              },
+              "example": {
+                "direction": "long",
+                "account_balance": "10000",
+                "risk_percent": "1",
+                "entry_price": "1.0850",
+                "stop_loss_price": "1.0820",
+                "take_profit_price": "1.0940",
+                "value_per_point": "100000",
+                "lot_step": "0.01",
+                "rules": {
+                  "max_risk_percent": "2",
+                  "min_reward_risk": "1.5",
+                  "today_pnl": "-150",
+                  "daily_loss_limit_percent": "5"
+                },
+                "events": [
+                  {
+                    "title": "US CPI m/m",
+                    "time": "2026-11-02T13:30:00Z",
+                    "impact": "high"
+                  }
+                ],
+                "at": "2026-11-02T12:40:00Z"
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/propfirm/rule-sets": {
       "post": {
         "tags": [
@@ -7246,6 +8843,116 @@
           }
         },
         "additionalProperties": false
+      },
+      "JournalTrades": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 2000,
+        "description": "Closed trades. Times are ISO 8601 with a timezone; when every trade has one, trades are ordered by close time.",
+        "items": {
+          "type": "object",
+          "required": [
+            "pnl"
+          ],
+          "properties": {
+            "pnl": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                  "description": "Decimal as a string, e.g. \"1.0850\"."
+                }
+              ],
+              "description": "Profit or loss before fees."
+            },
+            "fees": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                  "description": "Decimal as a string, e.g. \"1.0850\"."
+                }
+              ],
+              "description": "JSON number or decimal string."
+            },
+            "risk_amount": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                  "description": "Decimal as a string, e.g. \"1.0850\"."
+                }
+              ],
+              "description": "Amount risked; gives the R multiple when r_multiple is not sent."
+            },
+            "r_multiple": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                  "description": "Decimal as a string, e.g. \"1.0850\"."
+                }
+              ],
+              "description": "JSON number or decimal string."
+            },
+            "size": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[-+]?\\d{1,18}(\\.\\d{1,12})?$",
+                  "description": "Decimal as a string, e.g. \"1.0850\"."
+                }
+              ],
+              "description": "JSON number or decimal string."
+            },
+            "symbol": {
+              "type": "string",
+              "maxLength": 30
+            },
+            "setup": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "direction": {
+              "type": "string",
+              "enum": [
+                "long",
+                "short"
+              ]
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "maxItems": 10
+            },
+            "opened_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "closed_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
       },
       "Envelope": {
         "type": "object",

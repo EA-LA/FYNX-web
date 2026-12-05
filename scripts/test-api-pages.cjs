@@ -89,11 +89,29 @@ const overview = overviewPage.window.document;
 const heroCopy = overview.querySelector('.hero .lead').textContent;
 assert.match(heroCopy, /five API products with free test access/);
 assert.match(heroCopy, /Finance Tools and Options are documented in preview and await activation/);
+assert.match(heroCopy, /three new trader-intelligence products/);
 const catalogCards = [...overview.querySelectorAll('.catalog-card')];
 const status = card => card.querySelector('.card-number').textContent.split(' / ')[1];
 assert.equal(catalogCards.filter(card => status(card) === 'AVAILABLE').length, 5);
 assert.deepEqual(catalogCards.filter(card => status(card) === 'PREVIEW').map(card => card.getAttribute('href')),
-  ['/api/finance.html', '/api/options.html']);
+  ['/api/finance.html', '/api/options.html', '/api/journal.html', '/api/strategy-lab.html', '/api/pre-trade.html']);
+// Preview products are never labelled live, and every card states its scope and endpoint count.
+for (const card of catalogCards) {
+  assert.equal(card.querySelector('.pill.live') !== null, status(card) === 'AVAILABLE', card.getAttribute('href'));
+  assert.match(card.querySelector('.card-meta').textContent, /\d+ endpoints?/);
+}
+// The trader-intelligence pages show real engine output for their documented requests.
+const trader = require('../backend/developer-trader.cjs');
+for (const [file, route] of [['pre-trade.html', 'plan/evaluate'], ['strategy-lab.html', 'simulation/risk-of-ruin']]) {
+  const doc = new JSDOM(fs.readFileSync(path.join(root, 'api', file), 'utf8')).window.document;
+  const blocks = [...doc.querySelectorAll('.code')];
+  const req = blocks.find(b => b.querySelector('.code-top span').textContent.includes('request'));
+  const input = JSON.parse(req.querySelector('code').textContent);
+  const shown = JSON.parse(req.nextElementSibling.querySelector('code').textContent);
+  const [g, n] = route.split('/');
+  const real = trader.trader(g, n, input);
+  for (const [k, v] of Object.entries(shown)) assert.deepEqual(v, real[k], `${file}: ${k} matches the engine`);
+}
 overviewPage.window.close();
 
 // Execute the copyable product example, so missing contract metadata cannot

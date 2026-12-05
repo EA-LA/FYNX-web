@@ -70,12 +70,27 @@
     };
   }
   const MODELS = [['flat', 'Black–Scholes, one volatility', GREY], ['term', 'Black–Scholes + term structure', BLUE], ['quad', 'Quadratic smile per expiry', VIOLET], ['nn', 'Neural-net volatility surface', AMBER]];
-  function score(models, test) {
+  const SPREAD_EPSILON = 1e-9;
+  function score(models, test, collectMisses = false) {
     const out = {};
     for (const [k] of MODELS) {
-      let se = 0, ive = 0, ape = 0, inside = 0;
-      for (const q of test) { const s = models[k](q), p = black(q.F, q.K, q.Tm, s, q.D, q.call); se += (p - q.mid) ** 2; ive += (s - q.iv) ** 2; ape += Math.abs(p - q.mid) / q.mid; if (p >= q.bid - 1e-9 && p <= q.ask + 1e-9) inside++; }
+      let se = 0, ive = 0, ape = 0, inside = 0, outside = 0, unavailable = 0;
+      const misses = [];
+      for (const q of test) {
+        const s = models[k](q), p = black(q.F, q.K, q.Tm, s, q.D, q.call);
+        se += (p - q.mid) ** 2; ive += (s - q.iv) ** 2; ape += Math.abs(p - q.mid) / q.mid;
+        if (p >= q.bid - SPREAD_EPSILON && p <= q.ask + SPREAD_EPSILON) inside++;
+        else if (collectMisses) {
+          if (!finite(p)) { unavailable++; continue; }
+          const below = p < q.bid;
+          outside++;
+          misses.push({strike: q.K, call: q.call, bid: q.bid, ask: q.ask, price: p,
+            below, distance: below ? q.bid - p : p - q.ask});
+        }
+      }
       out[k] = {rmse: Math.sqrt(se / test.length), ivRmse: Math.sqrt(ive / test.length), mape: ape / test.length, inside: inside / test.length, insideCount: inside};
+      if (collectMisses) Object.assign(out[k], {outside, unavailable,
+        misses: misses.sort((a, b) => b.distance - a.distance || a.strike - b.strike || Number(a.call) - Number(b.call)).slice(0, 5)});
     }
     return out;
   }
@@ -86,7 +101,7 @@
     const train = [], test = []; quotes.forEach(q => (rnd() < 0.7 ? train : test).push(q));
     if (!train.length || !test.length) throw new Error('Not enough distinct quotes for a model evaluation.');
     const models = fitModels(train, exps), sc = score(models, test), full = fitModels(quotes, exps);
-    const evalRow = quotes => quotes.length ? {n: quotes.length, scores: score(models, quotes)} : null;
+    const evalRow = quotes => quotes.length ? {n: quotes.length, scores: score(models, quotes, true)} : null;
     const evaluation = new Map(exps.map(({date}) => {
       const selected = test.filter(q => q.exp === date);
       const row = evalRow(selected);
@@ -175,7 +190,7 @@
     const lg = el('div', 'fx-ql-sub', 'Dots: market (green calls, red puts) · lines: grey one volatility, blue term structure, violet quadratic, amber neural net');
     two.append(card('VOLATILITY SMILE', es, smc, lg), card('TERM STRUCTURE · AT-THE-MONEY IMPLIED VOLATILITY', tc, note('Upward-sloping is normal; an inverted curve (short-dated volatility above long-dated) means the market expects near-term turbulence.')));
     const evalSummary = note(''), evalTable = el('div'), sideRow = el('div', 'fx-ql-row'), sideLabel = el('label', '', 'Evaluation side'), side = el('select');
-    side.style.minHeight = '44px';
+    side.style.minHeight = '44px'; side.setAttribute('aria-label', 'Evaluation side');
     for (const [value, label] of [['all', 'Calls and puts'], ['calls', 'Calls only'], ['puts', 'Puts only']]) {
       const option = el('option', '', label); option.value = value; side.append(option);
     }
@@ -183,7 +198,46 @@
     side.addEventListener('change', () => renderEvaluation(es.value));
     evalSummary.setAttribute('role', 'status');
     evalTable.style.overflowX = 'auto';
+    const inspector = el('details', 'fx-opt-misses'), inspectModelLabel = el('label', '', 'Evaluation model'), inspectModel = el('select');
+    inspectModel.style.minHeight = '44px'; inspectModel.setAttribute('aria-label', 'Evaluation model');
+    for (const [value, name] of MODELS) {
+      const option = el('option', '', name); option.value = value; inspectModel.append(option);
+    }
+    inspectModel.value = a.best; inspectModelLabel.append(inspectModel);
+    const missStatus = note(''), missRows = el('div');
+    missStatus.setAttribute('role', 'status'); missRows.style.cssText = 'max-width:100%;overflow-x:auto';
+    inspector.append(el('summary', '', 'Inspect largest held-out pricing misses'), inspectModelLabel,
+      note('Uses prices from the evaluation fit, not the all-quotes refit below. Distance is to the nearest edge of the delayed bid–ask spread, not a potential fill or trading signal.'), missStatus, missRows);
+    inspectModel.addEventListener('change', () => renderMisses(es.value));
+    const mark = n => '$' + (n < 10 ? n.toFixed(4) : n.toFixed(2));
+    function renderMisses(date) {
+      const expiry = a.evaluation.get(date), group = side.value === 'all' ? expiry : expiry?.sides[side.value];
+      const result = group?.scores[inspectModel.value];
+      missRows.replaceChildren(); missRows.removeAttribute('tabindex'); missRows.removeAttribute('role'); missRows.removeAttribute('aria-label');
+      if (!result) { missStatus.textContent = 'No held-out quotes for this expiry and side.'; return; }
+      const missing = result.unavailable ? '; ' + result.unavailable + ' model prices unavailable' : '';
+      missStatus.textContent = result.outside
+        ? 'Showing ' + result.misses.length + ' of ' + result.outside + ' outside-spread quotes (' + group.n + ' held out' + missing + ').'
+        : (result.unavailable ? (group.n === result.unavailable ? 'No usable held-out model prices.' : 'No usable model prices missed the spread (' + group.n + ' held out' + missing + ').')
+          : 'All ' + group.n + ' held-out quotes were inside the bid–ask spread.');
+      if (!result.misses.length) return;
+      const table = el('table', 'fx-ql-tbl'), thead = el('thead'), header = el('tr'), tbody = el('tbody');
+      table.setAttribute('aria-label', 'Largest held-out pricing misses');
+      for (const title of ['Strike', 'Side', 'Bid', 'Ask', 'Model price', 'Miss']) {
+        const th = el('th', '', title); th.scope = 'col'; header.append(th);
+      }
+      thead.append(header); table.append(thead, tbody);
+      for (const q of result.misses) {
+        const tr = el('tr'), th = el('th', '', String(q.strike));
+        th.scope = 'row';
+        tr.append(th, el('td', '', q.call ? 'Call' : 'Put'), el('td', '', mark(q.bid)), el('td', '', mark(q.ask)), el('td', '', mark(q.price)),
+          el('td', '', (q.below ? 'Below bid by ' : 'Above ask by ') + (q.distance < 0.0001 ? '<$0.0001' : mark(q.distance))));
+        tbody.append(tr);
+      }
+      missRows.append(table); missRows.tabIndex = 0; missRows.setAttribute('role', 'region'); missRows.setAttribute('aria-label', 'Scrollable held-out misses');
+    }
     function renderEvaluation(date) {
+      renderMisses(date);
       const expiry = a.evaluation.get(date), filtered = side.value !== 'all';
       const row = filtered ? expiry?.sides[side.value] : expiry;
       const group = filtered ? side.value : 'calls and puts';
@@ -207,7 +261,7 @@
     }
     renderEvaluation(exp);
     out.append(card('MODEL EVALUATION BY EXPIRY', sideRow, evalSummary, evalTable,
-      note('Fitted on the training subset and scored only on the evaluation quotes. The training and evaluation subsets share the same chain-derived forward and at-the-money volatility. The side filter changes only the evaluation table, not the model fit or quote table. Price RMSE is the typical size of a model’s price error in dollars; lower is better.')));
+      note('Fitted on the training subset and scored only on the evaluation quotes. The training and evaluation subsets share the same chain-derived forward and at-the-money volatility. The side filter changes the evaluation scores and miss details, not the model fit or quote table. Price RMSE is the typical size of a model’s price error in dollars; lower is better.'), inspector));
     const tbWrap = el('div'); tbWrap.style.cssText = 'max-height:340px;overflow:auto';
     function fillTable(date) {
       const t = el('table', 'fx-ql-tbl'), hr = el('tr'); ['Strike', 'Type', 'Bid', 'Ask', 'Market IV', 'One-vol BS', 'Quadratic', 'Neural net', 'Set'].forEach(x => hr.append(el('th', '', x))); t.append(hr);

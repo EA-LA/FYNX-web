@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><head><script src="/assets/js/site-theme-init.js?v=20261127-sync-1"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pre-Trade Check API: Position Size, Risk Rules &amp; News Filter | FYNX</title><meta name="description" content="Size a trade and check it against your rules before entry: risk per trade, reward-to-risk, total open risk, daily loss limit, trades per day, losing streak and scheduled news, with a go, caution or no-go verdict."><meta name="theme-color" content="#f6f7f4"><link rel="icon" href="/favicon-32x32.png"><link rel="stylesheet" href="/api/api.css?v=20261111-mobile-api-docs"><link rel="stylesheet" href="/api/api-catalog.css?v=20261205-catalog-1"><script src="/api/api.js" defer></script><script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
+<link rel="canonical" href="https://www.fynxfinanceworld.com/api/pre-trade.html">
+<meta property="og:title" content="Pre-Trade Check API: Position Size, Risk Rules &amp; News Filter | FYNX">
+<meta property="og:description" content="Size a trade and check it against your rules before entry: risk per trade, reward-to-risk, total open risk, daily loss limit, trades per day, losing streak and scheduled news, with a go, caution or no-go verdict.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/api/pre-trade.html">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-resources.png">
+<meta property="og:image:alt" content="FYNX trading calculators, finance lessons and market research">
+<meta name="twitter:card" content="summary_large_image">
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script><!-- discovery-assets:end -->
+<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Developers","item":"https://www.fynxfinanceworld.com/explore.html?category=Developers"},{"@type":"ListItem","position":3,"name":"Pre-Trade Check API: Position Size, Risk Rules & News Filter","item":"https://www.fynxfinanceworld.com/api/pre-trade.html"}]}</script><!-- discovery-schema:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/api/pre-trade.html#webpage","url":"https://www.fynxfinanceworld.com/api/pre-trade.html","name":"Options API: Black-Scholes Pricing, Greeks & Implied Volatility | FYNX","description":"Option prices and greeks, implied volatility, multi-leg payoff, price probabilities and expected move from numbers you send. No market data required.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"about":{"@type":"SoftwareApplication","name":"FYNX API","url":"https://www.fynxfinanceworld.com/api/","applicationCategory":"DeveloperApplication","operatingSystem":"HTTP API","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}}]}</script><!-- search-identity:end -->
+<!-- FYNX ADSENSE VERIFICATION START -->
+<script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
+     crossorigin="anonymous"></script>
+<!-- FYNX ADSENSE VERIFICATION END -->
+</head><body><a class="skip" href="#main">Skip to content</a><header class="header"><a class="brand" href="/api/" aria-label="FYNX API home"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M3 3v22h22M7 18l5-7 5 4 7-10" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>FYNX <span>API</span></a><button class="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="api-navigation">Menu <span>☰</span></button><nav id="api-navigation" aria-label="API navigation"><a href="/api/index.html">Overview</a><a href="/api/#products" aria-current="page">Products</a><a href="/api/pricing.html">Pricing</a><a href="/api/docs.html">Docs</a><a href="/api/status.html">Status</a><a class="mobile-signin" href="/api/workspace.html">Sign In →</a></nav><a class="header-signin" href="/api/workspace.html">Sign In ↗︎</a></header><div class="preview-bar"><span class="dot"></span> DEVELOPER PREVIEW <span class="preview-detail">Create an account and try the developer workspace.</span><a href="/api/workspace.html">Access details →</a></div><main id="main">
+<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore.html?category=Developers">Developers</a></nav><div><a href="/explore.html">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
+<section class="page-head"><p class="eyebrow">15 / PRE-TRADE CHECK · NEW</p><h1>One call between<br>an idea and an order.</h1><p class="lead">Send the trade and the rules you trade by. FYNX sizes the position, checks every rule and the news calendar, and answers go, caution or no-go with a reason for each check.</p></section><div class="notice"><strong>New · preview — activation pending.</strong> Pre-Trade Check endpoints go live with the next API release. Keys need the matching scope; the developer workspace offers it as soon as the service is activated.</div><div class="notice">Works for any instrument: send the account-currency value of a 1.0 price move for one lot. FYNX never sees your broker or places orders. A rules check, not investment advice.</div><section class="section"><h2>One endpoint. Every rule.</h2><div class="table-wrap" tabindex="0" role="region" aria-label="Pre-trade endpoint"><table><thead><tr><th scope="col">Endpoint</th><th scope="col">What it returns</th></tr></thead><tbody><tr><td>POST /v1/plan/evaluate</td><td>Position size floored to your lot step, risk amount and percent, reward, reward-to-risk and break-even win rate, then a pass / warn / fail check for: risk per trade, reward-to-risk, total open risk, daily loss limit, trades per day, consecutive losses and scheduled releases near entry. Verdict: go, caution or no_go.</td></tr></tbody></table></div><div class="code"><div class="code-top"><span>POST /v1/plan/evaluate · request</span><button type="button" data-copy>Copy</button></div><pre><code>{
+  &quot;direction&quot;: &quot;long&quot;,
+  &quot;account_balance&quot;: &quot;10000&quot;,
+  &quot;risk_percent&quot;: &quot;1&quot;,
+  &quot;entry_price&quot;: &quot;1.0850&quot;,
+  &quot;stop_loss_price&quot;: &quot;1.0820&quot;,
+  &quot;take_profit_price&quot;: &quot;1.0940&quot;,
+  &quot;value_per_point&quot;: &quot;100000&quot;,
+  &quot;lot_step&quot;: &quot;0.01&quot;,
+  &quot;rules&quot;: {
+    &quot;max_risk_percent&quot;: &quot;2&quot;,
+    &quot;min_reward_risk&quot;: &quot;1.5&quot;,
+    &quot;open_risk_percent&quot;: &quot;2&quot;,
+    &quot;today_pnl&quot;: &quot;-150&quot;,
+    &quot;daily_loss_limit_percent&quot;: &quot;5&quot;,
+    &quot;trades_today&quot;: 2,
+    &quot;max_trades_per_day&quot;: 5
+  },
+  &quot;events&quot;: [
+    {
+      &quot;title&quot;: &quot;US CPI m/m&quot;,
+      &quot;time&quot;: &quot;2026-11-02T13:30:00Z&quot;,
+      &quot;impact&quot;: &quot;high&quot;
+    }
+  ],
+  &quot;at&quot;: &quot;2026-11-02T13:05:00Z&quot;
+}</code></pre></div><div class="code"><div class="code-top"><span>result</span><button type="button" data-copy>Copy</button></div><pre><code>{
+  &quot;verdict&quot;: &quot;no_go&quot;,
+  &quot;score&quot;: 70,
+  &quot;position&quot;: {
+    &quot;lots&quot;: &quot;0.33&quot;,
+    &quot;risk_amount&quot;: &quot;99.00&quot;,
+    &quot;risk_percent&quot;: &quot;0.99&quot;,
+    &quot;risk_budget&quot;: &quot;100.00&quot;,
+    &quot;stop_distance&quot;: &quot;0.003&quot;,
+    &quot;reward_amount&quot;: &quot;297.00&quot;,
+    &quot;reward_to_risk&quot;: &quot;3.00&quot;,
+    &quot;break_even_win_rate_percent&quot;: &quot;25.00&quot;
+  },
+  &quot;checks&quot;: [
+    {
+      &quot;id&quot;: &quot;position_size&quot;,
+      &quot;status&quot;: &quot;pass&quot;,
+      &quot;message&quot;: &quot;Size 0.33 risks 99.00 (0.99% of the account).&quot;
+    },
+    {
+      &quot;id&quot;: &quot;risk_per_trade&quot;,
+      &quot;status&quot;: &quot;pass&quot;,
+      &quot;message&quot;: &quot;Risk is 0.99% against a limit of 2.00%.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;reward_to_risk&quot;,
+      &quot;status&quot;: &quot;pass&quot;,
+      &quot;message&quot;: &quot;Reward-to-risk is 3.00 against a minimum of 1.50.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;total_open_risk&quot;,
+      &quot;status&quot;: &quot;pass&quot;,
+      &quot;message&quot;: &quot;Open risk after this trade: 2.99% (limit 6.00%).&quot;
+    },
+    {
+      &quot;id&quot;: &quot;daily_loss_limit&quot;,
+      &quot;status&quot;: &quot;pass&quot;,
+      &quot;message&quot;: &quot;Room left before the daily loss limit: 350.00; this trade risks 99.00.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;trades_per_day&quot;,
+      &quot;status&quot;: &quot;pass&quot;,
+      &quot;message&quot;: &quot;This would be trade 3 of a maximum 5 today.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;scheduled_news&quot;,
+      &quot;status&quot;: &quot;fail&quot;,
+      &quot;message&quot;: &quot;US CPI m/m within 30 minutes of entry.&quot;
+    }
+  ],
+  &quot;summary&quot;: &quot;1 rule failed. Do not take this trade as planned.&quot;,
+  &quot;data_basis&quot;: &quot;caller_supplied&quot;
+}</code></pre></div></section><section class="section"><div class="grid three"><article class="small-card"><h3>Rules you set.</h3><p>Every limit is optional and yours: max risk, minimum reward-to-risk, open-risk cap, daily loss limit, trade count, stop-after-losses and the news buffer.</p></article><article class="small-card"><h3>News-aware.</h3><p>Pass upcoming releases from your calendar. High-impact events inside the buffer fail the check; medium-impact ones warn.</p></article><article class="small-card"><h3>Its own key scope.</h3><p>Keys need <code>plan:calculate</code>. Sizing is decimal-exact and always rounds down, so the modeled risk never exceeds the budget.</p></article></div><p><a class="text-link" href="/api/docs.html#trader-reference">Read the endpoint reference →</a></p></section><section class="cta"><div><p class="eyebrow">BUILD WITH FYNX</p><h2>Put a checklist<br>in front of every order.</h2></div><div class="actions"><a class="button primary" href="/api/workspace.html">Get API Key <span>↗︎</span></a><a class="button" href="/api/docs.html#trader-reference">Endpoint reference →</a></div></section><!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/api/finance.html"><strong>Finance Tools API: Compound Growth, Loans, CAGR &amp; Kelly</strong><span>Compound growth, loan payments, CAGR, Kelly sizing, drawdown recovery, trade P/L and real return from numbers you send. Decimal math, no market data.</span></a><a href="/api/risk.html"><strong>Forex Risk Calculation API for Trading Applications</strong><span>Integrate caller-supplied forex risk calculations into trading software. Explore FYNX Risk API inputs, supported calculations and integration limits.</span></a><a href="/api/data-security.html"><strong>FYNX API Data &amp; Security | Retention, Keys &amp; Isolation</strong><span>How the FYNX API stores keys, isolates customer data, prevents abuse and retains request history.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+</main><footer><div class="footer-top"><div><a class="brand" href="/api/">FYNX <span>API</span></a><p>Trading infrastructure.<br>Built with explicit rules.</p></div><div><h2>Products</h2><a href="/api/risk.html">Risk API</a><a href="/api/indicators.html">Indicators API</a><a href="/api/markets.html">Market Hours API</a><a href="/api/portfolio.html">Portfolio API</a><a href="/api/prop-firm.html">Prop Firm Rules API</a><a href="/api/finance.html">Finance Tools API</a><a href="/api/options.html">Options API</a><a href="/api/journal.html">Trade Journal API</a><a href="/api/strategy-lab.html">Strategy Lab API</a><a href="/api/pre-trade.html">Pre-Trade Check API</a><a href="/api/pricing.html">Pricing</a></div><div><h2>Developers</h2><a href="/api/docs.html">Documentation</a><a href="/api/status.html">Status</a><a href="/api/data-security.html">Data &amp; security</a><a href="/api/workspace.html">Get API Key</a><a href="/api/workspace.html">Sign In</a></div><div><h2>FYNX ecosystem</h2><a href="/">Finance World ↗︎</a><a href="https://www.fynxfunded.com/">FYNX Funded ↗︎</a><a href="/contact.html">Contact</a></div></div><div class="footer-bottom"><p>© 2026 FYNX.</p><p>Calculations use supplied data. No investment advice, live market data or trade execution.</p></div></footer><div class="sr-only" role="status" id="copy-status"></div><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+</body></html>

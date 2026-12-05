@@ -8,7 +8,7 @@ import {getFirestore, collection, doc, getDoc, setDoc, serverTimestamp, query, w
 const host = document.getElementById('heVote');
 const db = getFirestore(app);
 const nyDay = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
-let user = null, mine = null, counts = null, state = 'loading', message = '', epoch = 0;
+let user = null, mine = null, counts = null, state = 'loading', message = '', epoch = 0, loadedDay = null;
 
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined && text !== null) n.textContent = String(text); return n; };
 function share() {
@@ -18,7 +18,11 @@ function share() {
 
 async function load() {
   const request = ++epoch, day = nyDay();
-  if (!user) { state = 'guest'; counts = null; mine = null; draw(); share(); return; }
+  if (!user) { state = 'guest'; loadedDay = null; counts = null; mine = null; message = ''; draw(); share(); return; }
+  // A different New York day or account must never inherit the old selection.
+  if (loadedDay !== day) {
+    loadedDay = day; counts = null; mine = null; message = ''; share();
+  }
   state = 'loading'; draw();
   try {
     const votes = collection(db, 'communityVotes', day, 'votes');
@@ -28,26 +32,35 @@ async function load() {
       getCountFromServer(query(votes, where('side', '==', 'bear')))
     ]);
     if (request !== epoch) return;
+    if (day !== nyDay()) return load();
     mine = own.exists() ? own.data().side : null;
     counts = {bull: bull.data().count, bear: bear.data().count};
     state = 'ready'; message = '';
   } catch (error) {
     if (request !== epoch) return;
-    counts = null;
+    if (day !== nyDay()) return load();
+    counts = null; mine = null;
     state = error?.code === 'permission-denied' ? 'closed' : 'error';
   }
   draw(); share();
 }
 
 async function vote(side) {
-  if (!user || state === 'saving') return;
+  if (!user || state !== 'ready') return;
   const day = nyDay(), previous = mine;
+  // The visible buttons may have been rendered before midnight ET.
+  if (day !== loadedDay) return load();
+  const request = ++epoch;
   state = 'saving'; draw();
   try {
     await setDoc(doc(db, 'communityVotes', day, 'votes', user.uid), {side, at: serverTimestamp()});
+    if (request !== epoch) return;
+    if (day !== nyDay()) return load();
     message = previous && previous !== side ? 'Vote changed.' : 'Vote counted.';
     await load();
   } catch {
+    if (request !== epoch) return;
+    if (day !== nyDay()) return load();
     state = 'ready'; message = 'Your vote could not be saved. Try again.'; draw();
   }
 }
@@ -92,5 +105,12 @@ function draw() {
 }
 
 draw();
-onAuthStateChanged(auth, u => { user = u && !u.isAnonymous ? u : null; load(); });
-setInterval(() => { if (!document.hidden && user) load(); }, 120000);
+onAuthStateChanged(auth, u => {
+  const next = u && !u.isAnonymous ? u : null;
+  if (user?.uid !== next?.uid) loadedDay = null;
+  else if (state === 'saving') return;
+  user = next;
+  load();
+});
+// Never let a polling read supersede an in-flight write for the same session.
+setInterval(() => { if (!document.hidden && user && state !== 'saving') load(); }, 120000);

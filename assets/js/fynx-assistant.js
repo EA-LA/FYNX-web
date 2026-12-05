@@ -235,14 +235,14 @@
     else if (HOURS.test(t)) {
       const S = [['Sydney', 'Australia/Sydney', 7, 16], ['Tokyo', 'Asia/Tokyo', 9, 18], ['London', 'Europe/London', 8, 17], ['New York', 'America/New_York', 8, 17]];
       const loc = z => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone: z, weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23'}).formatToParts(new Date()).map(x => [x.type, x.value])); return {day: p.weekday, m: +p.hour * 60 + +p.minute}; };
-      const nyse = loc('America/New_York'), nyseOpen = !['Sat', 'Sun'].includes(nyse.day) && nyse.m >= 570 && nyse.m < 960;
-      const rows = S.map(s => { const l = loc(s[1]), open = !['Sat', 'Sun'].includes(l.day) && l.m >= s[2] * 60 && l.m < s[3] * 60; return '<div class="fr-row fr-session' + (open ? ' is-open' : '') + '"><span class="fr-dot"></span><span class="fr-name">' + esc(s[0]) + ' forex session<small>' + String(Math.floor(l.m / 60)).padStart(2, '0') + ':' + String(l.m % 60).padStart(2, '0') + ' local</small></span><span class="fr-state">' + (open ? 'Open' : 'Closed') + '</span></div>'; }).join('');
+      const nyse = loc('America/New_York');
+      const rows = S.map(s => { const l = loc(s[1]), open = !['Sat', 'Sun'].includes(l.day) && l.m >= s[2] * 60 && l.m < s[3] * 60; return '<div class="fr-row fr-session' + (open ? ' is-open' : '') + '"><span class="fr-dot"></span><span class="fr-name">' + esc(s[0]) + ' forex session<small>' + String(Math.floor(l.m / 60)).padStart(2, '0') + ':' + String(l.m % 60).padStart(2, '0') + ' local</small></span><span class="fr-state">' + (open ? 'In window' : 'Outside window') + '</span></div>'; }).join('');
       const weekday = !['Sat', 'Sun'].includes(nyse.day) || (nyse.day === 'Sun' && nyse.m >= 17 * 60);
-      const fx = 'Forex is ' + (weekday && !(nyse.day === 'Fri' && nyse.m >= 17 * 60) ? 'open now' : 'closed for the weekend') + ': it trades around the clock from Sunday 17:00 to Friday 17:00 New York time.';
-      const stocks = 'US stocks (NYSE/Nasdaq) are ' + (nyseOpen ? 'open now' : 'closed now') + ' (regular hours 9:30–16:00 New York time on weekdays, excluding exchange holidays).';
+      const fx = 'Forex is ' + (weekday && !(nyse.day === 'Fri' && nyse.m >= 17 * 60) ? 'within its usual weekly trading window' : 'outside its usual weekly trading window') + ' (Sunday 17:00 to Friday 17:00 New York time). Holidays and broker schedules can differ.';
+      const stocks = 'US stocks (NYSE/Nasdaq) normally trade 9:30–16:00 New York time on weekdays. This answer does not verify live exchange status, holidays or early closures; check Market hours and Market holidays below.';
       out.kind = 'hours';
       out.text = /\b(forex|fx|currenc)/.test(t) ? fx + ' ' + stocks : stocks + ' ' + fx;
-      out.blocks.push(section('Trading sessions now', rows));
+      out.blocks.push(section('Indicative forex session windows (not live market status)', rows));
       out.blocks.push(section('On FYNX', pageRows([{url: '/tools/market-hours.html', title: 'Market hours', category: 'Every exchange, in your time zone'}, {url: '/tools/market-holidays.html', title: 'Market holidays', category: 'Closures and early closes'}])));
       out.chips = ['Next high-impact release', 'Latest market news'];
     }
@@ -345,7 +345,7 @@
   }
   function build() {
     loadCss('/assets/css/fynx-rail.css?v=20261204-rail-3');
-    loadCss('/assets/css/fynx-assistant.css?v=20261205-assistant-2');
+    loadCss('/assets/css/fynx-assistant.css?v=20261205-assistant-3');
     root = document.createElement('div'); root.className = 'fa-root';
     root.innerHTML = '<button type="button" class="fa-launch" aria-expanded="false" aria-controls="fa-panel"><span aria-hidden="true">✦</span> Ask FYNX</button>'
       + '<section id="fa-panel" class="fa-panel" role="dialog" aria-label="FYNX Assistant" hidden><div class="fa-head"><div><strong>FYNX Assistant</strong><small>Site help and market information from FYNX</small></div><div class="fa-head-actions"><button type="button" class="fa-new" aria-label="Start a new chat" title="New chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="fa-close" aria-label="Close assistant" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></div>'

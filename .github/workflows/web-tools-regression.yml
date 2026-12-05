@@ -11,6 +11,8 @@ on:
       - "scripts/test-margin-room.cjs"
       - "assets/js/basic-calculator.js"
       - "scripts/test-basic-calculator.cjs"
+      - "assets/js/fynx-assistant.js"
+      - "scripts/test-fynx-assistant.cjs"
       - "package.json"
       - ".github/workflows/web-tools-regression.yml"
   workflow_dispatch:

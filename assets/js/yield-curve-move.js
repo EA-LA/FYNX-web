@@ -14,7 +14,7 @@
   else root.FynxYieldCurveMove = api;
 })(typeof self !== 'undefined' ? self : this, function () {
   const KEY = 'fynx-yield-curve-move-v1';
-  const PARALLEL_BP = 5; // spread changes smaller than this are called roughly parallel
+  const PARALLEL_BP = 5; // small spread changes without a meaningful opposing move are roughly parallel
   const STILL_BP = 1; // yield changes smaller than this count as unchanged
   const FIELDS = ['y2a', 'y10a', 'y5a', 'y2b', 'y10b', 'y5b', 'durShort', 'durLong'];
 
@@ -76,11 +76,11 @@
     const ds = d10 - d2;
     const still = (d) => Math.abs(d) < STILL_BP;
     if (still(d2) && still(d10)) return { key: 'none', label: 'Little change', steeper: 0 };
-    if (Math.abs(ds) < PARALLEL_BP) return { key: 'parallel', label: (d2 + d10 > 0 ? 'Roughly parallel rise' : 'Roughly parallel fall'), steeper: 0 };
     const kind = ds > 0 ? 'steepener' : 'flattener';
     if (!still(d2) && !still(d10) && Math.sign(d2) !== Math.sign(d10)) {
       return { key: (ds > 0 ? 'steep' : 'flat') + '-twist', label: (ds > 0 ? 'Steepening' : 'Flattening') + ' twist', steeper: Math.sign(ds), twist: true };
     }
+    if (Math.abs(ds) < PARALLEL_BP) return { key: 'parallel', label: (d2 + d10 > 0 ? 'Roughly parallel rise' : 'Roughly parallel fall'), steeper: 0 };
     // Same direction (or one leg unchanged): the leg that moved more leads.
     const lead = Math.abs(d2) >= Math.abs(d10) ? d2 : d10;
     const bull = lead < 0;

@@ -129,3 +129,20 @@ test('AI server: system rules forbid personal advice, context is passed in, inpu
   assert.ok(last.length < 900 + 400, 'question is capped at 500 characters');
   assert.equal(fn.buildMessages({question: '   '}), null);
 });
+
+test('market hours distinguish indicative windows from verified exchange status', async () => {
+  const w = harness();
+  try {
+    for (const at of ['2026-12-25T15:00:00Z', '2026-11-27T19:00:00Z', '2026-12-04T15:00:00Z', '2026-12-05T15:00:00Z']) {
+      const RealDate = w.Date;
+      w.Date = class extends RealDate { constructor(...args) { super(...(args.length ? args : [at])); } };
+      const a = await w.FynxAssistant.answer('market hours');
+      w.Date = RealDate;
+      assert.match(a.text, /does not verify live exchange status/);
+      assert.doesNotMatch(a.text, /open now|closed now/);
+      assert.match(html(a), /Indicative forex session windows/);
+      assert.match(html(a), /In window|Outside window/);
+      assert.match(html(a), /market-holidays\.html/);
+    }
+  } finally { w.close(); }
+});
