@@ -477,14 +477,27 @@ async function refresh(revision){
  }
  state=next;updateAccess();return true;
 }
+let savedSymbolIndex=()=>null;
+function savedWatchlistSymbols(item){
+ const symbols=item.result?.symbols;
+ if(item.product!=='watchlist'||item.locked===true||typeof item.id!=='string'||!item.id||
+    !Array.isArray(symbols)||!symbols.length||symbols.length>30||
+    symbols.some(value=>typeof value!=='string'||!value.trim()))return null;
+ return new Set(symbols.map(value=>value.trim().toUpperCase()));
+}
 function filterSaved(){
- const query=$('savedSearch').value.trim().toLocaleLowerCase(),tool=$('savedToolFilter').value;
+ const raw=$('savedSearch').value.trim(),query=raw.toLocaleLowerCase(),tool=$('savedToolFilter').value;
+ const bySymbol=/^symbol:/i.test(raw),ticker=bySymbol?raw.slice(7).trim().toUpperCase():'';
+ const symbols=bySymbol?savedSymbolIndex():null;
  const entries=$('savedItems').querySelectorAll('article');let matches=0;
  for(const entry of entries){
-  entry.hidden=(!entry.dataset.search.includes(query))||(tool!==''&&entry.dataset.product!==tool);
+  const matchesQuery=bySymbol?!!ticker&&symbols?.get(entry)?.has(ticker)===true:entry.dataset.search.includes(query);
+  entry.hidden=!matchesQuery||(tool!==''&&entry.dataset.product!==tool);
   if(!entry.hidden)matches++;
  }
- $('savedSearchCount').textContent=query||tool?`${matches} of ${entries.length} saved workspaces match.`:`${entries.length} saved workspaces shown.`;
+ $('savedSearchCount').textContent=bySymbol&&!symbols?'Saved watchlists are unavailable for this account.':
+  bySymbol&&!ticker?'Enter a complete symbol after symbol:.':
+  query||tool?`${matches} of ${entries.length} saved workspaces match.`:`${entries.length} saved workspaces shown.`;
 }
 function sortSavedWorkspaces(rows){
  const order=$('savedSort').value;
@@ -495,6 +508,7 @@ function sortSavedWorkspaces(rows){
  for(const row of ordered)$('savedItems').append(row.element);
 }
 function clearSavedView(message){
+ savedSymbolIndex=()=>null;
  $('savedSort').onchange=null;
  $('savedSearchControls').hidden=true;$('savedSearchCount').textContent='';$('savedItems').replaceChildren(node('p',message));
 }
@@ -579,7 +593,7 @@ async function loadSaved(revision=membershipRevision){
  $('savedSearchControls').hidden=false;$('savedItems').replaceChildren(node('p',`${d.items.length} / ${d.limit} saved`));const actionContexts=savedActionContexts(d.items);
  const comparison=compareSavedWatchlists(d.items,actionContexts,()=>current()&&accountIsCurrent(uid,epoch));
  if(comparison)$('savedItems').append(comparison);
- const rows=[];
+ const rows=[],symbolsByRow=new WeakMap();
  for(const [index,item] of d.items.entries()){const el=node('article');el.dataset.product=String(item.product||'');el.dataset.search=(String(item.name||'')+' '+(catalog[item.product]?.[0]||item.product||'')).toLocaleLowerCase();el.append(node('strong',item.name),node('p',catalog[item.product]?.[0]||item.product));
  const savedDate=node('p',undefined,'saved-workspace-date');savedDate.append(journalSnapshotDate(item.createdAt));el.append(savedDate);
  const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!accountIsCurrent(uid,epoch)){status('Account changed. Please retry.');return;}if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;render(item.result,null,true);if(item.product==='analytics')renderJournalSnapshot(item.result,item.createdAt);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
@@ -597,9 +611,13 @@ async function loadSaved(revision=membershipRevision){
    const heading=$('savedItems').closest('.saved').querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true});status(message);
   });
  el.append(open,remove,confirmDelete,cancelDelete);
+ const symbols=savedWatchlistSymbols(item);
+ if(symbols)symbolsByRow.set(el,symbols);
  rows.push({element:el,index,name:String(item.name||'Untitled workspace'),createdAt:item.createdAt});
  }
  sortSavedWorkspaces(rows);
+ // Search only the eligible saved results loaded for the current account and plan.
+ savedSymbolIndex=()=>current()&&accountIsCurrent(uid,epoch)&&state.plans[state.tier]?.products?.includes('watchlist')?symbolsByRow:null;
  filterSaved();
  $('savedSort').onchange=()=>{if(current()&&accountIsCurrent(uid,epoch)&&state.tier)sortSavedWorkspaces(rows);};
  return true;
@@ -682,6 +700,7 @@ try {
  billingAuth=config.auth;
  await config.authPersistenceReady;authSDK.onAuthStateChanged(config.auth,async u=>{
   const epoch=++authEpoch,revision=++membershipRevision;releaseOperation(busy);user=u;state={tier:null,plans:{}};
+  savedSymbolIndex=()=>null;
   saveAttempt=null;$('workspaceName').value='';$('savedSearch').value='';$('savedToolFilter').value='';$('savedSort').value='newest';$('savedSort').onchange=null;$('savedSearchControls').hidden=true;$('savedSearchCount').textContent='';$('savedItems').replaceChildren();selectTool(selected,undefined,{reset:true});
   try{
    if(!await refresh(revision)||!await loadSaved(revision))return;

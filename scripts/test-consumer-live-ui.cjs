@@ -1960,3 +1960,49 @@ test('Plus portfolio stress labels gross leverage as a multiple, including zero'
   assert.equal(metrics()['Gross Leverage'],'0×');
  }finally{h.close();}
 });
+
+test('paid saved watchlist symbol search is exact, local, and never falls back to private input or locked results',async()=>{
+ const watch=(id,name,symbols,extra={})=>({id,name,product:'watchlist',input:{symbols:['AAPL'],notes:'private fixture input'},result:{symbols,notes:'private fixture result'},...extra});
+ const items=[
+  watch('match','Watch first',[' aapL ','BRK.B']),
+  watch('short','Watch second',['AAP','BRK']),
+  watch('other','Watch second',['MSFT']),
+  watch('locked','Locked result',['AAPL'],{locked:true}),
+  watch('bad','Broken result',[345,'AAPL']),
+  watch('old','Older input only',undefined,{result:{}}),
+  {id:'nonwatch',name:'Risk workspace',product:'risk',result:{symbols:['AAPL']}}
+ ];
+ const h=await load({user:true,tier:'starter',query:'?tool=watchlist',handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const d=h.document, search=d.getElementById('savedSearch'), tool=d.getElementById('savedToolFilter'),sort=d.getElementById('savedSort');
+  assert.match(d.getElementById(search.getAttribute('aria-describedby')).textContent,/symbol:AAPL/);
+  const type=value=>{search.value=value;search.dispatchEvent(new d.defaultView.Event('input'));};
+  const select=(el,value)=>{el.value=value;el.dispatchEvent(new d.defaultView.Event('change'));};
+  const shown=()=>[...d.querySelectorAll('#savedItems article:not([hidden]) strong')].map(el=>el.textContent);
+  const before=h.calls.slice();
+  type('sYmBoL: aApL ');assert.deepEqual(shown(),['Watch first']);
+  type('symbol:BRK.B');assert.deepEqual(shown(),['Watch first']);
+  type('symbol:BRK');assert.deepEqual(shown(),['Watch second']);
+  type('symbol:AP');assert.deepEqual(shown(),[]);
+  type('symbol:');assert.deepEqual(shown(),[]);assert.match(d.getElementById('savedSearchCount').textContent,/Enter a complete symbol/);
+  type('watch second');assert.deepEqual(shown(),['Watch second','Watch second']);
+  type('symbol:AAPL');select(tool,'risk');assert.deepEqual(shown(),[]);
+  select(tool,'watchlist');assert.deepEqual(shown(),['Watch first']);
+  select(sort,'name');assert.deepEqual(shown(),['Watch first']);
+  select(tool,'');type('risk workspace');assert.deepEqual(shown(),['Risk workspace']);
+  type('symbol:AAPL');h.setFirebaseUser({uid:'switch-fixture-before-observer'});type('symbol:AAPL');assert.deepEqual(shown(),[]);
+  assert.deepEqual(h.calls,before);
+ }finally{h.close();}
+});
+
+test('guest and signed-in free accounts do not load a saved symbol index or see its hint',async()=>{
+ for(const user of [false,true]){
+  const h=await load({user,query:'?tool=watchlist'});
+  try{
+   const d=h.document;
+   assert.equal(d.getElementById('savedSymbolSearchHint').closest('#savedSearchControls').hidden,true);
+   assert.equal(h.calls.some(d=>d.action==='list'),false);
+   assert.equal(d.querySelector('#savedItems article'),null);
+  }finally{h.close();}
+ }
+});
