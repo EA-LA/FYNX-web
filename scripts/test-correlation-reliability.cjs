@@ -182,3 +182,21 @@ test('scenario sharing blocks unequal pairs and still copies valid paired observ
     } finally { recipient.window.close(); }
   } finally { dom.window.close(); }
 });
+
+test('correlation matrix preserves accessible row and column headers when labels update', () => {
+  run({ seriesALabel: 'EUR/USD', seriesBLabel: 'GBP/USD', seriesA: '1, 2, 3, 4, 5', seriesB: '2, 4, 5, 4, 5' }, doc => {
+    const region = doc.querySelector('.table-wrap');
+    assert.equal(region.tabIndex, 0);
+    assert.equal(region.getAttribute('role'), 'region');
+    assert.equal(region.getAttribute('aria-label'), 'Correlation matrix');
+    assert.equal(region.querySelectorAll('thead th[scope="col"]').length, 3);
+    for (const [id, label] of [['rowA', 'EUR/USD'], ['rowB', 'GBP/USD']]) {
+      const header = doc.getElementById(id);
+      assert.equal(header.tagName, 'TH');
+      assert.equal(header.getAttribute('scope'), 'row');
+      assert.equal(header.textContent, label);
+    }
+    assert.equal(doc.getElementById('matrixAB').textContent, '0.77');
+    assert.equal(doc.getElementById('matrixBA').textContent, '0.77');
+  });
+});
