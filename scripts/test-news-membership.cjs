@@ -388,3 +388,33 @@ test('confirmed paid News save ignores form submission after the Save action is 
     assert.equal(h.calls.filter(call => call.action === 'save').length, 2);
   } finally { h.close(); }
 });
+
+test('confirmed paid research stays readable but cannot appear editable', async () => {
+  let finish;
+  const h = harness({ user: true, tier: 'pro', call: data => {
+    if (data.action === 'save') return new Promise(resolve => { finish = resolve; });
+  } });
+  try {
+    await h.open();
+    const note = h.doc.querySelector('[name="notes"]');
+    const labels = h.doc.querySelector('[name="labels"]');
+    note.value = 'The saved note stays selectable.';
+    h.submit(); await tick();
+    assert.equal(note.readOnly, false, 'do not lock newer edits while the save is pending');
+    finish({ saved: true }); await tick();
+    assert.equal(note.readOnly, true, 'saved copy cannot silently accept unsaved edits');
+    assert.equal(labels.readOnly, true);
+    assert.equal(note.value, 'The saved note stays selectable.');
+    assert.match(h.doc.querySelector('[role="status"]').textContent, /read-only/);
+    await h.api.refreshStatus();
+    assert.equal(h.doc.querySelector('button[form]'), null);
+    assert.deepEqual(h.calls.map(call => call.action), ['status', 'save']);
+    h.changeUser({ uid: 'next-synthetic-user' });
+    assert.equal(note.value, '');
+    assert.equal(note.readOnly, false);
+    assert.equal(labels.readOnly, false);
+    await h.open();
+    assert.equal(note.readOnly, false);
+    assert.ok(h.doc.querySelector('button[form]'));
+  } finally { h.close(); }
+});
