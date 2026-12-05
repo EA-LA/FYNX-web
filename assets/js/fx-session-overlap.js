@@ -10,6 +10,7 @@
   const date = get('fx-overlap-date');
   const displayZone = get('tz');
   const result = get('fx-overlap-result');
+  const next = get('fx-overlap-next');
   const calendar = get('fx-overlap-calendar');
   const calendarStatus = get('fx-overlap-calendar-status');
   // Cached planner HTML can load this newer script without the calendar markup.
@@ -69,6 +70,18 @@
       }
     }
     return periods;
+  }
+
+  function overlapsFor(a, b, utcStart) {
+    const periods = [];
+    for (const [aStart, aEnd] of hoursFor(a, utcStart)) {
+      for (const [bStart, bEnd] of hoursFor(b, utcStart)) {
+        const start = Math.max(aStart, bStart);
+        const end = Math.min(aEnd, bEnd);
+        if (start < end) periods.push([start, end]);
+      }
+    }
+    return periods.sort((x, y) => x[0] - y[0]);
   }
 
   function timeRange(start, end, zone) {
@@ -144,15 +157,25 @@
     }
 
     try {
-      const periods = [];
-      for (const [aStart, aEnd] of hoursFor(a, utcStart)) {
-        for (const [bStart, bEnd] of hoursFor(b, utcStart)) {
-          const start = Math.max(aStart, bStart);
-          const end = Math.min(aEnd, bEnd);
-          if (start < end) periods.push([start, end]);
+      let periods = [];
+      if (next && event.submitter === next) {
+        // Search strictly after the selected UTC date, not after the current clock.
+        const last = Date.parse('2100-12-31T00:00:00.000Z');
+        for (let offset = 1; offset <= 14 && utcStart + offset * dayMs <= last; offset++) {
+          const candidate = utcStart + offset * dayMs;
+          periods = overlapsFor(a, b, candidate);
+          if (periods.length) {
+            date.value = new Date(candidate).toISOString().slice(0, 10);
+            break;
+          }
         }
+        if (!periods.length) {
+          result.textContent = 'No scheduled overlap in the next 14 UTC days within the supported date range. Try another pair or date.';
+          return;
+        }
+      } else {
+        periods = overlapsFor(a, b, utcStart);
       }
-      periods.sort((x, y) => x[0] - y[0]);
       const label = `${a.venue} and ${b.venue}, ${date.value} (UTC)`;
       if (!periods.length) {
         result.textContent = `${label}: no scheduled overlap.`;
@@ -187,4 +210,5 @@
   }
   get('fx-overlap-fields').disabled = false;
   get('fx-overlap-run').disabled = false;
+  if (next) next.disabled = false;
 })();
