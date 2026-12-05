@@ -74,7 +74,12 @@
       A.open = force ?? !A.open; drop.hidden = !A.open; bell.setAttribute('aria-expanded', String(A.open));
       if (A.open) { const r = bell.getBoundingClientRect(); drop.style.top = Math.round(r.bottom + 6) + 'px'; const vw = document.documentElement.clientWidth, w = Math.min(400, vw - 16); drop.style.right = 'auto'; drop.style.left = Math.round(Math.min(Math.max(8, r.right - w), vw - w - 8)) + 'px'; draw(); drop.querySelector('button, a')?.focus({preventScroll: true}); }
     }
-    document.addEventListener('click', e => { if (A.open && !drop.contains(e.target) && !wrap.contains(e.target)) toggle(false); });
+    document.addEventListener('click', e => {
+      if (!A.open) return;
+      // A control may already have been replaced by its own handler.
+      const path = e.composedPath();
+      if (!path.includes(drop) && !path.includes(wrap)) toggle(false);
+    });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && A.open) { toggle(false); bell.focus(); } });
     const unread = () => A.items.filter(i => !i.read && !i.archived);
     function paintBadge() { const n = unread().length; badge.hidden = !n; badge.textContent = n > 99 ? '99+' : String(n); bell.setAttribute('aria-label', n ? `Notifications: ${n} unread` : 'Notifications'); }
@@ -95,18 +100,43 @@
       }
       window.open(u.href, '_blank', 'noopener');
     }
-    function draw() {
+    const focusKeys = new WeakMap();
+    function draw(preserveView = true) {
+      const active = document.activeElement;
+      const wasInside = drop.contains(active);
+      const key = preserveView && wasInside ? focusKeys.get(active) : null;
+      const oldList = preserveView ? drop.querySelector('.fx-belllist') : null;
+      const scroll = oldList?.scrollTop || 0;
+      const rowOffset = key && oldList?.contains(active)
+        ? active.getBoundingClientRect().top - oldList.getBoundingClientRect().top : null;
+      renderDrop();
+      const list = drop.querySelector('.fx-belllist');
+      if (list) list.scrollTop = scroll;
+      if (!wasInside) return;
+      const target = key && [...drop.querySelectorAll('button, a')].find(node => focusKeys.get(node) === key);
+      if (target && rowOffset !== null && list?.contains(target)) {
+        const box = list.getBoundingClientRect(), row = target.getBoundingClientRect();
+        const visibleOffset = Math.max(0, Math.min(rowOffset, list.clientHeight - row.height));
+        list.scrollTop += row.top - box.top - visibleOffset;
+      }
+      (target || bell).focus({preventScroll: true});
+    }
+    function renderDrop() {
       drop.replaceChildren();
       const head = el('div', 'fx-bellhead'); head.append(el('b', '', 'NOTIFICATIONS'), el('span', '', A.user ? `${unread().length} unread` : ''));
-      if (A.user && unread().length) head.append(btn('Mark all read', 'fx-belllink', async () => { const ids = unread().map(i => i.id); A.items.forEach(i => { i.read = true; }); paintBadge(); draw(); try { await A.bridge.markAllRead(ids); } catch (e) { T.report('notify-readall', e); } }));
+      if (A.user && unread().length) {
+        const readAll = btn('Mark all read', 'fx-belllink', async () => { const ids = unread().map(i => i.id); A.items.forEach(i => { i.read = true; }); paintBadge(); draw(); try { await A.bridge.markAllRead(ids); } catch (e) { T.report('notify-readall', e); } });
+        focusKeys.set(readAll, 'mark-all'); head.append(readAll);
+      }
       drop.append(head);
       if (!A.bridge) { drop.append(el('p', 'fx-bellnote', 'Notifications are loading…')); return; }
-      if (!A.user) { const p = el('p', 'fx-bellnote', 'Sign in to follow markets and get alerts for them here and on your desktop. '); const a = el('a', 'fx-belllink', 'Sign in'); a.href = '/auth/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search); p.append(a); drop.append(p); return; }
+      if (!A.user) { const p = el('p', 'fx-bellnote', 'Sign in to follow markets and get alerts for them here and on your desktop. '); const a = el('a', 'fx-belllink', 'Sign in'); a.href = '/auth/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search); focusKeys.set(a, 'login'); p.append(a); drop.append(p); return; }
       const list = el('div', 'fx-belllist');
       const shown = A.items.filter(i => !i.archived).slice(0, 30);
       if (!shown.length) list.append(el('p', 'fx-bellnote', A.followed.length ? `No alerts yet for the ${A.followed.length} markets you follow.` : 'Follow markets with ★ (focus a market, then ★ Follow) to get alerts for them.'));
       for (const i of shown) {
         const r = btn('', 'fx-bellitem' + (i.read ? '' : ' unread') + ' p-' + (i.priority || 'medium'), () => openItem(i), `${i.read ? '' : 'Unread. '}${i.title}`);
+        focusKeys.set(r, 'item:' + i.id);
         const sym = SYM_OF(i), line = el('span', 'fx-belltop');
         if (sym) line.append(el('em', 'fx-bellsym', shortOf(sym)));
         line.append(el('span', 'fx-bellcat', ({market_alerts: 'MARKET', breaking_news: 'BREAKING', market_news: 'NEWS', economic_calendar: 'CALENDAR', account_security: 'SECURITY', platform_updates: 'FYNX'})[i.category] || 'FYNX'), el('time', '', when(i.timestamp)));
@@ -118,9 +148,9 @@
       const pr = A.prefs || {}, row = el('div', 'fx-bellprefs');
       const toggleBtn = (label, key, on) => { const b = btn(`${on ? '●' : '○'} ${label}`, 'fx-bellpref' + (on ? ' on' : ''), async () => {
         if (key === 'browserEnabled' && !on) { const r = await A.bridge.requestDesktop(); if (r?.permission !== 'granted') return say('Desktop notifications are blocked in this browser. Allow them in the site settings to turn them on.'); }
-        A.prefs = {...pr, [key]: !on}; draw(); try { await A.bridge.savePrefs({[key]: !on}); } catch (e) { say('Could not save the preference. Check your connection.'); T.report('notify-pref', e); } }); b.setAttribute('aria-pressed', String(on)); return b; };
+        A.prefs = {...pr, [key]: !on}; draw(); try { await A.bridge.savePrefs({[key]: !on}); } catch (e) { say('Could not save the preference. Check your connection.'); T.report('notify-pref', e); } }); b.setAttribute('aria-pressed', String(on)); focusKeys.set(b, 'pref:' + key); return b; };
       row.append(toggleBtn('Market alerts', 'marketAlerts', pr.marketAlerts !== false), toggleBtn('Desktop', 'browserEnabled', !!pr.browserEnabled));
-      const center = el('a', 'fx-belllink', 'Notification Center ↗'); center.href = '/notifications.html'; center.target = '_blank'; center.rel = 'noopener';
+      const center = el('a', 'fx-belllink', 'Notification Center ↗'); center.href = '/notifications.html'; center.target = '_blank'; center.rel = 'noopener'; focusKeys.set(center, 'center');
       row.append(center); drop.append(row);
       drop.append(el('p', 'fx-bellfoot', A.followed.length ? `Following ${A.followed.length}: ${A.followed.slice(0, 12).map(shortOf).join(', ')}${A.followed.length > 12 ? '…' : ''}` : 'Follow markets with ★ to personalise alerts.'));
     }
@@ -187,7 +217,7 @@
     /* Bridge (module): account, notifications, preferences, watchlists. */
     function attach(b) {
       if (A.bridge) return; A.bridge = b;
-      b.onUser(user => { A.user = user; A.items = []; loadSent(); paintBadge(); if (A.open) draw(); });
+      b.onUser(user => { A.user = user; A.items = []; loadSent(); paintBadge(); if (A.open) draw(false); });
       b.onNotifications(items => { A.items = items; paintBadge(); if (A.open) draw(); });
       b.onAccount(({followed, rules, prefs}) => { A.followed = (followed || []).map(s => String(s).toUpperCase()); A.rules = rules || []; A.prefs = prefs || A.prefs; decorate(); if (A.open) draw(); T.R?.('mkts'); scan(); });
       if (A.open) draw();
