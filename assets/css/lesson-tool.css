@@ -280,3 +280,13 @@ body.dark-mode .br-table tr.br-diverge td:last-child{color:#f97066}
 @media(max-width:400px){.lesson-tool-table.br-ad th:nth-child(4),.lesson-tool-table.br-ad td:nth-child(4){display:table-cell}.br-table th,.lesson-tool-table.br-table td,.br-ad th,.lesson-tool-table.br-ad td{padding:8px 3px}#brBox .lesson-tool-fields label{font-size:12px}#brBox .lesson-tool-fields input{padding:10px 8px}}
 @media(max-width:380px){#brBox .br-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:400px){.lesson-tool-table.br-table td{white-space:normal}.br-table{font-size:13px}.br-table tbody th{min-width:0;width:34%}.br-table .br-sub{font-size:11px}}
+/* run 145: London / New York session clock (#soBox) */
+#soBox .so-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lesson-tool-table.so-table th,.lesson-tool-table.so-table td{white-space:normal;text-align:left;vertical-align:top}
+.lesson-tool-table.so-table th:nth-child(4),.lesson-tool-table.so-table td:nth-child(4){display:table-cell}
+.so-table tr.so-date th{padding-top:14px;font-weight:700;font-size:13px;color:var(--fynx-text,inherit)}
+.so-table .so-sub{display:block;font-size:12px;font-weight:500;color:var(--fynx-muted,#5c5c5c)}
+.so-mismatch{margin:0;padding-left:20px}
+@media(max-width:600px){#soBox .so-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#soBox .so-fields label:last-child{grid-column:1/-1}}
+@media(max-width:440px){.so-table{font-size:13px}.lesson-tool-table.so-table th,.lesson-tool-table.so-table td{padding:8px 3px}#soBox .lesson-tool-fields label{font-size:12px}#soBox .lesson-tool-fields input,#soBox .lesson-tool-fields select{padding:10px 8px}}
+@media(max-width:360px){.so-table{font-size:12px}.so-table .so-sub{font-size:11px}}
