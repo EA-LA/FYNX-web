@@ -34,7 +34,12 @@ const PODCASTS = [
   {term: 'Planet Money', artist: 'npr', publisher: 'NPR'},
   {term: 'Marketplace', artist: 'marketplace', publisher: 'Marketplace'},
   {term: 'Bloomberg Surveillance', artist: 'bloomberg', publisher: 'Bloomberg'},
-  {term: 'Motley Fool Money', artist: 'motley fool', publisher: 'The Motley Fool'}
+  {term: 'Motley Fool Money', artist: 'motley fool', publisher: 'The Motley Fool'},
+  // Extra shows so the Podcasts tab always fills a full 3 x 3 grid even if one lookup misses.
+  {term: 'The Indicator from Planet Money', artist: 'npr', publisher: 'NPR'},
+  {term: "What's News", artist: 'wall street journal', publisher: 'The Wall Street Journal'},
+  {term: 'Money Stuff', artist: 'bloomberg', publisher: 'Bloomberg'},
+  {term: 'Mad Money', artist: 'cnbc', publisher: 'CNBC'}
 ];
 
 async function fetchText(url, {timeout, accept, limit}) {
@@ -76,10 +81,20 @@ async function channelVideos(list) {
   return {lists, sources: list.map((ch, i) => ({id: ch.id, publisher: ch.publisher, show: ch.show, status: lists[i].status === 'fulfilled' ? 'fresh' : 'unavailable'}))};
 }
 
+// Upstream feeds can contain the same video more than once; retain the first ranked record.
+function uniqueVideos(items, excluded = []) {
+  const seen = new Set(excluded);
+  return items.filter(v => {
+    if (seen.has(v.id)) return false;
+    seen.add(v.id);
+    return true;
+  });
+}
+
 async function videos() {
   const {lists, sources} = await channelVideos(CHANNELS);
   // At most 10 per channel so one busy channel cannot crowd out the others.
-  const items = lists.flatMap(r => r.status === 'fulfilled' ? r.value.slice(0, 10) : []).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 48);
+  const items = uniqueVideos(lists.flatMap(r => r.status === 'fulfilled' ? uniqueVideos(r.value).slice(0, 10) : []).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))).slice(0, 48);
   return {kind: 'videos', items, sources, fetchedAt: new Date().toISOString()};
 }
 
@@ -100,17 +115,19 @@ async function live() {
   const all = [...CHANNELS.filter(ch => ch.live), ...WORLD_LIVE];
   const recent = channelVideos(CHANNELS);
   const checks = await Promise.allSettled(all.map(async ch => parseLivePage(await fetchText('https://www.youtube.com/channel/' + ch.channel + '/live', {timeout: 8000, accept: 'text/html', limit: 4e6}), ch)));
-  const now = checks.map(r => r.status === 'fulfilled' ? r.value : null).filter(Boolean);
+  let now = checks.map(r => r.status === 'fulfilled' ? r.value : null).filter(Boolean);
   // Markets channels first, then world news.
   now.sort((a, b) => (a.world - b.world) || all.findIndex(c => c.id === a.source) - all.findIndex(c => c.id === b.source));
+  now = uniqueVideos(now);
   // Recent full broadcasts (long programmes) from the same channels, for when few streams are on air.
   const {lists} = await recent;
-  const broadcasts = lists.flatMap(r => r.status === 'fulfilled' ? r.value.filter(v => /full (episode|show)|live|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/i.test(v.title)).slice(0, 3) : [])
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 9);
+  const onAir = now.map(v => v.id);
+  const broadcasts = uniqueVideos(lists.flatMap(r => r.status === 'fulfilled' ? uniqueVideos(r.value.filter(v => /full (episode|show)|live|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/i.test(v.title)), onAir).slice(0, 3) : [])
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)), onAir).slice(0, 9);
   // Never leave the tab empty: top up with the newest videos from the same broadcasters.
-  if (broadcasts.length < 6) {
-    const have = new Set(broadcasts.map(v => v.id));
-    broadcasts.push(...lists.flatMap(r => r.status === 'fulfilled' ? r.value.slice(0, 4) : []).filter(v => !have.has(v.id)).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 6 - broadcasts.length));
+  if (broadcasts.length < 9) {
+    const have = [...onAir, ...broadcasts.map(v => v.id)];
+    broadcasts.push(...uniqueVideos(lists.flatMap(r => r.status === 'fulfilled' ? uniqueVideos(r.value, have).slice(0, 4) : []).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)), have).slice(0, 9 - broadcasts.length));
   }
   return {kind: 'live', items: now, broadcasts, sources: all.map((ch, i) => ({id: ch.id, publisher: ch.publisher, show: ch.show, status: checks[i].status === 'fulfilled' ? (checks[i].value ? 'live' : 'offline') : 'unavailable'})), fetchedAt: new Date().toISOString()};
 }
@@ -134,7 +151,10 @@ function parsePodcast(data, p) {
 async function podcasts() {
   const found = await Promise.allSettled(PODCASTS.map(async p => {
     const search = JSON.parse(await fetchText('https://itunes.apple.com/search?' + new URLSearchParams({media: 'podcast', entity: 'podcast', term: p.term, limit: '8', country: 'US'}), {timeout: 8000, accept: 'application/json', limit: 1e6}));
-    const match = (search.results || []).find(r => String(r.collectionName || '').toLowerCase().startsWith(p.term.toLowerCase()) && String(r.artistName || '').toLowerCase().includes(p.artist));
+    const norm = v => String(v || '').toLowerCase().replace(/[\u2018\u2019`]/g, "'");
+    const rows = (search.results || []).filter(r => norm(r.artistName).includes(p.artist));
+    // Prefer an exact title prefix; fall back to a title that contains the show name (publishers rename shows).
+    const match = rows.find(r => norm(r.collectionName).startsWith(norm(p.term))) || rows.find(r => norm(r.collectionName).includes(norm(p.term)));
     if (!match) return null;
     const data = JSON.parse(await fetchText('https://itunes.apple.com/lookup?' + new URLSearchParams({id: String(match.collectionId), entity: 'podcastEpisode', limit: '6', country: 'US'}), {timeout: 8000, accept: 'application/json', limit: 2e6}));
     return parsePodcast(data, p);

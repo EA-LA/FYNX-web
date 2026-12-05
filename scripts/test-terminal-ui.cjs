@@ -288,7 +288,7 @@ test('a complete upstream outage renders explicit unavailable states without inv
       assert.equal(row.children[1].textContent, '—');
       assert.equal(row.children[2].textContent, 'Unavailable');
     }
-    assert.match(w.document.querySelector('[data-terminal-ticker]').textContent, /Quotes unavailable/);
+    assert.match(w.document.querySelector('[data-terminal-ticker]').textContent, /Reconnecting to market quotes/);
     assert.equal(w.document.getElementById('homeBriefingRefresh').disabled, false);
     assert.deepEqual(errors, []);
   } finally { dom.window.close(); }
@@ -331,7 +331,7 @@ test('Home Latest stays focusable while pending, suppresses repeated activation 
     all.focus();
     requests[2].reject(new Error('Offline fixture'));
     await tick();
-    assert.match(status.textContent,/Refresh unavailable. Dated saved coverage/);
+    assert.match(status.textContent,/Showing the latest saved coverage/);
     assert.equal(button.hasAttribute('aria-disabled'),false);
     assert.equal(w.document.activeElement,all);
   } finally { dom.window.close(); }

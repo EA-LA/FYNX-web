@@ -150,8 +150,9 @@ test('legacy Safari media-query listeners pause rotation when Reduce Motion chan
 test('landing calculators: a working position-size calculator and a complete, described calculator index', () => {
   const html = read('index.html');
   const css = read('assets/css/landing-real.css');
-  assert.match(html, /landing-real\.css\?v=20261204-real-1/);
+  assert.match(html, /landing-real\.css\?v=20261204-tv-player-scroll-1/);
   assert.doesNotMatch(html, /\/assets\/img\/landing\//, 'illustrations are replaced by real product UI');
+  assert.match(html, /data-out="loss">\$100\.00 estimated loss at the stop<\/small>/);
   const dom = new JSDOM(html, {runScripts: 'dangerously'});
   try {
     const doc = dom.window.document;
@@ -167,13 +168,17 @@ test('landing calculators: a working position-size calculator and a complete, de
     const out = key => form.querySelector(`[data-out="${key}"]`).textContent;
     assert.equal(out('lots'), '0.40 lots');
     assert.equal(out('risk'), '$100.00');
+    assert.equal(out('loss'), '$100.00 estimated loss at the stop');
+    assert.match(form.querySelector('.fw-calc-note').textContent, /Actual losses can be higher because of spreads, fees, gaps, or slippage/);
     const set = (key, value) => { const input = form.querySelector(`[data-calc="${key}"]`); input.value = value; input.dispatchEvent(new dom.window.Event('input', {bubbles: true})); };
     set('balance', '25000'); set('risk', '0.5'); set('stop', '30');
-    assert.equal(out('lots'), '0.41 lots', 'rounds down so the trade never risks more than planned');
+    assert.equal(out('lots'), '0.41 lots', 'rounds position size down in 0.01-lot steps');
     assert.equal(out('risk'), '$125.00');
+    assert.equal(out('loss'), '$123.00 estimated loss at the stop');
     assert.equal(out('pip'), '$4.10');
     set('stop', '0');
     assert.equal(out('lots'), '0.00 lots');
+    assert.equal(out('loss'), 'No trade at this size');
     assert.match(css, /@media\(max-width:640px\)\{[^]*\.fw-calc-out\{grid-template-columns:1fr 1fr\}/);
   } finally { dom.window.close(); }
 });

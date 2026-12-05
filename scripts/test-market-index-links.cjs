@@ -34,7 +34,7 @@ test('each static card has readable text and responsive keyboard styling', () =>
 test('no placeholder text or obsolete section-only navigation remains', () => {
   assert.doesNotMatch(html, /Placeholder|Add your UI|Add your real content|Add the real dashboards/i);
   assert.doesNotMatch(html, /href="index\.html\?section=/);
-  assert.match(html, /Market data can be delayed or unavailable/);
+  assert.match(html, /Market data can be delayed\./);
 });
 
 const inline = html.match(/<script data-market-redirect>([\s\S]*?)<\/script>/);
@@ -221,7 +221,7 @@ function indicatorHarness({ observer = true, market = "FX:EURUSD" } = {}) {
     },
     querySelector() { return latest; }
   };
-  const els = {techWidget:wrap, techWidgetReload:node(), techWidgetStatus:node(), techMarket:node({value:market}), themeToggle:node(), themeLabel:node()};
+  const els = {techWidget:wrap, techWidgetReload:node(), techWidgetStatus:node(), techMarket:node({value:market}), techHistoryLink:node({hidden:true,removeAttribute(k){delete this[k];}}), themeToggle:node(), themeLabel:node()};
   class Observer {
     constructor(callback) { this.callback = callback; watches.push(this); }
     observe(container, options) { assert.ok(options.subtree); this.container = container; this.active = true; }
@@ -625,4 +625,43 @@ test('Crypto market can confirm an iframe at the deadline without MutationObserv
   h.expire();
   assert.match(h.text('btcChart'), /frame opened/);
   assert.match(h.text('ethChart'), /has not opened/);
+});
+
+
+test('Indicators handoff opens a one-month chart for all eight exact provider symbols', () => {
+  const h=indicatorHarness();
+  assert.match(indicators, /<a class="btn" id="techHistoryLink" href="historical-data.html" hidden>/);
+  const expected=[
+    ['FX:EURUSD','eurusd','EUR/USD'],['FX:GBPUSD','gbpusd','GBP/USD'],
+    ['FX:USDJPY','usdjpy','USD/JPY'],['OANDA:XAUUSD','gold','Gold'],
+    ['BITSTAMP:BTCUSD','btcusd','BTC/USD'],['BITSTAMP:ETHUSD','ethusd','ETH/USD'],
+    ['FOREXCOM:SPXUSD','sp500','S&P 500'],['NASDAQ:AAPL','aapl','Apple (AAPL)']
+  ];
+  for(const [symbol,id,label] of expected){
+    h.els.techMarket.value=symbol; h.els.techMarket.fire('change');
+    const link=h.els.techHistoryLink;
+    assert.equal(link.hidden,false);
+    assert.equal(link.href,'historical-data.html?market='+id+'&period=1m');
+    assert.ok(link.textContent.includes(label));
+    const dest=historicalHarness('EUR/USD','1 Week',true,{location:historyURL('?market='+id+'&period=1m')});
+    assert.equal(dest.els.asset.value,label);
+    assert.equal(dest.latest().symbol,symbol);
+    assert.equal(dest.latest().range,'1M');
+    assert.ok(historical.includes('<option>'+label+'</option>'));
+  }
+});
+
+test('Indicators handoff retains a correct link on invalid input, theme changes and provider failure', () => {
+  const h=indicatorHarness({market:'NASDAQ:AAPL'});
+  const link=h.els.techHistoryLink;
+  const expected='historical-data.html?market=aapl&period=1m';
+  assert.equal(link.href,expected);
+  h.els.techMarket.value='javascript:alert(1)';h.els.techMarket.fire('change');
+  assert.equal(link.href,expected);
+  h.els.themeToggle.fire('click');
+  assert.equal(link.href,expected);
+  h.requests.at(-1).script.onerror();
+  assert.equal(link.href,expected);
+  h.els.techWidgetReload.fire('click');
+  assert.equal(link.href,expected);
 });

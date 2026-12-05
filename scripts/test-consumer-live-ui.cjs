@@ -787,6 +787,22 @@ test('paid Portfolio Stress groups repeated symbols and ranks losses separately 
  }finally{h.close();}
 });
 
+
+test('paid Portfolio Stress preserves genuine small symbol drivers and removes false fractional residuals',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const h=await load({user:true,tier:'plus',query:'?tool=portfolio',handler:d=>d.action==='run'?{result:run(d.product,d.input)}:undefined});
+ try{
+  const $=id=>h.document.getElementById(id);
+  $('tool-shock').value='100';
+  $('tool-positions').value='GAIN, 1000000000\ngain, 0.00000001\nGAIN, -1000000000\nLOSS, -1000000000\nloss, -0.00000001\nLOSS, 1000000000\nFLAT, 0.1\nflat, 0.2\nFLAT, -0.1\nFLAT, -0.2';
+  $('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+  const details=h.document.querySelector('.portfolio-drivers');assert.ok(details);
+  const rows=[...details.querySelectorAll('tbody tr')].map(r=>[...r.children].map(c=>c.textContent));
+  assert.deepEqual(rows,[['LOSS','Loss','-1e-8','100.0%'],['GAIN','Gain','1e-8','100.0%']]);
+  assert.match(details.textContent,/1 symbol has no net change/);
+ }finally{h.close();}
+});
+
 test('portfolio breakdown works when opening an entitled saved result, but is absent when locked',async()=>{
  const {run}=require('../backend/consumer-core.cjs');
  const input={balance:10000,shock:10,positions:[{symbol:'ONE',value:1500},{symbol:'TWO',value:500}]};
@@ -1439,9 +1455,11 @@ test('paid Journal distinguishes an empty sample from real zero win rate and exp
  const invalid=run('analytics',{},[{pl:null,currency:'USD'}]);
  const breakEven=run('analytics',{},[{pl:0,currency:'USD'}]);
  const loss=run('analytics',{},[{pl:-10,currency:'USD'}]);
+ const mixed=run('analytics',{},[{pl:10,currency:'USD'},{pl:-10,currency:'USD'}]);
+ const win=run('analytics',{},[{pl:10,currency:'USD'}]);
  let current=empty;
  const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>{
-  if(d.action==='list')return {items:[{id:'empty',name:'Empty sample',product:'analytics',input:{},result:empty}],limit:25};
+  if(d.action==='list')return {items:[{id:'empty',name:'Empty sample',product:'analytics',input:{},result:empty},{id:'mixed',name:'Mixed sample',product:'analytics',input:{},result:mixed}],limit:25};
   if(d.action==='run')return {result:current};
  }});
  try{
@@ -1452,15 +1470,17 @@ test('paid Journal distinguishes an empty sample from real zero win rate and exp
    assert.equal(metric('Expectancy'),expectancy);
    assert.equal(metric('Trades'),trades);
   };
-  for(const [sample,win,expectancy,trades] of [[empty,'—','—','0'],[invalid,'—','—','0'],[breakEven,'0','0','1'],[loss,'0','-10','1']]){
+  for(const [sample,expectedWinRate,expectancy,trades] of [[empty,'—','—','0'],[invalid,'—','—','0'],[breakEven,'0%','0','1'],[loss,'0%','-10','1'],[mixed,'50%','0','2'],[win,'100%','10','1']]){
    current=sample;
    doc.getElementById('toolForm').onsubmit({preventDefault(){}});
    await new Promise(resolve=>setImmediate(resolve));
-   check(win,expectancy,trades);
+   check(expectedWinRate,expectancy,trades);
   }
   doc.querySelector('#savedItems article button').onclick();
   check('—','—','0');
   assert.match(doc.getElementById('result').textContent,/No trades have valid realized P\/L/);
+  [...doc.querySelectorAll('#savedItems article')].find(row=>row.querySelector('strong').textContent==='Mixed sample').querySelector('button').onclick();
+  check('50%','0','2');
   assert.equal(h.calls.some(d=>['save','delete'].includes(d.action)),false);
  }finally{h.close();}
 });
@@ -1938,5 +1958,93 @@ test('Plus portfolio stress labels gross leverage as a multiple, including zero'
   result={...result,grossLeverage:0};
   await submit();
   assert.equal(metrics()['Gross Leverage'],'0×');
+ }finally{h.close();}
+});
+
+test('paid saved watchlist symbol search is exact, local, and never falls back to private input or locked results',async()=>{
+ const watch=(id,name,symbols,extra={})=>({id,name,product:'watchlist',input:{symbols:['AAPL'],notes:'private fixture input'},result:{symbols,notes:'private fixture result'},...extra});
+ const items=[
+  watch('match','Watch first',[' aapL ','BRK.B']),
+  watch('short','Watch second',['AAP','BRK']),
+  watch('other','Watch second',['MSFT']),
+  watch('locked','Locked result',['AAPL'],{locked:true}),
+  watch('bad','Broken result',[345,'AAPL']),
+  watch('old','Older input only',undefined,{result:{}}),
+  {id:'nonwatch',name:'Risk workspace',product:'risk',result:{symbols:['AAPL']}}
+ ];
+ const h=await load({user:true,tier:'starter',query:'?tool=watchlist',handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const d=h.document, search=d.getElementById('savedSearch'), tool=d.getElementById('savedToolFilter'),sort=d.getElementById('savedSort');
+  assert.match(d.getElementById(search.getAttribute('aria-describedby')).textContent,/symbol:AAPL/);
+  const type=value=>{search.value=value;search.dispatchEvent(new d.defaultView.Event('input'));};
+  const select=(el,value)=>{el.value=value;el.dispatchEvent(new d.defaultView.Event('change'));};
+  const shown=()=>[...d.querySelectorAll('#savedItems article:not([hidden]) strong')].map(el=>el.textContent);
+  const before=h.calls.slice();
+  type('sYmBoL: aApL ');assert.deepEqual(shown(),['Watch first']);
+  type('symbol:BRK.B');assert.deepEqual(shown(),['Watch first']);
+  type('symbol:BRK');assert.deepEqual(shown(),['Watch second']);
+  type('symbol:AP');assert.deepEqual(shown(),[]);
+  type('symbol:');assert.deepEqual(shown(),[]);assert.match(d.getElementById('savedSearchCount').textContent,/Enter a complete symbol/);
+  type('watch second');assert.deepEqual(shown(),['Watch second','Watch second']);
+  type('symbol:AAPL');select(tool,'risk');assert.deepEqual(shown(),[]);
+  select(tool,'watchlist');assert.deepEqual(shown(),['Watch first']);
+  select(sort,'name');assert.deepEqual(shown(),['Watch first']);
+  select(tool,'');type('risk workspace');assert.deepEqual(shown(),['Risk workspace']);
+  type('symbol:AAPL');h.setFirebaseUser({uid:'switch-fixture-before-observer'});type('symbol:AAPL');assert.deepEqual(shown(),[]);
+  assert.deepEqual(h.calls,before);
+ }finally{h.close();}
+});
+
+test('guest and signed-in free accounts do not load a saved symbol index or see its hint',async()=>{
+ for(const user of [false,true]){
+  const h=await load({user,query:'?tool=watchlist'});
+  try{
+   const d=h.document;
+   assert.equal(d.getElementById('savedSymbolSearchHint').closest('#savedSearchControls').hidden,true);
+   assert.equal(h.calls.some(d=>d.action==='list'),false);
+   assert.equal(d.querySelector('#savedItems article'),null);
+  }finally{h.close();}
+ }
+});
+
+test('paid Journal withholds explicitly unverified saved money and outlier metrics consistently',async()=>{
+ const mixed={id:'mixed',product:'analytics',name:'Mixed currency snapshot',input:{},result:{trades:2,netPL:98765,winRate:50,netWithoutLargestWin:87654,largestWinShareOfGrossWins:'93.7%',curve:[98765],journalCurrency:{unit:null,recorded:['USD','JPY']}}};
+ const malformed={...mixed,id:'malformed',name:'Malformed currency snapshot',result:{...mixed.result,journalCurrency:{unit:['USD']}}};
+ const legacy={...mixed,id:'legacy',name:'Legacy snapshot',result:{trades:1,netPL:60,winRate:100}};
+ let current={trades:1,netPL:123,winRate:100,journalCurrency:{unit:'USD'}};
+ const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>{
+  if(d.action==='list')return {items:[mixed,malformed,legacy],limit:25};
+  if(d.action==='run')return {result:current};
+ }});
+ try{
+  const area=h.document.getElementById('result'),open=[...h.document.querySelectorAll('#savedItems article button')].filter(b=>b.textContent==='Open');
+  const compare=async()=>{await area.querySelector('[aria-labelledby="journal-snapshot-title"] button').onclick();return [...area.querySelectorAll('section table tbody tr')].map(tr=>[...tr.cells].map(c=>c.textContent));};
+  for(const button of open.slice(0,2)){
+   button.onclick();
+   assert.doesNotMatch(area.textContent,/98,?765|87,?654|93\.7%/);
+   assert.equal(area.querySelector('svg'),null);
+   assert.deepEqual((await compare())[1],['Net P/L','—','123 USD','—']);
+   assert.deepEqual((await compare())[2],['Win rate','50%','100%','+50 pp']);
+  }
+  open[2].onclick();
+  assert.deepEqual((await compare())[1],['Net P/L','60 (historical currency unverified)','123 USD','—']);
+  current={...current,journalCurrency:{unit:['USD']}};
+  assert.deepEqual((await compare())[1],['Net P/L','60 (historical currency unverified)','—','—']);
+  assert.equal(h.calls.some(d=>['save','delete'].includes(d.action)),false);
+ }finally{h.close();}
+});
+test('paid Journal snapshot omits a monetary change that overflows the numerical range',async()=>{
+ const saved={id:'huge',product:'analytics',name:'Large snapshot',input:{},result:{trades:1,netPL:-1e308,winRate:0,journalCurrency:{unit:'USD'}}};
+ const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>{
+  if(d.action==='list')return {items:[saved],limit:25};
+  if(d.action==='run')return {result:{trades:1,netPL:1e308,winRate:100,journalCurrency:{unit:'USD'}}};
+ }});
+ try{
+  const doc=h.document,area=doc.getElementById('result');
+  doc.querySelector('#savedItems article button').onclick();
+  await area.querySelector('[aria-labelledby="journal-snapshot-title"] button').onclick();
+  const rows=[...area.querySelectorAll('section table tbody tr')].map(tr=>[...tr.cells].map(c=>c.textContent));
+  assert.equal(rows[1][3],'—');
+  assert.equal(rows[2][3],'+100 pp');
  }finally{h.close();}
 });

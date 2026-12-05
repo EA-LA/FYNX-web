@@ -1,0 +1,48 @@
+/* FYNX side rail panels (assets/js/fynx-rail.js). Uses the Terminal / FYNX theme variables so light and dark match. */
+.fr-rail{--fr-ink:var(--terminal-ink,var(--terminal-text,var(--fynx-text,#111815)));--fr-line:var(--terminal-rule,var(--terminal-line,var(--fynx-line,#d9dddb)));--fr-muted:var(--terminal-muted,var(--fynx-muted,#64716a));--fr-accent:var(--terminal-green,var(--fynx-accent,#174c3b));display:grid;gap:26px;margin-top:22px;min-width:0}
+.fr-panel{border-top:2px solid var(--fr-ink);padding-top:10px;min-width:0}
+.fr-rail .fr-title{margin:0 0 6px;font-size:10px!important;font-weight:750;letter-spacing:.06em;text-transform:uppercase;line-height:1.4!important;color:var(--fr-ink)}
+.fr-row{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:9px 0;border:0;border-bottom:1px solid var(--fr-line);background:none;color:inherit;font:inherit;font-size:11px;line-height:1.45;text-align:left;text-decoration:none;cursor:pointer}
+a.fr-row:hover,button.fr-row:hover,.fr-row:focus-visible{background:rgba(127,127,127,.07)}
+.fr-row small{display:block;font-size:10px;font-weight:400;color:var(--fr-muted);margin-top:2px}
+.fr-name{flex:1 1 auto;min-width:0;font-weight:650}
+.fr-quote .fr-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr-px{font:600 11px "IBM Plex Mono",ui-monospace,monospace;white-space:nowrap}
+.fr-ch{flex:0 0 58px;text-align:right;font:700 11px "IBM Plex Mono",ui-monospace,monospace}
+.fr-pos{color:#127a48}.fr-neg{color:#c42828}
+.fr-spark{flex:0 0 40px;width:40px;height:16px}.fr-spark polyline{fill:none;stroke-width:1.4;vector-effect:non-scaling-stroke}.fr-up{stroke:#127a48}.fr-down{stroke:#c42828}
+.fr-event{align-items:flex-start}
+.fr-when{flex:0 0 64px;font:700 11px "IBM Plex Mono",ui-monospace,monospace;color:var(--fr-accent)}
+.fr-what{flex:1 1 auto;min-width:0}
+.fr-what b{display:inline-block;margin-right:4px;font:700 9px "IBM Plex Mono",ui-monospace,monospace;padding:1px 4px;border:1px solid var(--fr-line);border-radius:3px}
+.fr-event.is-high .fr-what b{border-color:#c42828;color:#c42828}
+.fr-week{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px 0 4px}
+.fr-day{display:grid;justify-items:center;gap:4px;font-size:10px;text-align:center}
+.fr-day-n{font:700 11px "IBM Plex Mono",ui-monospace,monospace}
+.fr-bar{display:flex;align-items:flex-end;width:100%;max-width:26px;height:56px;border-radius:3px;background:rgba(127,127,127,.1);overflow:hidden}
+.fr-bar i{display:block;width:100%;min-height:2px;background:var(--fr-accent)}
+.fr-day.is-today .fr-bar i{background:#c42828}
+.fr-day.is-today .fr-day-l{font-weight:750}
+.fr-day small{min-height:12px;font-size:8px;color:var(--fr-muted);letter-spacing:.02em}
+.fr-session .fr-dot{flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:rgba(127,127,127,.45)}
+.fr-session.is-open .fr-dot{background:#1b9a5a;box-shadow:0 0 0 3px rgba(27,154,90,.18)}
+.fr-state{text-align:right;font-weight:650;white-space:nowrap}
+.fr-session.is-open .fr-state{color:#127a48}
+.fr-topic .fr-name{flex:0 0 46%}
+.fr-meter{flex:1 1 auto;height:6px;border-radius:3px;background:rgba(127,127,127,.12);overflow:hidden}
+.fr-meter i{display:block;height:100%;background:var(--fr-accent)}
+.fr-count{flex:0 0 22px;text-align:right;font:700 11px "IBM Plex Mono",ui-monospace,monospace}
+.fr-head span,.fr-video span:last-child{min-width:0;font-weight:600}
+.fr-video{align-items:flex-start}
+.fr-thumb{flex:0 0 72px;aspect-ratio:16/9;border-radius:4px;overflow:hidden;background:rgba(127,127,127,.15)}
+.fr-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.fr-link{display:inline-flex;align-items:center;min-height:44px;font-size:11px;font-weight:650;color:var(--fr-accent);text-decoration:none}
+.fr-link:hover{text-decoration:underline}
+.fr-note,.fr-wait{margin:8px 0 0;font-size:10px;line-height:1.55;color:var(--fr-muted)}
+.fr-wait{padding:12px 0;border-bottom:1px solid var(--fr-line)}
+@media (max-width:900px){.fr-rail{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px}}
+/* Buttons inside the Newsroom inherit larger type; keep rail rows compact and consistent. */
+.fr-rail .fr-row,.fr-rail .fr-row span{font-size:11px;line-height:1.45;letter-spacing:0}
+.fr-rail .fr-row small{font-size:10px}
+.fr-rail .fr-when{flex-basis:76px;font-size:11px}
+.fr-rail .fr-when small{font-family:Inter,Arial,sans-serif;font-weight:500}

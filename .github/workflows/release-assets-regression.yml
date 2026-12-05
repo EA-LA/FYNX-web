@@ -7,6 +7,10 @@ on:
       - 'scripts/package-static.cjs'
       - 'scripts/test-release-assets.cjs'
       - 'news/article.html'
+      - 'assets/js/edge/app.js'
+      - 'assets/js/edge/render.js'
+      - 'edge-radar/**'
+      - 'tests/edge/public-calendar-clock.test.cjs'
       - '.github/workflows/release-assets-regression.yml'
   workflow_dispatch:
 permissions:
@@ -20,4 +24,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test scripts/test-release-assets.cjs
+      - run: node --test scripts/test-release-assets.cjs tests/edge/public-calendar-clock.test.cjs

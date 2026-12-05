@@ -1192,6 +1192,27 @@
     "topic": ""
   },
   {
+    "url": "/api/journal.html",
+    "title": "Trade Journal Analytics API: Win Rate, Expectancy & Behaviour Audit",
+    "description": "Send closed trades, get win rate, profit factor, expectancy, streaks, drawdown, performance by session or setup, and a behaviour audit that flags revenge trading, overtrading and tilt.",
+    "category": "Developers",
+    "topic": ""
+  },
+  {
+    "url": "/api/strategy-lab.html",
+    "title": "Strategy Lab API: Monte Carlo, Risk of Ruin & Losing Streaks",
+    "description": "Seeded Monte Carlo simulations of a trading strategy, probability of ruin across risk levels and exact losing-streak probabilities, from a win rate and payoff or your own R history.",
+    "category": "Developers",
+    "topic": ""
+  },
+  {
+    "url": "/api/pre-trade.html",
+    "title": "Pre-Trade Check API: Position Size, Risk Rules & News Filter",
+    "description": "Size a trade and check it against your rules before entry: risk per trade, reward-to-risk, total open risk, daily loss limit, trades per day, losing streak and scheduled news, with a go, caution or no-go verdict.",
+    "category": "Developers",
+    "topic": ""
+  },
+  {
     "url": "/api/risk.html",
     "title": "Forex Risk Calculation API for Trading Applications",
     "description": "Integrate caller-supplied forex risk calculations into trading software. Explore FYNX Risk API inputs, supported calculations and integration limits.",

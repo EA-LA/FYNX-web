@@ -367,3 +367,24 @@ for (const moveFocus of [false, true]) {
     } finally { h.close(); }
   });
 }
+
+test('confirmed paid News save ignores form submission after the Save action is removed', async () => {
+  const h = harness({ user: true, tier: 'pro' });
+  try {
+    await h.open();
+    h.submit(); await tick();
+    assert.equal(h.doc.querySelector('button[form]'), null);
+    assert.match(h.doc.querySelector('[role="status"]').textContent, /Saved to your account/);
+    const labels = h.doc.querySelector('[name="labels"]');
+    labels.value = 'EURUSD';
+    labels.dispatchEvent(new h.win.Event('input', { bubbles: true }));
+    h.submit(); await tick();
+    assert.equal(h.calls.filter(call => call.action === 'save').length, 1);
+    assert.equal(h.win.sessionStorage.getItem(DRAFT_KEY), null);
+    assert.equal(h.doc.querySelector('.news-member-primary').textContent, 'View saved research');
+    await h.open();
+    assert.ok(h.doc.querySelector('button[form]'));
+    h.submit(); await tick();
+    assert.equal(h.calls.filter(call => call.action === 'save').length, 2);
+  } finally { h.close(); }
+});

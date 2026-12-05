@@ -95,6 +95,7 @@ function harness(t, options = {}) {
   }
   if (options.terminal) doc.body.setAttribute('data-fynx-terminal','');
   if (options.media) win.eval(fs.readFileSync(path.join(root,'assets/js/newsroom-media.js'),'utf8'));
+  if (options.tv) { win.localStorage.setItem('fynx_tv_videos_v2', JSON.stringify({savedAt:new Date().toISOString(),data:{items:Array.from({length:12},(_,i)=>({id:('vid'+String(i).padStart(8,'0')).slice(0,11),title:'Video '+i,publisher:'CNBC',show:'CNBC Television',publishedAt:new Date().toISOString()}))}})); win.fetch = () => new Promise(() => {}); win.eval(fs.readFileSync(path.join(root,'assets/js/fynx-tv.js'),'utf8')); }
   if (!options.missingData) win.FYNXMarketIntelligenceData = D;
   if (!options.missingMembership) win.FYNXNewsMembership = { saveResearch: item => calls.saved.push(item), openPlans: () => calls.plans++ };
   win.FYNXNewsReaderData = {
@@ -453,4 +454,16 @@ test('unsafe and noncommercial source images fall back to labeled context rather
   const item={...story('bad-image'),image:{url:'javascript:alert(1)',sourceURL:'https://publisher.example/story',credit:'<img onerror=alert(2)>',license:'CC BY-NC 4.0',licenseURL:'https://creativecommons.org/licenses/by-nc/4.0/'}};
   const h=harness(t,{media:true,headlines:()=>Promise.resolve(result([item]))});await tick();
   assert.equal(h.all('.fn-source-image').length,0);assert.equal(h.all('.newsroom-context-image').length,1);assert.equal(h.all('[onerror]').length,0);assert.match(h.query('.fn-lead-image figcaption').textContent,/Context:/);
+});
+
+test('with FYNX TV running, media plays in FYNX: no publisher directory cards, no off-site links, and more videos on demand', t => {
+  const h = harness(t, {tv: true});
+  assert.equal(h.all('.fn-media-card').length, 0, 'publisher library cards are not shown');
+  assert.equal(h.all('[data-media-grid] .ftv-card').length, 9, 'a full 3 x 3 grid of videos');
+  assert.equal(h.all('[data-media-grid] a[href^="http"]').length, 0, 'nothing in the media grid sends visitors away');
+  h.click('[data-media-more]');
+  assert.equal(h.all('[data-media-grid] .ftv-card').length, 12);
+  assert.equal(h.query('[data-media-more]'), null, 'the button goes away when every video is shown');
+  h.click('[data-media-category="live"]'); assert.equal(h.all('.fn-media-card').length, 0);
+  h.click('[data-media-category="podcasts"]'); assert.equal(h.all('.fn-media-card').length, 0);
 });

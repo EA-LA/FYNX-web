@@ -1,6 +1,23 @@
 {
- "generatedAt": "2026-12-04T06:51:47.345Z",
+ "generatedAt": "2026-12-05T01:02:31.535Z",
  "items": [
+  {
+   "reason": "sensitive subject",
+   "title": "Nvidia CEO Jensen Huang Faces Bipartisan Senate Grilling Over Alleged Chinese AI Chip Smuggling, National Security Failures and Trump’s Intervention",
+   "sources": [
+    "SFL Media",
+    "CNBC"
+   ],
+   "at": "2026-12-05T01:02:31.535Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Warren Buffett Dies, Payrolls Turn Negative, Bitcoin Sinks: This Week On Wall Street - Apple (NASDAQ:AAPL",
+   "sources": [
+    "Benzinga"
+   ],
+   "at": "2026-12-05T01:02:31.535Z"
+  },
   {
    "reason": "sensitive subject",
    "title": "‘The casino has gotten very attractive to people’: Warren Buffett has died at a pivotal moment for the stock market",
@@ -27,14 +44,6 @@
     "Global Banking & Finance Review"
    ],
    "at": "2026-12-02T05:53:06.967Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "India’s ED Searches Four Bengaluru Sites Over Alleged $4,000 Crore Crypto Transfers",
-   "sources": [
-    "Coin Edition"
-   ],
-   "at": "2026-12-01T06:58:49.990Z"
   }
  ]
 }

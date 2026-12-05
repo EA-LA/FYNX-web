@@ -58,7 +58,8 @@
     };
     const raw = p.delta + p.gamma + p.theta + p.vega;
     const floored = raw < -input.price;
-    return { parts: p, raw: clean(raw), change: clean(floored ? -input.price : raw), floored };
+    // Keep per-share precision until after multiplying by the position size.
+    return { parts: p, raw, change: floored ? -input.price : raw, floored };
   }
 
   function analyse(input) {
@@ -77,12 +78,11 @@
     const newDelta = clean(input.delta + input.gamma * input.move);
     const stretched = input.type === 'call' ? newDelta < 0 || newDelta > 1 : newDelta > 0 || newDelta < -1;
     const step = Math.abs(input.move) || 1;
-    const moves = MOVE_STEPS.map((k) => clean(k * step));
-    if (!moves.some((m) => Math.abs(m - input.move) < 1e-9)) moves.push(clean(input.move));
+    const moves = [...new Set([...MOVE_STEPS.map((k) => k * step), input.move])];
     moves.sort((a, b) => a - b);
     const rows = moves.map((m) => ({
       move: m,
-      yours: Math.abs(m - input.move) < 1e-9,
+      yours: m === input.move,
       deltaOnly: clean(size * perShare(input, m, { gamma: false, time: false }).change),
       deltaGamma: clean(size * perShare(input, m, { gamma: true, time: false }).change),
       full: clean(size * perShare(input, m, all).change),
@@ -127,8 +127,9 @@
     return (v <= -0.5 * Math.pow(10, -d) ? '−' : '') + s;
   }
   function moveLabel(m) {
-    if (Math.abs(m) < 1e-9) return 'No move';
-    return (m < 0 ? '−$' : '+$') + Math.abs(m).toLocaleString('en-US', { maximumFractionDigits: 4 });
+    if (m === 0) return 'No move';
+    const magnitude = Math.abs(m);
+    return (m < 0 ? '−$' : '+$') + (magnitude < 0.00005 ? magnitude.toExponential(3) : magnitude.toLocaleString('en-US', { maximumFractionDigits: 4 }));
   }
   const NAMES = { delta: 'Delta (direction)', gamma: 'Gamma (delta changing)', theta: 'Theta (time)', vega: 'Vega (implied volatility)' };
   const SHORT = { delta: 'delta', gamma: 'gamma', theta: 'theta (time decay)', vega: 'vega (the change in implied volatility)' };

@@ -172,7 +172,7 @@ const fixture = {updatedAt: new Date(base).toISOString(), all: [
     'numerical zero and a truly missing value remain distinct');
   assert.match(pastRow.getAttribute('aria-label'), /forecast 0, previous 0/,
     'VoiceOver also receives the zero values');
-  assert.match(pastRow.textContent, /Result unavailable/, 'past events without a supplied actual say so instead of “awaiting” forever');
+  assert.match(pastRow.textContent, /Published/, 'past events without a supplied actual are marked published instead of “awaiting” forever');
   assert.doesNotMatch(pastRow.textContent, /Released/);
   const resultLink = pastRow.querySelector('.fc-actual');
   assert.equal(resultLink.textContent, 'Result details ▸', 'the result control does not imply the release is verified');
@@ -197,7 +197,7 @@ const fixture = {updatedAt: new Date(base).toISOString(), all: [
   const stopFull = aw.FynxCalendar.mount(full);
   const stopArchiveCompact = aw.FynxCalendar.mount(compact, {compact: true});
   for (let i = 0; i < 20 && !full.querySelector('.fc-title'); i++) await tick();
-  assert.match(full.querySelector('[role="status"]').textContent, /coverage is unavailable/);
+  assert.match(full.querySelector('[role="status"]').textContent, /This saved schedule has ended/);
   assert.match(compact.querySelector('[role="status"]').textContent, /saved schedule has ended/);
   assert.match(compact.querySelector('.fc-recap').textContent, /Past events from the saved schedule/);
   assert.doesNotMatch(compact.textContent, /No more important releases are scheduled/);
@@ -307,7 +307,7 @@ const fixture = {updatedAt: new Date(base).toISOString(), all: [
   await tick();
   assert.deepEqual(titles(preview),[]);
   assert.equal(preview.querySelector('.fc-next').textContent,'','no next lead leaked into Home');
-  assert.match(preview.textContent,/Current calendar coverage is unavailable.*No matching events in the saved schedule/);
+  assert.match(preview.textContent,/This saved schedule has ended.*No matching events in the saved schedule/);
   stopGlobal(); stopPreview(); g.close();
 
   const timingDom = new JSDOM('<!doctype html><div id="cal"></div><div id="home"></div>', {

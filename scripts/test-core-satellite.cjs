@@ -96,3 +96,16 @@ test('lesson page and generator config both carry the widget', () => {
   const i = html.indexOf('<form class="lesson-tool" id="csBox"');
   assert.equal(html.slice(i, html.indexOf('</form>', i) + 7), cfg.html);
 });
+
+test('formatted numbers never join misplaced digits or symbols', () => {
+  for (const [text, expected] of [['$8,000', 8000], [' $ 1,234.50 ', 1234.5], ['20%', 20], [' 20 % ', 20], ['.5', 0.5], ['0', 0], ['1234.50', 1234.5]]) {
+    assert.equal(C.parseNumber(text), expected, text);
+  }
+  for (const text of ['1,5', '8 000', '12,34', '1,,000', '1$2', '2%0', '1.2.3', '$20%', '$$100', '20%%', '10,000,00', '1\t2', '1\n2']) {
+    assert.ok(Number.isNaN(C.parseNumber(text)), text);
+    assert.ok(Number.isNaN(C.parseOptional(text)), text);
+  }
+  assert.equal(C.parseOptional('  '), null);
+  assert.match(C.analyse([fund('Core', 100, C.parseNumber('1,5'))], 5).error, /current value/);
+  assert.match(C.analyse([fund('Core', 100, 100, C.parseOptional('2%0'))], 5).error, /shared company/);
+});

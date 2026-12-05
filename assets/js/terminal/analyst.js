@@ -99,6 +99,19 @@
     const result = dcf(custom);
     return finite(result?.perShare) ? {result} : {error: 'This scenario could not be calculated from the available filings.'};
   }
+  function customDcfDrivers(base, values, current) {
+    const impact = (key, shift) => {
+      const assumption = +(Number(values[key]) + shift).toFixed(12);
+      const tested = customDcf(base, {...values, [key]: String(assumption)});
+      if (tested.error) return {assumption, error: tested.error};
+      const delta = tested.result.perShare - current.perShare;
+      return finite(delta) ? {assumption, delta} : {assumption, error: 'Change could not be calculated.'};
+    };
+    return CUSTOM_FIELDS.map(([key, label]) => ({
+      key, label: label.replace(/ \(%\)$/, '').replace(/, %\)$/, ')'),
+      down: impact(key, -1), up: impact(key, 1)
+    }));
+  }
   // Growth the current price implies (base margin, WACC and terminal rate), by bisection.
   function impliedGrowth(base, price) {
     let lo = -0.3, hi = 0.8; const f = g => dcf({...base, g0: g}).perShare - price;
@@ -194,6 +207,25 @@
     return [display, note(`Present value of projected cash flow: ${big(result.pvForecast)}. Present value of terminal value: ${big(result.pvTv)}. Enterprise value before subtracting net debt: ${big(result.ev)}.`),
       note('Cash flows and totals are rounded for display. These are model projections, not reported results.')];
   }
+  function customDriverTable(base, values, current) {
+    const df = new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD', signDisplay: 'exceptZero'});
+    const result = trial => {
+      const at = `${trial.assumption.toLocaleString('en-US', {maximumFractionDigits: 12})}%`;
+      return trial.error ? `Unavailable at ${at}: ${trial.error}` : `${df.format(trial.delta)} at ${at}`;
+    };
+    const display = table(['Assumption', '1 point lower', '1 point higher'],
+      customDcfDrivers(base, values, current).map(d => [d.label, result(d.down), result(d.up)]));
+    display.style.cssText = 'min-width:0;max-width:100%;overflow:auto';
+    display.tabIndex = 0; display.setAttribute('role', 'region');
+    display.setAttribute('aria-label', 'Scroll assumption impacts');
+    const t = display.firstChild;
+    t.setAttribute('aria-label', 'Custom DCF assumption impacts');
+    for (const th of t.rows[0].cells) th.scope = 'col';
+    for (const row of [...t.rows].slice(1)) {
+      const th = el('th', '', row.cells[0].textContent); th.scope = 'row'; row.cells[0].replaceWith(th);
+    }
+    return [note('Each cell changes just one input by 1 percentage point. It shows the change in modeled value per share versus this calculated custom scenario, not a forecast.'), display];
+  }
   function customDcfCard(r) {
     const base = r.sc.cases.base;
     const form = el('form', 'fx-an-scenario'), fields = el('div', 'fx-an-scenario-fields');
@@ -204,7 +236,14 @@
     summary.style.cssText = 'min-height:44px;align-content:center;cursor:pointer';
     details.style.minWidth = '0';
     details.append(summary, projection);
-    const clear = () => { details.hidden = true; projection.replaceChildren(); };
+    const drivers = el('details'), driverSummary = el('summary', '', 'Compare changes to one assumption'), impacts = el('div');
+    driverSummary.style.cssText = summary.style.cssText;
+    drivers.style.minWidth = '0';
+    drivers.append(driverSummary, impacts);
+    const clear = () => {
+      details.hidden = drivers.hidden = true;
+      projection.replaceChildren(); impacts.replaceChildren();
+    };
     result.setAttribute('role', 'status');
     result.setAttribute('aria-atomic', 'true');
     const entries = CUSTOM_FIELDS.map(([key, label, min, max]) => {
@@ -215,13 +254,15 @@
       return [key, input];
     });
     const update = () => {
-      const calc = customDcf(base, Object.fromEntries(entries.map(([k, input]) => [k, input.value])));
+      const values = Object.fromEntries(entries.map(([k, input]) => [k, input.value]));
+      const calc = customDcf(base, values);
       if (calc.error) { clear(); result.textContent = calc.error; return; }
       const perShare = calc.result.perShare;
       const compared = r.price > 0 && finite(r.price) ? ` · ${spct(perShare / r.price - 1)} vs the reference close (${usd(r.price)})` : '';
       const modeled = perShare < 0 ? '−' + usd(-perShare) : usd(perShare);
       result.textContent = `Modeled value per share: ${modeled}${compared}.`;
       projection.replaceChildren(...customProjection(calc.result)); details.hidden = false;
+      impacts.replaceChildren(...customDriverTable(base, values, calc.result)); drivers.hidden = false;
     };
     const run = el('button', 'fx-ql-btn pri', 'Calculate scenario'); run.type = 'submit';
     const reset = el('button', 'fx-ql-btn', 'Reset to base case'); reset.type = 'button';
@@ -230,7 +271,7 @@
     });
     form.addEventListener('input', () => { clear(); result.textContent = 'Assumptions changed. Calculate to update the modeled value.'; });
     form.addEventListener('submit', e => { e.preventDefault(); update(); });
-    actions.append(run, reset); form.append(fields, actions, result, details);
+    actions.append(run, reset); form.append(fields, actions, result, details, drivers);
     update();
     return card('CUSTOM DCF SCENARIO', note('Starts with this company’s base-case assumptions. Changes apply only here, not to the standard cases, charts or saved data.'), form);
   }
@@ -459,5 +500,5 @@
     T.PAGE_NAMES.push('VALUE', 'DCF', 'COMPS', 'COMMITTEE', 'MEMO', 'AGENTS');
   }
   const grp = T.EXTRA_GROUPS.find(g => g[0] === 'AI lab'); if (grp) grp[1].push('committee'); else T.EXTRA_GROUPS.push(['AI lab', ['committee']]);
-  T.Analyst = {profile, committeeInputs, dcf, customDcf, impliedGrowth, lbo, scenarios, betaOf, headlineTone, technicals, committee, memoText};
+  T.Analyst = {profile, committeeInputs, dcf, customDcf, customDcfDrivers, impliedGrowth, lbo, scenarios, betaOf, headlineTone, technicals, committee, memoText};
 });

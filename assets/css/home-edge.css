@@ -98,3 +98,4 @@ html[data-theme=dark] .he-lesson-result.is-right { color: #72d5a5; } html[data-t
   .he-vote-btn { min-height: 46px; font-size: 14px; }
   .he-option { min-height: 46px; font-size: .875rem; }
 }
+@media (max-width: 640px), (pointer: coarse) { .he-links { gap: 0 18px; margin-top: 4px; } .he-links a { display: inline-flex; align-items: center; min-height: 44px; } }

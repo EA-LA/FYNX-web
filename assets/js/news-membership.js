@@ -202,6 +202,8 @@
       if (!entitled(state) || !services?.getUser() || services.getUser().uid !== accountUid) { await refreshStatus(); return; }
       const uid = accountUid, run = version;
       const saveButton = dialog.querySelector('#newsMembershipActions button[type="submit"]');
+      // Enter in the labels field can still submit after confirmation removes Save.
+      if (!saveButton) return;
       const labelsField = dialog.querySelector('[name="labels"]'), notesField = dialog.querySelector('[name="notes"]');
       const submittedLabels = labelsField.value, submittedNotes = notesField.value;
       try {
