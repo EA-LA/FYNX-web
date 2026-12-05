@@ -370,7 +370,7 @@
 <style>.scenario-link-status{margin:10px 0 0;font-size:13px;line-height:1.5;color:inherit;opacity:.85}.scenario-link-status:empty{display:none}.scenario-link-box{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:16px;padding:10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit}</style>
 <script src="/assets/js/stock-plan.js?v=20261203-sized-risk-1" defer></script>
 <script src="/assets/vendor/decimal.js" defer></script>
-<script src="/assets/js/stock-two-exit.js?v=20261126" defer></script>
+<script src="/assets/js/stock-two-exit.js?v=20261205-first-target-minimum-1" defer></script>
 <script src="/assets/js/calculator-decimal-input.js?v=20261129-1" defer></script>
 <script src="/assets/js/stock-average-entry.js?v=20261129-average-1" defer></script>
 <script src="/assets/js/scenario-link.js?v=20261111-scenario-privacy-4" defer></script>
@@ -517,6 +517,7 @@
         <div class="result-item"><dt>Both targets fill</dt><dd id="stock-exit-both"></dd></div>
         <div class="result-item"><dt>First target fills, remainder stops out</dt><dd id="stock-exit-reverse"></dd></div>
         <div class="result-item"><dt>Entire position stops out first</dt><dd id="stock-exit-stop"></dd></div>
+        <div class="result-item"><dt>Minimum shares at first target to avoid a gross loss if the rest hit the stop</dt><dd id="stock-exit-breakeven"></dd></div>
       </dl>
     </div>
     <p id="stock-exit-limits">A stop below entry models a long; above entry models a short. The second target must be farther from entry on the profitable side. This model keeps the stop fixed and assumes exact fills. It excludes fees, borrow charges, slippage and price gaps. No trades are placed; exit inputs are not included in scenario links or API checks.</p>
