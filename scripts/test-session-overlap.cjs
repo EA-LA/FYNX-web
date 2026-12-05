@@ -131,3 +131,38 @@ test('lesson page carries the box, its assets and the generator config', () => {
   for (const k of S.FIELDS) assert.ok(html.includes(`id="so${k.charAt(0).toUpperCase() + k.slice(1)}"`), k);
   for (const id of ['soStatus', 'soGap', 'soOv', 'soRel2', 'soRows', 'soYouHead', 'soMismatch', 'soNote', 'soSaveMsg', 'soToday']) assert.ok(html.includes(`id="${id}"`), id);
 });
+
+
+function saveFeedbackFixture(source, execute) {
+  const elements = {};
+  const element = () => ({
+    value: '', textContent: '', hidden: false, options: [{ textContent: '' }],
+    listeners: {}, appendChild() {},
+    addEventListener(name, fn) { this.listeners[name] = fn; },
+    querySelectorAll() { return []; },
+  });
+  const get = (id) => elements[id] || (elements[id] = element());
+  const values = { D1: '2026-01-14', D2: '', Ls: '08:00', Le: '17:00', Ns: '08:00', Ne: '17:00', Rel: '08:30', Tz: 'UTC' };
+  for (const [key, value] of Object.entries(values)) get('so' + key).value = value;
+  const store = { value: null, getItem() { return this.value; }, setItem(key, value) { this.value = value; } };
+  const doc = { readyState: 'complete', getElementById: get, createElement: element, defaultView: { localStorage: store } };
+  execute(source, doc);
+  const change = () => get('soBox').listeners.input();
+  change();
+  const saved = store.value;
+  get('soD1').value = 'bad';
+  change();
+  const invalid = get('soSaveMsg').textContent;
+  const preserved = get('soResult').hidden && store.value === saved;
+  get('soD1').value = '2026-02-01';
+  change();
+  return { invalid, preserved, recovered: JSON.parse(store.value).d1 === '2026-02-01' && get('soSaveMsg').textContent.startsWith('Saved') };
+}
+
+test('invalid edits clear the saved confirmation, preserve the previous snapshot and recover', () => {
+  const source = readFileSync(join(__dirname, '../assets/js/session-overlap.js'), 'utf8');
+  const result = saveFeedbackFixture(source, (code, document) => require('node:vm').runInNewContext(code, { document, module: { exports: {} } }));
+  assert.match(result.invalid, /not saved/);
+  assert.equal(result.preserved, true);
+  assert.equal(result.recovered, true);
+});
