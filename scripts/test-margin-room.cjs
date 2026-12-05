@@ -259,3 +259,58 @@ test('shared Margin blanks roundtrip as explicit zero without changing old omitt
     } finally { other.window.close(); }
   } finally { from.dom.window.close(); }
 });
+
+
+test('custom margin threshold uses the validated snapshot and leaves the standard rows unchanged', () => {
+  const { dom, doc } = runLev({});
+  try {
+    const input = doc.getElementById('customMarginLevel');
+    const output = doc.getElementById('customMarginResult');
+    const rows = doc.querySelector('#roomTable tbody').innerHTML;
+    const lev = doc.querySelector('#levTable tbody').innerHTML;
+    const set = value => { input.value = value; input.dispatchEvent(new dom.window.Event('input')); };
+    assert.equal(output.getAttribute('role'), 'status');
+    assert.equal(input.form, null);
+    assert.equal(output.textContent, '');
+    set('80');
+    assert.match(output.textContent, /\$3,333\.33.*166\.7 pips.*1\.08333.*1\.11667/);
+    set('62.5');
+    assert.match(output.textContent, /\$2,604\.17.*239\.6 pips/);
+    set('150');
+    assert.match(output.textContent, /Already at or below/);
+    set('0');
+    assert.match(output.textContent, /positive margin level/);
+    set('-1');
+    assert.match(output.textContent, /positive margin level/);
+    set('1e308');
+    assert.match(output.textContent, /outside the supported calculation range/);
+    set('');
+    assert.equal(output.textContent, '');
+    assert.equal(doc.querySelector('#roomTable tbody').innerHTML, rows);
+    assert.equal(doc.querySelector('#levTable tbody').innerHTML, lev);
+    set('80');
+    doc.getElementById('leverage').value = '50';
+    doc.getElementById('leverage').dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.equal(output.textContent, '');
+    assert.equal(doc.getElementById('roomCard').hidden, true);
+    doc.getElementById('calculateBtn').click();
+    assert.match(output.textContent, /\$2,160\.00.*284\.0 pips/);
+    doc.getElementById('resetBtn').click();
+    assert.equal(input.value, '');
+    assert.equal(output.textContent, '');
+  } finally { dom.window.close(); }
+});
+
+test('custom threshold supports JPY precision and rejects an incomplete number', () => {
+  const { dom, doc } = runLev({ pairType: 'usdBase', accountBalance: '10000', lotSize: '2', entryPrice: '150.25', leverage: '100', pipSize: '0.01', usedMarginExisting: '0' });
+  try {
+    const input = doc.getElementById('customMarginLevel');
+    const output = doc.getElementById('customMarginResult');
+    input.value = '75'; input.dispatchEvent(new dom.window.Event('input'));
+    assert.match(output.textContent, /\$1,500\.00.*638\.6 pips.*143\.864.*156\.636/);
+    input.value = '';
+    Object.defineProperty(input, 'validity', { configurable: true, value: { badInput: true } });
+    input.dispatchEvent(new dom.window.Event('input'));
+    assert.match(output.textContent, /positive margin level/);
+  } finally { dom.window.close(); }
+});

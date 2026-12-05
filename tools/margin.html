@@ -409,6 +409,9 @@
     .room-table td:first-child{white-space:normal}
     .room-table .room-sub{display:block;color:var(--text-muted);font-size:.78rem;font-weight:600}
     .room-lots{margin-top:.7rem;display:grid;gap:.35rem}
+    .room-custom{margin-top:1rem;max-width:24rem}
+    .room-custom input:focus-visible{outline:2px solid var(--text-strong);outline-offset:2px}
+    #customMarginResult{overflow-wrap:anywhere}
     .room-lots div{font-size:.92rem;color:var(--text-soft)}
     .room-lots strong{color:var(--text)}
     .lev-table td.lev-you{font-weight:700}
@@ -653,6 +656,12 @@
           </table>
         </div>
         <div class="room-lots" id="roomLots"></div>
+        <div class="field room-custom">
+          <label for="customMarginLevel">Custom margin level (%, optional)</label>
+          <input id="customMarginLevel" type="number" inputmode="decimal" min="0" step="any" aria-describedby="customMarginHelp" placeholder="e.g. 80">
+          <p class="room-note" id="customMarginHelp">Enter your broker's threshold to estimate the adverse move for this trade. This local comparison is not included in scenario links.</p>
+          <p class="room-note" id="customMarginResult" role="status"></p>
+        </div>
         <div class="room-note">Brokers set their own levels: 100% margin call and 50% stop-out are common, but check yours. Assumes margin and pip value stay at their opening values and ignores spread, swaps and commission.</div>
       </section>
 
@@ -766,9 +775,54 @@
       return Math.min(8, Math.max(pipSize >= 0.01 ? 3 : 5, typed));
     }
 
+    const customMarginInput = document.getElementById("customMarginLevel");
+    const customMarginResult = document.getElementById("customMarginResult");
+    let roomContext = null;
+
+    function renderCustomMargin(){
+      customMarginResult.textContent = "";
+      if (!roomContext) return;
+      const raw = customMarginInput.value.trim();
+      if (!raw && !customMarginInput.validity.badInput) return;
+      const pct = Number(raw);
+      if (customMarginInput.validity.badInput || !Number.isFinite(pct) || pct <= 0) {
+        customMarginResult.textContent = "Enter a positive margin level percentage.";
+        return;
+      }
+      const { balance, totalUsedMargin, pipValueUSD, pipSize, entryPrice } = roomContext;
+      const equity = totalUsedMargin * (pct / 100);
+      if (!Number.isFinite(equity) || equity <= 0) {
+        customMarginResult.textContent = "This threshold is outside the supported calculation range.";
+        return;
+      }
+      const prefix = "Equity at threshold: " + formatCurrency(equity) + ". ";
+      const loss = balance - equity;
+      if (loss <= 0) {
+        customMarginResult.textContent = prefix + "Already at or below this margin level when the trade opens.";
+        return;
+      }
+      const pips = loss / pipValueUSD;
+      const move = pips * pipSize;
+      const longPrice = entryPrice - move;
+      const shortPrice = entryPrice + move;
+      if (![pips, move, longPrice, shortPrice].every(Number.isFinite) || pips <= 0 || move <= 0) {
+        customMarginResult.textContent = "This threshold is outside the supported calculation range.";
+        return;
+      }
+      const dp = priceDecimals(pipSize, entryPrice);
+      const fmt = v => v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+      customMarginResult.textContent = prefix + "Adverse move: " +
+        pips.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) +
+        " pips. Long falls to " + (longPrice <= 0 ? "0 or below" : fmt(longPrice)) +
+        "; short rises to " + fmt(shortPrice) + ".";
+    }
+    customMarginInput.addEventListener("input", renderCustomMargin);
+    customMarginInput.addEventListener("change", renderCustomMargin);
+
     function renderRoom(ctx){
       const card = document.getElementById("roomCard");
-      if (!ctx){ card.hidden = true; return; }
+      roomContext = ctx;
+      if (!ctx){ card.hidden = true; renderCustomMargin(); return; }
       const { balance, existingUsedMargin, requiredMargin, totalUsedMargin, pipValueUSD, pipSize, entryPrice, lotSize } = ctx;
       const dp = priceDecimals(pipSize, entryPrice);
       const fmtPrice = v => v <= 0 ? "below 0" : v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
@@ -799,6 +853,7 @@
         `<div>Largest size that keeps margin level at 300% or more: <strong>${lots(lotsFor(300))}</strong></div>` +
         `<div>Margin per lot at this price and leverage: <strong>${formatCurrency(marginPerLot)}</strong></div>`;
       card.hidden = false;
+      renderCustomMargin();
     }
 
     function renderLeverage(ctx){
@@ -1011,6 +1066,7 @@
       document.getElementById("conversionRate").value = "1.0000";
       document.getElementById("pipSize").value = "0.0001";
       document.getElementById("usedMarginExisting").value = "500";
+      customMarginInput.value = "";
       calculateMargin();
     });
 
