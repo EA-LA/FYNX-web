@@ -34,6 +34,18 @@ ok(near(st.avgMove, (0.06 + 0.05 + 0.08 + 0.03 + 0.04) / 5, 0.006) && st.ups ===
 ok(st.beats === 3 && st.beatN === 2 && byFiled['2026-01-26'].surprise?.surprisePct === 2 && near(st.beatReact, (0.08 + 0.03) / 2, 0.002) && near(st.missReact, -0.05, 0.002), 'surprises matched within four days; beat 2 of 3, reaction after beats vs misses');
 ok(st.rows.every(r => near(r.volx, 3, 1e-9)), 'reaction-day volume vs the prior 20 days = 3×');
 ok(Math.abs(st.avgPath[5] - mean5(st.rows.map(r => r.react))) < 0.004 && Math.abs(st.avgPath[4]) < 0.004, 'event-study path jumps at day 0, flat before');
+const cohort = E.releaseReactionSummary([
+  {react:.04,drift:-.01}, {react:-.02,drift:.03}, {react:0,drift:0},
+  {react:-.01,drift:NaN}, {react:Infinity,drift:null}
+]);
+ok(cohort.reaction.n===4 && near(cohort.reaction.median,-.005) && cohort.later.n===3 && cohort.later.median===0,
+  'filtered cohort compares independently available samples and preserves real zero');
+const unpriced = E.releaseReactionSummary([{react:null,drift:undefined}]);
+ok(unpriced.reaction.n===0 && unpriced.reaction.median===null && unpriced.later.n===0 && unpriced.later.median===null,
+  'unavailable results do not count as zero');
+const filtered = E.releaseReactionSummary(st.rows.filter(r=>r.surprise?.surprisePct>0));
+ok(filtered.reaction.n===2 && near(filtered.reaction.median,st.beatReact),
+  'the same historical rows can be summarized after the caller filters the EPS group');
 function mean5(a) { return a.reduce((x, y) => x + y, 0) / a.length; }
 const outcomes = E.study({...d, surprises: [
   {date: '2025-04-24', consensus: 1, surprisePct: 0},
