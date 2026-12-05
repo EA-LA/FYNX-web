@@ -16,3 +16,23 @@ test('test events and other products or customers cannot affect live membership'
 function response(){return {code:200,body:null,status(n){this.code=n;return this;},send(v){this.body=v;return this;},json(v){this.body=v;return this;}};}
 test('actual Stripe signature validation rejects forged requests',async()=>{const h=setup(),res=response();await h.webhook({method:'POST',rawBody:Buffer.from(JSON.stringify(event())),get:()=> 't=1,v1=fake'},res);assert.equal(res.code,400);assert.equal(h.reconciles,0);});
 test('valid signed payload is processed; dependency failure returns retryable 500',async()=>{const payload=JSON.stringify(event()),header=Stripe.webhooks.generateTestHeaderString({payload,secret:'whsec_UNIT_TEST_ONLY'}),req={method:'POST',rawBody:Buffer.from(payload),get:()=>header};let h=setup(),res=response();await h.webhook(req,res);assert.equal(res.code,200);assert.equal(h.reconciles,1);h=setup({fail:true});res=response();await h.webhook(req,res);assert.equal(res.code,500);});
+
+test('failed billing reconciliation is retryable and is not marked as processed',async()=>{
+ const options={fail:true,tier:'plus'},h=setup(options);
+ await assert.rejects(h.processEvent(event(),h.s),/Stripe down/);
+ assert.equal(h.writes.length,0);
+ options.fail=false;
+ assert.equal(await h.processEvent(event(),h.s),'processed');
+ assert.equal(h.writes.length,1);
+ assert.equal(h.writes[0].billingTier,'plus');
+ assert.equal(await h.processEvent(event(),h.s),'duplicate');
+ assert.equal(h.reconciles,2);
+});
+test('unsupported events and missing customer bindings never reconcile billing',async()=>{
+ const h=setup({tier:'pro'});
+ for(const ignored of [{...event(),type:'payment_intent.succeeded'},{...event(),data:{object:{}}}]){
+  assert.equal(await h.processEvent(ignored,h.s),'ignored');
+ }
+ assert.equal(h.reconciles,0);
+ assert.equal(h.writes.length,0);
+});
