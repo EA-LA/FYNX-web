@@ -530,6 +530,36 @@ function savedActionContexts(items){
   return label+' ('+index+' of '+count+')';
  });
 }
+function combinedWatchlistCopy(first,second,allowed){
+ const symbols=[...new Set([...first,...second])].sort();
+ const area=node('div',undefined,'wide');
+ if(symbols.some(value=>/[,\r\n]/.test(value))){
+  area.append(node('p','Combined copy is unavailable because a legacy symbol includes a separator.'));
+  return area;
+ }
+ const count=node('p',symbols.length+' unique symbols across both lists.'+
+  (symbols.length>30?' The FYNX Watchlist Builder accepts up to 30 entries per list.':''));
+ const copy=node('button','Copy combined symbols');copy.type='button';
+ const notice=node('p');notice.setAttribute('role','status');notice.setAttribute('aria-atomic','true');
+ const label=node('label','Combined symbols to copy'),field=node('textarea');
+ label.hidden=true;field.readOnly=true;field.rows=2;label.append(field);
+ const current=()=>area.isConnected&&allowed();
+ copy.onclick=async()=>{
+  if(!current())return;
+  label.hidden=true;field.value='';notice.textContent='';
+  const text=symbols.join(', ');
+  try{
+   await window.navigator.clipboard.writeText(text);
+   if(current())notice.textContent='Copied '+symbols.length+' symbols.';
+  }catch{
+   if(!current())return;
+   field.value=text;label.hidden=false;
+   notice.textContent='Copy unavailable. Select the symbols below to copy them manually.';
+  }
+ };
+ area.append(count,copy,notice,label);
+ return area;
+}
 function compareSavedWatchlists(items,labels,isCurrent){
  const allowed=()=>isCurrent()&&state.plans[state.tier]?.products?.includes('watchlist');
  if(!allowed())return null;
@@ -571,6 +601,7 @@ function compareSavedWatchlists(items,labels,isCurrent){
    else{const list=node('ul');list.append(...symbols.map(symbol=>node('li',symbol)));group.append(list);}
    results.append(group);
   }
+  results.append(combinedWatchlistCopy(a.symbols,b.symbols,allowed));
   status.textContent=groups.map(([label,symbols])=>label+': '+symbols.length).join('. ')+'.';
  };
  for(const control of controls)control.addEventListener('change',update);
