@@ -9,7 +9,7 @@ async function regression(source) {
   function deferred() { let resolve, reject; const promise = new Promise((a,b)=>{resolve=a;reject=b;}); return {promise,resolve,reject}; }
   function fixture() {
     const reads=[], writes=[], events=[];
-    let day='2026-12-04', change, tick;
+    let day='2026-12-04', change, tick, totals={bull:3,bear:3};
     class Node {
       constructor(tag) { this.tag=tag; this.children=[]; this.attributes={}; this.style={}; this.handlers={}; this.textContent=''; }
       append(...children) { this.children.push(...children); }
@@ -25,14 +25,14 @@ async function regression(source) {
       getDoc:ref=>{const d=deferred(); reads.push({...d,ref});return d.promise;},
       setDoc:(ref,data)=>{const d=deferred();writes.push({...d,ref,data});return d.promise;},
       serverTimestamp:()=>null,query:(...args)=>args,where:(...args)=>args,
-      getCountFromServer:async()=>({data:()=>({count:3})}),
+      getCountFromServer:async q=>({data:()=>({count:totals[q[1][2]]})}),
       Intl:{DateTimeFormat:class {format(){return day;}}},
       CustomEvent:class {constructor(_,init){this.detail=init.detail;}},
       setInterval:fn=>{tick=fn;}
     };
     new Function(...Object.keys(deps),source.replace(/^import .*;\s*$/gm,''))(...Object.values(deps));
     const flatten=n=>typeof n==='string' ? [] : [n,...n.children.flatMap(flatten)];
-    return {reads,writes,events, signIn:uid=>change(uid?{uid}:null),tick:()=>tick(),setDay:d=>{day=d;},
+    return {reads,writes,events,setTotals:(bull,bear)=>{totals={bull,bear};}, signIn:uid=>change(uid?{uid}:null),tick:()=>tick(),setDay:d=>{day=d;},
       pressed:()=>flatten(host).filter(n=>n.attributes['aria-pressed']==='true').map(n=>n.textContent),
       buttons:()=>flatten(host).filter(n=>n.attributes['aria-pressed']!==undefined),
       text:()=>flatten(host).map(n=>n.textContent).join(' '),
@@ -42,6 +42,27 @@ async function regression(source) {
   const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};
   async function ready() { const f=fixture(); f.signIn('A'); f.resolveRead(0,'bull'); await flush(); return f; }
   const cases=[
+    ['zero totals cannot imply a 100 percent lower split',async()=>{
+      const f=fixture(); f.setTotals(0,0); f.signIn('A'); f.resolveRead(0,'bull'); await flush();
+      assert(f.pressed()[0]==='Higher ▲','own vote must remain visible');
+      assert(!f.text().includes('100%'),'fabricated split');
+      assert(f.text().includes('temporarily unavailable'),'missing pending totals message');
+      assert(f.events.at(-1).available===false,'inconsistent aggregate published');
+      f.setTotals(1,0);f.tick();f.resolveRead(1,'bull');await flush();
+      assert(f.text().includes('Higher 100%'),'valid split did not recover');
+      assert(f.events.at(-1).total===1,'valid aggregate did not recover');
+    }],
+    ['aggregate excluding own side is not published',async()=>{
+      const f=fixture(); f.setTotals(15,0); f.signIn('A'); f.resolveRead(0,'bear'); await flush();
+      assert(f.pressed()[0]==='Lower ▼','own vote missing');
+      assert(!f.text().includes('Higher 100%'),'misleading split');
+      assert(f.events.at(-1).available===false,'inconsistent aggregate sent to mood index');
+    }],
+    ['zero totals without own vote remain a valid empty state',async()=>{
+      const f=fixture(); f.setTotals(0,0);f.signIn('A');f.resolveRead(0,null);await flush();
+      assert(f.text().includes('Be the first to vote today'),'empty state lost');
+      assert(f.events.at(-1).available===true && f.events.at(-1).total===0,'legitimate zero aggregate suppressed');
+    }],
     ['account transition clears previous selection',async()=>{
       const f=await ready(); assert(f.pressed().length===1,'initial selection');
       f.signIn('B'); assert(f.pressed().length===0,'old account selection leaked');
