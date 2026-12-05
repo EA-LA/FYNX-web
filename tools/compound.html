@@ -808,9 +808,12 @@
       if(goal !== null){
         if(!(goal > 0)){
           items.push(`<li><strong>Savings goal</strong><span>Enter a goal above $0 to check it.</span></li>`);
-        } else if(r.startingBalance >= goal){
+        } else if(r.startingBalance >= goal && r.endingBalance >= goal){
           items.push(`<li><strong>Goal already reached</strong><span>Your starting balance of ${formatCurrency(r.startingBalance)} is already at or above ${formatCurrency(goal)}.</span></li>`);
         } else {
+          if(r.startingBalance >= goal){
+            items.push(`<li><strong>Goal reached today, but not at the end of this projection</strong><span>Your starting balance of ${formatCurrency(r.startingBalance)} is already at or above ${formatCurrency(goal)}.</span></li>`);
+          }
           const reached = r.endingBalance >= goal;
           items.push(`<li><strong>${reached ? "On track" : "Short of goal"}: ${formatCurrency(r.endingBalance)} vs ${formatCurrency(goal)}</strong><span>${reached ? `${formatCurrency(r.endingBalance - goal)} above your goal after ${plural(r.years, "year")}.` : `${formatCurrency(goal - r.endingBalance)} short after ${plural(r.years, "year")}.`}</span></li>`);
 
@@ -827,15 +830,18 @@
             items.push(`<li><strong>${formatCurrency(needed)}/month reaches it in ${plural(r.years, "year")}</strong><span>That is ${compare}.</span></li>`);
           }
 
-          // Time to goal at the current deposit, month by month, up to 100 years.
-          let balance = r.startingBalance, month = 0;
-          while(balance < goal && month < 1200){
-            balance = simulateBalance(balance, r.monthlyDeposit, r.monthlyRateEquivalent, 1, r.depositTiming);
-            month++;
+          // An already-reached goal does not need a time-to-first-hit estimate.
+          if(r.startingBalance < goal){
+            // Time to goal at the current deposit, month by month, up to 100 years.
+            let balance = r.startingBalance, month = 0;
+            while(balance < goal && month < 1200){
+              balance = simulateBalance(balance, r.monthlyDeposit, r.monthlyRateEquivalent, 1, r.depositTiming);
+              month++;
+            }
+            items.push(balance >= goal
+              ? `<li><strong>Time to goal at ${formatCurrency(r.monthlyDeposit)}/month: ${formatDuration(month)}</strong><span>Balance then: ${formatCurrency(balance)}.</span></li>`
+              : `<li><strong>Not reached within 100 years at ${formatCurrency(r.monthlyDeposit)}/month</strong><span>Raise the deposit or the expected return to reach ${formatCurrency(goal)}.</span></li>`);
           }
-          items.push(balance >= goal
-            ? `<li><strong>Time to goal at ${formatCurrency(r.monthlyDeposit)}/month: ${formatDuration(month)}</strong><span>Balance then: ${formatCurrency(balance)}.</span></li>`
-            : `<li><strong>Not reached within 100 years at ${formatCurrency(r.monthlyDeposit)}/month</strong><span>Raise the deposit or the expected return to reach ${formatCurrency(goal)}.</span></li>`);
         }
       }
 
