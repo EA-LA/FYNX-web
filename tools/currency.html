@@ -358,8 +358,13 @@
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
     .cx-warn { color: var(--text) !important; font-weight: 600; }
     .cx-table-wrap { overflow-x: auto; max-width: 100%; }
+    .cx-table-wrap:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
     .cx-table {
+      /* Keep one scroll region; the global mobile stylesheet makes tables scroll themselves. */
+      display: table;
+      overflow: visible;
       width: 100%;
+      max-width: none;
       border-collapse: collapse;
       font-size: .92rem;
       font-variant-numeric: tabular-nums;
@@ -700,8 +705,8 @@
       const rows = window.FynxCurrencyCheck ? window.FynxCurrencyCheck.quickAmounts(amount, rate) : [];
       if (!rows.length) return `<div class="cx-card"><h3>Quick amounts at this rate</h3><p>The comparison table is unavailable because the calculations could not be completed safely.</p></div>`;
       const body = rows.map(r => `<tr${r.yours ? ' class="cx-yours"' : ""}><td>${formatNumber(r.amount, 6)}${r.yours ? '<span class="cx-tag">yours</span>' : ""}</td><td>${formatAmount(r.forward)}</td><td>${formatAmount(r.backward)}</td></tr>`).join("");
-      return `<div class="cx-card"><h3>Quick amounts at this rate</h3>
-        <div class="cx-table-wrap"><table class="cx-table"><caption class="sr-only">Amounts converted both ways at your rate</caption>
+      return `<div class="cx-card"><h3 id="currency-quick-amounts-title">Quick amounts at this rate</h3>
+        <div class="cx-table-wrap" role="region" aria-labelledby="currency-quick-amounts-title" tabindex="0"><table class="cx-table"><caption class="sr-only">Amounts converted both ways at your rate</caption>
         <thead><tr><th scope="col">Amount</th><th scope="col">${from} to ${to}</th><th scope="col">${to} to ${from}</th></tr></thead>
         <tbody>${body}</tbody></table></div>
         <p>Same rate both ways (${to} to ${from} uses 1 ÷ your rate). Real providers usually quote a worse rate for the return trip.</p></div>`;
