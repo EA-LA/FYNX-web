@@ -158,7 +158,7 @@ test('mixed-version fixture: prior planner HTML computes an overlap with the cur
   const priorHtml = html.split('\n').filter(line =>
     !['fx-overlap-calendar', 'fx-overlap-calendar-note', 'fx-overlap-calendar-status']
       .some(id => line.includes(`id="${id}"`)))
-    .join('\n').replace('fx-session-overlap.js?v=20261128-calendar-1', 'fx-session-overlap.js?v=20261125');
+    .join('\n').replace(/fx-session-overlap\.js\?v=[^"]+/, 'fx-session-overlap.js?v=20261125');
   const p = open(t, priorHtml);
   assert.equal(p.id('fx-overlap-calendar'), null);
   assert.equal(p.id('fx-overlap-calendar-status'), null);
@@ -181,3 +181,33 @@ for (const absent of ['fx-overlap-calendar', 'fx-overlap-calendar-status']) {
     assert.notEqual(p.id('fx-overlap-calendar')?.disabled, false);
   });
 }
+
+test('next overlap skips weekends and uses the new date for calendar export', async t => {
+  const p = open(t);
+  const next = p.id('fx-overlap-next');
+  assert.equal(next.disabled, false);
+  p.compare('london', 'newyork', '2026-03-06', 'UTC');
+  next.click();
+  assert.equal(p.id('fx-overlap-date').value, '2026-03-09');
+  assert.match(p.id('fx-overlap-result').textContent, /12:00 to .*17:00 UTC \(5 hr\)/);
+  p.id('fx-overlap-calendar').click();
+  assert.match(await p.created[0].text(), /DTSTART:20260309T120000Z/);
+  next.click();
+  assert.equal(p.id('fx-overlap-date').value, '2026-03-10');
+});
+
+test('next overlap keeps the date and clears calendar export when no later window is available', t => {
+  const p = open(t);
+  p.compare('tokyo', 'newyork', '2026-03-11');
+  p.id('fx-overlap-next').click();
+  assert.equal(p.id('fx-overlap-date').value, '2026-03-11');
+  assert.match(p.id('fx-overlap-result').textContent, /No scheduled overlap in the next 14 UTC days/);
+  assert.equal(p.id('fx-overlap-calendar').disabled, true);
+  p.compare('london', 'newyork', '2100-12-31');
+  p.id('fx-overlap-next').click();
+  assert.equal(p.id('fx-overlap-date').value, '2100-12-31');
+  assert.equal(p.id('fx-overlap-calendar').disabled, true);
+  p.compare('london', 'london', '2026-03-11');
+  p.id('fx-overlap-next').click();
+  assert.match(p.id('fx-overlap-result').textContent, /Choose two different sessions/);
+});
