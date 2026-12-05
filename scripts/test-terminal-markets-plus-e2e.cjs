@@ -1931,3 +1931,70 @@ test('account sync: layout restore reports when the device write cannot be confi
     assert.deepEqual(B.errors,[]);
   } finally { await B?.ctx.close(); await A.ctx.close(); }
 });
+
+// Synthetic held-out pricing regression uses the same smile as the Options Lab numerical tests.
+{
+function fixtureBlack(F, K, t, iv, D, call) {
+  const N = x => {
+    const z = Math.abs(x / Math.SQRT2), u = 1 / (1 + 0.5 * z);
+    const r = u * Math.exp(-z * z - 1.26551223 + u * (1.00002368 + u * (0.37409196 + u * (0.09678418 + u * (-0.18628806 + u * (0.27886807 + u * (-1.13520398 + u * (1.48851587 + u * (-0.82215223 + u * 0.17087277)))))))));
+    return 0.5 * (x <= 0 ? r : 2 - r);
+  };
+  const v = iv * Math.sqrt(t), d1 = (Math.log(F / K) + v * v / 2) / v, d2 = d1 - v;
+  return D * (call ? F * N(d1) - K * N(d2) : K * N(-d2) - F * N(-d1));
+}
+const spot = 500, r = 0.043, smileIV = (k, Tm) => 0.16 + 0.05 * Math.exp(-Tm * 20) - 0.4 * k + 1.5 * k * k;
+const expiries = [3, 7, 10, 14, 21, 30, 45, 60].map((dte, j) => {
+  const Tm = dte / 365, Dd = Math.exp(-r * Tm), F = spot * Math.exp((r - 0.013) * Tm), chain = [];
+  for (let i = -10; i <= 10; i++) { const K = Math.round(spot * (1 + i * 0.01)), k = Math.log(K / F), s = smileIV(k, Tm), q = (call) => { const px = fixtureBlack(F, K, Tm, s, Dd, call), h = Math.max(0.01, px * 0.02); return {bid: +(px - h).toFixed(4), ask: +(px + h).toFixed(4), iv: s, delta: 0, volume: 10, oi: 100}; }; chain.push({strike: K, call: q(true), put: q(false)}); }
+  return {date: `2026-12-${String(j + 1).padStart(2, '0')}`, dte, chain};
+});
+for (const width of [1365, 390]) {
+const phone = width === 390;
+const time = Date.UTC(2026, 10, 30, 15);
+const fixture = { ...OPTIONS, generatedAt: new Date(time).toISOString(),
+  underlyings: { SPY: { ...OPTIONS.underlyings.SPY, price: 500, expiries } } };
+const bootOpts = { width, phone, time, blockSockets: true,
+  intercept(u, route, json) { if (u.pathname.endsWith('/terminal-data/options.json')) return json(route, fixture); } };
+test('OPTLAB held-out misses use evaluation fit at ' + width + 'px', async () => {
+  const {ctx, page, errors, seen} = await boot({...bootOpts, plan:{tier:'pro'}});
+  try {
+    await command(page, phone ? 'IVSURF' : 'OPTLAB');
+    const panel = page.locator('.fx-opt-misses'), opener = panel.locator('summary');
+    await opener.waitFor({timeout:18000});
+    const expiry = page.getByLabel('Expiry', {exact:true}), side = page.getByLabel('Evaluation side', {exact:true});
+    const charges = await usageCharges(page);
+    const optionsRequests = () => seen.filter(s => new URL(s).pathname.endsWith('/terminal-data/options.json')).length;
+    const before = optionsRequests();
+    assert.ok(before >= 1, 'uses the existing options snapshot');
+    assert.equal(charges.filter(c => c.cat === 'ai').length, 1);
+    await (phone ? opener.tap() : opener.press('Enter'));
+    await expiry.selectOption('2026-12-03');
+    await side.selectOption('calls');
+    await panel.getByLabel('Evaluation model', {exact:true}).selectOption('flat');
+    const known = panel.getByRole('row').filter({has:page.getByRole('rowheader',{name:'515',exact:true})});
+    assert.deepEqual(await known.getByRole('cell').allTextContents(), ['Call', '$1.2913', '$1.3440', '$1.2684', 'Below bid by $0.0229']);
+    assert.ok(await panel.getByRole('rowheader').count() <= 5);
+    const scroll = panel.getByRole('region', {name:'Scrollable held-out misses'});
+    assert.equal(await scroll.getAttribute('tabindex'), '0');
+    assert.ok(await scroll.evaluate(el => el.getBoundingClientRect().width <= window.innerWidth));
+    await panel.getByLabel('Evaluation model', {exact:true}).selectOption('quad');
+    assert.equal(await known.count(), 0, 'evaluation model selection recomputes display only');
+    await side.selectOption('puts');
+    assert.equal(await panel.getByRole('cell', {name:'Call',exact:true}).count(), 0);
+    assert.equal(optionsRequests(), before);
+    assert.deepEqual(await usageCharges(page), charges);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+test('OPTLAB held-out misses stay behind exhausted AI gate at ' + width + 'px', async () => {
+  const {ctx, page} = await boot({...bootOpts, plan:{tier:'free',used:5}});
+  try {
+    await command(page, phone ? 'IVSURF' : 'OPTLAB');
+    await page.locator('#fx-page-body .fxp-lock').waitFor({timeout:7000});
+    assert.equal(await page.locator('.fx-opt-misses').count(), 0);
+  } finally { await ctx.close(); }
+});
+
+}
+}
