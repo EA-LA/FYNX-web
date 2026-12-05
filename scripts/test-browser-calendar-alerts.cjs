@@ -193,3 +193,33 @@ function calendarBytes(name, note = '') {
   assert.equal(boundary[start+1], ' b');
 }
 console.log('Calendar alerts: UTF-8 byte folding, continuation space, scalar-safe cap and escaped text passed.');
+
+// Next Alert is ordered by reminder time, independently of Nearest Event.
+// Use only reminder offsets available in the public form.
+{
+  const now = '2026-12-10T12:00:00Z';
+  const start = Date.parse(now);
+  const first = {...instant, id:'first', name:'First event', eventAt:start + 60 * 60000, reminderOffset:5};
+  const early = {...instant, id:'early', name:'Earlier reminder', eventAt:start + 150 * 60000, reminderOffset:120};
+  const passed = {...instant, id:'passed', name:'Past reminder', eventAt:start + 15 * 60000, reminderOffset:30};
+  const invalid = {...instant, id:'invalid', name:'Invalid time', eventAt:'bad'};
+  for (const [rows, next, nearest] of [
+    [[first, early], early.name, first.name],
+    [[early, first], early.name, first.name],
+    [[passed, early, first], early.name, passed.name],
+    [[first], first.name, first.name],
+    [[passed], 'Passed', passed.name],
+    [[], '—', '—'],
+    [[invalid, first, early], early.name, first.name]
+  ]) {
+    const fixture = mount(rows, now);
+    assert.equal(fixture.get('nextAlertValue').textContent, next);
+    assert.equal(fixture.get('nearestEventValue').textContent, nearest);
+    assert.deepEqual(JSON.parse(fixture.saved.fynx_calendar_alerts), rows, 'rendering must not reorder stored alerts');
+    if (next === early.name) {
+      assert.equal(fixture.get('nextAlertSub').textContent,
+        'Reminder at ' + vm.runInNewContext('formatDateTime(new Date(' + (start + 30 * 60000) + '))', fixture.context));
+    }
+  }
+}
+console.log('Calendar alerts: future reminder ordering independent of event order passed.');

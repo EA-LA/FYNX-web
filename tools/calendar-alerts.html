@@ -860,7 +860,8 @@
         return;
       }
 
-      const upcomingAlerts = alerts.filter(a => a.reminderTime.getTime() > Date.now());
+      const upcomingAlerts = alerts.filter(a => a.reminderTime.getTime() > Date.now())
+        .sort((a, b) => a.reminderTime - b.reminderTime);
       const upcomingEvents = alerts.filter(a => a.eventDateTime.getTime() > Date.now());
 
       if(upcomingAlerts.length){
