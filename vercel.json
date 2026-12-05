@@ -24,6 +24,13 @@
       }
     },
     {
+      "src": "fn/assistant.js",
+      "use": "@vercel/node",
+      "config": {
+        "maxDuration": 30
+      }
+    },
+    {
       "src": "fn/research.js",
       "use": "@vercel/node",
       "config": {

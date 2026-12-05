@@ -3,19 +3,25 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const {JSDOM} = require('jsdom');
 const root = path.join(__dirname, '..');
-function harness() {
+function harness(ai) {
   const dom = new JSDOM('<!doctype html><body></body>', {url: 'https://www.fynxfinanceworld.com/calculator.html', runScripts: 'outside-only'});
   const w = dom.window;
   const index = JSON.parse(fs.readFileSync(path.join(root, 'assets/resource-index.json'), 'utf8'));
   const glossary = JSON.parse(fs.readFileSync(path.join(root, 'assets/data/forex_glossary.json'), 'utf8'));
   const quotes = {'GC=F': 2711.4, 'BTC-USD': 49657.34, 'NVDA': 142.1, 'EURUSD=X': 1.0831};
-  w.fetch = async url => {
+  w.fetch = async (url, opts) => {
     const u = new URL(url, 'https://www.fynxfinanceworld.com');
     const json = body => ({ok: true, status: 200, headers: {get: () => 'application/json'}, json: async () => body});
     if (u.pathname === '/assets/resource-index.json') return json(index);
     if (u.pathname === '/assets/data/forex_glossary.json') return json(glossary);
     if (u.pathname.endsWith('/fn/market.js') && u.searchParams.get('op') === 'quotes') return json({quotes: Object.fromEntries(u.searchParams.get('symbols').split(',').filter(s => quotes[s]).map(s => [s, {symbol: s, price: quotes[s], changePercent: 0.5, asOf: new Date().toISOString()}]))});
     if (u.pathname.endsWith('/fn/market.js')) return json({quotes: [], news: []});
+    if (u.pathname.endsWith('/fn/assistant.js')) {
+      if (!ai) return {ok: false, status: 503, json: async () => ({error: 'off'})};
+      if (!opts || opts.method !== 'POST') return json({enabled: true});
+      const sent = JSON.parse(opts.body); ai.sent.push(sent);
+      return ai.fail ? {ok: false, status: 502, json: async () => ({})} : json({text: ai.text});
+    }
     throw new Error('offline');
   };
   w.FYNXMarketIntelligenceData = {getCachedHeadlines: () => ({items: [{title: 'Gold climbs as the dollar slips', source: 'CNBC', publishedAt: new Date().toISOString()}]}), loadHeadlines: async () => ({items: []})};
@@ -78,4 +84,48 @@ test('knowledge retries transient failures and reuses successful concurrent requ
     assert.deepEqual([...calls.values()], [2, 2], mode);
     w.close();
   }
+});
+
+test('AI answers: open questions get an AI explanation with FYNX data as context; simple lookups stay instant', async () => {
+  const ai = {sent: [], text: 'Gold often rises when the **dollar** weakens.\n- Lower real yields\n- Safe-haven demand <script>x</script>'};
+  const A = harness(ai).FynxAssistant;
+  const why = await A.answer('Why is gold up today?');
+  assert.equal(why.ai, true);
+  assert.match(why.text, /dollar/);
+  assert.match(html(why), /GC=F|2,711/, 'keeps the FYNX price panel under the AI answer');
+  const sent = ai.sent[0];
+  assert.equal(sent.question, 'Why is gold up today?');
+  assert.equal(sent.context.quotes[0].name, 'Gold');
+  assert.match(sent.context.headlines[0].title, /Gold climbs/);
+  const n = ai.sent.length;
+  const price = await A.answer('Gold price and news');
+  assert.ok(!price.ai, 'a plain price lookup does not wait for AI');
+  assert.equal(ai.sent.length, n);
+  const r = A.rich(ai.text);
+  assert.match(r, /<strong>dollar<\/strong>/);
+  assert.match(r, /<ul><li>Lower real yields<\/li>/);
+  assert.doesNotMatch(r, /<script>/, 'AI text is escaped');
+});
+
+test('AI answers: unknown questions use AI when on, and fall back to FYNX data when AI is off or busy', async () => {
+  const on = await harness({sent: [], text: 'A **covered call** means selling a call option on shares you own.'}).FynxAssistant.answer('zzqx plorb strategy for income');
+  assert.equal(on.ai, true);
+  assert.match(on.text, /covered call/);
+  const busy = await harness({sent: [], fail: true}).FynxAssistant.answer('zzqx plorb');
+  assert.match(busy.text, /couldn’t find that on FYNX/);
+  const off = await harness().FynxAssistant.answer('Why do rate cuts move stocks?');
+  assert.ok(!off.ai);
+});
+
+test('AI server: system rules forbid personal advice, context is passed in, inputs are bounded', () => {
+  const fn = require('../fn/assistant.js');
+  assert.match(fn.SYSTEM, /never|Do not tell anyone to buy, sell or hold/i);
+  const m = fn.buildMessages({question: 'x'.repeat(900), history: Array.from({length: 10}, (_, i) => ({role: i % 2 ? 'assistant' : 'user', text: 'h' + i})), context: {quotes: [{name: 'Gold', price: 2711.4, changePct: 0.5}], headlines: [{title: 'Gold climbs', source: 'CNBC'}], page: 'Calculator'}});
+  assert.equal(m[0].role, 'system');
+  assert.equal(m.length, 1 + 6 + 1, 'last 6 history turns only');
+  const last = m[m.length - 1].content;
+  assert.match(last, /Quote: Gold 2711\.4 \(0\.50% today\)/);
+  assert.match(last, /Headline: Gold climbs \(CNBC\)/);
+  assert.ok(last.length < 900 + 400, 'question is capped at 500 characters');
+  assert.equal(fn.buildMessages({question: '   '}), null);
 });

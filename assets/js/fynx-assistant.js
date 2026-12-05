@@ -6,6 +6,9 @@
  *   - headlines           FYNX newsroom (FYNXMarketIntelligenceData), opened as FYNX briefs
  *   - economic calendar   FynxCalendar (same feed as the Economic Calendar page)
  *   - videos              FYNX TV (FynxTV)
+ * Optional AI explanations: when a free AI key is set on the server (fn/assistant.js: Groq or Google Gemini), open questions
+ *   (why/how/explain, or anything FYNX's own data can't answer) get a short AI answer that is given FYNX's quotes, headlines and calendar as context.
+ *   With no key, or if the AI is busy, the assistant answers from FYNX data exactly as before.
  * It never tells anyone to buy, sell or hold: those questions get the facts (price, news, calendar) instead.
  * Results reuse the site's existing rail panels (fynx-rail.css) and link only to FYNX pages. */
 (function () {
@@ -163,8 +166,8 @@
   const PRICE = /\b(price|prices|quote|trading at|how much|worth|value|chart|doing|performance|up or down|today|stock|shares|rate)\b/;
   const GREET = /^(hi|hello|hey|yo|good (morning|afternoon|evening)|thanks|thank you|thx)\b/;
 
-  async function answer(text) {
-    const t = norm(text), out = {text: '', blocks: [], chips: []};
+  async function answerLocal(text) {
+    const t = norm(text), out = {text: '', blocks: [], chips: [], kind: 'pages', ctx: {}};
     if (!t) return out;
     await knowledge();
     if (GREET.test(t) && t.split(' ').length <= 4) {
@@ -191,6 +194,9 @@
       const keys = markets.flatMap(m => [m.name, m.symbol.replace(/[=^].*|-USD$|\.\w+$/g, ''), ...(d?.quotes?.[m.symbol]?.name || '').split(/[\s,.]+/).slice(0, 1)]).filter(k => k && k.length > 2);
       const re = keys.length ? new RegExp('\\b(' + [...new Set(keys)].map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', 'i') : null;
       const [news, vids] = await Promise.all([re ? headlines(re, 4) : [], re ? videos(re, 2).catch(() => []) : []]);
+      out.kind = 'market';
+      out.ctx.quotes = markets.map(m => { const q = d?.quotes?.[m.symbol]; return q && num(q.price) ? {name: m.name !== m.symbol ? m.name : q.name || m.symbol, price: q.price, changePct: q.changePercent, time: q.asOf || q.time || ''} : null; }).filter(Boolean);
+      out.ctx.headlines = news.map(i => ({title: i.title, source: i.source, time: i.publishedAt}));
       out.text = (rows ? 'Here’s the latest on ' + label + '.' : 'Here’s what FYNX has on ' + label + '. The live quote is refreshing; open it in FYNX Terminal for the full chart.');
       if (rows) out.blocks.push(section('Price', rows + '<p class="fr-note">Delayed public quote. Select it to open the full chart in FYNX Terminal.</p>'));
       out.blocks.push(section('FYNX headlines', news.length ? newsRows(news) : '<p class="fr-wait">No FYNX headlines mention ' + esc(label) + ' in the past 24 hours.</p>'));
@@ -202,6 +208,7 @@
     // 2. Definitions from the FYNX glossary ("what is NFP?" is a definition, "when is NFP?" is the calendar).
     else if (asksDefinition) {
       const g = define(text);
+      out.kind = 'define';
       out.text = g.term + ': ' + g.definition;
       const pages = searchPages(g.term, 3);
       out.blocks.push(section('Learn more on FYNX', pageRows([{url: '/trading-glossary.html', title: 'Trading glossary', category: 'Every term, explained'}, ...pages])));
@@ -217,6 +224,8 @@
       let pick = list.filter(e => (!kre || kre.test(e.title)) && (!ccy || e.currency === ccy));
       const upcoming = pick.filter(e => Date.parse(e.time) > now), past = pick.filter(e => Date.parse(e.time) <= now).reverse();
       const show = (kre ? [...upcoming.slice(0, 3), ...past.slice(0, 2)] : upcoming.filter(e => e.impact === 'high').slice(0, 6));
+      out.kind = 'calendar';
+      out.ctx.events = show.map(e => ({title: e.title, currency: e.currency, time: e.time, forecast: e.forecast, previous: e.previous}));
       out.text = !cal ? 'The economic calendar is loading. Open the calendar for every release this week.' : show.length ? (kre ? 'Here’s ' + kw.toUpperCase() + ' on the FYNX economic calendar' + (ccy ? ' for ' + ccy : '') + '.' : 'Here are the next high-impact releases on the FYNX economic calendar.') : 'No matching release is on this week’s calendar. Next week’s schedule appears as soon as it is published.';
       if (show.length) out.blocks.push(section('Economic calendar', eventRows(show) + '<p class="fr-note">Times are in your time zone. Select a release for its details.</p>'));
       out.blocks.push(section('On FYNX', pageRows([{url: '/calendar.html', title: 'Economic calendar', category: 'Every release this week'}, {url: '/tools/calendar-alerts.html', title: 'Event reminder planner', category: 'Set reminders before releases'}])));
@@ -231,6 +240,7 @@
       const weekday = !['Sat', 'Sun'].includes(nyse.day) || (nyse.day === 'Sun' && nyse.m >= 17 * 60);
       const fx = 'Forex is ' + (weekday && !(nyse.day === 'Fri' && nyse.m >= 17 * 60) ? 'open now' : 'closed for the weekend') + ': it trades around the clock from Sunday 17:00 to Friday 17:00 New York time.';
       const stocks = 'US stocks (NYSE/Nasdaq) are ' + (nyseOpen ? 'open now' : 'closed now') + ' (regular hours 9:30–16:00 New York time on weekdays, excluding exchange holidays).';
+      out.kind = 'hours';
       out.text = /\b(forex|fx|currenc)/.test(t) ? fx + ' ' + stocks : stocks + ' ' + fx;
       out.blocks.push(section('Trading sessions now', rows));
       out.blocks.push(section('On FYNX', pageRows([{url: '/tools/market-hours.html', title: 'Market hours', category: 'Every exchange, in your time zone'}, {url: '/tools/market-holidays.html', title: 'Market holidays', category: 'Closures and early closes'}])));
@@ -241,6 +251,8 @@
       const topic = words(text).filter(w => !/^(news|headlines?|happening|going|moving|latest|stories|markets?)$/.test(w));
       const re = topic.length ? new RegExp('\\b(' + topic.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'i') : null;
       const items = await headlines(re, 6);
+      out.kind = 'news';
+      out.ctx.headlines = items.map(i => ({title: i.title, source: i.source, time: i.publishedAt}));
       out.text = items.length ? 'Here are the latest FYNX headlines' + (re ? ' on ' + topic.join(' ') : '') + '. Each opens as a FYNX brief.' : 'No FYNX headlines match that in the past 24 hours. Try a broader word, or open the newsroom.';
       if (items.length) out.blocks.push(section('FYNX headlines', newsRows(items)));
       out.blocks.push(section('On FYNX', pageRows([{url: '/news.html', title: 'Newsroom', category: 'Headlines, FYNX TV and podcasts'}, {url: '/news/your-news.html', title: 'Your News', category: 'Your topics and markets'}])));
@@ -254,12 +266,57 @@
       if (faq) { out.text = faq.text; out.blocks.push(section(faq.title, faq.links.map(([h, l]) => linkRow(h, l)).join(''))); }
       if (pages.length) { if (!out.text) out.text = 'Here’s what I found on FYNX.'; out.blocks.push(section(faq ? 'Related pages' : 'Pages on FYNX', pageRows(pages))); }
       if (!out.text) {
+        out.kind = 'miss';
         out.text = 'I couldn’t find that on FYNX yet. Try a market name (like gold or NVDA), a tool (like position size), a release (like CPI), or a trading term.';
         out.chips = ['Gold price and news', 'Position size calculator', 'When is the next CPI?', 'Contact support'];
       }
     }
     if (notes.length) out.text = notes.join(' ') + ' ' + out.text;
+    out.advice = advice;
     return out;
+  }
+
+  /* ------------------------------------------------------------------ AI explanations (fn/assistant.js) */
+  const AI_URL = /(^|\.)vercel\.app$/.test(location.hostname) ? '/fn/assistant.js' : 'https://fynxfinanceworld.vercel.app/fn/assistant.js';
+  const EXPLAIN = /^(why|how|explain|teach|help me (understand|with)|tell me (about|how|why)|can you explain|what (happens|would|if|causes|drives|moves|makes|affects)|what does .+ mean|what('s| is) the difference|is it (risky|safe|better|worth)|compare|should)\b|\b(vs\.?|versus|difference between|pros and cons|strateg(y|ies)|how (to|do|does|can|should|much should)|why (is|are|did|do|does|has|have)|impact of|affect(s|ed)? (the )?(market|price|stocks?|dollar|gold|rates?))\b/;
+  let aiState = null; // null = unknown, true/false after the first check
+  function aiEnabled() {
+    if (aiState !== null) return Promise.resolve(aiState);
+    try { const v = sessionStorage.getItem('fynx_ai_enabled'); if (v) { aiState = v === '1'; return Promise.resolve(aiState); } } catch {}
+    return fetch(AI_URL, {credentials: 'omit'}).then(r => r.ok ? r.json() : null).then(d => { aiState = !!d?.enabled; try { sessionStorage.setItem('fynx_ai_enabled', aiState ? '1' : '0'); } catch {} return aiState; }).catch(() => (aiState = false));
+  }
+  async function askAI(question, ctx) {
+    const history = log.slice(-7, -1).map(m => ({role: m.who === 'you' ? 'user' : 'assistant', text: m.text})).filter(m => m.text);
+    const ctl = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(25000) : undefined;
+    const r = await fetch(AI_URL, {method: 'POST', credentials: 'omit', headers: {'Content-Type': 'application/json'}, signal: ctl,
+      body: JSON.stringify({question, history, context: {...(ctx || {}), page: document.title.replace(/\s*\|.*$/, '')}})});
+    if (r.status === 503) { aiState = false; try { sessionStorage.setItem('fynx_ai_enabled', '0'); } catch {} }
+    if (!r.ok) return null;
+    const d = await r.json().catch(() => null);
+    return d?.text ? String(d.text) : null;
+  }
+  async function answer(text) {
+    const local = await answerLocal(text), t = norm(text);
+    const wants = local.kind === 'miss' || EXPLAIN.test(t) || (local.kind === 'pages' && t.split(' ').length > 4) || (local.advice && local.kind === 'market');
+    if (!wants || ['hours'].includes(local.kind) || !(await aiEnabled())) return local;
+    const ai = await askAI(text, local.ctx).catch(() => null);
+    if (!ai) return local;
+    const out = {...local, text: ai, ai: true};
+    if (local.kind === 'miss') { out.blocks = []; out.chips = ['Explain it more simply', 'Which FYNX tool helps with this?', 'What are the risks?']; }
+    else if (!out.chips?.length) out.chips = ['Explain it more simply', 'What are the risks?'];
+    return out;
+  }
+  /** Minimal, safe formatting for AI text: paragraphs, "- " lists and **bold**. Everything is escaped first. */
+  function rich(text) {
+    const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+    const out = []; let list = null;
+    for (const raw of String(text).replace(/\r/g, '').split('\n')) {
+      const line = raw.trim(), item = line.match(/^(?:[-*•]|\d+[.)])\s+(.*)$/);
+      if (item) { if (!list) { list = []; out.push(list); } list.push(inline(item[1])); continue; }
+      list = null;
+      if (line) out.push('<p>' + inline(line.replace(/^#+\s*/, '')) + '</p>');
+    }
+    return out.map(x => Array.isArray(x) ? '<ul>' + x.map(i => '<li>' + i + '</li>').join('') + '</ul>' : x).join('');
   }
 
   /* ------------------------------------------------------------------ chat UI */
@@ -270,15 +327,15 @@
   let root, body, input, busy = false;
   function bubble(m) {
     const html = m.who === 'you' ? '<div class="fa-msg fa-you">' + esc(m.text) + '</div>'
-      : '<div class="fa-msg fa-bot"><p>' + esc(m.text) + '</p>' + (m.blocks?.length ? '<div class="fr-rail fa-blocks">' + m.blocks.join('') + '</div>' : '') + (m.chips?.length ? '<div class="fa-chips">' + m.chips.map(c => '<button type="button" data-fa-ask="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>' : '') + '</div>';
+      : '<div class="fa-msg fa-bot' + (m.ai ? ' fa-ai' : '') + '">' + (m.ai ? '<span class="fa-ai-tag">✦ FYNX AI</span><div class="fa-rich">' + rich(m.text) + '</div><div class="fa-ai-foot"><span>AI answer · check important facts</span><button type="button" class="fa-copy" data-fa-copy>Copy</button></div>' : '<p>' + esc(m.text) + '</p>') + (m.blocks?.length ? '<div class="fr-rail fa-blocks">' + m.blocks.join('') + '</div>' : '') + (m.chips?.length ? '<div class="fa-chips">' + m.chips.map(c => '<button type="button" data-fa-ask="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>' : '') + '</div>';
     body.insertAdjacentHTML('beforeend', html);
   }
   function scrollEnd() { body.scrollTop = body.scrollHeight; }
   async function ask(q) {
-    q = String(q || '').trim().slice(0, 200); if (!q || busy) return;
+    q = String(q || '').trim().slice(0, 500); if (!q || busy) return;
     busy = true; input.value = '';
     const you = {who: 'you', text: q}; log.push(you); bubble(you);
-    body.insertAdjacentHTML('beforeend', '<div class="fa-msg fa-bot fa-typing" aria-label="Searching FYNX"><i></i><i></i><i></i></div>'); scrollEnd();
+    body.insertAdjacentHTML('beforeend', '<div class="fa-msg fa-bot fa-typing" aria-label="Thinking"><i></i><i></i><i></i><span>Checking FYNX data…</span></div>'); scrollEnd();
     let a;
     try { a = await answer(q); } catch { a = {text: 'Something went wrong while searching FYNX. Please try again.', blocks: [], chips: []}; }
     body.querySelector('.fa-typing')?.remove();
@@ -288,23 +345,36 @@
   }
   function build() {
     loadCss('/assets/css/fynx-rail.css?v=20261204-rail-3');
-    loadCss('/assets/css/fynx-assistant.css?v=20261204-assistant-1');
+    loadCss('/assets/css/fynx-assistant.css?v=20261205-assistant-2');
     root = document.createElement('div'); root.className = 'fa-root';
     root.innerHTML = '<button type="button" class="fa-launch" aria-expanded="false" aria-controls="fa-panel"><span aria-hidden="true">✦</span> Ask FYNX</button>'
-      + '<section id="fa-panel" class="fa-panel" role="dialog" aria-label="FYNX Assistant" hidden><div class="fa-head"><div><strong>FYNX Assistant</strong><small>Site help and market information from FYNX</small></div><button type="button" class="fa-close" aria-label="Close assistant">×</button></div>'
+      + '<section id="fa-panel" class="fa-panel" role="dialog" aria-label="FYNX Assistant" hidden><div class="fa-head"><div><strong>FYNX Assistant</strong><small>Site help and market information from FYNX</small></div><div class="fa-head-actions"><button type="button" class="fa-new" aria-label="Start a new chat" title="New chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="fa-close" aria-label="Close assistant" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></div>'
       + '<div class="fa-body" aria-live="polite"></div>'
-      + '<form class="fa-form"><label class="fa-sr" for="fa-input">Ask FYNX</label><input id="fa-input" autocomplete="off" maxlength="200" placeholder="Ask about a market, a page or a term…"><button type="submit" aria-label="Send">↑</button></form>'
-      + '<p class="fa-foot">Information only, not financial advice. Answers come from FYNX pages and data.</p></section>';
+      + '<form class="fa-form"><label class="fa-sr" for="fa-input">Ask FYNX</label><input id="fa-input" autocomplete="off" maxlength="500" placeholder="Ask about markets, finance or FYNX…" enterkeyhint="send"><button type="submit" aria-label="Send">↑</button></form>'
+      + '<p class="fa-foot">Information only, not financial advice. Uses FYNX data; AI answers can be wrong.</p></section>';
     document.body.append(root);
     body = root.querySelector('.fa-body'); input = root.querySelector('#fa-input');
     const panel = root.querySelector('.fa-panel'), launch = root.querySelector('.fa-launch');
-    const open = v => { panel.hidden = !v; launch.setAttribute('aria-expanded', String(v)); root.classList.toggle('is-open', v); if (v) { if (!body.childElementCount) { if (log.length) log.forEach(bubble); else bubble({who: 'bot', text: 'Hi, I’m the FYNX Assistant. Ask me about any market, page or trading term and I’ll show you what FYNX has.', chips: ['Gold price and news', 'When is the next CPI?', 'Is the forex market open?', 'Where is the position size calculator?']}); } knowledge(); scrollEnd(); input.focus(); } else launch.focus(); };
+    const open = v => { panel.hidden = !v; launch.setAttribute('aria-expanded', String(v)); root.classList.toggle('is-open', v); if (v) { if (!body.childElementCount) { if (log.length) log.forEach(bubble); else bubble({who: 'bot', text: 'Hi, I’m the FYNX Assistant. Ask me about any market, a trading idea you want explained, or where to find something on FYNX.', chips: ['Gold price and news', 'Why do rate cuts move stocks?', 'When is the next CPI?', 'Is the forex market open?']}); } knowledge(); scrollEnd(); input.focus(); } else launch.focus(); };
+    // Never sit on top of the floating "Download FYNX" app card: lift the launcher just above it while it is showing.
+    const lift = () => {
+      const d = document.getElementById('fynxDownload');
+      const r = d && !d.classList.contains('is-hidden') && getComputedStyle(d).display !== 'none' && getComputedStyle(d).visibility !== 'hidden' ? d.getBoundingClientRect() : null;
+      root.style.setProperty('--fa-lift', r && r.height > 0 ? Math.round(window.innerHeight - r.top + 12) + 'px' : '');
+    };
+    const card = document.getElementById('fynxDownload');
+    if (card) { new MutationObserver(lift).observe(card, {attributes: true, attributeFilter: ['class', 'style']}); window.addEventListener('resize', lift, {passive: true}); lift(); setTimeout(lift, 1500); }
     launch.addEventListener('click', () => open(panel.hidden));
     root.querySelector('.fa-close').addEventListener('click', () => open(false));
+    root.querySelector('.fa-new').addEventListener('click', () => { if (busy) return; log = []; save(); body.replaceChildren(); open(true); });
     root.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) open(false); });
     root.querySelector('.fa-form').addEventListener('submit', e => { e.preventDefault(); ask(input.value); });
-    body.addEventListener('click', e => { const c = e.target.closest('[data-fa-ask]'); if (c) ask(c.dataset.faAsk); });
+    body.addEventListener('click', e => {
+      const c = e.target.closest('[data-fa-ask]'); if (c) return ask(c.dataset.faAsk);
+      const cp = e.target.closest('[data-fa-copy]');
+      if (cp) { const txt = cp.closest('.fa-msg')?.querySelector('.fa-rich')?.innerText || ''; navigator.clipboard?.writeText(txt).then(() => { cp.textContent = 'Copied'; setTimeout(() => { cp.textContent = 'Copy'; }, 1500); }).catch(() => {}); }
+    });
   }
-  window.FynxAssistant = {answer, findMarkets, searchPages: (t, n) => searchPages(t, n), ask: q => { if (!root) build(); root.querySelector('.fa-launch').click(); return ask(q); }, _advice: ADVICE};
+  window.FynxAssistant = {answer, answerLocal, rich, findMarkets, searchPages: (t, n) => searchPages(t, n), ask: q => { if (!root) build(); root.querySelector('.fa-launch').click(); return ask(q); }, _advice: ADVICE};
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build, {once: true}); else build();
 })();
