@@ -154,8 +154,22 @@
           el('fibLevels').append(row);
         }
       }
+      const exportLink = el('fibLevelsExport');
+      if (exportLink) {
+        const rows = ['Type,Ratio (%),Price'];
+        for (const [type, levels] of [['Retracement', result.retracements], ['Extension', result.extensions]]) {
+          for (const level of levels) rows.push([type, Number((level.ratio * 100).toFixed(1)), price(level.price)].join(','));
+        }
+        exportLink.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(rows.join('\r\n') + '\r\n');
+        exportLink.hidden = false;
+      }
       renderPlan(entry, precision, price, percent);
     } catch (error) {
+      const exportLink = el('fibLevelsExport');
+      if (exportLink) {
+        exportLink.hidden = true;
+        exportLink.removeAttribute('href');
+      }
       el('fibPlan').hidden = true;
       el('fibError').textContent = error.message; el('fibError').hidden = false;
       el('zoneChip').textContent = 'Check inputs'; el('zoneTitle').textContent = 'No valid calculation';
