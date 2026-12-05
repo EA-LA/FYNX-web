@@ -264,3 +264,19 @@ body.dark-mode .lesson-tool-table.sm-table td.sm-open{color:#f97066}
 @media(max-width:380px){#vrBox .vr-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vr-table .vr-sub{font-size:11px}}
 .vr-table thead th{white-space:normal;vertical-align:bottom}
 @media(max-width:360px){.vr-table{font-size:12px}.vr-table .vr-sub{white-space:normal}}
+/* Breadth confirmation worksheet (site-qa run 144). */
+#brBox .br-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+#brBox .br-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+#brBox fieldset.br-set{margin:0 0 14px;padding:0;border:0;min-width:0}
+#brBox fieldset.br-set legend{padding:0 0 8px;font-weight:700}
+.br-hint{margin:8px 0 0!important;font-size:13px;color:var(--fynx-muted,#5c5c5c)}
+.br-table tbody th{white-space:normal;text-align:left}
+.br-table td:last-child,.br-table thead th:last-child{text-align:left}
+.br-table .br-sub,.br-ad .br-sub{display:block;font-size:12px;font-weight:500;color:var(--fynx-muted,#5c5c5c)}
+.br-table tr.br-diverge td:last-child{font-weight:700;color:#b42318}
+body.dark-mode .br-table tr.br-diverge td:last-child{color:#f97066}
+#brNote p{margin:10px 0 0}
+@media(max-width:600px){#brBox .br-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#brBox .br-list{grid-template-columns:1fr}}
+@media(max-width:400px){.lesson-tool-table.br-ad th:nth-child(4),.lesson-tool-table.br-ad td:nth-child(4){display:table-cell}.br-table th,.lesson-tool-table.br-table td,.br-ad th,.lesson-tool-table.br-ad td{padding:8px 3px}#brBox .lesson-tool-fields label{font-size:12px}#brBox .lesson-tool-fields input{padding:10px 8px}}
+@media(max-width:380px){#brBox .br-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:400px){.lesson-tool-table.br-table td{white-space:normal}.br-table{font-size:13px}.br-table tbody th{min-width:0;width:34%}.br-table .br-sub{font-size:11px}}
