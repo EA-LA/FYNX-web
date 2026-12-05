@@ -411,7 +411,7 @@
     .room-lots{margin-top:.7rem;display:grid;gap:.35rem}
     .room-custom{margin-top:1rem;max-width:24rem}
     .room-custom input:focus-visible{outline:2px solid var(--text-strong);outline-offset:2px}
-    #customMarginResult{overflow-wrap:anywhere}
+    #customMarginResult,#adverseMoveResult{overflow-wrap:anywhere}
     .room-lots div{font-size:.92rem;color:var(--text-soft)}
     .room-lots strong{color:var(--text)}
     .lev-table td.lev-you{font-weight:700}
@@ -662,6 +662,12 @@
           <p class="room-note" id="customMarginHelp">Enter your broker's threshold to estimate the adverse move for this trade. This local comparison is not included in scenario links.</p>
           <p class="room-note" id="customMarginResult" role="status"></p>
         </div>
+        <div class="field room-custom">
+          <label for="adverseMovePips">Test an adverse move (pips, optional)</label>
+          <input id="adverseMovePips" type="number" inputmode="decimal" min="0" step="any" aria-describedby="adverseMoveHelp" placeholder="e.g. 25">
+          <p class="room-note" id="adverseMoveHelp">See what a move against this trade would do to equity and margin, assuming other positions stay flat and the trade stays open. The scenario link does not include this value.</p>
+          <p class="room-note" id="adverseMoveResult" role="status"></p>
+        </div>
         <div class="room-note">Brokers set their own levels: 100% margin call and 50% stop-out are common, but check yours. Assumes margin and pip value stay at their opening values and ignores spread, swaps and commission.</div>
       </section>
 
@@ -819,9 +825,36 @@
     customMarginInput.addEventListener("input", renderCustomMargin);
     customMarginInput.addEventListener("change", renderCustomMargin);
 
+    const adverseMoveInput = document.getElementById("adverseMovePips");
+    const adverseMoveResult = document.getElementById("adverseMoveResult");
+    function renderAdverseMove(){
+      let message = "";
+      if (roomContext && (adverseMoveInput.value !== "" || adverseMoveInput.validity.badInput)) {
+        const pips = adverseMoveInput.valueAsNumber;
+        if (adverseMoveInput.validity.badInput || !Number.isFinite(pips) || pips < 0) {
+          message = "Enter zero or more pips.";
+        } else {
+          const { balance, pipValueUSD, totalUsedMargin } = roomContext;
+          const loss = pips * pipValueUSD;
+          const equity = balance - loss;
+          const free = equity - totalUsedMargin;
+          const level = (equity / totalUsedMargin) * 100;
+          if (![loss, equity, free, level].every(Number.isFinite)) {
+            message = "This move is outside the supported calculation range.";
+          } else {
+            message = `Modeled loss: ${formatCurrency(loss)}. Equity: ${formatCurrency(equity)}. ` +
+              `Free margin: ${formatCurrency(free)}. Margin level: ${formatPercent(level)}.`;
+          }
+        }
+      }
+      if (adverseMoveResult.textContent !== message) adverseMoveResult.textContent = message;
+    }
+    adverseMoveInput.addEventListener("input", renderAdverseMove);
+
     function renderRoom(ctx){
       const card = document.getElementById("roomCard");
       roomContext = ctx;
+      renderAdverseMove();
       if (!ctx){ card.hidden = true; renderCustomMargin(); return; }
       const { balance, existingUsedMargin, requiredMargin, totalUsedMargin, pipValueUSD, pipSize, entryPrice, lotSize } = ctx;
       const dp = priceDecimals(pipSize, entryPrice);
@@ -1067,6 +1100,7 @@
       document.getElementById("pipSize").value = "0.0001";
       document.getElementById("usedMarginExisting").value = "500";
       customMarginInput.value = "";
+      adverseMoveInput.value = "";
       calculateMargin();
     });
 
