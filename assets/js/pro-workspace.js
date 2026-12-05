@@ -233,8 +233,11 @@ function renderJournalDrawdown(area,result){
  section.append(list,node('p','Recovery is the first included trade that brought cumulative realized P/L back to the prior peak. Trade numbers follow the analysis order; the recorded day is not an execution time.'));
  area.append(section);
 }
-const journalUnit=result=>/^[A-Z]{3}$/.test(result?.journalCurrency?.unit||'')?result.journalCurrency.unit:null;
-const journalMoneyKeys=['netPL','expectancy','profitFactor','averageWin','averageLoss','payoffRatio','maxDrawdown','recentNetPL'];
+const journalUnit=result=>{
+ const unit=result?.journalCurrency?.unit;
+ return typeof unit==='string'&&/^[A-Z]{3}$/.test(unit)?unit:null;
+};
+const journalMoneyKeys=['netPL','expectancy','profitFactor','averageWin','averageLoss','payoffRatio','maxDrawdown','recentNetPL','netWithoutLargestWin','largestWinShareOfGrossWins'];
 function redactUnverifiedJournalMoney(result){
  const safe={...result,curve:[],maxDrawdownPeriod:{}};
  for(const key of journalMoneyKeys)if(Object.hasOwn(safe,key))safe[key]=null;
@@ -349,12 +352,12 @@ function render(result,simulationInput=null,historical=false){clearExportUrl();h
  const unit=selected==='analytics'?journalUnit(result):null;
  let shownNotice=result.notice;
  if(selected==='analytics'&&!unit){
-  if(historical&&!result.journalCurrency){
+  if(historical&&!Object.hasOwn(result,'journalCurrency')){
    area.append(node('p','Historical result. Its currency was not verified and the saved amounts are shown as originally recorded.'));
    if(typeof shownNotice==='string')shownNotice=shownNotice.replace(', in account currency','');
   }
   else if(result.trades!==0||!result.journalCurrency){
-   if(!result.journalCurrency)shownNotice='The currency for this run could not be verified. Monetary totals, session P/L and drawdown are withheld. Your Journal entries are unchanged.';
+   if(!result.journalCurrency||!shownNotice)shownNotice='The currency for this run could not be verified. Monetary totals, session P/L and drawdown are withheld. Your Journal entries are unchanged.';
    result=redactUnverifiedJournalMoney(result);
    if(shownNotice)area.append(node('p',shownNotice));
    shownNotice=null;
@@ -414,12 +417,14 @@ function renderJournalSnapshot(saved,createdAt){
   for(const [key,label,unit,deltaUnit] of [['trades','Trades with valid realized P/L','',''],['netPL','Net P/L','',''],['winRate','Win rate','%',' pp']]){
    const read=r=>Number.isFinite(r?.[key])&&(key!=='winRate'||r.trades>0)?r[key]:null;
    const monetary=key==='netPL';
-   const before=read(saved),after=monetary&&!currentUnit?null:read(current);
+   // Only genuinely legacy snapshots (no currency metadata at all) may show unverified saved money.
+   const before=monetary&&!savedUnit&&Object.hasOwn(saved,'journalCurrency')?null:read(saved),after=monetary&&!currentUnit?null:read(current);
    const hasDelta=before!==null&&after!==null&&(!monetary||!!sharedUnit);
    const digits=key==='winRate'?2:3;
    // The comparison applies its own percent and percentage-point units below.
    const format=v=>fmt(v,undefined,digits);
-   const diff=hasDelta?after-before:null;
+   const change=hasDelta?after-before:null;
+   const diff=Number.isFinite(change)?change:null;
    const tr=node('tr'),th=node('th',label);th.scope='row';
    const savedSuffix=monetary?(savedUnit?' '+savedUnit:' (historical currency unverified)'):unit;
    const currentSuffix=monetary&&currentUnit?' '+currentUnit:unit;
