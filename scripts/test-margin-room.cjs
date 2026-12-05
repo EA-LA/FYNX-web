@@ -314,3 +314,55 @@ test('custom threshold supports JPY precision and rejects an incomplete number',
     assert.match(output.textContent, /positive margin level/);
   } finally { dom.window.close(); }
 });
+
+test('adverse move estimates follow the last valid setup without changing opening metrics', async () => {
+  const { dom, window, get, copied } = await openMargin();
+  try {
+    const input = get('adverseMovePips');
+    const output = get('adverseMoveResult');
+    const set = value => { input.value = value; input.dispatchEvent(new window.Event('input')); };
+    assert.equal(input.form, null);
+    assert.equal(output.getAttribute('role'), 'status');
+    assert.equal(output.textContent, '');
+    set('0');
+    assert.match(output.textContent, /Modeled loss: \$0\.00.*Equity: \$5,000\.00.*Free margin: \$833\.33.*Margin level: 120\.00%/);
+    set('25.5');
+    assert.match(output.textContent, /Modeled loss: \$255\.00.*Equity: \$4,745\.00.*Free margin: \$578\.33.*Margin level: 113\.88%/);
+    assert.equal(get('marginLevelValue').textContent, '120.00%');
+    get('shareScenarioBtn').click();
+    assert.equal(new URL(copied[0]).searchParams.has('adverseMovePips'), false);
+    set('501');
+    assert.match(output.textContent, /Equity: -\$10\.00.*Free margin: -\$4,176\.67.*Margin level: -0\.24%/);
+    set('-5');
+    assert.match(output.textContent, /zero or more/);
+    set('1e308');
+    assert.match(output.textContent, /outside the supported/);
+    set('');
+    assert.equal(output.textContent, '');
+    set('10');
+    get('leverage').value = '50';
+    get('leverage').dispatchEvent(new window.Event('input', { bubbles: true }));
+    assert.equal(output.textContent, '');
+    assert.equal(get('roomCard').hidden, true);
+    get('calculateBtn').click();
+    assert.match(output.textContent, /Free margin: \$2,200\.00.*181\.48%/);
+    get('resetBtn').click();
+    assert.equal(input.value, '');
+    assert.equal(output.textContent, '');
+  } finally { dom.window.close(); }
+});
+
+test('adverse move uses the conversion basis and rejects incomplete numeric edits', () => {
+  const { dom, doc } = runLev({ pairType: 'usdBase', accountBalance: '10000', lotSize: '2', entryPrice: '150.25', leverage: '100', pipSize: '0.01', usedMarginExisting: '0' });
+  try {
+    const input = doc.getElementById('adverseMovePips');
+    const output = doc.getElementById('adverseMoveResult');
+    input.value = '20';
+    input.dispatchEvent(new dom.window.Event('input'));
+    assert.match(output.textContent, /Modeled loss: \$266\.22.*Equity: \$9,733\.78.*Free margin: \$7,733\.78.*Margin level: 486\.69%/);
+    input.value = '';
+    Object.defineProperty(input, 'validity', { configurable: true, value: { badInput: true } });
+    input.dispatchEvent(new dom.window.Event('input'));
+    assert.match(output.textContent, /zero or more/);
+  } finally { dom.window.close(); }
+});
