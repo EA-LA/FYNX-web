@@ -80,10 +80,15 @@ html[data-theme=dark] .hd-tone-riskon { color: #72d5a5; } html[data-theme=dark] 
 .hd-gauge { position: relative; height: 8px; margin: 10px 0 3px; background: linear-gradient(90deg, #ce2934, #d79a12 50%, #1d9e62); }
 .hd-gauge span { position: absolute; top: -4px; width: 4px; height: 16px; margin-left: -2px; background: var(--terminal-text); outline: 2px solid var(--terminal-bg); }
 .hd-scale { display: flex; justify-content: space-between; font-size: 10px; color: var(--terminal-muted); }
-.hd-tone-list { list-style: none; margin: 10px 0 0; padding: 0; }
-.hd-tone-list li { display: grid; grid-template-columns: 98px minmax(0, 1fr) 62px; align-items: center; gap: 8px; padding: 3px 0; font-size: 11px; }
-.hd-tone-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--terminal-muted); }
-.hd-tone-list b { text-align: right; font: 600 11px ui-monospace, SFMono-Regular, Consolas, monospace; }
+.hd-tone-list { list-style: none; margin: 10px 0 0; padding: 0; container-type: inline-size; }
+.hd-tone-list li { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, max-content); align-items: center; gap: 8px; padding: 3px 0; font-size: .75rem; line-height: 1.4; }
+.hd-tone-name { min-width: 0; overflow-wrap: anywhere; color: var(--terminal-muted); }
+.hd-tone-list b { min-width: 0; text-align: right; overflow-wrap: anywhere; font: 600 .75rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; }
+@container (max-width: 15rem) {
+  .hd-tone-list li { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 4px; padding: 5px 0; }
+  .hd-tone-list .hd-div { grid-column: 1 / -1; grid-row: 2; }
+  .hd-tone-list b { grid-column: 2; grid-row: 1; }
+}
 .hd-div { position: relative; height: 6px; background: var(--terminal-panel); }
 .hd-div::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--terminal-line); }
 .hd-div i { position: absolute; top: 0; bottom: 0; }
