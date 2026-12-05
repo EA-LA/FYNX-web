@@ -201,7 +201,7 @@
     function render(persist) {
       const x = readInputs(raw());
       const status = f('srStatus'), out = f('srResult');
-      if (x.error) { status.textContent = x.error; status.hidden = false; out.hidden = true; return; }
+      if (x.error) { status.textContent = x.error; status.hidden = false; out.hidden = true; if (persist) f('srSaveMsg').textContent = 'Current inputs are not saved.'; return; }
       status.hidden = true; out.hidden = false;
       const r = analyse(x);
       const top1 = r.rows[r.w1.top[0]];
@@ -246,7 +246,12 @@
       });
     });
     const clear = f('srClear');
-    if (clear) clear.addEventListener('click', () => { FIELDS.forEach((k) => { f(id(k)).value = ''; }); f('srB1').focus(); render(true); });
+    if (clear) clear.addEventListener('click', () => {
+      FIELDS.forEach((k) => { f(id(k)).value = ''; });
+      f('srB1').focus();
+      render(false);
+      f('srSaveMsg').textContent = saveState(store, raw()) ? 'Saved inputs cleared in this browser.' : 'Inputs cleared on screen only; browser storage could not be updated.';
+    });
     render(false);
   }
 
