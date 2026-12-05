@@ -229,3 +229,15 @@ body.dark-mode .lesson-tool-table.sm-table td.sm-open{color:#f97066}
 @media(max-width:600px){#porBox .lesson-tool-fields{grid-template-columns:1fr 1fr}}
 @media(max-width:440px){.por-table{font-size:12px}.por-table th,.lesson-tool-table.por-table td{padding:8px 3px}.por-table tbody th{min-width:4em}}
 @media(max-width:360px){.por-table{font-size:11px}.por-table th,.lesson-tool-table.por-table td{padding:8px 2px}.por-table tbody th{min-width:0}}
+/* Yield curve move worksheet (site-qa run 141): before/after yields side by side on every screen. */
+#ycBox fieldset.yc-set{margin:0 0 14px;padding:0;border:0;min-width:0}
+#ycBox fieldset.yc-set legend{padding:0 0 8px;font-size:14px;font-weight:700}
+#ycBox fieldset.yc-set .lesson-tool-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#ycBox fieldset.yc-set:last-of-type .lesson-tool-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lesson-tool-table.yc-table th:nth-child(4),.lesson-tool-table.yc-table td:nth-child(4){display:table-cell}
+.yc-table thead th{white-space:normal;vertical-align:bottom}
+.yc-table tbody th{white-space:normal;min-width:9em}
+.yc-table .yc-sub{display:block;font-size:12px;font-weight:500;color:var(--fynx-muted,#5c5c5c)}
+#ycNote p{margin:10px 0 0}
+@media(max-width:440px){.yc-table{font-size:12px}.yc-table th,.lesson-tool-table.yc-table td{padding:8px 3px}.yc-table tbody th{min-width:7em}#ycBox fieldset.yc-set .lesson-tool-fields{gap:8px}#ycBox .lesson-tool-fields input{padding:10px 8px}}
+@media(max-width:360px){.yc-table tbody th{min-width:6em}.yc-table .yc-sub{font-size:11px}}
