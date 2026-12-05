@@ -285,12 +285,13 @@ test('overlong subscription history fails closed at the bounded page limit',asyn
 
 test('paid Journal Intelligence groups valid realized trades by their recorded session',async()=>{
  const h=harness({paid:true});
- const history=[['Asia',5],[' london ',12],['London',0],['New York','10'],['NY',-5],['Other',4],['',-2],['unrecognized',1],['Asia',null],['London','']];
+ const history=[['Asia',5],[' london ',12],['London',0],['Overlap',12],[' overlap ',-3],['New York','10'],['NY',-5],['Other',4],['',-2],['unrecognized',1],['Asia',null],['London','']];
  history.forEach(([session,pl],i)=>h.data.set('users/owner/trades/session-'+i,{session,pl,dateTs:i+1,currency:'USD'}));
  const {result}=await h.call({action:'run',product:'analytics'});
  assert.deepEqual(JSON.parse(JSON.stringify(result.rows)),[
   {session:'Asia',trades:1,winRatePercent:100,netPL:5},
   {session:'London',trades:2,winRatePercent:50,netPL:12},
+  {session:'Overlap',trades:2,winRatePercent:50,netPL:9},
   {session:'New York',trades:2,winRatePercent:50,netPL:5},
   {session:'Other',trades:1,winRatePercent:100,netPL:4},
   {session:'Unclassified',trades:2,winRatePercent:50,netPL:-1}
@@ -517,13 +518,13 @@ test('unverified recovered checkout on a later page blocks all expiration and re
 
 test('paid Journal callable also withholds session amounts when the overall Journal mixes currencies',async()=>{
  const h=harness({paid:true});
- const rows=[{session:'London',dateTs:1,pl:100,currency:'USD'},{session:'New York',dateTs:2,pl:-100,currency:'JPY'}];
+ const rows=[{session:'London',dateTs:1,pl:100,currency:'USD'},{session:'Overlap',dateTs:2,pl:8,currency:'USD'},{session:'New York',dateTs:3,pl:-100,currency:'JPY'}];
  rows.forEach((row,i)=>h.data.set('users/owner/trades/mixed-'+i,row));
  const stored=()=>[...h.data].filter(([key])=>key.startsWith('users/owner/trades/')||key.startsWith('fynxConsumerLive/owner/saved/'));
  const before=stored();
  const {result}=await h.call({action:'run',product:'analytics'});
  assert.deepEqual(JSON.parse(JSON.stringify(result.rows)),[
-  {session:'London',trades:1,winRatePercent:100,netPL:null},{session:'New York',trades:1,winRatePercent:0,netPL:null}
+  {session:'London',trades:1,winRatePercent:100,netPL:null},{session:'Overlap',trades:1,winRatePercent:100,netPL:null},{session:'New York',trades:1,winRatePercent:0,netPL:null}
  ]);
  assert.equal(result.netPL,null);
  assert.equal(result.maxDrawdown,null);
