@@ -1,0 +1,40 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+const window = {};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/js/terminal/factorloop.js'), 'utf8'), {window});
+const T = {
+  QuantLab: {}, QuantResearch: {ui: {}}, finite: Number.isFinite, store: {get() {}},
+  PANELS: {}, PANEL_DESC: {}, LINK_LABEL: {}, RENDER: {}, EXTRA_GROUPS: []
+};
+window.FynxTerminalPlugins[0](T);
+const {validationByYear} = T.FactorLoop;
+
+test('group by the last trading date, sort newest first and average each signed IC equally', () => {
+  const rows = Object.freeze([
+    {from: '2025-12-22', through: '2026-01-21', ic: -0.4, n: 25},
+    {from: '2024-12-02', through: '2024-12-31', ic: 0.125, n: 30},
+    {from: '2026-05-12', through: '2026-06-10', ic: 0.2, n: 50},
+    {from: '2025-01-01', through: '2025-02-01', ic: 0, n: 43}
+  ].map(Object.freeze));
+  const s = validationByYear(rows);
+  assert.deepEqual(JSON.parse(JSON.stringify(s)), [
+    {year: '2026', count: 2, positive: 1, zero: 0, negative: 1, meanIc: -0.1},
+    {year: '2025', count: 1, positive: 0, zero: 1, negative: 0, meanIc: 0},
+    {year: '2024', count: 1, positive: 1, zero: 0, negative: 0, meanIc: 0.125}
+  ]);
+  assert.equal(rows[0].from, '2025-12-22');
+});
+
+test('do not invent years or correlation metrics for unusable rows', () => {
+  const s = validationByYear([
+    {through: '2026-02-30', ic: 0.2}, {through: '2026-01-02', ic: NaN},
+    {through: '2026-01-03', ic: 1.1}, {through: '2026-12-01', ic: '0'},
+    {through: '2026', ic: 0}, {ic: -1}, {through: '2024-02-29', ic: -0}
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(s)), [{year: '2024', count: 1, positive: 0, zero: 1, negative: 0, meanIc: 0}]);
+  assert.equal(validationByYear([]).length, 0);
+});
