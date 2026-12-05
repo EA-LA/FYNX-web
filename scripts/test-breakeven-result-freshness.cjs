@@ -26,7 +26,7 @@ function fixture() {
     });
     return node;
   };
-  for (const id of [...Object.keys(defaults), 'be', 'cost', 'pips', 'statusBox', 'calculationStatus', 'beMoves', 'beMovesBody', 'customExit', 'customExitResult']) {
+  for (const id of [...Object.keys(defaults), 'be', 'cost', 'pips', 'statusBox', 'calculationStatus', 'beMoves', 'beMovesBody', 'customExit', 'customExitResult', 'targetProfit', 'targetProfitResult']) {
     const handlers = { input: [], change: [] };
     if (id === 'beMoves' || id === 'beMovesBody') { elements[id] = makeNode('div'); continue; }
     const el = {
@@ -232,4 +232,46 @@ test('custom exit rejects malformed, nonpositive and overflowing input without s
   assert.match(f.elements.customExitResult.textContent, /outside the supported calculation range/);
   f.edit('customExit', '');
   assert.match(f.elements.customExitResult.textContent, /Enter an exit price/);
+});
+
+test('profit target includes costs and position size for long and short trades', () => {
+  const f = fixture();
+  f.context.calc();
+  f.edit('targetProfit', '100');
+  assert.match(f.elements.targetProfitResult.textContent, /1\.10117 \(11\.7 favorable pips/);
+  f.edit('type', 'sell', 'change');
+  assert.match(f.elements.targetProfitResult.textContent, /Enter a profit target/);
+  f.context.calc();
+  assert.match(f.elements.targetProfitResult.textContent, /1\.09883 \(11\.7 favorable pips/);
+  f.edit('lot', '2');
+  f.context.calc();
+  assert.match(f.elements.targetProfitResult.textContent, /1\.09937 \(6\.35 favorable pips/);
+});
+
+test('profit target uses JPY precision, validates input, and clears on reset', () => {
+  const f = fixture();
+  f.edit('entry', '150');
+  f.edit('pipSize', '0.01');
+  f.edit('pipValue', '5');
+  f.context.calc();
+  f.edit('targetProfit', '100');
+  assert.match(f.elements.targetProfitResult.textContent, /150\.224 \(22\.4 favorable pips/);
+  for (const invalid of ['0', '-1', 'Infinity']) {
+    f.edit('targetProfit', invalid);
+    assert.match(f.elements.targetProfitResult.textContent, /positive, finite/);
+  }
+  f.elements.targetProfit.validity.badInput = true;
+  f.edit('targetProfit', '');
+  assert.match(f.elements.targetProfitResult.textContent, /positive, finite/);
+  f.elements.targetProfit.validity.badInput = false;
+  f.edit('targetProfit', '');
+  assert.match(f.elements.targetProfitResult.textContent, /Enter a profit target/);
+  f.edit('type', 'sell');
+  f.context.calc();
+  f.edit('targetProfit', '1000000');
+  assert.match(f.elements.targetProfitResult.textContent, /supported positive price range/);
+  f.context.resetCalc();
+  assert.equal(f.elements.targetProfit.value, '');
+  assert.match(f.elements.targetProfitResult.textContent, /Enter a profit target/);
+  assert.match(page, /id="targetProfitResult" role="status" aria-live="polite"/);
 });

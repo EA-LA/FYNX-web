@@ -251,6 +251,12 @@
           </div>
           <div class="be-note">Example moves from your entry, not forecasts. Net = pips moved × pip value × lots − spread − commission. Swaps and slippage are not included.</div>
           <div class="be-custom-exit">
+            <label for="targetProfit">Target net profit ($)</label>
+            <input id="targetProfit" type="number" inputmode="decimal" min="0" step="any" autocomplete="off" placeholder="e.g. 100" aria-describedby="targetProfitHelp">
+            <p class="be-note" id="targetProfitHelp">Optional hypothetical target after the modeled spread and commission. The exit price is approximate and rounded to the displayed precision; not an executable quote or part of the shared scenario link.</p>
+            <p id="targetProfitResult" role="status" aria-live="polite" aria-atomic="true">Enter a profit target to estimate the required exit price.</p>
+          </div>
+          <div class="be-custom-exit">
             <label for="customExit">Test your own exit price</label>
             <input id="customExit" type="number" inputmode="decimal" min="0" step="any" autocomplete="off" placeholder="e.g. 1.10200" aria-describedby="customExitHelp">
             <p class="be-note" id="customExitHelp">Optional hypothetical exit, using the calculated trade and the same spread and commission. Not a live quote or part of the shared scenario link.</p>
@@ -282,6 +288,7 @@
 <script>
 function clearResults(message = "Inputs changed. Calculate again."){
   customExitPlan = null;
+  document.getElementById("targetProfitResult").textContent = "Enter a profit target to estimate the required exit price.";
   document.getElementById("customExitResult").textContent = "Enter an exit price to estimate your net result.";
   for(const id of ["be", "cost", "pips"]){
     document.getElementById(id).textContent = "—";
@@ -333,6 +340,37 @@ function renderCustomExit(){
 
 document.getElementById("customExit").addEventListener("input", renderCustomExit);
 
+function renderTargetProfit(){
+  const field = document.getElementById("targetProfit");
+  const result = document.getElementById("targetProfitResult");
+  if(!customExitPlan || (!field.value && !field.validity.badInput)){
+    result.textContent = "Enter a profit target to estimate the required exit price.";
+    return;
+  }
+  const target = Number(field.value);
+  if(field.validity.badInput || !Number.isFinite(target) || target <= 0){
+    result.textContent = "Enter a positive, finite profit target.";
+    return;
+  }
+  const {type, entry, pipSize, pipValue, totalCost} = customExitPlan;
+  const pips = (target + totalCost) / pipValue;
+  const exit = entry + (type === "buy" ? 1 : -1) * pips * pipSize;
+  if(!Number.isFinite(pips) || !Number.isFinite(exit) || pips <= 0){
+    result.textContent = "This target is outside the supported calculation range.";
+    return;
+  }
+  const digits = pipSize === 0.01 ? 3 : 5;
+  const roundedExit = exit.toFixed(digits);
+  if(exit <= 0 || Number(roundedExit) <= 0){
+    result.textContent = "This target requires an exit at or below the supported positive price range.";
+    return;
+  }
+  const move = pips < 0.0001 ? "less than 0.0001" : pips.toLocaleString("en-US", {maximumFractionDigits:4});
+  result.textContent = "Approximate exit price: " + roundedExit + " (" + move + " favorable pips from entry).";
+}
+
+document.getElementById("targetProfit").addEventListener("input", renderTargetProfit);
+
 function renderMoves(type, entry, pipSize, pipValue, totalCost, pipsNeeded, digits){
   const body = document.getElementById("beMovesBody");
   body.textContent = "";
@@ -360,6 +398,7 @@ function renderMoves(type, entry, pipSize, pipValue, totalCost, pipsNeeded, digi
   document.getElementById("beMoves").hidden = false;
   customExitPlan = {type, entry, pipSize, pipValue, totalCost};
   renderCustomExit();
+  renderTargetProfit();
 }
 
 for(const id of ["type", "entry", "lot", "spread", "commission", "pipSize", "pipValue"]){
@@ -436,6 +475,7 @@ function resetCalc(){
   document.getElementById("pipValue").value = "10";
 
   document.getElementById("customExit").value = "";
+  document.getElementById("targetProfit").value = "";
   clearResults("Inputs reset. Calculate to update results.");
 }
 
