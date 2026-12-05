@@ -241,3 +241,15 @@ body.dark-mode .lesson-tool-table.sm-table td.sm-open{color:#f97066}
 #ycNote p{margin:10px 0 0}
 @media(max-width:440px){.yc-table{font-size:12px}.yc-table th,.lesson-tool-table.yc-table td{padding:8px 3px}.yc-table tbody th{min-width:7em}#ycBox fieldset.yc-set .lesson-tool-fields{gap:8px}#ycBox .lesson-tool-fields input{padding:10px 8px}}
 @media(max-width:360px){.yc-table tbody th{min-width:6em}.yc-table .yc-sub{font-size:11px}}
+/* Sector relative strength worksheet (site-qa run 142): name + two windows side by side on every screen. */
+#srBox fieldset.sr-set{margin:0 0 12px;padding:0;border:0;min-width:0}
+#srBox fieldset.sr-set legend{padding:0 0 6px;font-size:14px;font-weight:700}
+#srBox fieldset.sr-sector .lesson-tool-fields{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+#srBox fieldset.sr-bench .lesson-tool-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sr-table thead th{white-space:normal;vertical-align:bottom}
+.sr-table tbody th{white-space:normal;min-width:7em;overflow-wrap:anywhere}
+.sr-table .sr-sub{display:block;font-size:12px;font-weight:500;color:var(--fynx-muted,#5c5c5c)}
+#srBox.sr-one .sr-table th:nth-child(3),#srBox.sr-one .sr-table td:nth-child(3){display:none}
+#srNote p{margin:10px 0 0}
+@media(max-width:440px){.sr-table{font-size:13px}.sr-table th,.lesson-tool-table.sr-table td{padding:8px 4px}.sr-table tbody th{min-width:5em}#srBox fieldset.sr-set .lesson-tool-fields{gap:8px}#srBox .lesson-tool-fields input{padding:10px 8px}#srBox .lesson-tool-fields label{font-size:12px}}
+@media(max-width:360px){.sr-table .sr-sub{font-size:11px;white-space:normal}.sr-table th,.lesson-tool-table.sr-table td{padding:8px 3px}}
