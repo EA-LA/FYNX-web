@@ -367,3 +367,78 @@ for (const width of [1365, 390]) {
     } finally { await ctx.close(); }
   });
 }
+
+function factorYearsFixture() {
+  const symbols = 'AAPL MSFT NVDA AVGO ORCL ADBE CRM AMD CSCO INTC QCOM TXN IBM ACN GOOGL META NFLX DIS AMZN TSLA HD MCD SBUX PG KO PEP WMT COST JPM BAC WFC GS V MA BRK-B UNH LLY JNJ MRK ABBV TMO ABT XOM CVX CAT GE BA HON LIN NEE'.split(' ');
+  const dates = [];
+  for (let t = Date.UTC(2021, 9, 18); dates.length < 1210; t += 86400000) {
+    const d = new Date(t);
+    if (d.getUTCDay() % 6 !== 0) dates.push(d.toISOString().slice(0, 10));
+  }
+  const series = Object.fromEntries(symbols.map((sym, k) => {
+    let px = 100 + k, state = 65213 + 427 * k;
+    return [sym, dates.map((_, i) => {
+      state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+      return px *= Math.exp(0.0007 + 0.012 * Math.sin(i / 19 + k) + 0.018 * (state / 2 ** 32 - 0.5));
+    })];
+  }));
+  return {dates, series};
+}
+
+for (const width of [1365, 390]) {
+  const phone = width === 390;
+  test(`FACTORLOOP compares the same unseen windows by end year at ${width}px`, async () => {
+    const {ctx, page, prices, errors} = await boot({width, phone, closes: factorYearsFixture(), plan: {tier:'pro', used:0},
+      storage: {'fx-term-factorloop': JSON.stringify({seed:123, rounds:3})}});
+    try {
+      await command(page, phone ? 'FACTORLAB' : 'FACTORLOOP');
+      const existing = page.getByText(/^Show \d+ validation windows$/);
+      await existing.waitFor({timeout: 10000});
+      const before = [...prices], charges = await page.evaluate(() => window.__optimCharges);
+      assert.ok(before.length > 0);
+      assert.equal(charges.filter(c => c.key.startsWith('Factor research loop|')).length, 1);
+      const annual = page.getByText('Compare validation by year', {exact: true});
+      await annual.waitFor({timeout: 3500});
+      await (phone ? annual.tap() : annual.press('Enter'));
+      const summary = page.getByRole('table', {name: 'Winning factor validation by end year'});
+      await summary.waitFor();
+      const area = summary.locator('..');
+      assert.equal(await area.evaluate(n => n.tabIndex === 0 && n.getBoundingClientRect().right <= innerWidth + 1), true);
+      await (phone ? existing.tap() : existing.press('Enter'));
+      const raw = page.getByRole('table', {name: 'Winning factor validation windows'});
+      const expected = await raw.locator('tbody tr').evaluateAll(rows => {
+        const groups = new Map();
+        for (const row of rows) {
+          const [,end,,ic] = [...row.cells].map(c => c.textContent);
+          const year = end.slice(0, 4), value = Number(ic.replace('−', '-'));
+          const g = groups.get(year) || [];
+          g.push(value); groups.set(year,g);
+        }
+        return [...groups.entries()].sort(([a],[b])=>b.localeCompare(a));
+      });
+      assert.ok(expected.length >= 2);
+      const data = await summary.locator('tbody tr').evaluateAll(rows => rows.map(r=>[...r.cells].map(c=>c.textContent)));
+      assert.equal(data.length,expected.length);
+      for (let i=0;i<data.length;i++) {
+        const [year, count, pos, zero, neg, avg] = data[i], [wanted, values] = expected[i];
+        assert.equal(year,wanted);
+        assert.equal(+count,values.length);
+        assert.equal(+pos + +zero + +neg,+count);
+        // Window ICs in the original table already round to 3 decimals; the group uses full precision.
+        assert.ok(Math.abs(Number(avg.replace('−','-')) - values.reduce((a,b)=>a+b,0)/values.length) < 0.0011);
+      }
+      assert.deepEqual(prices,before);
+      assert.deepEqual(await page.evaluate(() => window.__optimCharges),charges);
+      assert.deepEqual(errors,[]);
+    } finally { await ctx.close(); }
+  });
+  test(`FACTORLOOP with exhausted access exposes no yearly results or closes at ${width}px`, async () => {
+    const {ctx, page, prices} = await boot({width, phone, closes: factorYearsFixture(), plan: {tier:'free', used:5}});
+    try {
+      await command(page, 'FACTORLOOP');
+      await page.locator('#fx-page-body .fxp-lock').waitFor({timeout:5000});
+      assert.equal(await page.getByText('Compare validation by year',{exact:true}).count(),0);
+      assert.deepEqual(prices,[]);
+    } finally { await ctx.close(); }
+  });
+}

@@ -168,6 +168,49 @@
     download.style.minHeight = '44px'; row.append(download, status);
     return row;
   }
+  function validationByYear(windows) {
+    const groups = new Map();
+    for (const {through, ic} of windows) {
+      if (typeof through !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(through) || !finite(ic) || Math.abs(ic) > 1) continue;
+      const end = new Date(through + 'T00:00:00Z');
+      if (!finite(end.getTime()) || end.toISOString().slice(0, 10) !== through) continue;
+      const year = through.slice(0, 4);
+      if (!groups.has(year)) groups.set(year, {year, count: 0, positive: 0, zero: 0, negative: 0, sum: 0});
+      const row = groups.get(year);
+      row.count++; row.sum += ic;
+      row[ic > 0 ? 'positive' : ic < 0 ? 'negative' : 'zero']++;
+    }
+    return [...groups.values()].sort((a, b) => b.year.localeCompare(a.year))
+      .map(({sum, ...row}) => ({...row, meanIc: sum / row.count}));
+  }
+  function annualValidation(windows) {
+    const details = el('details'), summary = el('summary', '', 'Compare validation by year');
+    summary.style.cssText = 'min-height:44px;align-content:center;cursor:pointer';
+    details.append(summary, note('Held-out windows are grouped by their ending year, even if they started in December. Mean rank IC gives every window equal weight. Partial years may have fewer windows; IC measures ranking, not profit.'));
+    const rows = validationByYear(windows);
+    if (!rows.length) {
+      details.append(note('No held-out windows had both a verified end date and a finite rank IC.'));
+      return details;
+    }
+    const scroller = el('div');
+    scroller.style.cssText = 'min-width:0;max-width:100%;overflow:auto';
+    scroller.tabIndex = 0; scroller.setAttribute('role', 'region');
+    scroller.setAttribute('aria-label', 'Scroll validation years');
+    const table = el('table', 'fx-ql-tbl'), head = el('thead'), headings = el('tr'), body = el('tbody');
+    table.setAttribute('aria-label', 'Winning factor validation by end year');
+    for (const label of ['End year', 'Windows', 'Positive IC', 'Zero IC', 'Negative IC', 'Mean rank IC']) {
+      const th = el('th', '', label); th.scope = 'col'; headings.append(th);
+    }
+    for (const row of rows) {
+      const tr = el('tr'), year = el('th', '', row.year); year.scope = 'row';
+      tr.append(year, ...[row.count, row.positive, row.zero, row.negative, num(row.meanIc, 3)].map(value => el('td', '', String(value))));
+      body.append(tr);
+    }
+    head.append(headings); table.append(head, body); scroller.append(table); details.append(scroller);
+    const skipped = windows.length - rows.reduce((n, row) => n + row.count, 0);
+    if (skipped) details.append(note(`${skipped} window${skipped === 1 ? '' : 's'} without a valid end date or rank IC not counted.`));
+    return details;
+  }
   function evidenceCard(r) {
     const details = el('details', 'fx-factor-evidence'), summary = el('summary', '', `Show ${r.evidence.length} validation windows`);
     summary.style.cssText = 'min-height:44px;align-content:center;cursor:pointer';
@@ -186,7 +229,7 @@
     details.append(summary, scroller);
     return card('WINNER · VALIDATION BY WINDOW',
       note('Later data only. Each row compares the factor ranking on one date with returns over the next 21 trading days. The spread is the difference in average log return between the two groups, before costs.'),
-      ...(r.evidence.length ? [validationExport(r), details, note('CSV includes this loop’s seed, rounds and winning formula. Long–short log spreads are decimal values before costs (0.01 = 1 log percentage point).')] : [note('No validation windows had enough stocks.')]));
+      ...(r.evidence.length ? [validationExport(r), details, annualValidation(r.evidence), note('CSV includes this loop’s seed, rounds and winning formula. Long–short log spreads are decimal values before costs (0.01 = 1 log percentage point).')] : [note('No validation windows had enough stocks.')]));
   }
   async function renderPage(host) {
     PG.setHead('FACTORLOOP', 'Automated factor research loop', 'Propose, implement, evaluate, feed back: a research loop in the spirit of RD-Agent(Q) on 50 US stocks, then one honest test on unseen years');
@@ -229,5 +272,5 @@
   T.PANELS.factorloop = ['FACTORLOOP', 'Factor research loop', 'factorloop']; T.PANEL_DESC.factorloop = 'RD-Agent-style propose → test → feedback, then unseen years'; T.LINK_LABEL.factorloop = 'Full'; T.RENDER.factorloop = renderPanel;
   if (PG) { for (const n of ['factorloop', 'rdagent', 'factorlab']) { T.premium?.(n, 'ai', 'Factor research loop', ['factorloop']); PG.add(n, 'Factor research loop', renderPage); } T.PAGE_NAMES.push('FACTORLOOP', 'RDAGENT', 'FACTORLAB'); }
   const grp = T.EXTRA_GROUPS.find(g => g[0] === 'AI lab'); if (grp) grp[1].push('factorloop'); else T.EXTRA_GROUPS.push(['AI lab', ['factorloop']]);
-  T.FactorLoop = {FAM, prepare, evaluate, loop, spearman, rank, keyOf, sayOf, validationCsv};
+  T.FactorLoop = {FAM, prepare, evaluate, loop, spearman, rank, keyOf, sayOf, validationCsv, validationByYear};
 });
