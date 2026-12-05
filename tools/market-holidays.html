@@ -942,8 +942,7 @@
       year: defaultYear,
       highImpactOnly: false,
       view: "list",
-      month: 0,
-      now: new Date()
+      month: 0
     };
 
     /* ------------------------------ DOM refs ------------------------------ */
@@ -1040,7 +1039,8 @@
 
     /* ------------------------------ Render: header next ------------------------------ */
     function renderNext(items = filtered()) {
-      const today = startOfDay(state.now);
+      // Read the clock at render time: background tabs can delay the refresh timer.
+      const today = startOfDay(new Date());
       const n = items.find(h => h.date >= today);
       if (!n) { nextWrap.style.display = "none"; return; }
 
@@ -1305,7 +1305,7 @@
       setView("list");
       render();
 
-      setInterval(() => { state.now = new Date(); renderNext(); }, 15000);
+      setInterval(renderNext, 15000);
     }
     init();
   </script>
