@@ -178,6 +178,6 @@ module.exports = {
   '/learn/lessons/indices/breadth-confirmation-checklist.html': {
     toc: ['brBox', 'Try the numbers'],
     html: breadthHTML,
-    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261205-site-qa-144"><script src="/assets/js/breadth-check.js?v=20261205-site-qa-144" defer></script>',
+    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261205-site-qa-144"><script src="/assets/js/breadth-check.js?v=20261205-storage-1" defer></script>',
   },
 };
