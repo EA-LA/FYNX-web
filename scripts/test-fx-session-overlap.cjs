@@ -211,3 +211,48 @@ test('next overlap keeps the date and clears calendar export when no later windo
   p.id('fx-overlap-next').click();
   assert.match(p.id('fx-overlap-result').textContent, /Choose two different sessions/);
 });
+
+test('legacy submit intent is consumed even when validation rejects duplicate sessions', t => {
+  const p = open(t);
+  p.compare('london', 'london', '2026-03-11');
+  const next = p.id('fx-overlap-next');
+  const form = p.id('fx-overlap-form');
+  const legacy = () => form.dispatchEvent(new p.window.Event('submit', { bubbles: true, cancelable: true }));
+  next.addEventListener('click', event => event.preventDefault(), { once: true });
+  next.click();
+  legacy();
+  assert.match(p.id('fx-overlap-result').textContent, /Choose two different sessions/);
+  p.id('fx-overlap-second').value = 'newyork'; // no input event: exercise submit cleanup
+  legacy();
+  assert.equal(p.id('fx-overlap-date').value, '2026-03-11');
+  assert.match(p.id('fx-overlap-result').textContent, /5 hr/);
+});
+
+test('cancelled next activation does not leak into a later legacy submission', async t => {
+  const p = open(t);
+  p.compare('london', 'newyork', '2026-03-11');
+  const next = p.id('fx-overlap-next');
+  const run = p.id('fx-overlap-run');
+  const form = p.id('fx-overlap-form');
+  const legacy = () => form.dispatchEvent(new p.window.Event('submit', { bubbles: true, cancelable: true }));
+  const cancelledClick = button => {
+    button.addEventListener('click', event => event.preventDefault(), { once: true });
+    button.click();
+  };
+  cancelledClick(next);
+  legacy();
+  assert.equal(p.id('fx-overlap-date').value, '2026-03-12', 'same-activation legacy next works');
+  p.select('fx-overlap-date', '2026-03-11');
+  cancelledClick(next);
+  p.select('fx-overlap-date', '2026-03-11');
+  legacy();
+  assert.equal(p.id('fx-overlap-date').value, '2026-03-11', 'edit clears intent');
+  cancelledClick(next);
+  cancelledClick(run);
+  legacy();
+  assert.equal(p.id('fx-overlap-date').value, '2026-03-11', 'ordinary activation clears intent');
+  cancelledClick(next);
+  await new Promise(resolve => p.window.setTimeout(resolve, 0));
+  legacy();
+  assert.equal(p.id('fx-overlap-date').value, '2026-03-11', 'cancelled intent expires');
+});
