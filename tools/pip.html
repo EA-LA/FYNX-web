@@ -204,12 +204,12 @@
     }
     .grid{
       display:grid;
-      grid-template-columns: 1.05fr .95fr;
+      grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr);
       gap: 16px;
       margin-top: 10px;
     }
     @media (max-width: 980px){
-      .grid{grid-template-columns:1fr}
+      .grid{grid-template-columns:minmax(0,1fr)}
     }
     .card{
       border: 1px solid var(--border2);
@@ -217,6 +217,7 @@
       border-radius: var(--radius);
       padding: 16px;
       min-height: 220px;
+      min-width: 0;
       transition:background .25s ease,border-color .25s ease;
     }
     .card h3{
@@ -317,6 +318,7 @@
       display:flex;
       justify-content:space-between;
       align-items:flex-end;
+      flex-wrap:wrap;
       gap:12px;
       padding: 12px;
       border-radius: 14px;
@@ -324,6 +326,7 @@
       background: var(--kv-bg);
       transition:background .25s ease,border-color .25s ease;
     }
+    .kv > *{min-width:0;max-width:100%}
     .kv .k{
       color: var(--muted2);
       font-size: 12px;
@@ -333,6 +336,9 @@
       transition:color .25s ease;
     }
     .kv .v{
+      margin-left:auto;
+      text-align:right;
+      overflow-wrap:anywhere;
       font-size: 18px;
       font-weight: 950;
       letter-spacing:-.2px;
@@ -379,12 +385,14 @@
     .pm-box{min-width:0;max-width:100%;padding:12px;border-radius:14px;border:1px solid var(--border2);background:var(--kv-bg)}
     .pm-box h4{margin:0 0 8px;font-size:13px;font-weight:950;text-transform:uppercase;letter-spacing:.2px;color:var(--text-strong)}
     .pm-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-    .pm-box table{display:table;width:100%;max-width:none;border-collapse:collapse;font-size:14px}
+    .pm-wrap:focus-visible{outline:2px solid var(--text-strong);outline-offset:2px}
+    .pm-box table{display:table;width:100%;max-width:none;overflow:visible;border-collapse:collapse;font-size:14px}
     .pm-box th,.pm-box td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--border2);white-space:nowrap}
     .pm-box th:first-child,.pm-box td:first-child{text-align:left}
     .pm-box th{font-size:12px;font-weight:850;color:var(--muted2);white-space:normal}
     .pm-box tr.pm-yours td{font-weight:950;color:var(--text-strong)}
     .pm-risk{margin-top:10px;font-size:14px;line-height:1.5;color:var(--text)}
+    .pm-risk,.note{overflow-wrap:anywhere}
     .pm-risk b{color:var(--text-strong)}
     .pm-risk p{margin:0 0 6px}
     @media (max-width:420px){.pm-box th,.pm-box td{padding:7px 3px;font-size:13px}.pm-box th{font-size:11px}}
@@ -523,8 +531,8 @@
             </div>
 
             <div class="pm-box" id="pipMoves">
-              <h4>What a move is worth</h4>
-              <div class="pm-wrap">
+              <h4 id="pipMovesHeading">What a move is worth</h4>
+              <div class="pm-wrap" tabindex="0" role="region" aria-labelledby="pipMovesHeading">
                 <table id="pipMoveTable">
                   <thead><tr><th scope="col">Move</th><th scope="col">Price distance</th><th scope="col">Value at your lots (account units)</th></tr></thead>
                   <tbody></tbody>
