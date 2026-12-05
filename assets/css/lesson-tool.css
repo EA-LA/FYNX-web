@@ -253,3 +253,14 @@ body.dark-mode .lesson-tool-table.sm-table td.sm-open{color:#f97066}
 #srNote p{margin:10px 0 0}
 @media(max-width:440px){.sr-table{font-size:13px}.sr-table th,.lesson-tool-table.sr-table td{padding:8px 4px}.sr-table tbody th{min-width:5em}#srBox fieldset.sr-set .lesson-tool-fields{gap:8px}#srBox .lesson-tool-fields input{padding:10px 8px}#srBox .lesson-tool-fields label{font-size:12px}}
 @media(max-width:360px){.sr-table .sr-sub{font-size:11px;white-space:normal}.sr-table th,.lesson-tool-table.sr-table td{padding:8px 3px}}
+/* Volatility regime sizing worksheet (site-qa run 143): four short fields per row on desktop, two on phones. */
+#vrBox .vr-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+.vr-table tbody th{white-space:normal}
+.vr-table .vr-sub{display:block;font-size:12px;font-weight:500;color:var(--fynx-muted,#5c5c5c)}
+#vrBox.vr-nopx .vr-table td:nth-child(2) .vr-sub{display:none}
+#vrNote p{margin:10px 0 0}
+@media(max-width:600px){#vrBox .vr-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+@media(max-width:400px){.lesson-tool-table.vr-table th:nth-child(4),.lesson-tool-table.vr-table td:nth-child(4){display:table-cell}.vr-table th,.lesson-tool-table.vr-table td{padding:8px 3px}#vrBox .lesson-tool-fields label{font-size:12px}#vrBox .lesson-tool-fields input{padding:10px 8px}}
+@media(max-width:380px){#vrBox .vr-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vr-table .vr-sub{font-size:11px}}
+.vr-table thead th{white-space:normal;vertical-align:bottom}
+@media(max-width:360px){.vr-table{font-size:12px}.vr-table .vr-sub{white-space:normal}}
