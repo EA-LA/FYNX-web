@@ -101,6 +101,9 @@
       border-radius:10px;
       border:1px solid var(--panel-border);
     }
+    .be-cost-detail{margin-top:.5rem;font-size:.9rem;line-height:1.5}
+    .be-cost-detail div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.15rem .75rem}
+    .be-cost-detail dd{margin:0;overflow-wrap:anywhere;min-width:0;font-variant-numeric:tabular-nums}
     .calculation-status{font-size:.9rem;line-height:1.5;margin-top:.5rem;color:var(--muted)}
     .good{color:var(--good)}
     .warn{color:var(--warn)}
@@ -231,6 +234,11 @@
 
         <div class="metric">
           Total Cost: <strong id="cost">—</strong>
+          <dl class="be-cost-detail" id="beCostDetail" hidden aria-label="Modeled trading cost breakdown">
+            <div><dt>Spread cost</dt><dd id="beSpreadCost">—</dd></div>
+            <div><dt>Round-trip commission</dt><dd id="beCommissionCost">—</dd></div>
+          </dl>
+          <p class="be-note" id="beCostNote" hidden>Amounts rounded separately to cents; excludes swaps and slippage.</p>
         </div>
 
         <div class="metric">
@@ -288,6 +296,11 @@
 <script>
 function clearResults(message = "Inputs changed. Calculate again."){
   customExitPlan = null;
+  document.getElementById("beCostDetail").hidden = true;
+  document.getElementById("beCostNote").hidden = true;
+  for(const id of ["beSpreadCost", "beCommissionCost"]){
+    document.getElementById(id).textContent = "—";
+  }
   document.getElementById("targetProfitResult").textContent = "Enter a profit target to estimate the required exit price.";
   document.getElementById("customExitResult").textContent = "Enter an exit price to estimate your net result.";
   for(const id of ["be", "cost", "pips"]){
@@ -450,6 +463,10 @@ function calc(){
   if(bePrice <= 0){ clearResults("Calculated break-even price must be positive. Review the short setup costs."); return; }
   document.getElementById("be").innerText = bePrice.toFixed(digits);
   document.getElementById("cost").innerText = "$" + totalCost.toFixed(2);
+  document.getElementById("beSpreadCost").textContent = "$" + spreadCost.toFixed(2);
+  document.getElementById("beCommissionCost").textContent = "$" + commission.toFixed(2);
+  document.getElementById("beCostDetail").hidden = false;
+  document.getElementById("beCostNote").hidden = false;
   document.getElementById("pips").innerText = pipsNeeded.toFixed(2) + " pips";
 
   let status = document.getElementById("statusBox");
