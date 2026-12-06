@@ -74,6 +74,7 @@ console.log('fibonacci entry marks: ok');
   function node() {
     return {
       value: '', valueAsNumber: NaN, validity: { badInput: false }, hidden: false,
+      removeAttribute(k) { delete this[k]; },
       textContent: '', children: [], listeners: {},
       addEventListener(event, cb) { this.listeners[event] = cb; },
       append(...items) { this.children.push(...items); },
@@ -119,7 +120,7 @@ console.log('Fibonacci optional number input and entry plan validation: ok');
     return {
       value: '', get valueAsNumber() { return this.value === '' ? NaN : Number(this.value); },
       validity: { badInput: false }, disabled: false, hidden: false, textContent: '', children: [], listeners: {}, attrs: {},
-      setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; },
+      setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; delete this[k]; },
       addEventListener(event, cb) { this.listeners[event] = cb; },
       append(...items) { this.children.push(...items); }, replaceChildren(...items) { this.children = items; }
     };
@@ -182,3 +183,50 @@ console.log('Fibonacci optional number input and entry plan validation: ok');
   assert.match(html, /#useCustomEntry:focus-visible/);
 }
 console.log('Fibonacci custom pullback to entry: preview, explicit application, precision, validation and reset passed.');
+
+
+// Export uses the current displayed levels, never the account or entry/stop data.
+{
+  const nodes = new Map();
+  const node = () => ({
+    value: '', get valueAsNumber() { return this.value === '' ? NaN : Number(this.value); },
+    validity: { badInput: false }, hidden: false, textContent: '', children: [], listeners: {},
+    addEventListener(event, cb) { this.listeners[event] = cb; },
+    append(...items) { this.children.push(...items); }, replaceChildren(...items) { this.children = items; },
+    removeAttribute(k) { delete this[k]; }, setAttribute(k, v) { this[k] = v; }
+  });
+  const get = id => { if (!nodes.has(id)) nodes.set(id, node()); return nodes.get(id); };
+  for (const [id, value] of Object.entries({ swingHigh: '120', swingLow: '100', trendDirection: 'up', pricePrecision: '2', entryPrice: '110', stopPrice: '101' })) get(id).value = value;
+  const document = { getElementById: get, createElement: node };
+  const source = fs.readFileSync(path.join(__dirname, '../assets/js/fibonacci-calculator.js'), 'utf8');
+  require('node:vm').runInNewContext(source, { document });
+  const link = get('fibLevelsExport');
+  const csv = () => decodeURIComponent(link.href.split(',')[1]).trim().split('\r\n');
+  const change = (id, value, event = 'input') => { get(id).value = value; get(id).listeners[event](); };
+  assert.match(html, /<a\b[^>]*id="fibLevelsExport"[^>]*download="fynx-fibonacci-levels.csv"[^>]*hidden>/);
+  assert.match(html, /#fibLevelsExport\[hidden\]\{display:none\}/);
+  assert.equal(link.hidden, false);
+  assert.equal(csv()[0], 'Type,Ratio (%),Price');
+  assert.equal(csv().length, 9);
+  assert.equal(csv()[1], 'Retracement,23.6,115.28');
+  assert.equal(csv()[8], 'Extension,200,140.00');
+  const initial = link.href;
+  change('stopPrice', '102');
+  assert.equal(link.href, initial, 'stop is not exported');
+  change('entryPrice', '111');
+  assert.equal(link.href, initial, 'entry is not exported');
+  change('trendDirection', 'down', 'change');
+  assert.equal(csv()[1], 'Retracement,23.6,104.72');
+  assert.equal(csv()[8], 'Extension,200,80.00');
+  change('pricePrecision', '3', 'change');
+  assert.equal(csv()[8], 'Extension,200,80.000');
+  change('swingHigh', '90');
+  assert.equal(link.hidden, true);
+  assert.equal(link.href, undefined, 'invalid input must remove stale download');
+  change('swingHigh', '130');
+  assert.equal(link.hidden, false);
+  assert.equal(csv()[8], 'Extension,200,70.000');
+  get('resetBtn').listeners.click();
+  assert.equal(csv()[8], 'Extension,200,1.1400');
+}
+console.log('Fibonacci CSV: displayed prices, precision, privacy, invalidation and reset passed.');
