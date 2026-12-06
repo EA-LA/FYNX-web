@@ -798,6 +798,43 @@
     render();
     return details;
   }
+  // Count observations below the running high in the existing after-cost curve.
+  function optimizerDrawdownTime(curve, dates) {
+    if (!curve?.length || curve.length !== dates?.length) return null;
+    let peak = 1, below = 0, current = 0, longest = 0;
+    for (const equity of curve) {
+      if (!finite(equity) || equity < 0) return null;
+      // Ignore numerical noise on an otherwise flat peak.
+      if (equity < peak && (peak - equity) / peak > 1e-12) {
+        below++; current++; longest = Math.max(longest, current);
+      } else {
+        peak = Math.max(peak, equity); current = 0;
+      }
+    }
+    return {observed: curve.length, below, longest, current};
+  }
+  function optimizerDrawdownTimeCard(r) {
+    const title = 'Time below a prior peak', scroll = el('div'), table = el('table', 'fx-ql-tbl');
+    scroll.style.cssText = 'min-width:0;max-width:100%;overflow-x:auto';
+    scroll.tabIndex = 0; scroll.setAttribute('role', 'region'); scroll.setAttribute('aria-label', title);
+    const head = el('thead'), hr = el('tr'), body = el('tbody');
+    for (const name of ['Method', 'Sessions below peak', 'Longest stretch', 'Still below at end']) {
+      const th = el('th', '', name); th.scope = 'col'; th.style.whiteSpace = 'normal'; hr.append(th);
+    }
+    head.append(hr); table.setAttribute('aria-label', title); table.append(head, body);
+    const sessions = n => n + (n === 1 ? ' session' : ' sessions');
+    for (const [key, name] of METHODS) {
+      const result = optimizerDrawdownTime(r.curves[key], r.oosDates), row = el('tr'), method = el('th', '', name);
+      method.scope = 'row';
+      row.append(method,
+        el('td', '', result ? `${result.below} of ${result.observed} (${pct(result.below / result.observed)})` : '—'),
+        el('td', '', result ? sessions(result.longest) : '—'),
+        el('td', '', result ? (result.current ? sessions(result.current) : 'No') : '—'));
+      body.append(row);
+    }
+    scroll.append(table);
+    return card(title, scroll, note('After-cost walk-forward results, starting from $1. Each observed close below its running high counts as one session. A return to that high ends the stretch. An open stretch is counted through the last close. This measures time below a peak, not the size of the loss or future risk.'));
+  }
   async function renderOptimPage(host) {
     PG.setHead('OPTIM', 'Portfolio optimizer', 'Seven ways to build a portfolio, tested walk-forward on real prices: what would each have done out of sample?');
     const wrap = el('div', 'fx-ql fx-ql-page'); host.append(wrap);
@@ -824,7 +861,7 @@
     out.append(v);
     const tbl = el('table', 'fx-ql-tbl'), th = el('tr'); ['METHOD', 'CAGR', 'VOLATILITY', 'SHARPE', 'MAX DRAWDOWN', 'TURNOVER / YR', ''].forEach(x => th.append(el('th', '', x))); tbl.append(th);
     for (const [[k, nm, col], s] of ranked) { const tr = el('tr'), c = el('td', '', nm); c.style.color = col; const b = btn(OV.sel === k ? 'Showing' : 'Show', 'fx-ql-btn' + (OV.sel === k ? ' on' : ''), () => { OV.sel = k; saveO(); rerun(); }); b.style.minHeight = '24px'; const bc = el('td'); bc.append(b); tr.append(c, el('td', '', spct(s.cagr)), el('td', '', pct(s.vol)), el('td', '', num(s.sharpe)), el('td', '', pct(s.mdd)), el('td', '', pct(s.turnover, 0)), bc); tbl.append(tr); }
-    const tc = card('WALK-FORWARD RESULTS (OUT OF SAMPLE, AFTER COSTS)', tbl, optimizerRebalanceAudit(r)); tc.style.overflowX = 'auto'; out.append(tc);
+    const tc = card('WALK-FORWARD RESULTS (OUT OF SAMPLE, AFTER COSTS)', tbl, optimizerRebalanceAudit(r)); tc.style.overflowX = 'auto'; out.append(tc, optimizerDrawdownTimeCard(r));
     const ec = chartBox(300); out.append(card('GROWTH OF $1 · EACH METHOD OUT OF SAMPLE', ec));
     const grid = el('div', 'fx-sl-grid'), frc = chartBox(300), wc = el('div');
     const selM = METHODS.find(m => m[0] === OV.sel);
@@ -1049,5 +1086,5 @@
       grid: {cols: '1fr 1fr 1fr 1fr 1fr 1fr', areas: ['s1 s1 s1 s2 s2 s2', 's1 s1 s1 s2 s2 s2', 's3 s3 s3 s4 s4 s4']}};
     const qi = T.DESK_ORDER.indexOf('quant'); T.DESK_ORDER.splice(qi >= 0 ? qi + 1 : 1, 0, 'strategy');
   }
-  T.StrategyLab = {optimizerConcentration, optimizerRiskShares, tradeExitBreakdown, tradeCsv, worstDrawdownEpisode, monthlyOutOfSample, significance, parseRules, normalizeText, backtest, perf, covEstimate, hrp, erc, minVarLambda, projCapped, weightsFor, features, forecastAt, fcastAnalogRows, fcastBandOutcomes, smaArr, emaArr, rsiArr, atrArr, candleChart};
+  T.StrategyLab = {optimizerDrawdownTime, optimizerConcentration, optimizerRiskShares, tradeExitBreakdown, tradeCsv, worstDrawdownEpisode, monthlyOutOfSample, significance, parseRules, normalizeText, backtest, perf, covEstimate, hrp, erc, minVarLambda, projCapped, weightsFor, features, forecastAt, fcastAnalogRows, fcastBandOutcomes, smaArr, emaArr, rsiArr, atrArr, candleChart};
 });
