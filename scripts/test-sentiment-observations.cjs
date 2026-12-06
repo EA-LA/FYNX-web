@@ -21,7 +21,11 @@ function setup(responses, options = {}) {
     elements[id] = create('div');
   const clicks = [];
   elements.sentimentRefresh.addEventListener = (type, fn) => { if (type === 'click') clicks.push(fn); };
-  let calls = 0;
+  let calls = 0, now = fixedNow;
+  const events = {}, windowEvents = {};
+  let tick;
+  const document = {getElementById: id => elements[id], createElement: create, hidden: false,
+    addEventListener(type, fn) { events[type] = fn; }};
   const feed = async () => {
     const response = responses[calls++];
     if (response instanceof Error) throw response;
@@ -29,16 +33,22 @@ function setup(responses, options = {}) {
     return {ok: response?.ok ?? true, json: async () => response};
   };
   vm.runInNewContext(source, {
-    document: {getElementById: id => elements[id], createElement: create},
+    document,
     fetch: feed, AbortSignal: {}, AbortController: options.noController ? undefined : AbortController,
-    setTimeout: options.setTimeout || setTimeout, clearTimeout: options.clearTimeout || clearTimeout, window: {},
-    Date: class extends Date { static now() { return fixedNow; } },
+    setTimeout: options.setTimeout || setTimeout, clearTimeout: options.clearTimeout || clearTimeout,
+    setInterval(fn, delay) { assert.equal(delay, 900000); tick = fn; },
+    window: {addEventListener(type, fn) { windowEvents[type] = fn; }},
+    Date: class extends Date { static now() { return now; } },
     Number, Array, Set, String, Error
   }, {filename: 'sentiment-feed.js'});
   const isBusy = () => elements.sentimentRefresh.attributes['aria-disabled'] === 'true';
   const settle = () => new Promise(resolve => setImmediate(() => setImmediate(resolve)));
   const rendered = () => elements.sentimentHistory.children.map(row => row.children.map(cell => cell.textContent));
-  return {elements, clicks, settle, rendered, calls: () => calls, isBusy};
+  return {elements, clicks, settle, rendered, calls: () => calls, isBusy,
+    advance(ms) { now += ms; },
+    visibility(hidden) { document.hidden = hidden; events.visibilitychange?.(); },
+    pageshow() { windowEvents.pageshow?.(); },
+    tick() { tick?.(); }};
 }
 
 (async () => {
@@ -151,6 +161,41 @@ function setup(responses, options = {}) {
   check('same-date corrected score restores normal status', () => {
     assert.equal(h.elements.sentimentValue.textContent,'71 / 100');
     assert.match(h.elements.sentimentStatus.textContent,/^Observation:/);
+  });
+
+  const i = setup([
+    {data:[entry('2026-11-15T00:00:00Z',40,'Fear')]},
+    {data:[entry('2026-11-16T00:00:00Z',60,'Greed')]},
+    new Error('offline'),
+    {data:[entry('2026-11-16T00:00:00Z',61,'Greed')]}
+  ]);
+  await i.settle();
+  i.advance(14 * 60000); i.visibility(false); i.pageshow(); i.tick();
+  await i.settle();
+  check('return events do not refetch a recent observation', () => assert.equal(i.calls(),1));
+  i.visibility(true); i.advance(24 * 3600000); i.tick(); i.pageshow();
+  await i.settle();
+  check('hidden page does not poll', () => assert.equal(i.calls(),1));
+  i.visibility(false); i.pageshow(); i.tick(); await i.clicks[0]();
+  await i.settle();
+  check('return after midnight refreshes once and updates the observation', () => {
+    assert.equal(i.calls(),2);
+    assert.equal(i.elements.sentimentValue.textContent,'60 / 100');
+    assert.match(i.elements.sentimentStatus.textContent,/2026-11-16 UTC/);
+  });
+  i.advance(900000); i.tick(); await i.settle();
+  check('visible periodic refresh preserves prior data on failure', () => {
+    assert.equal(i.calls(),3);
+    assert.equal(i.elements.sentimentValue.textContent,'60 / 100');
+    assert.match(i.elements.sentimentStatus.textContent,/refresh failed/);
+  });
+  i.advance(899999); i.tick(); i.pageshow(); await i.settle();
+  check('automatic retry is throttled after failure', () => assert.equal(i.calls(),3));
+  i.advance(1); i.pageshow(); await i.settle();
+  check('visible page restoration can recover after failure', () => {
+    assert.equal(i.calls(),4);
+    assert.equal(i.elements.sentimentValue.textContent,'61 / 100');
+    assert.equal(i.isBusy(),false);
   });
 
   console.log('RESULT ' + n + ' checks passed');
