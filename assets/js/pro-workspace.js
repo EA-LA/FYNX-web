@@ -414,11 +414,17 @@ function renderJournalSnapshot(saved,createdAt){
   const wrap=resultTableWrap('Saved vs. current recorded Journal results'),table=node('table'),thead=node('thead'),head=node('tr'),tbody=node('tbody');
   table.append(node('caption','Saved vs. current recorded Journal results'),thead,tbody);thead.append(head);
   for(const label of ['Metric','Saved','Current','Change']){const th=node('th',label);th.scope='col';head.append(th);}
-  for(const [key,label,unit,deltaUnit] of [['trades','Trades with valid realized P/L','',''],['netPL','Net P/L','',''],['winRate','Win rate','%',' pp']]){
-   const read=r=>Number.isFinite(r?.[key])&&(key!=='winRate'||r.trades>0)?r[key]:null;
-   const monetary=key==='netPL';
-   // Only genuinely legacy snapshots (no currency metadata at all) may show unverified saved money.
-   const before=monetary&&!savedUnit&&Object.hasOwn(saved,'journalCurrency')?null:read(saved),after=monetary&&!currentUnit?null:read(current);
+  for(const [key,label,unit,deltaUnit] of [['trades','Trades with valid realized P/L','',''],['netPL','Net P/L','',''],['winRate','Win rate','%',' pp'],['expectancy','Avg. realized P/L per trade','','']]){
+   const average=key==='expectancy';
+   const read=r=>{
+    if(!Number.isFinite(r?.[key]))return null;
+    if(average&&(!Number.isSafeInteger(r.trades)||r.trades<=0))return null;
+    if(key==='winRate'&&!(r.trades>0))return null;
+    return r[key];
+   };
+   const monetary=key==='netPL'||average;
+   // Preserve the legacy Net P/L display, but require a verified currency for the new average.
+   const before=monetary&&!savedUnit&&(average||Object.hasOwn(saved,'journalCurrency'))?null:read(saved),after=monetary&&!currentUnit?null:read(current);
    const hasDelta=before!==null&&after!==null&&(!monetary||!!sharedUnit);
    const digits=key==='winRate'?2:3;
    // The comparison applies its own percent and percentage-point units below.
@@ -432,7 +438,7 @@ function renderJournalSnapshot(saved,createdAt){
    tbody.append(tr);
   }
   wrap.append(table);
-  output.append(wrap,node('p','Net P/L change is shown only when both results have the same recorded currency. pp = percentage points. This compares recorded trades with valid realized P/L, not equal time periods. The saved snapshot is unchanged.'));
+  output.append(wrap,node('p','P/L changes are shown only when both results have the same recorded currency. The average is for recorded trades with valid realized P/L, not a forecast, and needs a verified currency. pp = percentage points. This comparison does not assume equal time periods. The saved snapshot is unchanged.'));
   if(current.journalCurrency&&current.notice)output.append(node('p','Current Journal: '+current.notice));
   status('Journal comparison ready. The saved snapshot was not changed.');
  },compare);
