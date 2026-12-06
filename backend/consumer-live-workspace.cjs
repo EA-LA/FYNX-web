@@ -155,6 +155,8 @@ async function handler(data,ctx){
    const previous=await s.checkout.sessions.retrieve(attempt.session,{expand:['subscription']});
    // Only Stripe's documented checkout states can justify replacing a tracked attempt.
    if(!['open','complete','expired'].includes(previous?.status))fail('unavailable','An existing checkout status could not be verified. Please retry or contact support.');
+   // Verify the tracked session itself, not just its reported status or linked subscription.
+   if(previous.id!==attempt.session||previous.customer!==customer||previous.livemode!==true||previous.mode!=='subscription'||previous.client_reference_id!==uid||previous.metadata?.product!==PRODUCT||previous.metadata.fynx_uid!==uid||!Object.hasOwn(PLANS,attempt.tier)||previous.metadata.tier!==attempt.tier)fail('unavailable','An existing checkout could not be verified. Please retry or contact support.');
    // A checkout can complete after the subscription list was read. Verify its linked subscription
    // before reusing another open checkout or creating a new one; only terminal states permit retry.
    if(previous.status==='complete'){
