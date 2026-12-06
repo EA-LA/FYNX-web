@@ -275,3 +275,75 @@ test('negative interest is retained and download failure is announced with URL c
   assert.match(html, /id="downloadCompoundCsv" type="button" aria-describedby="compoundCsvStatus" disabled/);
   assert.match(html, /id="compoundCsvStatus" role="status" aria-live="polite"/);
 });
+
+test('annual deposit increases start in year two and do not change the base schedule or CSV', () => {
+  const { el, fire, downloads } = boot();
+  el('annualRate').value = '0';
+  el('years').value = '2';
+  fire('calculateBtn', 'click');
+  const baseRows = el('scheduleBody').innerHTML;
+  fire('downloadCompoundCsv', 'click');
+  el('depositStepRate').value = '10';
+  fire('depositStepRate', 'input');
+  assert.match(el('depositStepResult').textContent, /\$5,800\.00 with a fixed deposit; \$6,040\.00 with yearly increases/);
+  assert.match(el('depositStepResult').textContent, /Ending balance difference: \$240\.00\. Extra deposits: \$240\.00\. Final monthly deposit: \$220\.00/);
+  assert.equal(el('scheduleBody').innerHTML, baseRows);
+  assert.equal(el('endingBalance').textContent, '$5,800.00');
+  fire('downloadCompoundCsv', 'click');
+  assert.equal(downloads[1].csv, downloads[0].csv);
+  const share = html.match(/<button[^>]*id="shareScenarioBtn"[^>]*>/)[0];
+  assert.doesNotMatch(share, /depositStepRate/);
+});
+
+test('deposit increase compares beginning-of-month deposits under negative returns', () => {
+  const { el, fire } = boot();
+  el('depositTiming').value = 'beginning';
+  el('annualRate').value = '-12';
+  el('years').value = '2';
+  el('depositStepRate').value = '10';
+  fire('calculateBtn', 'click');
+  const factor = 0.99, months = 12;
+  const accrued = deposit => deposit * factor * (1 - factor ** months) / (1 - factor);
+  const ending = (1000 * factor ** months + accrued(200)) * factor ** months + accrued(220);
+  const expected = new Intl.NumberFormat('en-US', {style:'currency',currency:'USD'}).format(ending);
+  assert.ok(el('depositStepResult').textContent.includes(expected + ' with yearly increases'));
+  assert.match(el('depositStepResult').textContent, /Extra deposits: \$240\.00/);
+});
+
+test('deposit increase supports zero, one year, blank and invalid inputs without stale amounts', () => {
+  const { el, fire } = boot(), field = el('depositStepRate'), result = el('depositStepResult');
+  for (const val of ['0','10']) {
+    el('years').value = val === '0' ? '10' : '1';
+    field.value = val;
+    fire('calculateBtn', 'click');
+    assert.match(result.textContent, /Ending balance difference: \$0\.00.*Extra deposits: \$0\.00/);
+  }
+  field.value = '26';
+  fire('depositStepRate', 'input');
+  assert.equal(field.attributes.get('aria-invalid'), 'true');
+  assert.doesNotMatch(result.textContent, /\$/);
+  field.value = '';
+  fire('depositStepRate', 'input');
+  assert.equal(field.attributes.has('aria-invalid'), false);
+  field.value = '10';
+  fire('depositStepRate', 'input');
+  fire('annualRate', 'input');
+  assert.match(result.textContent, /Calculate a valid projection/);
+  fire('resetBtn', 'click');
+  assert.equal(field.value,'');
+  assert.match(result.textContent, /Enter an annual increase/);
+});
+
+test('zero monthly deposit and overflow have distinct messages', () => {
+  const { el, fire } = boot();
+  el('depositStepRate').value = '25';
+  el('monthlyDeposit').value = '0';
+  fire('calculateBtn', 'click');
+  assert.match(el('depositStepResult').textContent, /monthly deposit above \$0/);
+  el('annualRate').value = '0';
+  el('monthlyDeposit').value = '1e304';
+  el('years').value = '100';
+  fire('calculateBtn', 'click');
+  assert.match(el('depositStepResult').textContent, /increase exceeds the supported numeric range/);
+  assert.equal(el('downloadCompoundCsv').disabled, false, 'overflow in optional comparison does not invalidate the base schedule');
+});
