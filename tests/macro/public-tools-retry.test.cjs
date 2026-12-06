@@ -161,3 +161,32 @@ test('first-load failure or older markup leaves the original indicator cards and
   assert.equal(old.id('macroRows').querySelectorAll('article').length,8);
   assert.equal(old.requests,1);
 });
+
+test('indicator cards and comparisons agree on latest unambiguous numerical observations', async t=>{
+  const app=await indicatorApp(t);
+  app.replace([
+    indicator('USA',7,'2024'),indicator('USA',2.3,'2025'),indicator('USA',2.3,2025),
+    indicator('CAN',0,'2025'),indicator('CAN',42,'9999'),
+    indicator('AUS',6,'2024'),indicator('AUS',7,'2025'),indicator('AUS',8,2025),
+    indicator('NZL',4,'2024'),indicator('NZL',null,'2025'),
+    indicator('GBR',99,undefined),indicator('JPN',-0.75,2025),
+    indicator('CHE',null,2025,cpi),indicator('EMU',1.4,2025,cpi)
+  ]);
+  await app.refresh();
+  const rows=app.id('macroRows');
+  const figure=(name,index=0)=>[...rows.querySelectorAll('article')]
+    .find(card=>card.querySelector('h2').textContent===name).querySelectorAll('dd')[index].textContent;
+  assert.equal(figure('United States'),'2.30%Year 2025');
+  assert.equal(figure('Canada'),'0.00%Year 2025');
+  assert.equal(figure('Japan'),'-0.75%Year 2025');
+  for(const name of ['Australia','New Zealand','United Kingdom'])assert.equal(figure(name),'UnavailableNo usable observation');
+  app.change('macroCompareYear','2025');
+  assert.deepEqual([...app.id('macroCompareRows').rows].map(row=>row.cells[0].textContent),['United States','Canada','Japan']);
+  assert.equal(figure('Euro area',1),'1.40%Year 2025');
+  assert.equal(figure('Switzerland',1),'UnavailableNo usable observation');
+  const search=app.id('macroSearch');search.value='CAD';search.dispatchEvent(new search.ownerDocument.defaultView.Event('input'));
+  assert.equal(rows.querySelectorAll('article').length,1);
+  assert.equal(figure('Canada'),'0.00%Year 2025');
+  assert.equal(app.id('macroCompareRows').rows.length,3);
+  assert.equal(app.requests,2);
+});

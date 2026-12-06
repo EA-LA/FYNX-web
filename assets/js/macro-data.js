@@ -22,17 +22,22 @@
  const compareYears=Boolean(yearSection&&yearMetric&&yearChoice&&yearStatus&&yearTable&&yearCaption&&yearRows);
  let comparable=[],yearLost=false;
  const option=(value,name)=>{const node=el('option',name);node.value=value;return node;};
- function matchingIndicators(){
+ // Both public indicator views must choose the same latest observation.
+ function latestIndicator(country,code){
   const thisYear=new Date().getUTCFullYear();
+  const observations=dataset.rows.filter(r=>r?.country===country&&r.indicator===code&&
+   /^[1-9]\d{3}$/.test(String(r.year))&&Number(r.year)<=thisYear);
+  if(!observations.length)return null;
+  const latest=observations.reduce((max,r)=>Math.max(max,Number(r.year)),0);
+  const values=new Set(observations.filter(r=>Number(r.year)===latest).map(r=>r.value));
+  // Do not silently fall back to an older value if latest records disagree.
+  const [value]=values;
+  return values.size===1&&Number.isFinite(value)?{year:String(latest),value}:null;
+ }
+ function matchingIndicators(){
   return economies.flatMap(e=>{
-   const observations=dataset.rows.filter(r=>r?.country===e.country&&r.indicator===yearMetric.value&&
-    /^[1-9]\d{3}$/.test(String(r.year))&&Number(r.year)<=thisYear);
-   if(!observations.length)return [];
-   const latest=observations.reduce((max,r)=>Math.max(max,Number(r.year)),0);
-   const values=new Set(observations.filter(r=>Number(r.year)===latest).map(r=>r.value));
-   // Never choose between conflicting values for the same economy, metric and year.
-   const [value]=values;
-   return values.size===1&&Number.isFinite(value)?[{name:e.name,year:String(latest),value}]:[];
+   const observation=latestIndicator(e.country,yearMetric.value);
+   return observation?[{name:e.name,...observation}]:[];
   });
  }
  function showYearComparison(){
@@ -86,7 +91,7 @@
     }
    }else{
     const dl=el('dl');
-    metrics.forEach(([code,name])=>{const observation=dataset.rows.find(r=>r.country===e.country&&r.indicator===code);const row=el('div'),dt=el('dt'),dd=el('dd',pct(observation?.value));dt.append(link(name,`https://data.worldbank.org/indicator/${code}?locations=${e.area==='XM'?'XC':e.area}`));dd.append(el('small',observation?`Year ${observation.year}`:'No observation'));row.append(dt,dd);dl.append(row);});card.append(dl);
+    metrics.forEach(([code,name])=>{const observation=latestIndicator(e.country,code);const row=el('div'),dt=el('dt'),dd=el('dd',pct(observation?.value));dt.append(link(name,`https://data.worldbank.org/indicator/${code}?locations=${e.area==='XM'?'XC':e.area}`));dd.append(el('small',observation?`Year ${observation.year}`:'No usable observation'));row.append(dt,dd);dl.append(row);});card.append(dl);
    }
    rows.append(card);
   });
