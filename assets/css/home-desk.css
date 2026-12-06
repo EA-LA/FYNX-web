@@ -208,3 +208,15 @@ html[data-theme=dark] .hd-news-meta time { color: #ff8e96; }
   .hd-watch-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hd-watch-tools input { grid-column: 1 / -1; }
 }
+
+/* Reflow the two home planning cards by available card width. */
+.hd-card[aria-labelledby="hdRiskTitle"], .hd-card[aria-labelledby="hdSizeTitle"] { container: hd-planning / inline-size; }
+.hd-card:is([aria-labelledby="hdRiskTitle"], [aria-labelledby="hdSizeTitle"]) .hd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hd-card:is([aria-labelledby="hdRiskTitle"], [aria-labelledby="hdSizeTitle"]) .hd-stats dt { font-size: .6875rem; overflow-wrap: anywhere; }
+.hd-card:is([aria-labelledby="hdRiskTitle"], [aria-labelledby="hdSizeTitle"]) .hd-stats dd { font-size: .8125rem; }
+.hd-card[aria-labelledby="hdRiskTitle"] .hd-line { flex-wrap: wrap; align-items: baseline; }
+.hd-card[aria-labelledby="hdRiskTitle"] .hd-line > *, .hd-card[aria-labelledby="hdRiskTitle"] .hd-verdict { min-width: 0; overflow-wrap: anywhere; }
+@container hd-planning (max-width: 15rem) {
+  .hd-form, .hd-card:is([aria-labelledby="hdRiskTitle"], [aria-labelledby="hdSizeTitle"]) .hd-stats { grid-template-columns: minmax(0, 1fr); }
+  .hd-field-wide { grid-column: auto; }
+}
