@@ -308,3 +308,47 @@ test('editing an overflowing input clears old output and normal inputs recover',
   assert.equal(read(dom).your, '5.00 USD');
   assert.match(read(dom).risk, /covers a stop of 20 pips/);
 });
+
+test('moves CSV exports the current modeled table and blocks invalid or cleared results', async t => {
+  const dom = open('es-ES'); t.after(() => dom.window.close());
+  const {window:w} = dom, doc = w.document;
+  const get = id => doc.getElementById(id);
+  const downloads = [], revoked = [], clicked = [];
+  w.URL.createObjectURL = blob => { downloads.push(blob); return 'blob:fixture'; };
+  w.URL.revokeObjectURL = url => revoked.push(url);
+  w.HTMLAnchorElement.prototype.click = function () { clicked.push(this.download); };
+  const readCSV = blob => new Promise((resolve, reject) => {
+    const reader = new w.FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsText(blob);
+  });
+  const button = get('downloadMovesBtn');
+  button.click();
+  assert.equal(downloads.length, 0);
+  set(dom, {price:'1', lots:'0,5', pipMove:'25', riskAmount:''});
+  get('calcBtn').click();
+  button.click();
+  assert.equal(downloads[0].type, 'text/csv;charset=utf-8');
+  assert.equal(clicked[0], 'fynx-pip-moves.csv');
+  const csv = await readCSV(downloads[0]);
+  const rows = csv.trim().split('\r\n');
+  assert.equal(rows.length, 8);
+  assert.equal(rows[0], 'Move (pips),Selected move,Price distance,Modeled value (before costs),Account currency,Lots,Quote-to-account rate');
+  assert.ok(rows.includes('25,Yes,0.0025,125.00,USD,0.5,1'));
+  assert.ok(rows.includes('100,No,0.0100,500.00,USD,0.5,1'));
+  assert.equal(doc.querySelector('a[download="fynx-pip-moves.csv"]'), null);
+  get('lots').value = '0,25';
+  get('lots').dispatchEvent(new w.Event('input'));
+  button.click();
+  assert.match(await readCSV(downloads[1]), /25,Yes,0\.0025,62\.50,USD,0\.25,1/);
+  get('lots').value = '';
+  get('lots').dispatchEvent(new w.Event('input'));
+  button.click();
+  assert.equal(downloads.length, 2);
+  get('clearBtn').click();
+  button.click();
+  assert.equal(downloads.length, 2);
+  await new Promise(resolve => setTimeout(resolve, 1100));
+  assert.deepEqual(revoked, ['blob:fixture', 'blob:fixture']);
+});
