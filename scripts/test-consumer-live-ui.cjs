@@ -2211,3 +2211,52 @@ test('paid Journal compares average realized P/L only for finite, nonempty sampl
   assert.equal(saved[0].result.expectancy,10);
  }finally{h.close();}
 });
+
+test('paid Portfolio Stress can reverse a chosen modeled loss without another calculation request',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ let positions=[{symbol:'LONG',value:6000},{symbol:'SHORT',value:-1000}];
+ const h=await load({user:true,tier:'plus',query:'?tool=portfolio',handler:d=>d.action==='run'?{result:run('portfolio',{balance:10000,shock:-5,positions})}:undefined});
+ try{
+  const $=id=>h.document.getElementById(id), tick=()=>new Promise(r=>setImmediate(r));
+  const calc=async()=>{$('toolForm').onsubmit({preventDefault(){}});await tick();return $('result').querySelector('.portfolio-loss-target');};
+  const enter=(panel,value)=>{const input=panel.querySelector('input');input.value=value;input.oninput();return panel.querySelector('[role=status]').textContent;};
+  let panel=await calc();assert.ok(panel);assert.equal(panel.open,false);
+  assert.match(enter(panel,'250.00'),/fall of 5%.*250\.00/);
+  assert.match(enter(panel,'5000'),/fall of 100%/);
+  assert.match(enter(panel,'5000.01'),/outside the supported/);
+  assert.match(enter(panel,'-5'),/positive loss amount/);
+  assert.equal(panel.querySelector('input').getAttribute('aria-invalid'),'true');
+  assert.equal(enter(panel,''),'');
+  assert.equal(panel.querySelector('input').getAttribute('aria-invalid'),null);
+  assert.equal(h.calls.filter(d=>d.action==='run').length,1);
+  positions=[{symbol:'SHORT',value:-6250}];panel=await calc();
+  assert.match(enter(panel,'125'),/rise of 2%.*125\.00/);
+  assert.match(enter(panel,'.01'),/less than 0.001%/);
+  positions=[{symbol:'ONE',value:100},{symbol:'TWO',value:-100}];panel=await calc();
+  assert.match(enter(panel,'0.01'),/zero net exposure/);
+  $('tool-shock').value='1';$('tool-shock').dispatchEvent(new h.document.defaultView.Event('input'));
+  assert.equal($('result').querySelector('.portfolio-loss-target'),null);
+  assert.equal(h.calls.filter(d=>d.action==='run').length,3);
+  assert.equal(h.calls.some(d=>d.action==='save'),false);
+ }finally{h.close();}
+});
+
+test('paid saved Portfolio copies keep a loss preview local and do not expose it to locked accounts',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const input={balance:10000,shock:10,positions:[{symbol:'SHORT',value:-2000}]};
+ const item={id:'loss-preview',product:'portfolio',name:'Saved short',input,result:run('portfolio',input)};
+ for(const tier of ['plus','starter']){
+  const h=await load({user:true,tier,handler:d=>d.action==='list'?{items:[item],limit:25}:undefined});
+  try{
+   const button=h.document.querySelector('#savedItems article button');button.click();
+   const panel=h.document.querySelector('.portfolio-loss-target');
+   if(tier==='starter'){assert.equal(panel,null);continue;}
+   assert.match(panel.textContent,/Based on this saved result/);
+   const field=panel.querySelector('input');field.value='200';field.oninput();
+   assert.match(panel.textContent,/rise of 10%.*200\.00/);
+   await h.changeUser(null);assert.equal(panel.isConnected,false);
+   field.value='500';field.oninput();assert.equal(panel.querySelector('[role=status]').textContent,'');
+   assert.equal(h.calls.some(d=>d.action==='run'||d.action==='save'),false);
+  }finally{h.close();}
+ }
+});
