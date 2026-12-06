@@ -151,3 +151,43 @@ test('a failed first load explicitly marks comparison unavailable without an est
   assert.equal(f.get('rateDifference').textContent, 'Comparison unavailable');
   assert.equal(f.get('carryResult').children.length, 0);
 });
+
+test('carry scenario compares independent signed basis-point shifts without changing baseline', () => {
+  const { carryShift } = require('../assets/js/rate-carry.js');
+  const inputs = {lots:1,direction:'long',baseRate:4,quoteRate:2};
+  const r = carryShift(inputs, -25, 50);
+  near(r.before.gap, 2);
+  near(r.after.gap, 1.25);
+  near(r.after30, 100000 * 0.0125 * 30 / 365);
+  near(r.delta30, 100000 * -0.0075 * 30 / 365);
+  near(carryShift({...inputs,direction:'short'}, -25, 50).delta30, -r.delta30);
+  assert.equal(carryShift(inputs, -25, -25).delta30, 0);
+  assert.equal(carryShift(inputs, -200, 0).after30, 0);
+  near(carryShift({...inputs,baseRate:-0.25,quoteRate:0}, 25, -25).after.gap, 0.25);
+  for (const value of [NaN,Infinity,1.5,10001,'25',null]) assert.ok(carryShift(inputs,value,0).error);
+  assert.ok(carryShift({...inputs,baseRate:undefined},0,0).error);
+  assert.ok(carryShift({...inputs,lots:0},0,0).error);
+  assert.ok(carryShift({...inputs,baseRate:1e308},0,0).error);
+  assert.ok(carryShift({...inputs,baseRate:Number.MAX_VALUE,quoteRate:-Number.MAX_VALUE},0,0).error);
+});
+
+test('a hypothetical rate change updates only the what-if result and clears on blank or missing rates', async () => {
+  const f=macroFixture([ratePayload(4,2),ratePayload(null,2)],macroSource());
+  await settleMacro();
+  const base=f.get('carryBaseShift'), quote=f.get('carryQuoteShift'), status=f.get('carryShiftStatus');
+  const change=(field,value)=>{field.value=value;field.trigger('input');};
+  assert.equal(status.textContent,'');
+  change(base,'-25');change(quote,'50');
+  assert.match(status.textContent,/Long USD\/EUR.*1\.250 percentage points.*164\.38 USD.*102\.74 USD.*−61\.64 USD/);
+  assert.equal(f.get('rateDifference').textContent,'2.000 percentage points');
+  assert.match(f.get('carryStatus').textContent,/about 5\.48 USD a day/);
+  f.get('carryDirection').value='short';f.get('carryDirection').trigger('change');
+  assert.match(status.textContent,/Short USD\/EUR.*\+61\.64 USD/);
+  change(base,'0');change(quote,'');
+  assert.match(status.textContent,/change: 0\.00 USD/);
+  change(base,'');assert.equal(status.textContent,'');
+  change(base,'0.5');assert.match(status.textContent,/whole basis points/);
+  change(base,'25');
+  await f.refresh();assert.match(status.textContent,/needs two published numerical rates/i);
+  assert.equal(f.get('carryResult').children.length,0);
+});

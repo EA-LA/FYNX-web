@@ -31,6 +31,23 @@
     };
   }
 
+  function carryShift(inputs, baseBps, quoteBps) {
+    if (![baseBps, quoteBps].every(v => Number.isInteger(v) && Math.abs(v) <= 10000)) {
+      return { error: 'Use whole basis points between −10,000 and +10,000.' };
+    }
+    const before = carry(inputs);
+    if (before.error) return before;
+    const shift = (baseBps - quoteBps) / 100;
+    const after = carry({ ...inputs, baseRate: before.gap + shift, quoteRate: 0 });
+    const delta = carry({ ...inputs, baseRate: shift, quoteRate: 0 });
+    if (after.error || delta.error) return { error: 'This scenario is outside the supported calculation range.' };
+    const amount = result => result.periods.find(p => p.days === 30).amount;
+    const before30 = amount(before), after30 = amount(after), delta30 = amount(delta);
+    return [before30, after30, delta30].every(Number.isFinite)
+      ? {before, after, before30, after30, delta30}
+      : {error: 'This scenario is outside the supported calculation range.'};
+  }
+
   function parseLots(text) {
     const cleaned = String(text == null ? '' : text).trim().replace(/lots?$/i, '').trim();
     // Validate grouping before removing commas; never reinterpret a decimal comma as a larger position.
@@ -51,9 +68,37 @@
     const dirInput = doc.getElementById('carryDirection');
     const out = doc.getElementById('carryResult');
     const status = doc.getElementById('carryStatus');
+    const baseShift = doc.getElementById('carryBaseShift');
+    const quoteShift = doc.getElementById('carryQuoteShift');
+    const shiftStatus = doc.getElementById('carryShiftStatus');
     let last = null;
 
+    function drawShift() {
+      if (!baseShift || !quoteShift || !shiftStatus) return;
+      const badInput = baseShift.validity?.badInput || quoteShift.validity?.badInput;
+      let message = '';
+      if (badInput || baseShift.value !== '' || quoteShift.value !== '') {
+        if (!last || !Number.isFinite(last.baseRate) || !Number.isFinite(last.quoteRate)) {
+          message = 'A scenario needs two published numerical rates.';
+        } else if (last.base === last.quote) {
+          message = 'Pick two different currencies to test a rate change.';
+        } else {
+          const scenario = carryShift({ lots: parseLots(lotsInput.value), direction: dirInput.value,
+            baseRate: last.baseRate, quoteRate: last.quoteRate },
+            badInput ? NaN : Number(baseShift.value), Number(quoteShift.value));
+          if (scenario.error) message = scenario.error;
+          else {
+            const side = dirInput.value === 'short' ? 'Short' : 'Long';
+            message = `${side} ${last.base}/${last.quote}. Hypothetical rate gap: ${scenario.after.gap.toFixed(3)} percentage points. ` +
+              `30-day carry: ${money(scenario.before30, last.base)} from published rates → ${money(scenario.after30, last.base)} in this scenario (change: ${money(scenario.delta30, last.base)}).`;
+          }
+        }
+      }
+      if (shiftStatus.textContent !== message) shiftStatus.textContent = message;
+    }
+
     function draw() {
+      drawShift();
       out.replaceChildren();
       if (!last || !Number.isFinite(last.baseRate) || !Number.isFinite(last.quoteRate)) {
         status.textContent = 'Needs a published rate for both currencies. Nothing is estimated when a rate is missing.';
@@ -93,6 +138,8 @@
     }
 
     doc.addEventListener('fynx:rate-difference', e => { last = e.detail; draw(); });
+    baseShift?.addEventListener('input', drawShift);
+    quoteShift?.addEventListener('input', drawShift);
     lotsInput.addEventListener('input', draw);
     dirInput.addEventListener('change', draw);
     draw();
@@ -102,5 +149,5 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => mount(document));
     else mount(document);
   }
-  return { carry, parseLots, money, LOT_UNITS };
+  return { carry, carryShift, parseLots, money, LOT_UNITS };
 });
