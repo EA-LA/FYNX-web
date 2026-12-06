@@ -924,3 +924,17 @@ test('paid Journal retains ASCII lowercase and trimmed currency compatibility',(
  assert.deepEqual(r.journalCurrency,{unit:'USD',recorded:['USD'],unlabeled:0});
  assert.ok(run('export',{},rows).csv.split('\r\n').slice(1).every(line=>line.endsWith(',"USD"')));
 });
+
+test('paid watchlist rejects entries that cannot round-trip through the saved editor',()=>{
+ for(const symbol of ['AAPL,MSFT','AAPL\nMSFT','AAPL\rMSFT','ß'.repeat(30)]){
+  assert.throws(()=>run('watchlist',{symbols:[symbol]}),/without commas or line breaks/);
+ }
+});
+test('paid watchlist preserves supported ticker punctuation, case normalization and notes',()=>{
+ const symbols=[' brk.b ','FX:EURUSD','^GSPC','BTC-USD','GC=F','BTC/USD','a'.repeat(30),'BRK.B'];
+ const result=run('watchlist',{symbols,notes:'Research only'});
+ assert.deepEqual(result.symbols,['BRK.B','FX:EURUSD','^GSPC','BTC-USD','GC=F','BTC/USD','A'.repeat(30)]);
+ assert.equal(result.duplicateEntriesSkipped,1);
+ assert.equal(result.notes,'Research only');
+ assert.deepEqual(run('watchlist',{symbols:result.symbols.join(', ').split(',').map(s=>s.trim())}).symbols,result.symbols);
+});
