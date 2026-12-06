@@ -25,3 +25,20 @@ test('zero absolute moves remain numeric while unavailable volume stays unavaila
   assert.equal(item.volumeRatio, undefined);
   assert.equal(Number.isNaN(item.moveRatio), true);
 });
+
+test('weekday direction splits the original samples, preserving exact zero and rejecting incomplete slots', () => {
+  const {weekdayHourOutcomes: outcomes} = T.QuantResearch;
+  const bars = (dow,tod,returns) => returns.map(r=>({dow,tod,r}));
+  const analysis={...fixture,R:[
+    ...bars(1,540,[.01,.01,.01,.01,-.02,-.02,-.02,0,0,0,-0,0]),
+    ...bars(1,600,[0,0,0,0,0,0,0]), // sample threshold not met
+    ...bars(2,540,[.01,.01,.01,.01,.01,.01,.01,.01]),
+    ...bars(2,600,[0,0,0,0,0,0,0,0,0,0,0,0,NaN]), // inconsistent denominator
+    {dow:1,tod:NaN,r:.01}
+  ]};
+  assert.deepEqual([...outcomes(analysis,1)],[[9,{up:4,down:3,flat:5}]]);
+  assert.deepEqual([...outcomes(analysis,2)],[[9,{up:8,down:0,flat:0}]]);
+  assert.deepEqual([...outcomes(analysis,3)],[]);
+  assert.deepEqual([...outcomes(fixture,2)],[]);
+  assert.equal(analysis.R[7].r,0);
+});
