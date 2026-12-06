@@ -92,7 +92,11 @@
       if (u.origin !== location.origin) return;
       // Terminal destinations open inside this Terminal (no reload); FYNX articles and pages open in a new tab.
       if (/^\/terminal(\.html)?$/.test(u.pathname)) {
-        toggle(false); const p = u.searchParams;
+        toggle(false);
+        // The focused notification is now hidden. Keep a visible keyboard anchor
+        // while this in-place navigation repaints the Terminal panels.
+        bell.focus({preventScroll: true});
+        const p = u.searchParams;
         if (p.get('cmp')) return T.setCompare(p.get('cmp').split(','));
         if (p.get('sym')) return T.setSymbol({symbol: p.get('sym')});
         if (p.get('desk')) return T.setDesk(p.get('desk'));
