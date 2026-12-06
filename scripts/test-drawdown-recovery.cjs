@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const { gainNeeded, lossesToReach, winsToRecover, rows, parseNumber } = require('../assets/js/drawdown-recovery.js');
+const { gainNeeded, lossesToReach, winsToRecover, rows, mixedRecovery, parseNumber } = require('../assets/js/drawdown-recovery.js');
 
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
 
@@ -171,5 +171,47 @@ test('drawdown note distinguishes crossing a threshold from recovery at that exa
     assert.match(note.textContent, /6 consecutive losses reach or exceed a 5% drawdown/);
     assert.match(doc.querySelector('.ddr-table thead').textContent, /Losses to reach/);
     assert.match(doc.querySelector('.ddr-table thead').textContent, /Wins from depth/);
+  } finally { window.close(); }
+});
+
+
+test('mixed recovery compounds each trade off remaining equity rather than the prior peak', () => {
+  const base = {riskPct: 10, rr: 2, drawdown: 20};
+  const result = mixedRecovery({...base, wins: 2, losses: 1});
+  near(result.ratio, 1.0368);
+  near(result.gapPct, 3.68);
+  near(mixedRecovery({...base, wins: 0, losses: 0}).gapPct, -20);
+  const exact = mixedRecovery({riskPct: 5, rr: 5, drawdown: 20, wins: 1, losses: 0});
+  near(exact.gapPct, 0);
+});
+
+test('mixed recovery rejects unavailable assumptions and unsupported counts', () => {
+  const input = {riskPct: 1, rr: 2, drawdown: 20, wins: 2, losses: 1};
+  for (const invalid of [{wins:101}, {wins:1.2}, {losses:-1}, {drawdown:100}, {drawdown:null}, {rr:0}])
+    assert.equal(mixedRecovery({...input,...invalid}), null);
+  assert.ok(Number.isFinite(mixedRecovery({...input,riskPct:20,rr:20,wins:100,losses:100}).ratio));
+});
+
+test('mixed recovery uses the custom drawdown, explains broken assumptions and leaves the table intact', () => {
+  const { JSDOM } = require('jsdom');
+  const root = join(__dirname, '..');
+  const dom = new JSDOM(readFileSync(join(root,'risk-management.html'),'utf8'), {runScripts:'outside-only'});
+  const {window} = dom, doc = window.document, get = id => doc.getElementById(id);
+  const set = (id,value) => {const e=get(id); e.value=value; e.dispatchEvent(new window.Event('input',{bubbles:true}));};
+  try {
+    window.eval(readFileSync(join(root,'assets/js/drawdown-recovery.js'),'utf8'));
+    doc.dispatchEvent(new window.Event('DOMContentLoaded'));
+    const result = get('ddrMixResult');
+    assert.equal(result.textContent,'');
+    set('ddrRisk','10');set('ddrBalance','10000');set('ddrMixWins','2');set('ddrMixLosses','1');
+    assert.match(result.textContent,/20% below.*3\.68% above.*\$10,368\.00/);
+    const first=get('ddrBody').firstElementChild;
+    set('ddrMixWins','1');
+    assert.equal(get('ddrBody').firstElementChild,first,'count edits must not rebuild the recovery table');
+    assert.match(result.textContent,/1 win and 1 loss.*13\.60% below.*\$8,640\.00/);
+    set('ddrDepth','10');assert.match(result.textContent,/Starting 10% below the peak/);
+    set('ddrMixWins','1000');assert.match(result.textContent,/whole numbers from 0 to 100/);
+    set('ddrRisk','invalid');assert.match(result.textContent,/Correct the recovery-table inputs/);
+    set('ddrMixWins','');set('ddrMixLosses','');assert.equal(result.textContent,'');
   } finally { window.close(); }
 });
