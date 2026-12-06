@@ -221,23 +221,38 @@
   function explain(x, r) {
     const out = [];
     const [a, b] = r.days;
-    const ov = (q) => (q.overlap ? `${hours(q.overlap.minutes)} (${clock(q.overlap.start, 'UTC', q.date).text}–${clock(q.overlap.end, 'UTC', q.date).text} UTC)` : 'no overlap');
+    const datedClock = (t, tz, date) => {
+      const c = clock(t, tz, date);
+      return c.text + (c.day ? ` (${dayMark(c.day)})` : '');
+    };
+    const ov = (q) => (q.overlap ? `${hours(q.overlap.minutes)} (${datedClock(q.overlap.start, 'UTC', q.date)}–${datedClock(q.overlap.end, 'UTC', q.date)} UTC)` : 'no overlap');
+    const relativeTimes = (q) => {
+      const midnight = Date.UTC(q.date.y, q.date.m - 1, q.date.d);
+      return [q.lon.start, q.lon.end, q.ny.start, q.ny.end].map(t => t - midnight);
+    };
     const gapText = (q) => `${q.gap} hours apart (London ${utcLabel(q.offsets.lon)}, New York ${utcLabel(q.offsets.ny)})`;
     if (!b) {
       out.push(`On ${dayText(a.date)} London and New York are ${gapText(a)}. With your session hours the overlap is ${ov(a)}. Add a second date in another month to see what moves.`);
     } else if (a.gap === b.gap && a.offsets.ny === b.offsets.ny) {
-      out.push(`Both dates have London and New York ${gapText(a)}, so the sessions and the overlap (${ov(a)}) sit at the same UTC times. Try a date between mid-March and early April, or the last week of October, to see a change.`);
+      if (relativeTimes(a).every((t, i) => t === relativeTimes(b)[i])) {
+        out.push(`Both dates have London and New York ${gapText(a)}, and the sessions and the overlap (${ov(a)}) sit at the same UTC times. Try a date between mid-March and early April, or the last week of October, to see a change.`);
+      } else {
+        out.push(`At noon UTC on both dates London and New York are ${gapText(a)}, but a clock change affects the session times. The overlap goes from ${ov(a)} to ${ov(b)}.`);
+      }
     } else {
       out.push(`On ${dayText(a.date)} London and New York are ${gapText(a)}; on ${dayText(b.date)} they are ${gapText(b)}. The overlap goes from ${ov(a)} to ${ov(b)}.`);
       if (a.gap !== b.gap) out.push('Each city keeps its own local hours, but the two clocks change on different dates, so a schedule written once in UTC (or in only one city’s time) is out by an hour on one of these dates.');
     }
     if (x.rel != null) {
-      const relTexts = r.days.map((q) => `${clock(q.rel.t, 'UTC', q.date).text} UTC (${clock(q.rel.t, LON, q.date).text} London)`);
+      const relTexts = r.days.map((q) => `${datedClock(q.rel.t, 'UTC', q.date)} UTC (${datedClock(q.rel.t, LON, q.date)} London)`);
       const same = r.days.length === 2 && relTexts[0] === relTexts[1];
       out.push(`A release at ${hm(x.rel)} New York time stays at ${hm(x.rel)} in New York but is ${same ? relTexts[0] + ' on both dates' : relTexts.join(' on the first date and ') + (r.days.length === 2 ? ' on the second' : '')}.${r.days.some((q) => q.rel.shifted) ? ' That time does not exist on a spring-forward date in New York, so it is shown one hour later.' : ''}`);
       r.days.forEach((q) => {
         if (q.rel.inOverlap) return;
-        if (q.rel.inLon || q.rel.t < q.ny.start || q.rel.t >= q.ny.end) out.push(`On ${shortDay(q.date)} the release falls ${q.rel.inLon ? 'inside London hours but outside the overlap' : 'outside your New York session'}.`);
+        const inNy = q.rel.t >= q.ny.start && q.rel.t < q.ny.end;
+        const location = q.rel.inLon ? 'inside London hours but outside the overlap'
+          : inNy ? 'inside New York hours but outside the overlap' : 'outside both sessions';
+        out.push(`On ${shortDay(q.date)} the release falls ${location}.`);
       });
     }
     if (!x.deviceTz || x.tz !== LON) {
