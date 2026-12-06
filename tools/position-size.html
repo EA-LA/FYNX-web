@@ -736,6 +736,7 @@
     let currentPrice = 0;
     let referenceDate = "";
     let priceRequest = 0;
+    let resultRevision = 0;
     let isLoading = false;
     let timer = null;
 
@@ -964,6 +965,7 @@
     }
 
     function clearResults(){
+      ++resultRevision;
       ["lotsOut", "unitsOut", "pipOut", "usedPriceOut"].forEach(k => { els[k].textContent = "—"; });
       renderStopTable(0, 0, 0);
     }
@@ -972,6 +974,7 @@
        CALCULATE
     ========================== */
     async function calculate(){
+      if (isLoading) return;
       setMessage("");
       clearResults();
 
@@ -1005,11 +1008,15 @@
       const riskUSD = computeAccountRiskUSD();
       const usedPrice = currentPrice;
       const request = priceRequest;
+      const revision = resultRevision;
+      // Clearing a result on input must also invalidate any cross-rate still in flight.
+      const isCurrent = () => request === priceRequest && revision === resultRevision &&
+        pair === els.pair.value && usedPrice === currentPrice;
 
       setLoading(true);
       try{
         const pvUSD = await pipValuePerLotUSD(pair, usedPrice);
-        if (request !== priceRequest || pair !== els.pair.value || usedPrice !== currentPrice) return;
+        if (!isCurrent()) return;
         if (!pvUSD || pvUSD <= 0) return setMessage(`Could not compute pip value for ${pair}.`);
 
         const lots = positionSizeLots(riskUSD, stopPips, pvUSD);
@@ -1031,7 +1038,7 @@
         els.usedPriceOut.textContent = displayedPrice(pair, usedPrice);
         renderStopTable(riskUSD, stopPips, pvUSD);
       } catch (e){
-        if (request === priceRequest && pair === els.pair.value) setMessage("Could not compute pip value (conversion failed).");
+        if (isCurrent()) setMessage("Could not compute pip value (conversion failed).");
       } finally{
         if (request === priceRequest) setLoading(false);
       }
