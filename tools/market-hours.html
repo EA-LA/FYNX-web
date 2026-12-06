@@ -1659,6 +1659,13 @@ refreshBtn.addEventListener('click', ()=>{
   renderAll();
 });
 
+// Timers may be throttled while this tab is hidden. Refresh immediately on return.
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState !== 'visible') return;
+  tickClock();
+  renderAll();
+});
+
 setInterval(tickClock, 15000);
 setInterval(tickMain, 30000);
 </script>
