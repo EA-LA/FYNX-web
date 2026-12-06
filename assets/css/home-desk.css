@@ -192,3 +192,19 @@ html[data-theme=dark] .hd-news-meta time { color: #ff8e96; }
   .hd-lead-list li { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
   .hd-lead-name { grid-column: 1 / -1; }
 }
+
+/* Keep watchlist names, quotes and alert controls readable in narrow dashboard cards. */
+.hd-watch { container-type: inline-size; }
+.hd-watch-row { grid-template-columns: minmax(0, 1fr) minmax(0, max-content); }
+.hd-watch-name { overflow-wrap: anywhere; }
+.hd-watch-name small { white-space: normal; overflow: visible; font-size: .6875rem; }
+.hd-watch-name b { font-size: .8125rem; }
+.hd-watch-fig { min-width: 0; overflow-wrap: anywhere; font-size: .75rem; }
+.hd-watch-fig small { font-size: .6875rem; }
+.hd-alert-tag { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+@container (max-width: 13rem) {
+  .hd-watch-row { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
+  .hd-watch-fig { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; text-align: left; }
+  .hd-watch-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hd-watch-tools input { grid-column: 1 / -1; }
+}
