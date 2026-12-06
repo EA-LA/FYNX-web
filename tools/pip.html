@@ -380,6 +380,8 @@
       font-size: 13px;
       transition:background .25s ease,border-color .25s ease,color .25s ease;
     }
+    #downloadMovesBtn{min-height:44px;max-width:100%;white-space:normal}
+    #downloadMovesBtn:focus-visible{outline:2px solid var(--text-strong);outline-offset:2px}
     /* Pip moves and risk (run 98) */
     .optLabel{font-weight:700;color:var(--muted2)}
     .pm-box{min-width:0;max-width:100%;padding:12px;border-radius:14px;border:1px solid var(--border2);background:var(--kv-bg)}
@@ -538,6 +540,7 @@
                   <tbody></tbody>
                 </table>
               </div>
+              <button id="downloadMovesBtn" class="ghost" type="button" style="margin-top:8px">Download moves CSV</button>
               <div class="pm-risk" id="riskOut" hidden></div>
             </div>
 
@@ -585,6 +588,7 @@
       copyBtn: document.getElementById("copyBtn"),
       shareBtn: document.getElementById("shareBtn"),
       downloadBtn: document.getElementById("downloadBtn"),
+      downloadMovesBtn: document.getElementById("downloadMovesBtn"),
 
       toast: document.getElementById("toast"),
       tapDismiss: document.getElementById("tapDismiss"),
@@ -823,6 +827,34 @@
       }
     }
 
+    function downloadMovesCSV(){
+      if (el.resultsBox.style.display === "none") return;
+      calculate();
+      if (el.resultsBox.style.display === "none" || !el.moveBody.rows.length) return;
+      const rows = [["Move (pips)", "Selected move", "Price distance", "Modeled value (before costs)", "Account currency", "Lots", "Quote-to-account rate"]];
+      const lots = String(parseNum(el.lots.value)), rate = String(parseNum(el.price.value));
+      for (const row of el.moveBody.rows){
+        const label = row.cells[0].textContent;
+        rows.push([label.split(" ")[0], label.endsWith(" (yours)") ? "Yes" : "No",
+          row.cells[1].textContent, row.cells[2].textContent, acctEl.value, lots, rate]);
+      }
+      let url, link;
+      try {
+        const csv = rows.map(row => row.join(",")).join("\r\n") + "\r\n";
+        url = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+        link = document.createElement("a");
+        link.href = url;
+        link.download = "fynx-pip-moves.csv";
+        document.body.appendChild(link);
+        link.click();
+      } catch (_) {
+        showToast("Download failed");
+      } finally {
+        if (link) link.remove();
+        if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    }
+
     async function downloadPNG(){
       try{
         const canvas = await html2canvas(el.resultsCard, {
@@ -923,6 +955,7 @@
     el.copyBtn.addEventListener("click", copyResult);
     el.shareBtn.addEventListener("click", shareResult);
     el.downloadBtn.addEventListener("click", downloadPNG);
+    el.downloadMovesBtn.addEventListener("click", downloadMovesCSV);
 
     resetResults();
 
