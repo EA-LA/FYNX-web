@@ -122,3 +122,26 @@ test("explicit zero interest and blank optional fields remain supported", () => 
   assert.equal(el.monthsValue.textContent, "34 months");
   assert.equal(el.scheduleExportBtn.disabled, false);
 });
+
+test("near-zero positive APR produces finite debt-free targets", () => {
+  const {elements: el, calculate} = debtValidationFixture(html, executeDebt);
+  el.interestRate.value = "0.0000000000001";
+  el.targetMonths.value = "12";
+  calculate();
+  assert.equal(el.resultStatus.className, "result-status success");
+  assert.match(el.targetList.innerHTML, /12 months \(1 year\), your target: \$833\.34\/month/);
+  assert.doesNotMatch(el.targetList.innerHTML, /Infinity|NaN|∞/);
+  assert.match(el.summaryText.textContent, /pay \$833\.34 a month/);
+});
+
+test("small positive APR does not round a large balance's target payment down", () => {
+  const {elements: el, calculate} = debtValidationFixture(html, executeDebt);
+  el.loanAmount.value = "1000000";
+  el.monthlyPayment.value = "50000";
+  el.interestRate.value = "0.000001";
+  el.targetMonths.value = "12";
+  calculate();
+  assert.equal(el.resultStatus.className, "result-status success");
+  assert.match(el.targetList.innerHTML, /12 months \(1 year\), your target: \$83,333\.34\/month/);
+  assert.match(el.summaryText.textContent, /pay \$83,333\.34 a month/);
+});
