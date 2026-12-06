@@ -11,26 +11,35 @@ import {onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.5/fir
 
 const ID = 'terminal-default';
 const userCbs = new Set(), itemCbs = new Set(), accountCbs = new Set();
-let user = null, off = null, prefs = null;
+let user = null, off = null, prefs = null, generation = 0;
+const current = (uid, epoch) => !!uid && generation === epoch && user?.uid === uid && auth.currentUser?.uid === uid;
+const accountReady = () => !!user && auth.currentUser?.uid === user.uid && sync.uid === user.uid;
 
 function accountState() {
-  const records = sync.uid && user && sync.uid === user.uid ? sync.records('newsWatchlists') || [] : [];
+  const ready = accountReady();
+  const records = ready ? sync.records('newsWatchlists') || [] : [];
   const followed = window.FynxAlertsCore.followedFrom(records);
-  const rules = ((accountData('notificationPreferences')?.researchAlerts?.rules) || []).filter(r => r && r.enabled);
-  return {followed, rules, prefs};
+  const rules = (ready ? accountData('notificationPreferences')?.researchAlerts?.rules || [] : []).filter(r => r && r.enabled);
+  return {followed, rules, prefs: user && auth.currentUser?.uid === user.uid ? prefs : null};
 }
 const emitAccount = () => { const s = accountState(); for (const cb of accountCbs) cb(s); };
 
 onAuthStateChanged(auth, async u => {
+  const epoch = ++generation;
   if (off) { off(); off = null; }
   user = u && !u.isAnonymous ? {uid: u.uid} : null; prefs = null;
+  const uid = user?.uid;
   for (const cb of userCbs) cb(user);
   for (const cb of itemCbs) cb([]);
-  if (!user) return emitAccount();
+  emitAccount();
+  if (!uid) return;
   try { await bootstrapAccount(u); } catch { return; }
-  if (auth.currentUser?.uid !== user.uid) return;
-  off = listenNotifications(user.uid, items => { if (auth.currentUser?.uid === user.uid) for (const cb of itemCbs) cb(items); }, 40, () => {});
-  try { await connected; prefs = await getNotificationPreferences(user.uid); } catch { prefs = null; }
+  if (!current(uid, epoch)) return;
+  off = listenNotifications(uid, items => { if (current(uid, epoch)) for (const cb of itemCbs) cb(items); }, 40, () => {});
+  let loaded = null;
+  try { await connected; if (!current(uid, epoch)) return; loaded = await getNotificationPreferences(uid); } catch {}
+  if (!current(uid, epoch)) return;
+  prefs = loaded;
   emitAccount();
 });
 subscribe(() => emitAccount());
@@ -42,9 +51,17 @@ window.FynxNotifyBridge = {
   markRead: id => markNotificationRead(auth.currentUser.uid, id, true),
   markAllRead: ids => markAllNotificationsRead(auth.currentUser.uid, ids),
   emit: payload => addNotification(auth.currentUser.uid, payload),
-  async savePrefs(patch) { const uid = auth.currentUser?.uid; if (!uid) throw Error('Sign in first.'); const next = {...(await getNotificationPreferences(uid)), ...patch}; await saveNotificationPreferences(uid, next); prefs = next; emitAccount(); },
+  async savePrefs(patch) {
+    const uid = user?.uid, epoch = generation;
+    if (!current(uid, epoch)) throw Error('Sign in first.');
+    const next = {...(await getNotificationPreferences(uid)), ...patch};
+    if (!current(uid, epoch)) throw Error('Account changed.');
+    await saveNotificationPreferences(uid, next);
+    if (!current(uid, epoch)) throw Error('Account changed.');
+    prefs = next; emitAccount(); return next;
+  },
   requestDesktop: () => requestBrowserNotificationPermission(),
-  terminalList: () => (accountData('newsWatchlists', ID)?.symbols || []).map(s => String(s).toUpperCase()),
+  terminalList: () => (accountReady() ? accountData('newsWatchlists', ID)?.symbols || [] : []).map(s => String(s).toUpperCase()),
   async saveTerminalList(symbols) { await save('newsWatchlists', ID, {name: 'Terminal watchlist', symbols, influencesNews: true}); emitAccount(); }
 };
 window.dispatchEvent(new Event('fynx:notify-bridge'));
