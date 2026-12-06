@@ -545,6 +545,15 @@
             </div>
             <p id="depositDelayResult" role="status" aria-atomic="true"></p>
           </section>
+          <section class="goal-box" aria-labelledby="depositStepTitle">
+            <h3 id="depositStepTitle">What if you increase deposits each year?</h3>
+            <p class="goal-note" id="depositStepNote">Keep the same deposit in year one, then increase it once a year. Uses the same assumed return and deposit timing. This comparison stays on the page and is not included in the yearly schedule, CSV, or share link.</p>
+            <div class="field">
+              <label for="depositStepRate">Increase in monthly deposit each year (%)</label>
+              <input id="depositStepRate" type="number" min="0" max="25" step="any" inputmode="decimal" placeholder="e.g. 3" aria-describedby="depositStepNote">
+            </div>
+            <p id="depositStepResult" role="status" aria-atomic="true"></p>
+          </section>
         </div>
       </div>
 
@@ -622,7 +631,7 @@
       return `${value.toFixed(2)}x`;
     }
 
-    let delayProjection = null;
+    let comparisonProjection = null;
     let scheduleCsv = "";
     const csvMoney = new Intl.NumberFormat("en-US", { useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -761,9 +770,10 @@
 
       document.getElementById("scheduleBody").innerHTML = yearRows;
       setScheduleExport(yearData);
-      delayProjection = { startingBalance, monthlyDeposit, monthlyRateEquivalent, years, depositTiming, endingBalance, totalContributions };
-      renderGoalCheck(delayProjection);
+      comparisonProjection = { startingBalance, monthlyDeposit, monthlyRateEquivalent, years, depositTiming, endingBalance, totalContributions };
+      renderGoalCheck(comparisonProjection);
       renderDepositDelay();
+      renderDepositStep();
     }
 
     // Balance after `months` months with the same deposit timing and monthly-equivalent rate
@@ -870,7 +880,7 @@
         update("Enter how many months to skip to compare ending balances.");
         return;
       }
-      const projection = delayProjection;
+      const projection = comparisonProjection;
       if (!projection || ![projection.endingBalance, projection.monthlyRateEquivalent].every(Number.isFinite)) {
         update("Calculate a valid projection before comparing delayed deposits.");
         return;
@@ -902,11 +912,53 @@
       update(`After ${plural(years, "year")}: ${formatCurrency(endingBalance)} with no delay; ${formatCurrency(delayedBalance)} after skipping ${plural(skip, "month")} (${formatCurrency(skippedValue)} not deposited). ${difference}`);
     }
 
+    function renderDepositStep(){
+      const input = document.getElementById("depositStepRate");
+      const output = document.getElementById("depositStepResult");
+      if (!input || !output) return;
+      const update = text => { if (output.textContent !== text) output.textContent = text; };
+      const increase = optionalNumber("depositStepRate");
+      input.removeAttribute?.("aria-invalid");
+      if (increase === null) {
+        update("Enter an annual increase from 0% to 25% to compare.");
+        return;
+      }
+      if (!(increase >= 0 && increase <= 25)) {
+        input.setAttribute?.("aria-invalid", "true");
+        update("Enter an annual increase from 0% to 25%.");
+        return;
+      }
+      if (!comparisonProjection) {
+        update("Calculate a valid projection before comparing yearly increases.");
+        return;
+      }
+      const {startingBalance, monthlyDeposit, monthlyRateEquivalent, years, depositTiming, endingBalance} = comparisonProjection;
+      if (!(monthlyDeposit > 0)) {
+        update("Set a monthly deposit above $0 and calculate to compare.");
+        return;
+      }
+      let balance = startingBalance, deposit = monthlyDeposit, additionalDeposits = 0;
+      for (let year = 1; year <= years; year++) {
+        if (year > 1) deposit *= 1 + increase / 100;
+        balance = simulateBalance(balance, deposit, monthlyRateEquivalent, 12, depositTiming);
+        additionalDeposits += 12 * (deposit - monthlyDeposit);
+        if (![balance, deposit, additionalDeposits].every(Number.isFinite)) {
+          update("This increase exceeds the supported numeric range.");
+          return;
+        }
+      }
+      const gap = Math.max(0, balance - endingBalance);
+      update(`After ${plural(years, "year")}: ${formatCurrency(endingBalance)} with a fixed deposit; ${formatCurrency(balance)} with yearly increases. Ending balance difference: ${formatCurrency(gap)}. Extra deposits: ${formatCurrency(additionalDeposits)}. Final monthly deposit: ${formatCurrency(deposit)}.`);
+    }
+
     document.getElementById("calculateBtn").addEventListener("click", calculateCompound);
     document.getElementById("downloadCompoundCsv")?.addEventListener("click", downloadSchedule);
     const depositDelayInput = document.getElementById("depositDelayMonths");
     depositDelayInput?.addEventListener("input", renderDepositDelay);
     depositDelayInput?.addEventListener("change", renderDepositDelay);
+    const depositStepInput = document.getElementById("depositStepRate");
+    depositStepInput?.addEventListener("input", renderDepositStep);
+    depositStepInput?.addEventListener("change", renderDepositStep);
 
     // Results belong to the inputs that produced them, never to edited assumptions.
     // Keep the schedule, all four metrics, and accessible summary in sync.
@@ -925,9 +977,10 @@
       document.getElementById("summaryText").textContent = message ||
         "Fill in the numbers and calculate to see the full compounding projection.";
       document.getElementById("goalBox").hidden = true;
-      delayProjection = null;
+      comparisonProjection = null;
       setScheduleExport([], csvUnavailableMessage);
       renderDepositDelay();
+      renderDepositStep();
       document.getElementById("scheduleBody").innerHTML = `
         <tr>
           <td colspan="6" style="text-align:center;color:var(--muted);padding:1.4rem;">
@@ -956,6 +1009,7 @@
       document.getElementById("goalAmount").value = "";
       document.getElementById("inflationRate").value = "";
       if (depositDelayInput) depositDelayInput.value = "";
+      if (depositStepInput) depositStepInput.value = "";
       clearCompoundResults();
     });
 
