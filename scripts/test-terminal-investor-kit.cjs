@@ -2,8 +2,12 @@
  * them, and the PRC figure rebases price and SPY to 100 with revenue bars on the lower axis. */
 const fs = require('fs'), path = require('path');
 global.window = {FynxTerminalPlugins: []}; global.document = {head: {append() {}}}; global.location = {hostname: 'www.fynxfinanceworld.com'};
-const stubEl = () => ({style: {setProperty() {}}, append() {}});
-const T = {el: stubEl, btn: stubEl, svg: stubEl, $: () => null, panel: stubEl, setText() {}, store: {get: () => null, set() {}}, empty() {}, finite: v => typeof v === 'number' && Number.isFinite(v), report() {},
+const stubEl = (tag, cls, text) => ({
+  tag, text, children: [], handlers: {}, style: {setProperty() {}},
+  append(...kids) { this.children.push(...kids); }, setAttribute() {},
+  addEventListener(type, handler) { this.handlers[type] = handler; }
+});
+const T = {el: stubEl, btn: (text, cls) => ({...stubEl('button', cls, text), type: 'button'}), svg: stubEl, $: () => null, panel: stubEl, setText() {}, store: {get: () => null, set() {}}, empty() {}, finite: v => typeof v === 'number' && Number.isFinite(v), report() {},
   PANELS: {}, PANEL_DESC: {}, LINK_LABEL: {}, RENDER: {}, EXTRA_GROUPS: [['AI lab', []]], PAGE_NAMES: [], TABBED: new Set(), DESK_ORDER: ['all'], DESK_DEFS: {all: {}}, premium() {}, S: {}};
 const pages = {}; const PG = {add: (n, l, r) => { pages[n] = r; }, setHead() {}, rerender() {}};
 const dir = path.join(__dirname, '..', 'assets/js/terminal');
@@ -32,6 +36,16 @@ ok(rejects({dates: c.dates, series: {SPY: [500, 550, 600]}}, /No price history/)
 ok(rejects({dates: c.dates, series: {NVDA: [100, null, null], SPY: [null, 550, 600]}}, /No usable overlapping/), 'non-overlapping histories do not generate an invalid chart');
 ok(rejects({dates: c.dates, series: {NVDA: [0, 150, 300], SPY: [500, 550, 600]}}, /No usable overlapping/), 'zero base cannot generate infinite chart values');
 ok(rejects({dates: c.dates, series: {NVDA: [100, 150], SPY: [500, 550, 600]}}, /history is incomplete/), 'misaligned date and price arrays rejected');
+
+// The shared Terminal button helper makes type=button. A brief form needs a
+// real submit button so pointer activation and Enter use its submit handler.
+const briefHost = stubEl('main');
+pages.brief(briefHost);
+const find = (node, tag) => node.tag === tag ? node : node.children?.map(child => find(child, tag)).find(Boolean);
+const briefForm = find(briefHost, 'form');
+const briefButton = find(briefForm, 'button');
+ok(briefButton.text === 'Brief me' && briefButton.type === 'submit' &&
+  typeof briefForm.handlers.submit === 'function', 'BRIEF button submits its holdings form');
 
 if (fail) { console.error(fail + ' investor-kit check(s) failed'); process.exit(1); }
 console.log('investor kit plugin: all checks passed');
