@@ -807,7 +807,7 @@
 
       <form class="ddr-box" id="ddrBox" aria-labelledby="ddrTitle" novalidate>
         <h3 id="ddrTitle">How deep is the hole? Drawdown recovery table</h3>
-        <p class="ddr-lead">A loss needs a bigger gain to undo it: down 20% needs +25% to get back, down 50% needs +100%. Enter your own risk per trade to see how many losses in a row dig each hole and how many wins climb out.</p>
+        <p class="ddr-lead">A loss needs a bigger gain to undo it: down 20% needs +25% to get back, down 50% needs +100%. Enter your own risk per trade to see how many consecutive losses reach or exceed each depth, and how many wins recover from exactly that depth.</p>
         <div class="ddr-fields">
           <label><span class="ddr-l">Risk per trade (%)</span><input id="ddrRisk" aria-describedby="ddrFormat" inputmode="decimal" autocomplete="off" value="1"></label>
           <label><span class="ddr-l">Reward-to-risk (R)</span><input id="ddrRR" aria-describedby="ddrFormat" inputmode="decimal" autocomplete="off" value="2"></label>
@@ -818,7 +818,7 @@
         <p class="ddr-status" id="ddrStatus" role="alert" hidden></p>
         <div class="ddr-scroll" tabindex="0" role="region" aria-label="Drawdown recovery results">
           <table class="ddr-table">
-            <thead><tr><th scope="col">Draw&shy;down</th><th scope="col" id="ddrBalHead" hidden>Balance left</th><th scope="col" id="ddrLossHead" hidden>Amount lost</th><th scope="col">Gain to get back</th><th scope="col">Losses in a row</th><th scope="col">Wins back</th></tr></thead>
+            <thead><tr><th scope="col">Draw&shy;down</th><th scope="col" id="ddrBalHead" hidden>Balance left</th><th scope="col" id="ddrLossHead" hidden>Amount lost</th><th scope="col">Gain to get back</th><th scope="col">Losses to reach</th><th scope="col">Wins from depth</th></tr></thead>
             <tbody id="ddrBody"></tbody>
           </table>
         </div>
@@ -1049,7 +1049,7 @@
     });
   </script>
 
-<script src="/assets/js/drawdown-recovery.js?v=20261203-loss-column-1" defer></script>
+<script src="/assets/js/drawdown-recovery.js?v=20261206-depth-clarity-1" defer></script>
 <footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
 </body>
 </html>
