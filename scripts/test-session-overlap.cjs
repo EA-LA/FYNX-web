@@ -166,3 +166,41 @@ test('invalid edits clear the saved confirmation, preserve the previous snapshot
   assert.equal(result.preserved, true);
   assert.equal(result.recovered, true);
 });
+
+test('valid times immediately after New York spring-forward and fall-back are not shifted', () => {
+  for (const [date, minutes, expected, zone = S.NY] of [
+    [{ y: 2026, m: 3, d: 8 }, 195, '2026-03-08T07:15'],
+    [{ y: 2026, m: 3, d: 8 }, 240, '2026-03-08T08:00'],
+    [{ y: 2026, m: 11, d: 1 }, 135, '2026-11-01T07:15'],
+    [{ y: 2026, m: 3, d: 29 }, 135, '2026-03-29T01:15', S.LON],
+  ]) {
+    const actual = S.zonedToUtc(date, minutes, zone);
+    assert.equal(iso(actual.t), expected);
+    assert.equal(actual.shifted, false);
+  }
+});
+
+test('spring-forward sessions cannot end at or before their shifted start', () => {
+  const cases = [
+    ['2026-03-29', '', '01:45', '02:15', '08:00', '17:00', '', /London.*29 Mar 2026/],
+    ['2026-03-29', '', '01:15', '02:15', '08:00', '17:00', '', /London.*29 Mar 2026/],
+    ['2026-03-08', '', '08:00', '17:00', '02:45', '03:15', '', /New York.*8 Mar 2026/],
+    ['2026-03-07', '2026-03-08', '08:00', '17:00', '02:15', '03:15', '', /New York.*8 Mar 2026/],
+    ['2026-03-29', '', '01:15', '03:00', '08:00', '17:00', '', null],
+    ['2026-03-08', '', '08:00', '17:00', '02:15', '04:00', '', null],
+    ['2026-03-28', '', '22:00', '02:15', '08:00', '17:00', '', null],
+  ];
+  for (const [d1, d2, ls, le, ns, ne, rel, error] of cases) {
+    const x = S.readInputs(raw([d1, d2, ls, le, ns, ne, rel], 'UTC'), 'UTC');
+    if (error) {
+      assert.match(x.error || '', error);
+      assert.match(x.error, /ends at or before its start/);
+    } else {
+      assert.ok(!x.error, x.error);
+      for (const q of S.analyse(x).days) {
+        assert.ok(q.lon.end > q.lon.start);
+        assert.ok(q.ny.end > q.ny.start);
+      }
+    }
+  }
+});
