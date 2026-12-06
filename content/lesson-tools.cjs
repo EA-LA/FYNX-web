@@ -192,6 +192,6 @@ module.exports = {
   '/learn/lessons/forex/london-and-new-york-session-playbook.html': {
     toc: ['soBox', 'Try the numbers'],
     html: sessionOverlapHTML,
-    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261205-site-qa-145"><script src="/assets/js/session-overlap.js?v=20261205-save-feedback-1" defer></script>',
+    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261205-site-qa-145"><script src="/assets/js/session-overlap.js?v=20261205-dst-session-1" defer></script>',
   },
 };
