@@ -114,6 +114,53 @@ const emptySaved = search('', { initialURL: savedURL.href, savedURLs: [] });
 assert.equal(emptySaved.activeCategory, 'Saved');
 assert.equal(emptySaved.count, 0, 'empty saved filter does not expose unrelated resources');
 
+// Calculator directory: free-only filter composes with search and preserves the complete inventory.
+{
+  const calculator = fs.readFileSync(path.join(root, 'calculator.html'), 'utf8');
+  const dom = new JSDOM(calculator, { runScripts: 'outside-only' });
+  const doc = dom.window.document;
+  const script = [...doc.scripts].find(s => s.textContent.includes('const tools = ['));
+  const cards = () => [...doc.querySelectorAll('#toolsGrid .tool-card')];
+  const access = card => card.querySelector('.tool-chip').textContent;
+  const allLinks = cards().map(card => card.querySelector('a').getAttribute('href'));
+  const freeLinks = cards().filter(card => access(card) === 'Free tool').map(card => card.querySelector('a').getAttribute('href'));
+  const checkbox = doc.getElementById('freeOnly');
+  const searchInput = doc.getElementById('searchInput');
+  const empty = doc.getElementById('toolsEmpty');
+  const status = doc.getElementById('countText');
+  assert.ok(allLinks.length > freeLinks.length && freeLinks.length > 0);
+  assert.ok(doc.getElementById('freeFilter').hidden, 'no inactive checkbox without JavaScript');
+  dom.window.eval(script.textContent);
+  const links = () => cards().map(card => card.querySelector('a').getAttribute('href'));
+  assert.deepEqual(links(), allLinks);
+  assert.ok(!doc.getElementById('freeFilter').hidden);
+  assert.equal(status.getAttribute('role'), 'status');
+  checkbox.click();
+  assert.deepEqual(links(), freeLinks);
+  assert.ok(cards().every(card => access(card) === 'Free tool'));
+  searchInput.value = '  FOREX  ';
+  searchInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  const freeForex = links();
+  assert.ok(freeForex.length > 0 && freeForex.length < freeLinks.length);
+  assert.ok(freeForex.every(link => freeLinks.includes(link)));
+  checkbox.click();
+  assert.ok(freeForex.every(link => links().includes(link)));
+  searchInput.value = 'zzqxjv';
+  searchInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  assert.equal(cards().length, 0);
+  assert.equal(status.textContent, '0 tools');
+  assert.ok(!empty.hidden);
+  checkbox.click();
+  assert.match(empty.textContent, /turn off Free tools only/);
+  searchInput.value = '';
+  searchInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  assert.deepEqual(links(), freeLinks);
+  assert.ok(empty.hidden);
+  checkbox.click();
+  assert.deepEqual(links(), allLinks);
+  dom.window.close();
+}
+
 async function verifyStories() {
   const story = { fixture: true, category: 'News & events' };
   // A headline-only same-length neighbor cannot turn on autocorrection.
