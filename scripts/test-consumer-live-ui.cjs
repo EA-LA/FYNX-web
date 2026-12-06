@@ -1047,15 +1047,15 @@ test('saved Journal analysis labels its snapshot and explicitly compares without
   await compare.onclick();
   assert.equal(h.calls.filter(x=>x.action==='run'&&x.product==='analytics').length,1);
   const rows=()=>[...result.querySelectorAll('section table tbody tr')].map(row=>[...row.cells].map(cell=>cell.textContent));
-  assert.deepEqual(rows(),[['Trades with valid realized P/L','1','2','+1'],['Net P/L','100 USD','60 USD','-40 USD'],['Win rate','100%','50%','-50 pp']]);
-  assert.equal(result.querySelectorAll('section table tbody th[scope=row]').length,3);
+  assert.deepEqual(rows(),[['Trades with valid realized P/L','1','2','+1'],['Net P/L','100 USD','60 USD','-40 USD'],['Win rate','100%','50%','-50 pp'],['Avg. realized P/L per trade','—','—','—']]);
+  assert.equal(result.querySelectorAll('section table tbody th[scope=row]').length,4);
   assert.match(result.querySelector(':scope > .metric-grid').textContent,/Net P\/L100/);
   assert.equal(doc.getElementById('workspaceName').value,saved.name);
   assert.equal(h.calls.filter(x=>['save','delete'].includes(x.action)).length,0);
   assert.equal(saved.result.netPL,100);
   current={trades:0,netPL:0,winRate:0};
   await compare.onclick();
-  assert.deepEqual(rows().at(-1),['Win rate','100%','—','—'],'no trades is not a meaningful 0% win rate');
+  assert.deepEqual(rows()[2],['Win rate','100%','—','—'],'no trades is not a meaningful 0% win rate');
   fail=true;
   await compare.onclick();
   assert.equal(result.querySelector('section table'),null);
@@ -2166,5 +2166,48 @@ test('paid Journal compare stays keyboard-focused while pending without duplicat
   assert.doesNotMatch(status.textContent,/comparison ready/i);
   assert.equal(h.calls.filter(c=>c.action==='run').length,3);
   assert.equal(h.calls.filter(c=>['save','delete'].includes(c.action)).length,0);
+ }finally{h.close();}
+});
+
+test('paid Journal compares average realized P/L only for finite, nonempty samples with verified units', async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const sample=(n,value,currency)=>run('analytics',{},Array.from({length:n},()=>({pl:value,currency})));
+ const snapshot=(id,result)=>({id,name:id,product:'analytics',input:{},result});
+ const saved=[snapshot('USD',sample(10,10,'USD')),snapshot('Legacy',{trades:10,netPL:100,expectancy:10}),snapshot('Empty',{trades:0,netPL:0,expectancy:0,journalCurrency:{unit:'USD'}})];
+ let current=sample(40,5,'USD');
+ const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>{
+  if(d.action==='list')return {items:saved,limit:25};
+  if(d.action==='run')return {result:current};
+ }});
+ try{
+  const doc=h.document;
+  const open=[...doc.querySelectorAll('#savedItems article button')].filter(b=>b.textContent==='Open');
+  const compare=async()=>{
+   await doc.querySelector('[aria-labelledby="journal-snapshot-title"] button').onclick();
+   const row=[...doc.querySelectorAll('#result td')].find(cell=>cell.parentElement.firstElementChild.textContent==='Avg. realized P/L per trade')?.parentElement;
+   assert.ok(row);
+   assert.equal(row.firstElementChild.scope,'row');
+   return [...row.cells].slice(1).map(c=>c.textContent);
+  };
+  open[0].onclick();
+  assert.deepEqual(await compare(),['10 USD','5 USD','-5 USD']);
+  current=sample(1,0,'USD');
+  assert.deepEqual(await compare(),['10 USD','0 USD','-10 USD']);
+  current=sample(1,15,'JPY');
+  assert.deepEqual(await compare(),['10 USD','15 JPY','—']);
+  current={trades:0,expectancy:0,journalCurrency:{unit:'USD'}};
+  assert.deepEqual(await compare(),['10 USD','—','—']);
+  current={trades:1,expectancy:Infinity,journalCurrency:{unit:'USD'}};
+  assert.deepEqual(await compare(),['10 USD','—','—']);
+  current={trades:1,expectancy:5};
+  assert.deepEqual(await compare(),['10 USD','—','—']);
+  current=sample(1,-5,'USD');
+  open[1].onclick();
+  assert.deepEqual(await compare(),['—','-5 USD','—']);
+  open[2].onclick();
+  assert.deepEqual(await compare(),['—','-5 USD','—']);
+  assert.equal(h.calls.filter(x=>x.action==='run').length,8);
+  assert.equal(h.calls.some(x=>['save','delete'].includes(x.action)),false);
+  assert.equal(saved[0].result.expectancy,10);
  }finally{h.close();}
 });
