@@ -14,6 +14,7 @@ const userCbs = new Set(), itemCbs = new Set(), accountCbs = new Set();
 let user = null, off = null, prefs = null, generation = 0;
 const current = (uid, epoch) => !!uid && generation === epoch && user?.uid === uid && auth.currentUser?.uid === uid;
 const accountReady = () => !!user && auth.currentUser?.uid === user.uid && sync.uid === user.uid;
+function activeUid() { const uid = user?.uid; if (!current(uid, generation)) throw Error('Account changed.'); return uid; }
 
 function accountState() {
   const ready = accountReady();
@@ -48,9 +49,9 @@ window.FynxNotifyBridge = {
   onUser(cb) { userCbs.add(cb); cb(user); },
   onNotifications(cb) { itemCbs.add(cb); },
   onAccount(cb) { accountCbs.add(cb); cb(accountState()); },
-  markRead: id => markNotificationRead(auth.currentUser.uid, id, true),
-  markAllRead: ids => markAllNotificationsRead(auth.currentUser.uid, ids),
-  emit: payload => addNotification(auth.currentUser.uid, payload),
+  markRead: async id => markNotificationRead(activeUid(), id, true),
+  markAllRead: async ids => markAllNotificationsRead(activeUid(), ids),
+  emit: async payload => addNotification(activeUid(), payload),
   async savePrefs(patch) {
     const uid = user?.uid, epoch = generation;
     if (!current(uid, epoch)) throw Error('Sign in first.');
@@ -62,6 +63,11 @@ window.FynxNotifyBridge = {
   },
   requestDesktop: () => requestBrowserNotificationPermission(),
   terminalList: () => (accountReady() ? accountData('newsWatchlists', ID)?.symbols || [] : []).map(s => String(s).toUpperCase()),
-  async saveTerminalList(symbols) { await save('newsWatchlists', ID, {name: 'Terminal watchlist', symbols, influencesNews: true}); emitAccount(); }
+  async saveTerminalList(symbols) {
+    const uid = activeUid(), epoch = generation;
+    if (!accountReady()) throw Error('Account is still loading.');
+    await save('newsWatchlists', ID, {name: 'Terminal watchlist', symbols, influencesNews: true});
+    if (current(uid, epoch)) emitAccount();
+  }
 };
 window.dispatchEvent(new Event('fynx:notify-bridge'));
