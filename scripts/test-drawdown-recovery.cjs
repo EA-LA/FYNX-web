@@ -151,3 +151,25 @@ test('optional starting balance shows loss and remaining balance for every drawd
     window.close();
   }
 });
+
+test('drawdown note distinguishes crossing a threshold from recovery at that exact depth', () => {
+  const { JSDOM } = require('jsdom');
+  const root = join(__dirname, '..');
+  const { window } = new JSDOM(readFileSync(join(root, 'risk-management.html'), 'utf8'), { runScripts: 'outside-only' });
+  try {
+    const doc = window.document;
+    for (const [id, value] of [['ddrRisk', '20'], ['ddrRR', '0.1'], ['ddrDepth', '5'], ['ddrBalance', '10000']]) doc.getElementById(id).value = value;
+    window.eval(readFileSync(join(root, 'assets/js/drawdown-recovery.js'), 'utf8'));
+    if (doc.readyState === 'loading') doc.dispatchEvent(new window.Event('DOMContentLoaded'));
+    const note = doc.getElementById('ddrNote');
+    assert.match(note.textContent, /1 consecutive loss reaches or exceeds a 5% drawdown/);
+    assert.match(note.textContent, /From exactly 5% down/);
+    assert.match(note.textContent, /3 consecutive wins/);
+    assert.match(note.textContent, /At that drawdown, on \$10,000 that is \$500\.00 lost and \$9,500 left/);
+    doc.getElementById('ddrRisk').value = '1';
+    doc.getElementById('ddrRisk').dispatchEvent(new window.Event('input', { bubbles: true }));
+    assert.match(note.textContent, /6 consecutive losses reach or exceed a 5% drawdown/);
+    assert.match(doc.querySelector('.ddr-table thead').textContent, /Losses to reach/);
+    assert.match(doc.querySelector('.ddr-table thead').textContent, /Wins from depth/);
+  } finally { window.close(); }
+});

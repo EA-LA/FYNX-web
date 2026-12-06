@@ -121,8 +121,8 @@
         body.appendChild(tr);
       }
       const ref = res.rows.find((r) => r.yours) || res.rows.find((r) => r.drawdown === 20);
-      note.textContent = `At ${riskPct}% risk, ${ref.losses} losses in a row take the account down about ${ref.drawdown}%. Getting back needs a ${pct(ref.gain)} gain: about ${ref.wins} wins in a row at ${rr}R, or more trades with losses in between.` +
-        (showBal ? ` On ${money(balance)} that is ${money(ref.needed)} lost and ${money(ref.left)} left.` : '');
+      note.textContent = `At ${riskPct}% risk, ${ref.losses} consecutive ${ref.losses === 1 ? 'loss reaches or exceeds' : 'losses reach or exceed'} a ${ref.drawdown}% drawdown. From exactly ${ref.drawdown}% down, recovery needs a ${pct(ref.gain)} gain: ${ref.wins} consecutive ${ref.wins === 1 ? 'win' : 'wins'} at ${rr}R, or more trades with losses in between.` +
+        (showBal ? ` At that drawdown, on ${money(balance)} that is ${money(ref.needed)} lost and ${money(ref.left)} left.` : '');
     }
     box.addEventListener('input', render);
     box.addEventListener('submit', (e) => { e.preventDefault(); render(); });
