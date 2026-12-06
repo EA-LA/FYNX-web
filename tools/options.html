@@ -342,6 +342,8 @@
     .move-wrap h3{margin:0 0 .25rem;font-size:1rem;color:var(--text-strong)}
     .move-note{color:var(--text-muted);font-size:.88rem;line-height:1.5;margin:.15rem 0 .6rem}
     .move-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .move-scroll:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+    .option-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
     .move-table{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}
     .move-table th,.move-table td{padding:.45rem .4rem;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap;vertical-align:top}
     .move-table th:first-child,.move-table td:first-child{text-align:left}
@@ -477,7 +479,8 @@
           <h2>RESULT</h2>
           <div class="muted">Enter values and tap Calculate</div>
 
-          <div id="resultArea" class="result-placeholder" role="status" aria-live="polite" aria-atomic="true">
+          <p id="optionPayoffAnnouncement" class="option-announcement" role="status" aria-atomic="true"></p>
+          <div id="resultArea" class="result-placeholder">
             Your option payoff result will appear here.
           </div>
           <section class="move-wrap" aria-labelledby="option-target-title">
@@ -525,11 +528,13 @@
     const calculateBtn = document.getElementById("calculateBtn");
     const clearBtn = document.getElementById("clearBtn");
     const resultArea = document.getElementById("resultArea");
+    const payoffAnnouncement = document.getElementById("optionPayoffAnnouncement");
 
     // A payoff is valid only for the inputs used to calculate it.
     function showPendingResult(message) {
       resultArea.className = "result-placeholder";
       resultArea.textContent = message;
+      payoffAnnouncement.textContent = message;
     }
 
     function invalidateEditedResult() {
@@ -558,12 +563,16 @@
       const prices = [strikePrice, premium, stockPrice].map(field => inputs.amount(field.value));
       if (quantity === null) {
         resultArea.className = "result-box";
-        resultArea.innerHTML = `<div class="result-line"><strong>Error:</strong> Enter a whole number of contracts from 1 to 1,000,000,000 without scientific notation.</div>`;
+        const message = "Enter a whole number of contracts from 1 to 1,000,000,000 without scientific notation.";
+        resultArea.innerHTML = `<div class="result-line"><strong>Error:</strong> ${message}</div>`;
+        payoffAnnouncement.textContent = message;
         return;
       }
       if (prices.some(value => value === null)) {
         resultArea.className = "result-box";
-        resultArea.innerHTML = `<div class="result-line"><strong>Error:</strong> Please enter valid values for strike, premium and stock price: $0 to $1 trillion, without scientific notation.</div>`;
+        const message = "Please enter valid values for strike, premium and stock price: $0 to $1 trillion, without scientific notation.";
+        resultArea.innerHTML = `<div class="result-line"><strong>Error:</strong> ${message}</div>`;
+        payoffAnnouncement.textContent = message;
         return;
       }
 
@@ -638,6 +647,8 @@
         </div>
         ${payoffTableHtml({ type, position, strike, prem, stock, totalShares, breakEven })}
       `;
+      const payoffLabel = pnl === 0 ? "Expiration payoff: $0.00" : `Expiration ${profitLossLabel.toLowerCase()}: $${fmt(Math.abs(pnl))}`;
+      payoffAnnouncement.textContent = `${payoffLabel}. Break-even: $${fmt(breakEven)}. Payoff table available.`;
     }
 
     // Payoff at expiration for example prices around the strike, plus break-even and your price.
@@ -690,9 +701,9 @@
       const premiumWord = inputs.position === "long" ? "paid" : "received";
       return `
         <div class="move-wrap">
-          <h3>Payoff at expiration</h3>
+          <h3 id="option-payoff-title">Payoff at expiration</h3>
           <p class="move-note">Profit or loss on ${inputs.totalShares.toLocaleString("en-US")} shares at example prices around the strike (−10% = 10% below the strike), plus break-even and your price. "% of premium" compares it with the $${fmt(inputs.prem * inputs.totalShares)} premium ${premiumWord}. Examples, not forecasts; before commissions.</p>
-          <div class="move-scroll"><table class="move-table" id="payoffTable">
+          <div class="move-scroll" tabindex="0" role="region" aria-label="Scroll payoff scenarios"><table class="move-table" id="payoffTable" aria-labelledby="option-payoff-title">
             <thead><tr><th scope="col">Price at expiry</th><th scope="col">P/L</th><th scope="col">% of premium</th></tr></thead>
             <tbody>${rows.map(row => `<tr class="${cls(row)}"><td>$${fmt(row.price)}<span class="mv-tag">${tag(row)}</span></td><td>${money(row.pnl)}</td><td>${pct(row.ofPremium)}</td></tr>`).join("")}</tbody>
           </table></div>

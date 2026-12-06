@@ -172,3 +172,27 @@ test('valid copied scenarios keep their payoff; invalid legacy values on replay 
   link.searchParams.set('strikePrice', '1e2');
   await replay(link, /without scientific notation/, false);
 });
+
+test('the option result announces a short summary and keeps the scenario table navigable', () => {
+  const { doc, dom } = run({ optionType: 'call', positionType: 'long', strikePrice: '100', premium: '3', stockPrice: '110', contracts: '1' });
+  try {
+    const live = doc.getElementById('optionPayoffAnnouncement');
+    const table = doc.querySelector('#payoffTable');
+    const scroll = table.closest('.move-scroll');
+    assert.equal(live.getAttribute('role'), 'status');
+    assert.equal(live.textContent, 'Expiration profit: $700.00. Break-even: $103.00. Payoff table available.');
+    assert.equal(table.closest('[aria-live], [role=status]'), null, 'the full table must not be read as one live update');
+    assert.equal(scroll.getAttribute('role'), 'region');
+    assert.equal(scroll.tabIndex, 0);
+    assert.equal(scroll.getAttribute('aria-label'), 'Scroll payoff scenarios');
+    assert.equal(doc.getElementById(table.getAttribute('aria-labelledby')).textContent, 'Payoff at expiration');
+    doc.getElementById('stockPrice').dispatchEvent(new dom.window.Event('input'));
+    assert.match(live.textContent, /Inputs changed/);
+    assert.equal(doc.querySelector('#payoffTable'), null);
+    doc.getElementById('contracts').value = '1.5';
+    doc.getElementById('calculateBtn').click();
+    assert.match(live.textContent, /whole number of contracts/);
+    doc.getElementById('clearBtn').click();
+    assert.match(live.textContent, /result will appear here/);
+  } finally { dom.window.close(); }
+});
