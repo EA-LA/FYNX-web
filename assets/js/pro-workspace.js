@@ -435,7 +435,7 @@ function renderJournalSnapshot(saved,createdAt){
   output.append(wrap,node('p','Net P/L change is shown only when both results have the same recorded currency. pp = percentage points. This compares recorded trades with valid realized P/L, not equal time periods. The saved snapshot is unchanged.'));
   if(current.journalCurrency&&current.notice)output.append(node('p','Current Journal: '+current.notice));
   status('Journal comparison ready. The saved snapshot was not changed.');
- });
+ },compare);
 }
 // Only the operation that owns the lock may restore its button states.
 function releaseOperation(operation){

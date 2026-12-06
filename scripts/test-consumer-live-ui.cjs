@@ -2124,3 +2124,47 @@ test('late clipboard rejection cannot reveal an old watchlist pair after selecti
   assert.doesNotMatch(panel.textContent,/Copy unavailable/);
  }finally{h.close();}
 });
+
+test('paid Journal compare stays keyboard-focused while pending without duplicating calls or stealing focus',async()=>{
+ const saved={id:'snapshot',name:'Saved review',product:'analytics',input:{},result:{trades:1,netPL:100,winRate:100,journalCurrency:{unit:'USD'}}};
+ let resolve,reject;
+ const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:data=>{
+  if(data.action==='list')return {items:[saved],limit:25};
+  if(data.action==='run')return new Promise((ok,no)=>{resolve=ok;reject=no;});
+ }});
+ try{
+  const doc=h.document, status=doc.getElementById('status'), name=doc.getElementById('workspaceName');
+  doc.querySelector('#savedItems article button').onclick();
+  const compare=doc.querySelector('[aria-labelledby="journal-snapshot-title"] button');
+  compare.focus();
+  const first=compare.onclick();
+  assert.equal(compare.disabled,false);
+  assert.equal(compare.getAttribute('aria-disabled'),'true');
+  assert.equal(doc.activeElement,compare);
+  await compare.onclick();
+  assert.equal(h.calls.filter(c=>c.action==='run').length,1);
+  resolve({result:{trades:2,netPL:60,winRate:50,journalCurrency:{unit:'USD'}}});
+  await first;
+  assert.equal(compare.hasAttribute('aria-disabled'),false);
+  assert.equal(doc.activeElement,compare);
+  assert.match(status.textContent,/comparison ready/i);
+  const second=compare.onclick();
+  assert.equal(compare.getAttribute('aria-disabled'),'true');
+  name.focus();
+  reject(Error('Journal temporarily unavailable'));
+  await second;
+  assert.equal(compare.hasAttribute('aria-disabled'),false);
+  assert.equal(doc.activeElement,name);
+  assert.match(status.textContent,/Journal temporarily unavailable/);
+  compare.focus();
+  const third=compare.onclick();
+  await h.changeUser({uid:'different-account'});
+  resolve({result:{trades:7,netPL:123456,winRate:50}});
+  await third;
+  assert.equal(compare.isConnected,false);
+  assert.doesNotMatch(doc.getElementById('result').textContent,/123456|saved Journal snapshot/i);
+  assert.doesNotMatch(status.textContent,/comparison ready/i);
+  assert.equal(h.calls.filter(c=>c.action==='run').length,3);
+  assert.equal(h.calls.filter(c=>['save','delete'].includes(c.action)).length,0);
+ }finally{h.close();}
+});
