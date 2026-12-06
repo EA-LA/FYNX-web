@@ -563,7 +563,7 @@
       const q = (query || "").trim().toUpperCase();
       el.statusLeft.textContent = count
         ? `${count} current ${count === 1 ? "article" : "articles"} for ${q}`
-        : q ? `No articles published in the last 24 hours for ${q}` : "Search a symbol to find current reporting.";
+        : q ? (refreshUnavailable ? `Could not verify current reporting for ${q}` : `No articles published in the last 24 hours for ${q}`) : "Search a symbol to find current reporting.";
       el.statusRight.textContent = `${refreshUnavailable ? "Refresh unavailable · " : ""}${fetchedAt ? "Feed checked " + formatDate(fetchedAt) + " · " : ""}Published within 24 hours · Refreshes every 5 minutes`;
     }
 
@@ -662,7 +662,9 @@
       clearList();
       setStatus(renderedItems.length, query);
       if (!renderedItems.length){
-        el.empty.textContent = "No current reporting was returned for this search. Try another instrument or return shortly; older stories are not substituted.";
+        el.empty.textContent = refreshUnavailable
+          ? "Current reporting could not be verified. Retry with Search or wait for the next automatic check."
+          : "No current reporting was returned for this search. Try another instrument or return shortly; older stories are not substituted.";
         el.empty.style.display = "block";
         return;
       }
@@ -687,7 +689,11 @@
         return;
       }
       setLoading(true);
-      hideError();
+      if (!renderedItems.length){
+        el.empty.style.display = "none";
+        el.statusLeft.textContent = `Checking current reporting for ${raw.toUpperCase()}…`;
+        el.statusRight.textContent = "Published within 24 hours · Refreshes every 5 minutes";
+      }
       lastAttempt = Date.now();
       const controller = new AbortController(); requestController = controller;
       const timeout = setTimeout(() => controller.abort(), 15000);
@@ -733,7 +739,6 @@
       if (e.key === "Enter"){
         e.preventDefault();
         fetchNews(el.q.value);
-        document.activeElement.blur();
       }
     });
 
