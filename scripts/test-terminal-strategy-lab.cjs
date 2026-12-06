@@ -160,5 +160,18 @@ ok(T.DESK_DEFS.strategy?.slots.length === 4 && T.RENDER.btest && T.RENDER.optim 
   ok(hourly[0].steps === 1 && hourly[0].delta === 0 && hourly[1].strategy === -1, 'hourly dates can repeat and ending at zero is a real loss');
 }
 
+{
+  const measure = curve => S.optimizerDrawdownTime(curve, curve.map((_, i) => i));
+  const open = measure([0.98, 1, 1.2, 1.19, 1.18, 1.2, 1.22, 1.1, 1.06, 0.97]);
+  ok(open.observed === 10 && open.below === 6 && open.longest === 3 && open.current === 3, 'OPTIM time below peak includes an initial loss and an unfinished stretch');
+  const recovered = measure([1.2, 1.1, 1.15, 1.2, 1.2 - 1e-14]);
+  ok(recovered.below === 2 && recovered.longest === 2 && recovered.current === 0, 'equal highs end a drawdown stretch without counting numeric noise');
+  const rising = measure([1, 1.1, 1.2]);
+  ok(rising.below === 0 && rising.longest === 0 && rising.current === 0, 'all-time high every session is a real zero');
+  ok(measure([0, 0]).current === 2, 'zero equity is below the initial dollar');
+  ok(measure([]) === null && measure([1, NaN]) === null && measure([1, -1]) === null &&
+    S.optimizerDrawdownTime([1, 2], [0]) === null, 'missing, malformed and mismatched curves stay unavailable');
+}
+
 if (!fail) console.log('Strategy Lab: rule parser, next-bar fills, gap stops, costs, optimizer and forecaster checks passed.');
 process.exit(fail ? 1 : 0);
