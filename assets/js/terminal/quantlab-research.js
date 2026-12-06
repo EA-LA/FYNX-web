@@ -178,6 +178,8 @@
 .fx-qr-mini th{color:var(--mu);font-size:9.5px;font-weight:600;letter-spacing:.06em}
 .fx-qr-mini td:first-child,.fx-qr-mini th:first-child{text-align:left}
 .fx-qr-mini tr.go{cursor:pointer}.fx-qr-mini tr.go:hover td{background:#101715}
+.fx-qr-market{background:transparent;color:inherit;border:0;padding:3px 4px;font:inherit;text-align:start;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.fx-qr-market:focus-visible{outline:2px solid var(--tx,#fff);outline-offset:1px;border-radius:2px}
 .fx-qr-bar{position:relative;display:inline-block;width:70px;height:8px;background:#141c19;vertical-align:middle;border-radius:2px;overflow:hidden}
 .fx-qr-bar i{position:absolute;top:0;bottom:0;border-radius:2px}
 .fx-qr-bar b{position:absolute;top:-2px;bottom:-2px;left:50%;width:1px;background:#4b5953}
@@ -228,10 +230,17 @@
     const t = el('table', 'fx-qr-mini'), hr = el('tr'); for (const h of compact ? ['MARKET', 'VOL NOW', 'VS NORMAL', 'α+β', 'HALF-LIFE'] : ['MARKET', 'VOL NOW (GARCH)', 'LONG-RUN VOL', 'NOW VS NORMAL', 'PERSISTENCE α+β', 'HALF-LIFE', 'P(BIG→BIG)', 'STATE']) hr.append(el('th', '', h)); t.append(hr);
     for (const a of list.slice().sort((x, y) => y.ratio - x.ratio)) {
       const tr = el('tr', 'go'), bar = betaBar(a.ratio - 1, 1, ['#ff5a4f', '#5b8def']); tr.title = `Open ${a.sym} in the volatility clustering detector`;
-      tr.addEventListener('click', () => { vSym = a.sym; store.set('vclust-sym', vSym); T.openPage('vclust', a.sym); });
+      const open = () => { vSym = a.sym; store.set('vclust-sym', vSym); T.openPage('vclust', a.sym); };
+      tr.addEventListener('click', open);
+      const marketName = compact ? a.name || a.sym : `${a.name || a.sym} · ${a.sym}`;
+      const market = btn(marketName, 'fx-qr-market', e => {
+        e.stopPropagation(); // Keep the pointer row shortcut without double-opening from the button.
+        open();
+      }, `Open ${marketName} in volatility clustering detector`);
+      const marketCell = el('td'); marketCell.append(market);
       const ratioCell = el('td'); ratioCell.append(bar, el('span', '', ' ' + a.ratio.toFixed(2) + '×'));
-      const cells = compact ? [el('td', '', a.name || a.sym), el('td', '', pct(a.vNow)), ratioCell, el('td', '', a.g.pers.toFixed(3)), el('td', '', a.halfLife < 999 ? Math.round(a.halfLife) + 'd' : '∞')]
-        : [el('td', '', `${a.name || a.sym} · ${a.sym}`), el('td', '', pct(a.vNow)), el('td', '', pct(a.vLong)), ratioCell, el('td', '', a.g.pers.toFixed(3)), el('td', '', a.halfLife < 999 ? Math.round(a.halfLife) + ' days' : '∞'), el('td', '', pct(a.pBig, 0)), (() => { const c = el('td'); c.append(pill(a.state[0], a.state[1])); return c; })()];
+      const cells = compact ? [marketCell, el('td', '', pct(a.vNow)), ratioCell, el('td', '', a.g.pers.toFixed(3)), el('td', '', a.halfLife < 999 ? Math.round(a.halfLife) + 'd' : '∞')]
+        : [marketCell, el('td', '', pct(a.vNow)), el('td', '', pct(a.vLong)), ratioCell, el('td', '', a.g.pers.toFixed(3)), el('td', '', a.halfLife < 999 ? Math.round(a.halfLife) + ' days' : '∞'), el('td', '', pct(a.pBig, 0)), (() => { const c = el('td'); c.append(pill(a.state[0], a.state[1])); return c; })()];
       cells[0].style.color = a.state[1]; tr.append(...cells); t.append(tr);
     }
     return t;
@@ -246,7 +255,7 @@
     const w = el('div', 'fx-ql'); host.append(w);
     const hd = el('div', 'fx-ql-head'); hd.append(el('span', 'fx-ql-state', hot ? `${hot} IN HIGH-VOL CLUSTERS` : 'NO HOT CLUSTERS'), el('span', 'fx-ql-sub', 'GARCH(1,1) volatility now vs each market’s long-run level'));
     hd.firstChild.style.color = hot ? '#ff5a4f' : '#3ecf8e'; hd.firstChild.style.fontSize = '14px';
-    w.append(hd, vScanTable(list, {compact: true}), note('Large moves follow large moves: when α+β is near 1 a volatility shock fades slowly. Click a market for the full test.'));
+    w.append(hd, vScanTable(list, {compact: true}), note('Large moves follow large moves: when α+β is near 1 a volatility shock fades slowly. Select a market name for the full test.'));
   }
   function fittedBandCoverage(returns, dailyVol, center, span) {
     if (!finite(center) || !Number.isInteger(span) || span < 1 || returns.length < span) return null;
@@ -384,7 +393,7 @@
           label(s, w - padR, padT + 10, `slope −${num(a.decay, 2)} · blue = noise band`, {'text-anchor': 'end', fill: '#aeb9b3'}); }
         c5.replaceChildren(s); }
     });
-    vScanAll().then(list => { if (!scanCard.isConnected) return; scanCard.replaceChildren(el('h3', '', 'CROSS-MARKET SCAN (5 YEARS)'), vScanTable(list), note('Sorted by how far volatility now sits above each market’s own long-run level. Click a row to analyze it.')); }).catch(() => scanCard.replaceChildren(el('h3', '', 'CROSS-MARKET SCAN'), note('Unavailable right now.')));
+    vScanAll().then(list => { if (!scanCard.isConnected) return; scanCard.replaceChildren(el('h3', '', 'CROSS-MARKET SCAN (5 YEARS)'), vScanTable(list), note('Sorted by how far volatility now sits above each market’s own long-run level. Select a market name to analyze it.')); }).catch(() => scanCard.replaceChildren(el('h3', '', 'CROSS-MARKET SCAN'), note('Unavailable right now.')));
   }
 
   /* ================================ ISEAS: intraday seasonality map ==================================== */
