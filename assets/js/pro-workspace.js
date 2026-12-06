@@ -580,25 +580,50 @@ function combinedWatchlistCopy(first,second,allowed){
  }
  const count=node('p',symbols.length+' unique symbols across both lists.'+
   (symbols.length>30?' The FYNX Watchlist Builder accepts up to 30 entries per list.':''));
+ const firstSet=new Set(first),secondSet=new Set(second);
+ const groups=[
+  ['Combined symbols',symbols],
+  ['Shared symbols',first.filter(symbol=>secondSet.has(symbol))],
+  ['Symbols only in first watchlist',first.filter(symbol=>!secondSet.has(symbol))],
+  ['Symbols only in second watchlist',second.filter(symbol=>!firstSet.has(symbol))]
+ ];
+ const groupLabel=node('label','Symbols to copy','saved-tool-filter'),group=node('select');
+ groups.forEach(([name,values],i)=>{
+  const option=node('option',name+' ('+values.length+')');option.value=String(i);
+  option.disabled=!values.length;group.append(option);
+ });
+ groupLabel.append(group);
  const copy=node('button','Copy combined symbols');copy.type='button';
  const notice=node('p');notice.setAttribute('role','status');notice.setAttribute('aria-atomic','true');
- const label=node('label','Combined symbols to copy'),field=node('textarea');
- label.hidden=true;field.readOnly=true;field.rows=2;label.append(field);
+ const label=node('label'),labelText=node('span','Combined symbols to copy'),field=node('textarea');
+ label.hidden=true;field.readOnly=true;field.rows=2;label.append(labelText,field);
  const current=()=>area.isConnected&&allowed();
+ let revision=0;
+ const reset=()=>{label.hidden=true;field.value='';notice.textContent='';};
+ group.onchange=()=>{
+  revision++;reset();
+  const name=groups[Number(group.value)]?.[0]||'symbols';
+  copy.textContent='Copy '+name.toLowerCase();
+  labelText.textContent=name+' to copy';
+ };
  copy.onclick=async()=>{
   if(!current())return;
-  label.hidden=true;field.value='';notice.textContent='';
-  const text=symbols.join(', ');
+  const values=groups[Number(group.value)]?.[1];
+  if(!values?.length)return;
+  const requested=++revision;
+  const stillCurrent=()=>current()&&revision===requested;
+  reset();
+  const text=values.join(', ');
   try{
    await window.navigator.clipboard.writeText(text);
-   if(current())notice.textContent='Copied '+symbols.length+' symbols.';
+   if(stillCurrent())notice.textContent='Copied '+values.length+' symbols.';
   }catch{
-   if(!current())return;
+   if(!stillCurrent())return;
    field.value=text;label.hidden=false;
    notice.textContent='Copy unavailable. Select the symbols below to copy them manually.';
   }
  };
- area.append(count,copy,notice,label);
+ area.append(count,groupLabel,copy,notice,label);
  return area;
 }
 function compareSavedWatchlists(items,labels,isCurrent){

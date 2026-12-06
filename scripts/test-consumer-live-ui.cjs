@@ -2307,3 +2307,44 @@ test('no active plan cannot open a Journal snapshot or run a comparison',async t
  assert.equal(ratioRows(h.document).length,0);
  assert.deepEqual(h.calls.map(x=>x.action),['status']);
 });
+
+test('paid watchlist comparison copies only the selected symbol group, without private metadata or calls',async()=>{
+ const record=(id,symbols)=>({id,name:'Private '+id,product:'watchlist',result:{symbols,notes:'private notes'}});
+ const items=[record('first',['USDJPY','SPY',' spy ','AAPL']),record('second',['SPY','MSFT','EURUSD']),record('same',['AAPL','SPY','USDJPY'])];
+ const h=await load({user:true,tier:'starter',handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const doc=h.document,w=doc.defaultView,writes=[];
+  Object.defineProperty(w.navigator,'clipboard',{configurable:true,value:{writeText:async value=>{writes.push(value);}}});
+  const panel=doc.querySelector('.saved-watchlist-compare'),[first,second]=panel.querySelectorAll('select');
+  const change=(e,value)=>{e.value=value;e.dispatchEvent(new w.Event('change'));};
+  change(first,'first');change(second,'second');
+  const group=panel.querySelectorAll('select')[2],copy=panel.querySelector('button'),before=h.calls.length;
+  assert.ok(group);
+  for(const [i,label] of [[3,'symbols only in second watchlist'],[2,'symbols only in first watchlist'],[1,'shared symbols'],[0,'combined symbols']]){
+   change(group,String(i));assert.equal(copy.textContent,'Copy '+label);await copy.onclick();
+  }
+  assert.deepEqual(writes,['EURUSD, MSFT','AAPL, USDJPY','SPY','AAPL, EURUSD, MSFT, SPY, USDJPY']);
+  change(second,'same');
+  const equal=panel.querySelectorAll('select')[2];
+  assert.equal(equal.options[2].disabled,true);assert.equal(equal.options[3].disabled,true);
+  assert.equal(h.calls.length,before);
+ }finally{h.close();}
+});
+
+test('switching the copy group clears its fallback and suppresses late clipboard rejection',async()=>{
+ const items=[{id:'a',name:'First',product:'watchlist',result:{symbols:['AAPL','SPY']}},{id:'b',name:'Second',product:'watchlist',result:{symbols:['SPY','MSFT']}}];
+ const h=await load({user:true,tier:'starter',handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const doc=h.document,w=doc.defaultView;let reject;
+  Object.defineProperty(w.navigator,'clipboard',{configurable:true,value:{writeText:()=>new Promise((_,r)=>{reject=r;})}});
+  const panel=doc.querySelector('.saved-watchlist-compare'),[first,second]=panel.querySelectorAll('select');
+  const change=(e,value)=>{e.value=value;e.dispatchEvent(new w.Event('change'));};
+  change(first,'a');change(second,'b');
+  const group=panel.querySelectorAll('select')[2],copy=panel.querySelector('button'),field=panel.querySelector('textarea');
+  change(group,'3');const old=copy.onclick();change(group,'1');reject(Error('denied'));await old;
+  assert.equal(field.closest('label').hidden,true);
+  const current=copy.onclick();reject(Error('denied'));await current;
+  assert.equal(field.closest('label').hidden,false);assert.equal(field.value,'SPY');
+  change(group,'2');assert.equal(field.value,'');assert.equal(field.closest('label').hidden,true);
+ }finally{h.close();}
+});
