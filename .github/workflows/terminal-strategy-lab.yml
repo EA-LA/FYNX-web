@@ -1,0 +1,27 @@
+name: Terminal Strategy Lab regression
+
+on:
+  pull_request:
+    paths:
+      - 'assets/js/terminal/quantlab.js'
+      - 'assets/js/terminal/quantlab-research.js'
+      - 'assets/js/terminal/quantlab-strategy.js'
+      - 'scripts/test-terminal-strategy-lab.cjs'
+      - '.github/workflows/terminal-strategy-lab.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check assets/js/terminal/quantlab-strategy.js
+      - run: node scripts/test-terminal-strategy-lab.cjs
+        env:
+          VERBOSE: '1'
