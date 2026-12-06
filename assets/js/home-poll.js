@@ -1,7 +1,7 @@
 // Daily community vote: "Where will the S&P 500 close today?"
 // One vote per signed-in account per New York trading day, changeable until the day ends.
 // Counts come from Firestore aggregate queries; results feed the FYNX Mood Index.
-import {auth, app} from '../../auth/firebase.js';
+import {auth, app} from '../../auth/firebase.js?v=20261206-clean-urls-1';
 import {onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
 import {getFirestore, collection, doc, getDoc, setDoc, serverTimestamp, query, where, getCountFromServer} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
 
@@ -76,7 +76,7 @@ function draw() {
   host.append(el('p', 'he-vote-q', 'Where will the S&P 500 close today?'));
   if (state === 'guest') {
     const p = el('p', 'he-muted'), a = el('a', 'he-inline', 'Sign in');
-    a.href = '/auth/login.html?returnTo=%2Fhome.html';
+    a.href = '/auth/login?returnTo=%2Fhome.html';
     p.append(a, document.createTextNode(' to vote and see how FYNX traders lean today. One vote per account per day.'));
     host.append(p); return;
   }

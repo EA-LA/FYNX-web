@@ -13,7 +13,7 @@ const source = fs.readFileSync('auth/auth-form.js', 'utf8').replaceAll('import('
     form.elements.email.value='test@example.com';
     form.dispatchEvent(new w.Event('submit',{cancelable:true}));
     await new Promise(resolve=>setTimeout(resolve,10));
-    assert.equal(received,'test@example.com');assert.equal(settings.url,'https://www.fynxfinanceworld.com/auth/login.html');
+    assert.equal(received,'test@example.com');assert.equal(settings.url,'https://www.fynxfinanceworld.com/auth/login');
     assert.equal(form.querySelector('button').disabled,false);
     assert.match(w.document.getElementById('authStatus').textContent,errorCode==='auth/too-many-requests'?/Too many/:errorCode==='auth/network-request-failed'?/couldn’t/:/If an account exists/);
     w.close();

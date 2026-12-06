@@ -1,15 +1,37 @@
 <!doctype html><html lang="en"><head>
-  <script src="/assets/js/site-theme-init.js?v=20261127-sync-1"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global"><script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
+  <script src="/assets/js/site-theme-init.js?v=20261127-visuals-1"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global"><script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
 
-<title>FYNX — Owner workspace</title>
-<meta name="description" content="FYNX — Owner workspace. Sign in with your authorized owner account to open the dashboard, review your tools and manage your trading journal. Public visitors remain on the">
-<meta name="robots" content="noindex, follow">
-<link rel="canonical" href="https://www.fynxfinanceworld.com/owner.html">
-<meta property="og:title" content="FYNX — Owner workspace">
-<meta property="og:description" content="FYNX — Owner workspace. Sign in with your authorized owner account to open the dashboard, review your tools and manage your trading journal. Public visitors remain on the">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/owner.html">
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Owner Workspace</title>
+<meta name="description" content="Open the restricted FYNX owner administration workspace.">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/owner">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Owner Workspace">
+<meta property="og:description" content="Open the restricted FYNX owner administration workspace.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/owner">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-accounts.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-accounts.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Owner Workspace">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Owner Workspace">
+<meta name="twitter:description" content="Open the restricted FYNX owner administration workspace.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/owner">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-accounts.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Owner Workspace">
+<!-- site-metadata:end -->
 </head><body data-fynx-layout="utility" data-fynx-section="FINANCE WORLD">
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
-<main class="owner-shell"><a href="/index.html">← FYNX Finance World</a><h1>Your FYNX workspace.</h1><p>Sign in with your authorized owner account to open the dashboard, review your tools and manage your trading journal. Public visitors remain on the early-access waitlist.</p><div class="owner-actions"><a class="btn btn-primary" href="/auth/login.html?owner=1">Owner sign in →</a><a class="btn btn-secondary" href="/home.html">Open dashboard</a></div><div id="ownerStatus" class="owner-status" role="status">Checking your session…</div><p>Bookmark this page for direct access. The link opens the owner entrance; your account permissions control access.</p></main><script type="module">import {auth,authPersistenceReady} from './auth/firebase.js';import {onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';import {getOwnerAccess} from './assets/js/waitlist-mode.js?v=6ae3ec38a7f0';const status=document.getElementById('ownerStatus');try{await authPersistenceReady;onAuthStateChanged(auth,async user=>{if(!user){status.textContent='Sign in to continue to your owner workspace.';return;}if(await getOwnerAccess(user)){status.textContent='Owner access confirmed. You can open your dashboard.';}else{status.textContent='This account does not have owner access. Sign in with your authorized owner account.';}});}catch(e){status.textContent='Session check is unavailable. Use Owner sign in to try again.';}</script><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<main class="owner-shell"><a href="/">← FYNX Finance World</a><h1>Your FYNX workspace.</h1><p>Sign in with your authorized owner account to open the dashboard, review your tools and manage your trading journal. Public visitors remain on the early-access waitlist.</p><div class="owner-actions"><a class="btn btn-primary" href="/auth/login?owner=1">Owner sign in →</a><a class="btn btn-secondary" href="/home">Open dashboard</a></div><div id="ownerStatus" class="owner-status" role="status">Checking your session…</div><p>Bookmark this page for direct access. The link opens the owner entrance; your account permissions control access.</p></main><script type="module">import {auth,authPersistenceReady} from './auth/firebase.js?v=20261206-clean-urls-1';import {onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';import {getOwnerAccess} from './assets/js/waitlist-mode.js?v=20261206-clean-urls-1';const status=document.getElementById('ownerStatus');try{await authPersistenceReady;onAuthStateChanged(auth,async user=>{if(!user){status.textContent='Sign in to continue to your owner workspace.';return;}if(await getOwnerAccess(user)){status.textContent='Owner access confirmed. You can open your dashboard.';}else{status.textContent='This account does not have owner access. Sign in with your authorized owner account.';}});}catch(e){status.textContent='Session check is unavailable. Use Owner sign in to try again.';}</script><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body></html>

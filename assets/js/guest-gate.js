@@ -1,6 +1,6 @@
 /* FYNX guest gate for personal tools.
    The website and dashboard are open to everyone. Personal tools ask for an account:
-     <script src="/assets/js/guest-gate.js" data-mode="required" data-tool="journal" defer></script>
+     <script src="/assets/js/guest-gate.js?v=20261206-clean-urls-1" data-mode="required" data-tool="journal" defer></script>
        required: the tool stays covered until the visitor signs in (Journal).
      data-mode="ask": a dismissable invitation, shown once per browser session (Your News).
    The panel disappears by itself as soon as a session appears (for example, sign-in in another tab). */
@@ -90,8 +90,8 @@ html[data-theme=dark] .fx-gg-x,body.dark-mode .fx-gg-x{color:#a6b4ab}
     card.append(el('p', 'fx-gg-kicker', c.kicker), h, p);
     if (c.points.length) { const ul = el('ul'); c.points.forEach(t => ul.append(el('li', '', t))); card.append(ul); }
     const actions = el('div', 'fx-gg-actions');
-    const signIn = el('a', 'fx-gg-primary', 'Sign in'); signIn.href = '/auth/login.html?returnTo=' + returnTo;
-    const signUp = el('a', 'fx-gg-secondary', 'Create a free account'); signUp.href = '/auth/signup.html?returnTo=' + returnTo;
+    const signIn = el('a', 'fx-gg-primary', 'Sign in'); signIn.href = '/auth/login?returnTo=' + returnTo;
+    const signUp = el('a', 'fx-gg-secondary', 'Create a free account'); signUp.href = '/auth/signup?returnTo=' + returnTo;
     actions.append(signIn, signUp);
     if (mode === 'ask') {
       const later = el('button', 'fx-gg-quiet', 'Not now, keep browsing'); later.type = 'button'; later.addEventListener('click', dismiss);
@@ -99,7 +99,7 @@ html[data-theme=dark] .fx-gg-x,body.dark-mode .fx-gg-x{color:#a6b4ab}
       actions.append(later); card.append(x);
       root.addEventListener('click', e => { if (e.target === root) dismiss(); });
     } else {
-      const back = el('a', 'fx-gg-quiet', '← Back to the dashboard'); back.href = '/home.html';
+      const back = el('a', 'fx-gg-quiet', '← Back to the dashboard'); back.href = '/home';
       actions.append(back);
     }
     card.append(actions); root.append(card);
@@ -117,7 +117,7 @@ html[data-theme=dark] .fx-gg-x,body.dark-mode .fx-gg-x{color:#a6b4ab}
   }
   async function start() {
     try {
-      const [{auth}, {onAuthStateChanged}] = await Promise.all([import('/auth/firebase.js'), import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);
+      const [{auth}, {onAuthStateChanged}] = await Promise.all([import('/auth/firebase.js?v=20261206-clean-urls-1'), import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);
       await auth.authStateReady?.();
       onAuthStateChanged(auth, user => { if (user) close(); else show(); });
     } catch (_) {

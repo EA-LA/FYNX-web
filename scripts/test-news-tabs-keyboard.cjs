@@ -12,8 +12,8 @@ for (const current of ['heatmap.html', 'sentiment.html', 'challenges.html']) {
   const nav = source.match(/<div class="tabs-inner" role="navigation" aria-label="Market news sections">([\s\S]*?)<\/div>/);
   assert.ok(nav, 'Market news navigation must have an accessible name');
   assert.deepEqual([...nav[1].matchAll(/href="([^"]+)"/g)].map(match => match[1]),
-    ['news.html', 'heatmap.html', 'sentiment.html', 'challenges.html']);
-  assert.ok(nav[1].includes(`class="tab active" href="${current}" aria-current="page"`), current + ": active link must match the current page");
+    ['news', 'heatmap', 'sentiment', 'challenges']);
+  assert.ok(nav[1].includes(`class="tab active" href="${current.replace(/\.html$/, '')}" aria-current="page"`), current + ": active link must match the current page");
   assert.equal((nav[1].match(/aria-current="page"/g) || []).length, 1);
   assert.equal((nav[1].match(/<i[^>]*aria-hidden="true"/g) || []).length, 4);
   assert.match(source, /\.tabs-inner\s*\{[^}]*flex-wrap:\s*wrap/);
@@ -39,7 +39,7 @@ for (const id of ids.slice(1)) {
 const match = html.match(/<script>\s*(const isLightTheme[\s\S]*?)<\/script>/);
 assert.ok(match, 'News tab controller should be present');
 const { JSDOM } = require('jsdom');
-const dom = new JSDOM(html, { url: 'https://www.fynxfinanceworld.com/news.html', runScripts: 'outside-only' });
+const dom = new JSDOM(html, { url: 'https://www.fynxfinanceworld.com/news', runScripts: 'outside-only' });
 const { window } = dom;
 const { document } = window;
 const tabs = ids.map(id => document.getElementById('news-tab-' + id));

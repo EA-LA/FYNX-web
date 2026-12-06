@@ -7,7 +7,7 @@
   'use strict';
   const DRAFT_KEY = 'fynx.news.researchDraft.v1';
   const MAX_AGE = 2 * 60 * 60 * 1000;
-  const PLANS_URL = '/pro.html?tool=watchlist&from=news#plans';
+  const PLANS_URL = '/pro?tool=watchlist&from=news#plans';
   function clean(value, limit) { return String(value || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, limit); }
   function normalizeArticle(input = {}) {
     const url = new URL(input.url);
@@ -37,7 +37,7 @@
   }
   async function defaultServices() {
     const [config, authSDK, functionsSDK] = await Promise.all([
-      import('../../auth/firebase.js'), import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js'), import('https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js')
+      import('../../auth/firebase.js?v=20261206-clean-urls-1'), import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js'), import('https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js')
     ]);
     await config.authPersistenceReady;
     await new Promise(resolve => { let off; off = authSDK.onAuthStateChanged(config.auth, () => { resolve(); queueMicrotask(() => off?.()); }); });
@@ -50,9 +50,10 @@
     let bookmarkDraft = null, confirmed = false;
     const node = (tag, text, className) => { const el = doc.createElement(tag); if (text !== undefined) el.textContent = text; if (className) el.className = className; return el; };
     const timeout = (promise, message) => { let timer; return Promise.race([promise, new Promise((_, reject) => { timer = win.setTimeout(() => reject(Error(message)), 8500); })]).finally(() => win.clearTimeout(timer)); };
-    function draftPath() { return ['/news.html', '/news/news.html', '/market-analysis.html'].includes(win.location.pathname) ? win.location.pathname : '/news.html'; }
+    const isNewsPath = value => typeof value === 'string' && /^\/(?:news(?:\/news)?|market-analysis)(?:\.html)?$/.test(value);
+    function draftPath() { return isNewsPath(win.location.pathname) ? win.location.pathname : '/news'; }
     function readDraft() {
-      try { const d = JSON.parse(win.sessionStorage.getItem(DRAFT_KEY)); return d && Date.now() - d.createdAt < MAX_AGE && d.createdAt <= Date.now() && ['/news.html', '/news/news.html', '/market-analysis.html'].includes(d.returnPath) ? d : null; } catch { return null; }
+      try { const d = JSON.parse(win.sessionStorage.getItem(DRAFT_KEY)); return d && Date.now() - d.createdAt < MAX_AGE && d.createdAt <= Date.now() && isNewsPath(d.returnPath) ? d : null; } catch { return null; }
     }
     function clearDraft() { try { win.sessionStorage.removeItem(DRAFT_KEY); } catch {} }
     function remember(claimOnSignIn = false) {
@@ -164,18 +165,18 @@
     function renderActions(kind) {
       updateNoteBudget(kind === 'member');
       const area = dialog.querySelector('#newsMembershipActions'); area.replaceChildren();
-      const link = addLink(area, 'Continue reading free', current?.url || '/news.html', 'news-member-free'); link.target = '_blank'; link.rel = 'noopener noreferrer';
+      const link = addLink(area, 'Continue reading free', current?.url || '/news', 'news-member-free'); link.target = '_blank'; link.rel = 'noopener noreferrer';
       if (kind === 'checking') return;
       if (kind === 'member') {
         const b = node('button', 'Save to my research', 'news-member-primary'); b.type = 'submit'; b.setAttribute('form', 'newsMembershipForm'); b.disabled = pending; area.prepend(b);
-        addLink(area, 'Open saved research', '/pro.html?tool=watchlist#workbench', 'news-member-secondary');
+        addLink(area, 'Open saved research', '/pro?tool=watchlist#workbench', 'news-member-secondary');
       } else if (kind === 'error') {
         const b = node('button', 'Retry membership check', 'news-member-secondary'); b.type = 'button'; b.onclick = () => refreshStatus(); area.prepend(b);
-        addLink(area, 'Open my workspace', '/pro.html?tool=watchlist#workbench', 'news-member-secondary');
+        addLink(area, 'Open my workspace', '/pro?tool=watchlist#workbench', 'news-member-secondary');
       } else {
         const plans = addLink(area, 'Explore Essential · $5.99/month', PLANS_URL, 'news-member-primary'); plans.onclick = () => remember(!accountUid);
-        if (kind === 'guest') { const login = addLink(area, 'Already a member? Sign in', '/auth/login.html?returnTo=' + encodeURIComponent(draftPath() + '?resumeResearch=1'), 'news-member-secondary'); login.onclick = () => remember(true); }
-        else addLink(area, 'Manage an existing membership', '/pro.html?tool=watchlist#plans', 'news-member-secondary');
+        if (kind === 'guest') { const login = addLink(area, 'Already a member? Sign in', '/auth/login?returnTo=' + encodeURIComponent(draftPath() + '?resumeResearch=1'), 'news-member-secondary'); login.onclick = () => remember(true); }
+        else addLink(area, 'Manage an existing membership', '/pro?tool=watchlist#plans', 'news-member-secondary');
       }
     }
     async function refreshStatus() {
@@ -226,7 +227,7 @@
         }
         const focusSavedLink = saveButton && doc.activeElement === saveButton;
         clearDraft(); setConfirmed(true); renderActions('checking');
-        const savedLink = addLink(dialog.querySelector('#newsMembershipActions'), 'View saved research', '/pro.html?tool=watchlist#workbench', 'news-member-primary');
+        const savedLink = addLink(dialog.querySelector('#newsMembershipActions'), 'View saved research', '/pro?tool=watchlist#workbench', 'news-member-primary');
         status('Saved to your account. This copy is read-only. Open Research watchlists to see the original source and your saved note.');
         if (focusSavedLink) savedLink.focus({ preventScroll: true });
       } catch (error) { if (run === version) { pending = false; if (/permission-denied|unauthenticated/.test(error.code || '')) { state = null; renderActions('error'); } status(error.message || 'Unable to save. Your note is still here.'); } }

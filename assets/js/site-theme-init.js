@@ -20,7 +20,7 @@
     }
   };
   const monitor = document.createElement('script');
-  monitor.src = '/assets/js/monitoring.js?v=20261127-source-1';
+  monitor.src = '/assets/js/monitoring.js?v=20261206-clean-urls-1';
   monitor.defer = true;
   document.head.appendChild(monitor);
   // FYNX Assistant (site help and market information from FYNX's own data) on every top-level page.
@@ -30,7 +30,7 @@
   if (topLevel && typeof document.addEventListener === 'function') {
     const startAssistant = () => {
       if (document.body?.hasAttribute('data-no-assistant') || window.FynxAssistant) return;
-      const s = document.createElement('script'); s.src = '/assets/js/fynx-assistant.js?v=20261205-assistant-3'; s.defer = true; document.head.appendChild(s);
+      const s = document.createElement('script'); s.src = '/assets/js/fynx-assistant.js?v=20261206-clean-urls-1'; s.defer = true; document.head.appendChild(s);
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startAssistant, {once: true}); else startAssistant();
   }

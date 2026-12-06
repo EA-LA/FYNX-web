@@ -1,4 +1,4 @@
-/* Stock calculators (tools/stock.html, tools/profit-loss.html):
+/* Stock calculators (../../tools/stock, ../../tools/profit-loss):
    "Targets and cash check" card under the result.
    - 1R/2R/3R target prices (entry +/- k x risk per share) and the profit at the sized share count
    - cash check: when the shares cost more than the account, how many shares the cash covers

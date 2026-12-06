@@ -1,4 +1,4 @@
-/* pro.html#plans helpers: current plan banner, plan picked from an upgrade prompt, and the post-checkout hand-off to
+/* pro#plans helpers: current plan banner, plan picked from an upgrade prompt, and the post-checkout hand-off to
    the welcome tour. The welcome page is shown only after the membership service confirms a paid plan; a checkout
    return by itself never unlocks anything (pro-workspace.js keeps its own confirmation messaging). */
 (function () {
@@ -50,7 +50,7 @@
       if (r.verified === true && confirmed?.verified === true &&
           identity(confirmed) === uid && confirmed.tier === r.tier &&
           ['starter', 'plus', 'pro'].includes(r.tier)) {
-        location.replace('/welcome.html?plan=' + r.tier); return;
+        location.replace('/welcome?plan=' + r.tier); return;
       }
       await new Promise(res => setTimeout(res, 2500));
     }

@@ -8,10 +8,10 @@ const boot=fs.readFileSync(path.join(root,'assets/js/session-bootstrap.js'),'utf
 const gateList=eval(gateSrc.match(/const PRIVATE_PAGES = (\[[^\]]*\]);/)[1]);
 const bootList=eval(boot.match(/const privatePages = new Set\((\[[^\]]*\])\);/)[1]);
 assert.deepEqual([...gateList].sort(),[...bootList].sort(),'auth-gate.js and session-bootstrap.js must lock the same pages');
-for(const must of ['profile.html','account-settings.html'])assert(gateList.includes(must),`${must} must be members-only`);
+for(const must of ['profile','account-settings'])assert(gateList.includes(must),`${must} must be members-only`);
 for(const open of ['home.html','dashboard.html','index.html'])assert(!gateList.includes(open),`${open} must stay open to guests`);
 for(const page of gateList){
- const html=fs.readFileSync(path.join(root,page),'utf8');
+ const html=fs.readFileSync(path.join(root,page+'.html'),'utf8');
  const gate=html.indexOf('/assets/js/auth-gate.js'),theme=html.indexOf('/assets/js/site-theme-init.js'),body=html.indexOf('<body');
  assert(gate>0&&gate<body,`${page}: auth gate must load in <head>`);
  assert(theme<gate&&html.slice(theme,gate).split('<script').length===2,`${page}: auth gate must follow site-theme-init.js directly`);
@@ -25,7 +25,8 @@ function run(pathname){
  ctx.window=ctx;vm.runInNewContext(gateSrc,ctx);return {ctx,cls,timers,replaced:()=>replaced};
 }
 const priv=run('/profile.html');assert(priv.cls.has('fynx-auth-pending'));assert.equal(priv.timers[0][1],15000);
-priv.timers[0][0]();assert.equal(priv.replaced(),'/auth/login.html?returnTo=%2Fprofile.html&reason=verify','unverified sessions go to sign-in, not a blank page');
+priv.timers[0][0]();assert.equal(priv.replaced(),'/auth/login?returnTo=%2Fprofile.html&reason=verify','unverified sessions go to sign-in, not a blank page');
+const cleanPrivate=run('/profile');assert(cleanPrivate.cls.has('fynx-auth-pending'));cleanPrivate.timers[0][0]();assert.equal(cleanPrivate.replaced(),'/auth/login?returnTo=%2Fprofile&reason=verify');
 const guest=run('/home.html');assert(!guest.cls.has('fynx-auth-pending'),'the dashboard is visible to signed-out visitors');assert.equal(guest.timers.length,0);
 const ok=run('/account-settings.html');ok.ctx.FynxAuthGate.release();assert(!ok.cls.has('fynx-auth-pending'));assert.equal(ok.timers.length,0,'release cancels the fallback');
 const pub=run('/journal.html');assert(!pub.cls.has('fynx-auth-pending'));assert.equal(pub.timers.length,0);

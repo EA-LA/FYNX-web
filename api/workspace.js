@@ -1,7 +1,7 @@
 // Clickjacking guard: GitHub Pages cannot send frame-ancestors, so refuse to render API key controls inside a frame.
 if(window.top!==window.self){document.documentElement.style.display='none';try{window.top.location.replace(window.location.href);}catch(e){}throw new Error('FYNX workspace cannot run inside a frame.');}
-import {withMfa} from '/assets/js/mfa.js';
-import {app,auth,authPersistenceReady} from '/auth/firebase.js';
+import {withMfa} from '/assets/js/mfa.js?v=20261206-clean-urls-1';
+import {app,auth,authPersistenceReady} from '/auth/firebase.js?v=20261206-clean-urls-1';
 import {onAuthStateChanged,GoogleAuthProvider,OAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,reload} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
 import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js';
 const $=s=>document.querySelector(s),escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -146,7 +146,7 @@ $('#signup').onclick=()=>task(async()=>{if(!$('#auth-form').reportValidity())ret
 $('#google-signin').onclick=()=>task(async()=>{await withMfa(()=>signInWithPopup(auth,new GoogleAuthProvider()));});
 $('#apple-signin').onclick=()=>task(async()=>{await withMfa(()=>signInWithPopup(auth,new OAuthProvider('apple.com')));});
 $('#reset-password').onclick=()=>task(async()=>{if(!$('#email').reportValidity())return;await sendPasswordResetEmail(auth,$('#email').value.trim());notice('Password-reset instructions requested. Check your inbox.');});
-$('#verify-email').onclick=()=>task(async()=>{await sendEmailVerification(auth.currentUser,{url:'https://www.fynxfinanceworld.com/api/workspace.html'});notice('Verification email sent.');});
+$('#verify-email').onclick=()=>task(async()=>{await sendEmailVerification(auth.currentUser,{url:'https://www.fynxfinanceworld.com/api/workspace'});notice('Verification email sent.');});
 $('#refresh-verification').onclick=()=>task(async()=>{await reload(auth.currentUser);await auth.currentUser.getIdToken(true);await load();});
 $('#signout').onclick=()=>task(async()=>{await signOut(auth);state=null;$('#password').value='';$('#new-key').value='';$('#key-dialog').close();});
 $('#environment').onchange=()=>task(async()=>{env=$('#environment').value;await load();});

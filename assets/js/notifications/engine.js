@@ -1,6 +1,6 @@
-import {save as saveAccountState,saveMany as saveManyAccountState,requireSync,accountData,subscribe} from '../account-sync.js?v=20261115-intelligence-1';
-import { safeNotificationUrl } from '../safe-content.js?v=20260928-audit2';
-import { app } from "../../../auth/firebase.js";
+import {save as saveAccountState,saveMany as saveManyAccountState,requireSync,accountData,subscribe} from '../account-sync.js?v=20261206-clean-urls-1';
+import { safeNotificationUrl } from '../safe-content.js?v=20261206-clean-urls-1';
+import { app } from "../../../auth/firebase.js?v=20261206-clean-urls-1";
 import {
   addDoc,
   collection,
@@ -203,14 +203,14 @@ export class BrowserNotificationAdapter {
     const notif = new Notification(payload.title || "FYNX", {
       body: payload.message || "",
       tag: payload.dedupeKey || `fynx-${Date.now()}`,
-      data: { sourceUrl: payload.sourceUrl || "notifications.html" }
+      data: { sourceUrl: payload.sourceUrl || "notifications" }
     });
     notif.onclick = () => {
       // FYNX destinations (a Terminal market, a FYNX article) open as they are; an outside story opens as FYNX's own
       // summary of it, not the publisher's site.
       let own = null; try { const u = new URL(payload.sourceUrl || "", location.href); if (u.origin === location.origin) own = u; } catch {}
       if (own && /^\/terminal(\.html)?$/.test(own.pathname) && /^\/terminal(\.html)?$/.test(location.pathname)) { window.focus(); window.dispatchEvent(new CustomEvent("fynx:notification-open", {detail: {url: own.href}})); notif.close(); return; }
-      const source = own ? null : safeNotificationUrl(payload.sourceUrl), link = own ? own.href : source ? new URL("/news/article.html?url=" + encodeURIComponent(source), location.href).href : new URL("notifications.html", location.href).href;
+      const source = own ? null : safeNotificationUrl(payload.sourceUrl), link = own ? own.href : source ? new URL("/news/article?url=" + encodeURIComponent(source), location.href).href : new URL("notifications", location.href).href;
       window.open(link, "_blank", "noopener");
     };
     return true;
@@ -281,7 +281,7 @@ export class NotificationRulesEngine {
 
     const dedupeKey = story.dedupeKey || `${story.source || "news"}:${story.link || story.title || "story"}`;
     const external = typeof story.link === "string" && story.link.startsWith("https://") ? story.link : "";
-    const sourceUrl = external ? "/news/article.html?url=" + encodeURIComponent(external) : (story.sourceUrl || "/notifications.html");
+    const sourceUrl = external ? "/news/article?url=" + encodeURIComponent(external) : (story.sourceUrl || "/notifications");
     return this.emit(uid, {
       type: isBreaking ? "news.breaking" : "news.market",
       category: isBreaking ? NOTIFICATION_CATEGORY.BREAKING_NEWS : NOTIFICATION_CATEGORY.MARKET_NEWS,
@@ -306,7 +306,7 @@ export class NotificationRulesEngine {
       title: event.title || "High-impact event",
       message: event.message || `Economic event is ${phase}.`,
       source: event.source || "Economic calendar",
-      sourceUrl: event.sourceUrl || "calendar.html",
+      sourceUrl: event.sourceUrl || "calendar",
       priority: event.impact === "high" ? PRIORITY.HIGH : PRIORITY.MEDIUM,
       metadata: { eventId: event.id || null, impact: event.impact || "high", phase },
       deliveryChannels: [CHANNELS.IN_APP, CHANNELS.BROWSER],
@@ -324,7 +324,7 @@ export class NotificationRulesEngine {
       title: alert.title || "Security alert",
       message: alert.message || "Security activity detected on your account.",
       source: alert.source || "Account security",
-      sourceUrl: alert.sourceUrl || "security.html",
+      sourceUrl: alert.sourceUrl || "security",
       priority: alert.priority || PRIORITY.CRITICAL,
       metadata: alert.metadata || {},
       deliveryChannels: [CHANNELS.IN_APP, CHANNELS.BROWSER, CHANNELS.EMAIL],
@@ -342,7 +342,7 @@ export class NotificationRulesEngine {
       title: update.title || "Platform update",
       message: update.message || "New product update available.",
       source: update.source || "FYNX",
-      sourceUrl: update.sourceUrl || "notifications.html",
+      sourceUrl: update.sourceUrl || "notifications",
       priority: update.priority || PRIORITY.MEDIUM,
       metadata: update.metadata || {},
       deliveryChannels: [CHANNELS.IN_APP, CHANNELS.BROWSER],

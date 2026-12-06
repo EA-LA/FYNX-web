@@ -46,7 +46,7 @@ assert.match(home, /\.fynx-skip-link:focus\s*\{\s*transform: none/);
 const sessions = home.match(/<section class="nr-sessions">[\s\S]*?<\/section>/);
 assert.ok(sessions, 'Home trading sessions must exist');
 assert.deepEqual([...sessions[0].matchAll(/href="([^"]+)"/g)].map(m => m[1]),
-  ['/tools/market-hours.html', '/tools/market-hours.html#fx-overlap', '/tools/market-holidays.html']);
+  ['/tools/market-hours', '/tools/market-hours#fx-overlap', '/tools/market-holidays']);
 assert.match(sessions[0], /Indicative weekday FX sessions\. Local holidays may vary\./);
 assert.match(sessions[0], />Plan a session overlap<\/a>/);
 assert.match(sessions[0], />Check market holidays<\/a>/);
@@ -62,8 +62,8 @@ assert.match(home, /\.nr-session-planning a:focus-visible\s*\{[^}]*outline: 2px 
 // actual width of the Home dashboard (including when navigation takes space).
 const learning = home.match(/<section class="nr-learning">[\s\S]*?<\/section>/);
 assert.ok(learning, 'Home learning section must exist');
-assert.deepEqual([...learning[0].matchAll(/href="(\/learn\/[^"]+-howto\.html)"/g)].map(m => m[1]),
-  ['forex', 'stocks', 'crypto', 'funds', 'futures', 'indices'].map(topic => '/learn/' + topic + '-howto.html'));
+assert.deepEqual([...learning[0].matchAll(/href="(\/learn\/[^"]+-howto)"/g)].map(m => m[1]),
+  ['forex', 'stocks', 'crypto', 'funds', 'futures', 'indices'].map(topic => '/learn/' + topic + '-howto'));
 assert.match(home, /#fynx-home-content \.nr-learning\s*\{\s*container:\s*home-learning\s*\/\s*inline-size/);
 for (const [width, columns] of [[18, 2], [28, 3], [56, 6]]) {
   assert.ok(home.includes('@container home-learning (min-width: ' + width + 'rem) {\n        #fynx-home-content .nr-learning-grid { grid-template-columns: repeat(' + columns + ', minmax(0, 1fr)); }'));

@@ -87,13 +87,13 @@
 
   /* ------------------------------------------------------------------ site knowledge */
   const FAQ = [
-    {re: /\b(price|pricing|cost|plans?|subscription|upgrade|pro|plus|premium|membership|billing|cancel)\b/, title: 'FYNX plans', text: 'News, FYNX TV, the economic calendar, lessons and most calculators are free. FYNX Plus and Pro add saved research, journal intelligence and portfolio tools. Plans and billing are on the Pro page.', links: [['/pro.html#plans', 'Compare plans'], ['/account-settings.html', 'Account & billing']]},
-    {re: /\b(sign ?in|log ?in|login|sign ?up|register|account|password|reset|email change|delete (my )?account)\b/, title: 'Your account', text: 'You can sign in or create a free account from the top of any page. Password, email, security and data controls live in Account settings.', links: [['/account-settings.html', 'Account settings'], ['/profile.html', 'Profile']]},
-    {re: /\b(contact|support|help ?desk|email (you|fynx)|report (a )?(bug|problem)|feedback|customer service)\b/, title: 'Contact FYNX', text: 'The FYNX team reads every message. Use the contact page for support, bugs, data corrections or partnership questions.', links: [['/contact.html', 'Contact FYNX'], ['/data-sources.html', 'Data sources']]},
-    {re: /\b(privacy|cookies?|terms|legal|gdpr|my data)\b/, title: 'Privacy & terms', text: 'How FYNX handles your data and the site rules are set out on these pages.', links: [['/privacy.html', 'Privacy policy'], ['/cookie-policy.html', 'Cookie policy'], ['/terms.html', 'Terms']]},
-    {re: /\b(journal|trade log|log (my )?trades?)\b/, title: 'Trading journal', text: 'Record trades, notes and screenshots in the FYNX Journal and review your statistics over time.', links: [['/journal.html', 'Open the Journal'], ['/trader-journal.html', 'How the journal works']]},
-    {re: /\b(app|iphone|ios|android|mobile|download)\b/, title: 'FYNX on your phone', text: 'FYNX is available as an iOS app, and the website works on any phone browser.', links: [['/open-app.html', 'Get the app'], ['/products.html', 'All FYNX products']]},
-    {re: /\b(where (do|does|can) (the )?data|data sources?|delayed|real[- ]?time)\b/, title: 'Where FYNX data comes from', text: 'Each FYNX page shows its data source and time. Market quotes are delayed public data; news credits and links its original publisher inside each FYNX brief.', links: [['/data-sources.html', 'Data sources']]}
+    {re: /\b(price|pricing|cost|plans?|subscription|upgrade|pro|plus|premium|membership|billing|cancel)\b/, title: 'FYNX plans', text: 'News, FYNX TV, the economic calendar, lessons and most calculators are free. FYNX Plus and Pro add saved research, journal intelligence and portfolio tools. Plans and billing are on the Pro page.', links: [['/pro#plans', 'Compare plans'], ['/account-settings', 'Account & billing']]},
+    {re: /\b(sign ?in|log ?in|login|sign ?up|register|account|password|reset|email change|delete (my )?account)\b/, title: 'Your account', text: 'You can sign in or create a free account from the top of any page. Password, email, security and data controls live in Account settings.', links: [['/account-settings', 'Account settings'], ['/profile', 'Profile']]},
+    {re: /\b(contact|support|help ?desk|email (you|fynx)|report (a )?(bug|problem)|feedback|customer service)\b/, title: 'Contact FYNX', text: 'The FYNX team reads every message. Use the contact page for support, bugs, data corrections or partnership questions.', links: [['/contact', 'Contact FYNX'], ['/data-sources', 'Data sources']]},
+    {re: /\b(privacy|cookies?|terms|legal|gdpr|my data)\b/, title: 'Privacy & terms', text: 'How FYNX handles your data and the site rules are set out on these pages.', links: [['/privacy', 'Privacy policy'], ['/cookie-policy', 'Cookie policy'], ['/terms', 'Terms']]},
+    {re: /\b(journal|trade log|log (my )?trades?)\b/, title: 'Trading journal', text: 'Record trades, notes and screenshots in the FYNX Journal and review your statistics over time.', links: [['/journal', 'Open the Journal'], ['/trader-journal', 'How the journal works']]},
+    {re: /\b(app|iphone|ios|android|mobile|download)\b/, title: 'FYNX on your phone', text: 'FYNX is available as an iOS app, and the website works on any phone browser.', links: [['/open-app', 'Get the app'], ['/products', 'All FYNX products']]},
+    {re: /\b(where (do|does|can) (the )?data|data sources?|delayed|real[- ]?time)\b/, title: 'Where FYNX data comes from', text: 'Each FYNX page shows its data source and time. Market quotes are delayed public data; news credits and links its original publisher inside each FYNX brief.', links: [['/data-sources', 'Data sources']]}
   ];
   let index = null, glossary = null;
   async function knowledge() {
@@ -121,7 +121,7 @@
 
   /* ------------------------------------------------------------------ data from FYNX pages */
   async function headlines(filterRe, limit = 4) {
-    if (!window.FYNXMarketIntelligenceData) { await loadScript('/assets/js/market-intelligence-data.js?v=20261204-in-site-1'); await loadScript('/assets/js/news-reader-links.js?v=20261204-in-site-1'); }
+    if (!window.FYNXMarketIntelligenceData) { await loadScript('/assets/js/market-intelligence-data.js?v=20261206-clean-urls-1'); await loadScript('/assets/js/news-reader-links.js?v=20261206-clean-urls-1'); }
     const D = window.FYNXMarketIntelligenceData; if (!D) return [];
     const edition = window.FynxEdition?.get?.() || 'us';
     const cached = D.getCachedHeadlines?.('all', {edition});
@@ -129,13 +129,13 @@
     const items = (r?.items || []).filter(i => i && i.title && i.kind !== 'official-release');
     return (filterRe ? items.filter(i => filterRe.test(i.title)) : items).slice(0, limit);
   }
-  const briefHref = i => window.FYNXNewsReaderData?.href?.(i) || '/news.html#headlines';
+  const briefHref = i => window.FYNXNewsReaderData?.href?.(i) || '/news#headlines';
   async function calendar() {
-    if (!window.FynxCalendar) await loadScript('/assets/js/fynx-calendar.js?v=20261201-calendar-event-identity-1');
+    if (!window.FynxCalendar) await loadScript('/assets/js/fynx-calendar.js?v=20261206-clean-urls-1');
     return window.FynxCalendar?.load ? await window.FynxCalendar.load().catch(() => null) : null;
   }
   async function videos(filterRe, limit = 2) {
-    if (!window.FynxTV) { loadCss('/assets/css/fynx-tv.css'); await loadScript('/assets/js/fynx-tv.js'); }
+    if (!window.FynxTV) { loadCss('/assets/css/fynx-tv.css'); await loadScript('/assets/js/fynx-tv.js?v=20261206-clean-urls-1'); }
     const tv = window.FynxTV; if (!tv) return [];
     const d = tv.cached('videos') || await tv.load('videos');
     return (d?.items || []).filter(v => !filterRe || filterRe.test(v.title)).slice(0, limit);
@@ -150,13 +150,13 @@
       const q = quotes[w.symbol]; if (!q || !num(q.price)) return '';
       const ch = q.changePercent, cls = num(ch) ? (ch >= 0 ? 'fr-pos' : 'fr-neg') : '';
       const at = Date.parse(q.asOf || q.time || '');
-      return '<a class="fr-row fr-quote" href="/terminal.html?sym=' + encodeURIComponent(w.symbol) + '"><span class="fr-name">' + esc(w.name !== w.symbol ? w.name : q.name || w.symbol) + '<small>' + esc(w.symbol) + (q.currency ? ' · ' + esc(q.currency) : '') + (Number.isFinite(at) ? ' · ' + esc(new Date(at).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})) : '') + '</small></span><span class="fr-px">' + esc(fmtPrice(w.symbol, q.price)) + '</span><span class="fr-ch ' + cls + '">' + (num(ch) ? (ch >= 0 ? '+' : '') + ch.toFixed(2) + '%' : '—') + '</span></a>';
+      return '<a class="fr-row fr-quote" href="/terminal?sym=' + encodeURIComponent(w.symbol) + '"><span class="fr-name">' + esc(w.name !== w.symbol ? w.name : q.name || w.symbol) + '<small>' + esc(w.symbol) + (q.currency ? ' · ' + esc(q.currency) : '') + (Number.isFinite(at) ? ' · ' + esc(new Date(at).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})) : '') + '</small></span><span class="fr-px">' + esc(fmtPrice(w.symbol, q.price)) + '</span><span class="fr-ch ' + cls + '">' + (num(ch) ? (ch >= 0 ? '+' : '') + ch.toFixed(2) + '%' : '—') + '</span></a>';
     }).join('');
   }
   const pageRows = pages => pages.map(p => linkRow(p.url, p.title, p.category)).join('');
   const newsRows = items => items.map(i => linkRow(briefHref(i), i.title, (i.source || '') + (Number.isFinite(Date.parse(i.publishedAt)) ? ' · ' + new Date(i.publishedAt).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : ''))).join('');
   const videoRows = list => list.map(v => '<button type="button" class="fr-row fr-video" data-ftv-play="videos:' + esc(v.id) + '"><span class="fr-thumb"><img src="https://i.ytimg.com/vi/' + esc(v.id) + '/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"></span><span>' + esc(v.title) + '<small>' + esc(v.show || v.publisher) + '</small></span></button>').join('');
-  const eventRows = list => list.map(e => '<a class="fr-row fr-event' + (e.impact === 'high' ? ' is-high' : '') + '" href="/tools/economic-calendar.html' + (/^[a-f0-9]{64}$/.test(String(e.stableEventID || '')) ? '?event=' + e.stableEventID : '') + '"><span class="fr-when">' + esc(new Date(e.time).toLocaleString([], {weekday: 'short', hour: 'numeric', minute: '2-digit'})) + '</span><span class="fr-what"><b>' + esc(e.currency) + '</b> ' + esc(e.title) + (e.forecast || e.previous ? '<small>' + (e.forecast ? 'Forecast ' + esc(e.forecast) : '') + (e.forecast && e.previous ? ' · ' : '') + (e.previous ? 'Previous ' + esc(e.previous) : '') + '</small>' : '') + '</span></a>').join('');
+  const eventRows = list => list.map(e => '<a class="fr-row fr-event' + (e.impact === 'high' ? ' is-high' : '') + '" href="/tools/economic-calendar' + (/^[a-f0-9]{64}$/.test(String(e.stableEventID || '')) ? '?event=' + e.stableEventID : '') + '"><span class="fr-when">' + esc(new Date(e.time).toLocaleString([], {weekday: 'short', hour: 'numeric', minute: '2-digit'})) + '</span><span class="fr-what"><b>' + esc(e.currency) + '</b> ' + esc(e.title) + (e.forecast || e.previous ? '<small>' + (e.forecast ? 'Forecast ' + esc(e.forecast) : '') + (e.forecast && e.previous ? ' · ' : '') + (e.previous ? 'Previous ' + esc(e.previous) : '') + '</small>' : '') + '</span></a>').join('');
 
   /* ------------------------------------------------------------------ answering */
   const ADVICE = /\b(should i|shall i|do you recommend|recommend(ed)?|is it (a )?good (time|idea|investment)|worth (buying|selling|it)|buy or sell|sell or (buy|hold)|good (buy|investment)|will (it|.+) (go up|go down|rise|fall|crash|moon)|predict(ion)?|price target|which (stock|coin|crypto) (to|should)|what (should|to) (i )?(buy|invest)|financial advice|all in)\b/;
@@ -211,7 +211,7 @@
       out.kind = 'define';
       out.text = g.term + ': ' + g.definition;
       const pages = searchPages(g.term, 3);
-      out.blocks.push(section('Learn more on FYNX', pageRows([{url: '/trading-glossary.html', title: 'Trading glossary', category: 'Every term, explained'}, ...pages])));
+      out.blocks.push(section('Learn more on FYNX', pageRows([{url: '/trading-glossary', title: 'Trading glossary', category: 'Every term, explained'}, ...pages])));
       out.chips = ['What is leverage?', 'Where are the lessons?'];
     }
     // 3. Economic calendar.
@@ -228,7 +228,7 @@
       out.ctx.events = show.map(e => ({title: e.title, currency: e.currency, time: e.time, forecast: e.forecast, previous: e.previous}));
       out.text = !cal ? 'The economic calendar is loading. Open the calendar for every release this week.' : show.length ? (kre ? 'Here’s ' + kw.toUpperCase() + ' on the FYNX economic calendar' + (ccy ? ' for ' + ccy : '') + '.' : 'Here are the next high-impact releases on the FYNX economic calendar.') : 'No matching release is on this week’s calendar. Next week’s schedule appears as soon as it is published.';
       if (show.length) out.blocks.push(section('Economic calendar', eventRows(show) + '<p class="fr-note">Times are in your time zone. Select a release for its details.</p>'));
-      out.blocks.push(section('On FYNX', pageRows([{url: '/calendar.html', title: 'Economic calendar', category: 'Every release this week'}, {url: '/tools/calendar-alerts.html', title: 'Event reminder planner', category: 'Set reminders before releases'}])));
+      out.blocks.push(section('On FYNX', pageRows([{url: '/calendar', title: 'Economic calendar', category: 'Every release this week'}, {url: '/tools/calendar-alerts', title: 'Event reminder planner', category: 'Set reminders before releases'}])));
       out.chips = ['Gold price and news', 'Is the forex market open?', 'What is NFP?'];
     }
     // 3. Market hours and sessions.
@@ -243,7 +243,7 @@
       out.kind = 'hours';
       out.text = /\b(forex|fx|currenc)/.test(t) ? fx + ' ' + stocks : stocks + ' ' + fx;
       out.blocks.push(section('Indicative forex session windows (not live market status)', rows));
-      out.blocks.push(section('On FYNX', pageRows([{url: '/tools/market-hours.html', title: 'Market hours', category: 'Every exchange, in your time zone'}, {url: '/tools/market-holidays.html', title: 'Market holidays', category: 'Closures and early closes'}])));
+      out.blocks.push(section('On FYNX', pageRows([{url: '/tools/market-hours', title: 'Market hours', category: 'Every exchange, in your time zone'}, {url: '/tools/market-holidays', title: 'Market holidays', category: 'Closures and early closes'}])));
       out.chips = ['Next high-impact release', 'Latest market news'];
     }
     // 5. News.
@@ -255,7 +255,7 @@
       out.ctx.headlines = items.map(i => ({title: i.title, source: i.source, time: i.publishedAt}));
       out.text = items.length ? 'Here are the latest FYNX headlines' + (re ? ' on ' + topic.join(' ') : '') + '. Each opens as a FYNX brief.' : 'No FYNX headlines match that in the past 24 hours. Try a broader word, or open the newsroom.';
       if (items.length) out.blocks.push(section('FYNX headlines', newsRows(items)));
-      out.blocks.push(section('On FYNX', pageRows([{url: '/news.html', title: 'Newsroom', category: 'Headlines, FYNX TV and podcasts'}, {url: '/news/your-news.html', title: 'Your News', category: 'Your topics and markets'}])));
+      out.blocks.push(section('On FYNX', pageRows([{url: '/news', title: 'Newsroom', category: 'Headlines, FYNX TV and podcasts'}, {url: '/news/your-news', title: 'Your News', category: 'Your topics and markets'}])));
       out.chips = ['Gold price and news', 'Bitcoin price', 'Economic calendar this week'];
     }
     // 6. Site help and page search.

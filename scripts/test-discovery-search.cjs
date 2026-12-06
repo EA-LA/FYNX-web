@@ -16,7 +16,7 @@ const sitemap = (paths, includeHub = true) => '<?xml version="1.0"?><urlset xmln
   + [...(includeHub ? ['/intelligence/'] : []), ...paths].map(url => '<url><loc>' + (url.startsWith('/') ? site + url : url) + '</loc></url>').join('') + '</urlset>';
 
 function search(query, { fixture = false, category, response = sitemap([testStoryPath]), initialURL, savedURLs } = {}) {
-  const dom = new JSDOM(html, { url: initialURL || 'https://www.fynxfinanceworld.com/explore.html?q=' + encodeURIComponent(query), runScripts: 'outside-only', pretendToBeVisual: true });
+  const dom = new JSDOM(html, { url: initialURL || 'https://www.fynxfinanceworld.com/explore?q=' + encodeURIComponent(query), runScripts: 'outside-only', pretendToBeVisual: true });
   const { window } = dom;
   window.fetch = url => {
     if (!fixture || url !== '/intelligence/sitemap.xml' || response === 'offline') return Promise.reject(new Error('offline'));
@@ -103,13 +103,19 @@ const home = JSDOM.fragment(fs.readFileSync(path.join(root, 'home.html'), 'utf8'
 const savedLink = home.querySelector('details.nr-saved > .nr-section-head > a');
 assert.ok(savedLink, 'Home has a saved-library link outside the dynamically replaced preview');
 const savedURL = new URL(savedLink.getAttribute('href'), site);
-assert.equal(savedURL.href, site + '/explore.html?category=Saved');
+assert.equal(savedURL.href, site + '/explore?category=Saved');
 const savedURLs = ['/tools/position-size.html', '/tools/margin.html', '/tools/risk-reward.html',
   '/tools/economic-calendar.html', '/tools/basic-calculator.html', '/tools/atr-stop.html', '/tools/market-hours.html'];
 const fullSaved = search('', { initialURL: savedURL.href, savedURLs });
 assert.equal(fullSaved.activeCategory, 'Saved');
-assert.deepEqual([...fullSaved.links].sort(), [...savedURLs].sort(), 'all seven saved resources are visible');
+const cleanSavedURLs = savedURLs.map(url => url.replace(/\.html$/, ''));
+assert.deepEqual([...fullSaved.links].sort(), [...cleanSavedURLs].sort(), 'all seven legacy saved resources remain visible at clean links');
 assert.deepEqual(fullSaved.saved, savedURLs, 'opening the library does not modify saved resources');
+const cleanSaved = search('', { initialURL: savedURL.href, savedURLs: cleanSavedURLs });
+assert.deepEqual([...cleanSaved.links].sort(), [...cleanSavedURLs].sort(), 'new clean saved resources remain visible');
+assert.deepEqual(cleanSaved.saved, cleanSavedURLs, 'opening the library preserves clean saved resources');
+const legacyEntry = search('', { initialURL: site + '/explore.html?category=Saved', savedURLs });
+assert.deepEqual([...legacyEntry.links].sort(), [...cleanSavedURLs].sort(), 'legacy entry URLs still show saved resources');
 const emptySaved = search('', { initialURL: savedURL.href, savedURLs: [] });
 assert.equal(emptySaved.activeCategory, 'Saved');
 assert.equal(emptySaved.count, 0, 'empty saved filter does not expose unrelated resources');

@@ -117,7 +117,7 @@
 
   /* ------------------------------------------------ PRC (Plotly) ------------------------------------------------ */
   let plotly = null;
-  const loadPlotly = () => plotly ||= new Promise((resolve, reject) => { if (window.Plotly) return resolve(window.Plotly); const s = el('script'); s.src = '/assets/js/quant/plotly.min.js'; s.onload = () => resolve(window.Plotly); s.onerror = () => { s.remove(); plotly = null; reject(new Error('The chart library could not load.')); }; document.head.append(s); });
+  const loadPlotly = () => plotly ||= new Promise((resolve, reject) => { if (window.Plotly) return resolve(window.Plotly); const s = el('script'); s.src = '/assets/js/quant/plotly.min.js?v=20261206-clean-urls-1'; s.onload = () => resolve(window.Plotly); s.onerror = () => { s.remove(); plotly = null; reject(new Error('The chart library could not load.')); }; document.head.append(s); });
   function prcFigure(sym, c, q) {
     const a = c?.series?.[sym], b = c?.series?.SPY, dates = c?.dates;
     if (!Array.isArray(a) || !a.length) throw new Error(`No price history for ${sym}.`);
@@ -154,7 +154,7 @@
     P.newPlot(box, fig.data, fig.layout, {responsive: true, displaylogo: false, toImageButtonOptions: {filename: `${S.sym}-vs-SP500`}});
     w.append(chips([['html', 'Save as HTML file (opens in any browser, zoomable, works offline)']], '', async () => {
       try {
-        T.say('Building the file…'); const lib = await (await fetch('/assets/js/quant/plotly.min.js')).text();
+        T.say('Building the file…'); const lib = await (await fetch('/assets/js/quant/plotly.min.js?v=20261206-clean-urls-1')).text();
         const json = JSON.stringify(fig).replace(/</g, '\\u003c');
         download(`${S.sym}-vs-SP500-${S.range}.html`, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${S.sym} vs S&amp;P 500 · FYNX</title><style>html,body{margin:0;height:100%;background:#0b0f0e}#c{height:100vh}</style></head><body><div id="c"></div><script>${lib.replace(/<\/script/gi, '<\\/script')}<\/script><script>const f=${json};Plotly.newPlot('c',f.data,f.layout,{responsive:true,displaylogo:false});<\/script></body></html>`, 'text/html');
         T.say('Saved ' + S.sym + ' chart');

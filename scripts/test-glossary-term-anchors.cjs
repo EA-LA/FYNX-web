@@ -14,7 +14,7 @@ const pages = {};
   for (const m of markets) {
     const file = path.join(root, 'learn', `${m}-glossary.html`);
     const html = fs.readFileSync(file, 'utf8');
-    pages[`/learn/${m}-glossary.html`] = html;
+    pages[`/learn/${m}-glossary`] = html;
     // Static markup (what search fetches): every term has a unique id derived from its name.
     const doc = new JSDOM(html).window.document;
     const terms = [...doc.querySelectorAll('.glossary article.term')];
@@ -47,7 +47,7 @@ const pages = {};
   for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 0));
   const link = [...doc.querySelectorAll('[data-glossary-more] a')].find(a => a.textContent === 'Theta');
   assert.ok(link, 'Theta result shown');
-  assert.equal(link.getAttribute('href'), '/learn/options-glossary.html#term-theta');
+  assert.equal(link.getAttribute('href'), '/learn/options-glossary#term-theta');
   dom.window.close();
   // Use deterministic synthetic market definitions to exercise the eight-result preview.
   const broad = new JSDOM(html, { url: 'https://www.fynxfinanceworld.com/trading-glossary.html', runScripts: 'outside-only' });
@@ -55,7 +55,7 @@ const pages = {};
   let fetches = 0;
   win.fetch = href => {
     fetches++;
-    const market = href.split('/').pop().replace('-glossary.html', '');
+    const market = href.split('/').pop().replace(/-glossary(?:\.html)?$/, '');
     return Promise.resolve({ ok: true, text: async () => `<div class="glossary"><article class="term" id="term-${market}-one"><strong>Fixtureterm ${market} one</strong><p>Definition unique-${market}.</p></article><article class="term" id="term-${market}-two"><strong>Fixtureterm ${market} two</strong><p>Another definition.</p></article></div>` });
   };
   win.matchMedia = () => ({ matches: false });

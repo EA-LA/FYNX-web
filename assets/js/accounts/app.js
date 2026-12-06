@@ -1,5 +1,5 @@
 import * as view from './render.mjs';
-import {watchIdentity} from './identity.js';
+import {watchIdentity} from './identity.js?v=20261206-clean-urls-1';
 const $=id=>document.getElementById(id),content=$('accounts-content'),dialog=$('accounts-dialog');
 const state={user:null,session:null,epoch:0,request:0,range:'all',data:null,catalog:null,source:null,activity:null,abort:null,selectedFirm:new URLSearchParams(location.search).get('firm')||'',refresh:null};
 const route=location.pathname.replace(/\/$/,'');
@@ -34,9 +34,9 @@ function showDialog(html){$('accounts-dialog-body').innerHTML=html;dialog.showMo
    The new sign-in refreshes your token, and the page then opens what you asked for. */
 const RECENT_CODES=['RECENT_LOGIN_REQUIRED','RECENT_AUTH_REQUIRED','AUTH_RECENT_REQUIRED'],esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 async function confirmIdentity(){
- let fb;try{fb=await Promise.all([import('/auth/firebase.js'),import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);}catch{return location.assign('/auth/login.html?returnTo='+encodeURIComponent(location.pathname));}
+ let fb;try{fb=await Promise.all([import('/auth/firebase.js?v=20261206-clean-urls-1'),import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);}catch{return location.assign('/auth/login?returnTo='+encodeURIComponent(location.pathname));}
  const [{auth},A]=fb,user=auth.currentUser;
- if(!user)return location.assign('/auth/login.html?returnTo='+encodeURIComponent(location.pathname));
+ if(!user)return location.assign('/auth/login?returnTo='+encodeURIComponent(location.pathname));
  const ids=(user.providerData||[]).map(p=>p.providerId),provider=ids.includes('google.com')?'google.com':ids.includes('apple.com')?'apple.com':ids.includes('password')?'password':ids[0]||'';
  const label=provider==='google.com'?'Continue with Google':provider==='apple.com'?'Continue with Apple':'Confirm';
  showDialog(`<h2 id="accounts-dialog-title">Confirm it’s you</h2><p>For your security, your connected accounts open only right after a sign-in. Confirm it’s you to continue${user.email?' as <strong>'+esc(user.email)+'</strong>':''}.</p>`

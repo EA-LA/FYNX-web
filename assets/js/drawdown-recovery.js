@@ -4,7 +4,7 @@
  * many wins at that risk % and reward-to-risk climb back out. Fixed-fractional
  * risk on the current balance (each loss = -r%, each win = +r% x RR).
  * Pure functions are exported for tests; the widget is wired on
- * risk-management.html.
+ * risk-management.
  */
 (function (root, factory) {
   const api = factory();

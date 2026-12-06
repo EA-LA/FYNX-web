@@ -28,9 +28,9 @@
     let olderCount=0;
     const track=document.createElement('div');track.className='terminal-ticker-track';track.tabIndex=0;track.setAttribute('aria-label','Global market quotes. Scroll to see more.');
     const inner=document.createElement('div');inner.className='terminal-ticker-inner';
-    const label=document.createElement('a');label.href='/tools/research-heatmap.html';label.className='terminal-ticker-label';label.textContent='Global markets';inner.append(label);
+    const label=document.createElement('a');label.href='/tools/research-heatmap';label.className='terminal-ticker-label';label.textContent='Global markets';inner.append(label);
     for(const item of window.FynxTerminalData.instruments){
-      const q=data.quotes[item.symbol],older=olderSource(q,now),a=document.createElement('a');a.href='/tools/research-heatmap.html';a.className='terminal-ticker-item';
+      const q=data.quotes[item.symbol],older=olderSource(q,now),a=document.createElement('a');a.href='/tools/research-heatmap';a.className='terminal-ticker-item';
       if(older)olderCount++;
       const name=document.createElement('strong');name.textContent=item.shortName+(item.group==='ETF'?' ETF':'')+(older?' · Older':'');
       const price=document.createElement('span');price.textContent=q?format(q):'Updating…';

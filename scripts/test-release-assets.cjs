@@ -38,7 +38,7 @@ test('cache versioning reaches module importers without touching runtime express
     write('index.html','<script src="assets/js/entry.js?v=old"></script><script src="fynx-nav.js?mode=reader&amp;v=old#anchor"></script><script src="https://cdn.example/fynx-nav.js?v=old"></script><script src="vendor/fynx-nav.js?v=old"></script>');
     write('assets/js/entry.js',"import './session-bootstrap.js?v=old';");
     write('assets/js/session-bootstrap.js','import {bootstrapSession} from "./session-manager.js?v=old";');
-    const runtime="const selector='#dateChip';const other='#file.js';const color='#24332b';const fragment='#';const query='?';const lookalike='?file.js';const kind='a';const conditional=kind==='a'?'b':'c';";
+    const runtime="const selector='#dateChip';const other='#file.js';const color='#24332b';const fragment='#';const query='?';const lookalike='?file.js';const kind='a';const conditional=kind==='a'?'b':'c'; const nodeOnly=typeof module==='object'?require('./session-manager.js'):null;";
     write('assets/js/terminal-home.js',runtime);
     write('auth/login.html','<script src="./auth-form.js?v=old"></script>');
     write('tools/nested.html','<script src="../fynx-nav.js"></script>');

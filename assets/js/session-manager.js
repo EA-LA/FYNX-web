@@ -1,4 +1,4 @@
-import { endAccountsSession } from './accounts/logout.js';
+import { endAccountsSession } from './accounts/logout.js?v=20261206-clean-urls-1';
 import {
   browserLocalPersistence,
   onAuthStateChanged,
@@ -72,11 +72,28 @@ function buildStateKey(pageKey) {
 }
 
 function getCurrentPageKey() {
-  const path = window.location.pathname || "/";
+  // Keep the historical identity so existing per-account drafts survive clean URLs.
+  let path = window.location.pathname || "/";
+  if (!path.endsWith('/') && !/\.[a-z0-9]+$/i.test(path)) path += '.html';
   return path.replace(/[^a-z0-9/_-]+/gi, "_").toLowerCase();
 }
 
-function getReturnToTarget(defaultTarget = "home.html") {
+function pageKeyAliases() {
+  const pathname = window.location.pathname || '/';
+  const canonical = pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
+  const paths = [pathname, canonical];
+  if (canonical.endsWith('/')) paths.push(canonical + 'index' + '.html');
+  else paths.push(canonical + '.html');
+  return [...new Set([getCurrentPageKey(), ...paths.map(value => value.replace(/[^a-z0-9/_-]+/gi, '_').toLowerCase())])];
+}
+
+function readPageDraftState(pageKey) {
+  const keys = pageKey ? [pageKey] : pageKeyAliases();
+  return keys.map(key => safeJsonParse(safeGetItem(buildStateKey(key)), null)).filter(Boolean)
+    .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0))[0] || null;
+}
+
+function getReturnToTarget(defaultTarget = "/home") {
   const params = new URLSearchParams(window.location.search);
   const returnTo = params.get("returnTo");
   if (!returnTo) return defaultTarget;
@@ -85,7 +102,7 @@ function getReturnToTarget(defaultTarget = "home.html") {
     if (parsed.origin !== window.location.origin) return defaultTarget;
     const target = `${parsed.pathname}${parsed.search}${parsed.hash}`;
     const lower = parsed.pathname.toLowerCase();
-    if (lower.endsWith("/auth/login.html") || lower === "/auth/login.html") {
+    if (/^\/auth\/login(?:\.html)?$/.test(lower)) {
       return defaultTarget;
     }
     return target;
@@ -97,7 +114,7 @@ function getReturnToTarget(defaultTarget = "home.html") {
 function samePath(target) {
   try {
     const parsed = new URL(target, window.location.origin);
-    return parsed.pathname === window.location.pathname && parsed.search === window.location.search;
+    return parsed.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '') === window.location.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '') && parsed.search === window.location.search;
   } catch (error) {
     return false;
   }
@@ -118,7 +135,7 @@ function recordLastRoute() {
 function restoreScrollPosition() {
   if (window.location.hash) return;
   const pageKey = getCurrentPageKey();
-  const raw = safeGetItem(`${KEYS.routeScroll}:${pageKey}`);
+  const raw = pageKeyAliases().map(key => safeGetItem(`${KEYS.routeScroll}:${key}`)).find(value => value !== null);
   const value = Number(raw);
   if (!Number.isFinite(value) || value < 0) return;
   window.requestAnimationFrame(() => window.scrollTo({ top: value, behavior: "auto" }));
@@ -209,7 +226,7 @@ function savePageDraftState() {
 function restorePageDraftState() {
   if (!canAccessDraft()) return;
   const pageKey = getCurrentPageKey();
-  const saved = safeJsonParse(safeGetItem(buildStateKey(pageKey)), null);
+  const saved = readPageDraftState();
   if (!saved || !saved.values) return;
 
   Object.entries(saved.values).forEach(([key, value]) => {
@@ -305,7 +322,7 @@ function bindPresenceListeners() {
 
       if (payload.type === "logout") {
         dispatchSessionEvent(payload);
-        window.location.href = payload.redirectTo || "/auth/login.html";
+        window.location.href = payload.redirectTo || "/auth/login";
       }
 
       if (payload.type === "login") {
@@ -315,9 +332,9 @@ function bindPresenceListeners() {
   });
 }
 
-async function broadcastAndSignOut(reason = "manual", redirectTo = "/auth/login.html") {
+async function broadcastAndSignOut(reason = "manual", redirectTo = "/auth/login") {
   // Pages that never ran bootstrapSession still need a working sign-out.
-  const auth = currentAuth || (await import("../../auth/firebase.js")).auth;
+  const auth = currentAuth || (await import("../../auth/firebase.js?v=20261206-clean-urls-1")).auth;
   if (!auth) return;
 
   try { await endAccountsSession(); } catch (error) { console.warn("Accounts session cleanup failed", error); }
@@ -337,7 +354,7 @@ async function validateSessionTimeout(source = "manual") {
   if (!auth?.currentUser) return { expired: false };
 
   if (isExpired()) {
-    await broadcastAndSignOut("inactive_14d", "auth/login.html?reason=inactive");
+    await broadcastAndSignOut("inactive_14d", "/auth/login?reason=inactive");
     return { expired: true };
   }
 
@@ -345,7 +362,7 @@ async function validateSessionTimeout(source = "manual") {
   return { expired: false };
 }
 
-export async function bootstrapSession({ auth, protectedPage = false, loginPage = false, loginRedirect = "home.html" } = {}) {
+export async function bootstrapSession({ auth, protectedPage = false, loginPage = false, loginRedirect = "/home" } = {}) {
   currentAuth = auth;
   bindPresenceListeners();
 
@@ -353,7 +370,7 @@ export async function bootstrapSession({ auth, protectedPage = false, loginPage 
     // no-op
   });
 
-  const redirectTo = `/auth/login.html?returnTo=${encodeURIComponent(window.location.pathname + window.location.search + window.location.hash)}`;
+  const redirectTo = `/auth/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search + window.location.hash)}`;
 
   return new Promise((resolve) => {
     const unsub = onAuthStateChanged(auth, async (user) => {
@@ -422,7 +439,7 @@ export const sessionState = {
   restorePageState: restorePageDraftState,
   getPageState(pageKey) {
     if (!canAccessDraft()) return null;
-    return safeJsonParse(safeGetItem(buildStateKey(pageKey || getCurrentPageKey())), null);
+    return readPageDraftState(pageKey);
   },
   setPageState(pageKey, value) {
     if (!canAccessDraft()) return;

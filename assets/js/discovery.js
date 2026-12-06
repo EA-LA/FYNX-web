@@ -1,8 +1,9 @@
 /* Public discovery remains useful without this enhancement or browser storage. */
 (() => {
   'use strict';
+  const normalizeResource=url=>url.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
   const savedKey='fynx.saved-resources.v1', recentKey='fynx.recent-resources.v1';
-  const read=key=>{try{const data=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(data)?data.filter(x=>typeof x==='string'&&/^\/(?:[a-z0-9-]+\/)*(?:[a-z0-9-]+\.html)?$/.test(x)).map(url=>url==='/tools/options-payoff.html'?'/tools/debt-payoff.html':url).slice(0,100):[];}catch{return [];}};
+  const read=key=>{try{const data=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(data)?data.filter(x=>typeof x==='string'&&/^\/(?:[a-z0-9-]+\/)*(?:[a-z0-9-]+(?:\.html)?)?$/.test(x)).map(url=>normalizeResource(url)).map(url=>url==='/tools/options-payoff'?'/tools/debt-payoff':url).slice(0,100):[];}catch{return [];}};
   let saved=new Set(read(savedKey));
   let indexPromise;
   // Bounded resource-index loading: a stalled network must not leave Save buttons disabled forever.
@@ -15,11 +16,11 @@
       // A transient 200 response with an empty, truncated or malformed index
       // must not be mistaken for a valid resource library and cached forever.
       .then(rows=>{
-        const safePath=/^\/(?:[a-z0-9-]+\/)*(?:[a-z0-9-]+\.html)?$/;
+        const safePath=/^\/(?:[a-z0-9-]+\/)*(?:[a-z0-9-]+(?:\.html)?)?$/;
         if(!Array.isArray(rows)||!rows.length||rows.some(row=>!row||typeof row.url!=='string'||!safePath.test(row.url))) {
           throw new Error('Resource index unavailable');
         }
-        return rows;
+        return rows.map(row=>({...row,url:normalizeResource(row.url)}));
       });
     const timeout=new Promise((_,reject)=>{
       timeoutId=setTimeout(()=>{
@@ -63,7 +64,7 @@
     el.hidden=false;el.textContent=message;clearTimeout(notice);notice=setTimeout(()=>{el.hidden=true;},3500);
   }
   const canonicalPath=(()=>{try{return new URL(document.querySelector('link[rel=canonical]')?.href||location.href).pathname;}catch{return location.pathname;}})();
-  const saveURL=button=>button.dataset.saveResource||canonicalPath;
+  const saveURL=button=>normalizeResource(button.dataset.saveResource||canonicalPath);
   function updateSaves(){document.querySelectorAll('[data-save-resource]').forEach(button=>{
     const active=saved.has(saveURL(button));button.setAttribute('aria-pressed',String(active));
     button.textContent=button.closest('.discovery-card')?(active?'✓':'＋'):(active?'Saved':'Save resource');
@@ -169,7 +170,7 @@
       return best;
     }
     const matches=(tokens,i)=>tokens.every(t=>[t,...(synonyms[t]||[])].some(word=>hit(word,info[i])));
-    const inView=card=>isPublished(card)&&(selected==='All'||selected===card.dataset.category||(selected==='Saved'&&saved.has(card.dataset.resourceUrl)));
+    const inView=card=>isPublished(card)&&(selected==='All'||selected===card.dataset.category||(selected==='Saved'&&saved.has(normalizeResource(card.dataset.resourceUrl))));
     filterLibrary=()=>{
       const grid=library.querySelector('.discovery-grid'), active=document.activeElement;
       const cardFocus=grid.contains(active)?active:null;

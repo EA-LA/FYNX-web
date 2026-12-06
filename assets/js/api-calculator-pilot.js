@@ -1,5 +1,5 @@
 // Explicit test requests only. Private keys never enter browser code.
-import {app,auth,authPersistenceReady} from '/auth/firebase.js';
+import {app,auth,authPersistenceReady} from '/auth/firebase.js?v=20261206-clean-urls-1';
 import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js';
 const button=document.getElementById('api-check'),output=document.getElementById('api-check-result');
 let generation=0;

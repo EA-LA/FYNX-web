@@ -251,7 +251,7 @@ async function main() {
   await fs.writeFile(path.join(DATA, 'articles.json'), JSON.stringify({version: 1, generatedAt: nowISO, articles: list}) + '\n');
   const prevReview = (await readJSON(path.join(DATA, 'review.json'), {items: []})).items.filter(x => now - Date.parse(x.at) < 3 * DAY);
   await fs.writeFile(path.join(DATA, 'review.json'), JSON.stringify({generatedAt: nowISO, items: [...review, ...prevReview].slice(0, 200)}, null, 1) + '\n');
-  const urls = [R.SITE + '/intelligence/', R.SITE + '/intelligence/method.html', ...list.map(r => `${R.SITE}/intelligence/${r.slug}/`)];
+  const urls = [R.SITE + '/intelligence/', R.SITE + '/intelligence/method', ...list.map(r => `${R.SITE}/intelligence/${r.slug}/`)];
   await fs.writeFile(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u, i) => `<url><loc>${u}</loc><lastmod>${(i < 2 ? nowISO : list[i - 2].updatedAt).slice(0, 10)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   console.log(`groups ${groups.length} · created ${created} · updated ${updated} · published ${list.length} · held for review ${review.length} · AI ${process.env.ANTHROPIC_API_KEY ? 'on' : 'off'}`);
 }

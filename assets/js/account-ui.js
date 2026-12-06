@@ -1,11 +1,11 @@
-import { safeNotificationUrl } from './safe-content.js?v=20260928-audit2';
+import { safeNotificationUrl } from './safe-content.js?v=20261206-clean-urls-1';
 import {
   auth,
   bootstrapAccount,
   listenNotifications,
   countUnread,
   markNotificationRead
-} from "./account-system.js?v=20261127-terminal-alerts-1";
+} from "./account-system.js?v=20261206-clean-urls-1";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 
 let unsubscribeNotifications = null;
@@ -69,7 +69,7 @@ function ensureBellDom(button) {
     drop.innerHTML = `
       <div class="bell-head"><span>Notifications</span><span id="bellUnreadLabel">0 unread</span></div>
       <div class="bell-list" id="bellList"></div>
-      <div class="bell-foot"><a class="bell-link" href="notifications.html">Open Notification Center →</a></div>
+      <div class="bell-foot"><a class="bell-link" href="notifications">Open Notification Center →</a></div>
     `;
     wrapper.appendChild(drop);
   }
@@ -128,7 +128,7 @@ function renderBell(drop, badge, notifications) {
       row.setAttribute('role', 'button');
       row.tabIndex = 0;
       row.dataset.id = String(item.id);
-      row.dataset.link = safeNotificationUrl(item.sourceUrl) || new URL('notifications.html', location.href).href;
+      row.dataset.link = safeNotificationUrl(item.sourceUrl) || new URL('notifications', location.href).href;
       const title = document.createElement('strong'), detail = document.createElement('small');
       title.textContent = String(item.title || 'Notification');
       detail.textContent = `${item.source || 'FYNX'} • ${formatTime(item.timestamp)}`;
@@ -145,7 +145,7 @@ function findBellButton() {
 }
 
 export async function mountNotificationBell() {
-  if (['/profile.html', '/notifications.html'].includes(location.pathname)) return;
+  if (['/profile', '/notifications'].includes(location.pathname)) return;
   const bellButton = findBellButton();
   if (!bellButton || bellButton.dataset.notificationsMounted) return;
   bellButton.dataset.notificationsMounted = 'true';

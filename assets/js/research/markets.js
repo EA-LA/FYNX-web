@@ -1,9 +1,9 @@
-import {C,$,escape,number,percent,time,ageLabel,errorHTML,loading,empty,toast,options,quotes,quoteCache} from './shared.js';
-import {store} from './store.js?v=20261114-consistency-2';
+import {C,$,escape,number,percent,time,ageLabel,errorHTML,loading,empty,toast,options,quotes,quoteCache} from './shared.js?v=20261206-clean-urls-1';
+import {store} from './store.js?v=20261206-clean-urls-1';
 
 function tileResearchActions(symbol, quote) {
   const safeSymbol = escape(symbol);
-  const newsURL = '/tools/symbol-news.html?q=' + encodeURIComponent(symbol);
+  const newsURL = '/tools/symbol-news?q=' + encodeURIComponent(symbol);
   let safeSourceURL = '';
   if (typeof quote?.sourceURL === 'string') {
     try {

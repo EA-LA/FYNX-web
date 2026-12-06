@@ -1,10 +1,10 @@
 /* Native Web Push worker for the existing FYNX delivery queue. */
 function safeUrl(raw) {
   try {
-    const u = new URL(raw || '/notifications.html', self.location.origin);
-    if (u.origin === self.location.origin && ['/notifications.html','/news/article.html'].includes(u.pathname)) return u.href;
+    const u = new URL(raw || '/notifications', self.location.origin);
+    if (u.origin === self.location.origin && ['/notifications','/news/article'].includes(u.pathname)) return u.href;
   } catch {}
-  return new URL('/notifications.html', self.location.origin).href;
+  return new URL('/notifications', self.location.origin).href;
 }
 self.addEventListener('push', event => {
   let data;

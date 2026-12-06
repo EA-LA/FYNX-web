@@ -2,7 +2,7 @@
  * For each ATR multiple it gives the stop price, the stop distance in pips,
  * the 2R target and (when a balance is given) the position size the same
  * dollar risk allows and the loss at that rounded-down size.
- * Sizing matches the "Size This Stop" card on tools/atr-stop.html:
+ * Sizing matches the "Size This Stop" card on ../../tools/atr-stop:
  * lots = floor(risk / (distance x USD per price unit x lot units) / step) x step.
  */
 (function (root, factory) {
