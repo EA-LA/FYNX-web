@@ -446,18 +446,21 @@ function renderJournalSnapshot(saved,createdAt){
   const wrap=resultTableWrap('Saved vs. current recorded Journal results'),table=node('table'),thead=node('thead'),head=node('tr'),tbody=node('tbody');
   table.append(node('caption','Saved vs. current recorded Journal results'),thead,tbody);thead.append(head);
   for(const label of ['Metric','Saved','Current','Change']){const th=node('th',label);th.scope='col';head.append(th);}
-  for(const [key,label,unit,deltaUnit] of [['trades','Trades with valid realized P/L','',''],['netPL','Net P/L','',''],['winRate','Win rate','%',' pp'],['expectancy','Avg. realized P/L per trade','','']]){
-   const average=key==='expectancy';
+  for(const [key,label,unit,deltaUnit] of [['trades','Trades with valid realized P/L','',''],['netPL','Net P/L','',''],['winRate','Win rate','%',' pp'],['expectancy','Avg. realized P/L per trade','',''],
+    ['profitFactor','Profit factor','×','×'],['payoffRatio','Payoff ratio','×','×']]){
+   const average=key==='expectancy',ratio=key==='profitFactor'||key==='payoffRatio';
    const read=r=>{
     if(!Number.isFinite(r?.[key]))return null;
-    if(average&&(!Number.isSafeInteger(r.trades)||r.trades<=0))return null;
+    if((average||ratio)&&(!Number.isSafeInteger(r.trades)||r.trades<=0))return null;
+    if(ratio&&(r[key]<0||r.losingTrades===0||(key==='payoffRatio'&&(r[key]===0||r.winningTrades===0))))return null;
     if(key==='winRate'&&!(r.trades>0))return null;
     return r[key];
    };
    const monetary=key==='netPL'||average;
    // Preserve the legacy Net P/L display, but require a verified currency for the new average.
-   const before=monetary&&!savedUnit&&(average||Object.hasOwn(saved,'journalCurrency'))?null:read(saved),after=monetary&&!currentUnit?null:read(current);
-   const hasDelta=before!==null&&after!==null&&(!monetary||!!sharedUnit);
+   const before=!savedUnit&&(ratio||monetary&&(average||Object.hasOwn(saved,'journalCurrency')))?null:read(saved);
+   const after=!currentUnit&&(monetary||ratio)?null:read(current);
+   const hasDelta=before!==null&&after!==null&&(!(monetary||ratio)||!!sharedUnit);
    const digits=key==='winRate'?2:3;
    // The comparison applies its own percent and percentage-point units below.
    const format=v=>fmt(v,undefined,digits);
@@ -470,7 +473,7 @@ function renderJournalSnapshot(saved,createdAt){
    tbody.append(tr);
   }
   wrap.append(table);
-  output.append(wrap,node('p','P/L changes are shown only when both results have the same recorded currency. The average is for recorded trades with valid realized P/L, not a forecast, and needs a verified currency. pp = percentage points. This comparison does not assume equal time periods. The saved snapshot is unchanged.'));
+  output.append(wrap,node('p','P/L changes are shown only when both results have the same recorded currency. The average is for recorded trades with valid realized P/L, not a forecast, and needs a verified currency. Profit factor divides total winnings by total losses. Payoff ratio divides the average win by the size of the average loss. Dashes mark unavailable ratios or changes; ratio changes require the same recorded currency. pp = percentage points. This comparison does not assume equal time periods. The saved snapshot is unchanged.'));
   if(current.journalCurrency&&current.notice)output.append(node('p','Current Journal: '+current.notice));
   status('Journal comparison ready. The saved snapshot was not changed.');
  },compare);
