@@ -35,7 +35,7 @@ async function withPaidResult(tool, exercise, tier = 'starter') {
     const ctx = vm.createContext({
       window, document, location: window.location, history: window.history,
       URL, URLSearchParams, Blob, sessionStorage: window.sessionStorage,
-      loadModule: async path => modules[path]
+      loadModule: async path => modules[path.split(/[?#]/)[0]]
     });
     vm.runInContext(fs.readFileSync('assets/js/pro-catalog.js', 'utf8'), ctx);
     const app = fs.readFileSync('assets/js/pro-workspace.js', 'utf8').replace(/\bimport\(/g, 'loadModule(');
@@ -92,7 +92,7 @@ test('paid Research Watchlist keeps long symbols visible without changing their 
     assert.ok(link);
     assert.equal(lastRequest()?.product, 'watchlist');
     assert.ok(link.textContent.startsWith(symbol));
-    assert.equal(link.getAttribute('href'), '/tools/symbol-news.html?q=' + symbol);
+    assert.equal(link.getAttribute('href'), '/tools/symbol-news?q=' + symbol);
     assert.equal(window.getComputedStyle(link).overflowWrap, 'anywhere');
     link.focus();
     assert.equal(document.activeElement, link);

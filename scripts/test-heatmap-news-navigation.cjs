@@ -59,7 +59,7 @@ test('priced tiles have separate internal news and attributed external quote lin
   assert.ok(card);
   const links=[...card.querySelectorAll('a')];
   assert.equal(links.length,2);
-  assert.equal(new URL(links[0].href).pathname,'/tools/symbol-news.html');
+  assert.equal(new URL(links[0].href).pathname,'/tools/symbol-news');
   assert.equal(new URL(links[0].href).searchParams.get('q'),'AAPL');
   assert.equal(links[1].href,'https://finance.yahoo.com/quote/AAPL/');
   assert.equal(links[1].target,'_blank');

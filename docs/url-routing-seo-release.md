@@ -12,7 +12,9 @@ Finance World is served by GitHub Pages behind Cloudflare. The production respon
 - Newly published Intelligence `/slug/index.html` aliases are checked with an origin HEAD request before redirecting, so the publisher does not require an edge deployment for every new article. The probe strips query state and does not forward credentials.
 - Authentication and app-handoff redirects use `private, no-store`. The Worker does not log action codes, tickets or return destinations.
 
-The document manifest is generated in `assets/config/url-routes.json`. Legacy storage identities, per-account draft isolation, saved resources, reading history, return destinations and universal links accept both route forms.
+The document manifest is generated in `assets/config/url-routes.json`. Legacy storage identities, per-account draft isolation, saved resources, reading history, return destinations and universal links accept both route forms. Already-delivered notifications also retain their article destinations when their stored links use `.html`.
+
+The migration refreshes 132 browser modules with a shared cache identity, including modules that import changed dependencies. A dependency-graph regression prevents an old cached importer from retaining the previous route behavior. Pro's saved news drafts accept all supported legacy `.html` return paths and generate clean resume links without changing their ownership or expiry checks.
 
 ## Build and publishing
 

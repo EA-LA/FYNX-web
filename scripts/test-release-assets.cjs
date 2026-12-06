@@ -78,3 +78,18 @@ test('reader uses the shared news script version and its independent stylesheet 
  const page=fs.readFileSync(path.join(__dirname,'../news/article.html'),'utf8');
  assert.equal(rewriteReferences(page,'news/article.html',targets),page,'The checked-in reader page uses the release manifest versions');
 });
+
+test('clean URL cache migration refreshes dependency importers with the same release identity',()=>{
+ const root=path.join(__dirname,'..');
+ const routingAssets=new Set(require('./routing-assets.json'));
+ for(const asset of routingAssets)assert.equal(ASSET_VERSIONS[asset],VERSION,asset);
+ for(const file of publicSiteFiles(root,{extensions:['.js'],exclude:['assets/vendor']})){
+  const source=fs.readFileSync(path.join(root,file),'utf8');
+  for(const match of source.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)(["'])([^"']+)\1/g)){
+   const reference=match[2];
+   if(!reference.startsWith('.'))continue;
+   const dependency=new URL(reference,'https://cache-check.invalid/'+file).pathname.slice(1);
+   if(routingAssets.has(dependency))assert(routingAssets.has(file),'Importer must refresh with its migrated dependency: '+file+' → '+dependency);
+  }
+ }
+});

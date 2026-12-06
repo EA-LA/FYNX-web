@@ -28,7 +28,7 @@ function open(t, oldMarkup=false){
 
 test('Markets links to a default comparison with labeled existing SVG and cues',t=>{
   const dir=new JSDOM(read('markets/index.html'));t.after(()=>dir.window.close());
-  assert.ok(dir.window.document.querySelector('a.market-card[href="/markets/patterns.html"]'));
+  assert.ok(dir.window.document.querySelector('a.market-card[href="/markets/patterns"]'));
   const p=open(t);
   assert.equal(p.id('patternCompare').hidden,false);
   assert.equal(p.id('patternCompareLink').hidden,false);

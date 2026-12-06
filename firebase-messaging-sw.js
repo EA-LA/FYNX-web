@@ -2,7 +2,11 @@
 function safeUrl(raw) {
   try {
     const u = new URL(raw || '/notifications', self.location.origin);
-    if (u.origin === self.location.origin && ['/notifications','/news/article'].includes(u.pathname)) return u.href;
+    const pathname = u.pathname.replace(/\.html$/, '');
+    if (u.origin === self.location.origin && ['/notifications','/news/article'].includes(pathname)) {
+      u.pathname = pathname;
+      return u.href;
+    }
   } catch {}
   return new URL('/notifications', self.location.origin).href;
 }

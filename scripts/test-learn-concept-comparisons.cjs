@@ -6,7 +6,8 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const root = path.join(__dirname, '..');
 const open = (file, t) => {
-  const page = new JSDOM(fs.readFileSync(path.join(root, file), 'utf8'),
+  const sourceFile = file.endsWith('/') ? file + 'index.html' : /\.html$/.test(file) ? file : file + '.html';
+  const page = new JSDOM(fs.readFileSync(path.join(root, sourceFile), 'utf8'),
     { url: 'https://www.fynxfinanceworld.com/' + file, runScripts: 'outside-only' });
   t.after(() => page.window.close());
   return page;
@@ -14,7 +15,7 @@ const open = (file, t) => {
 
 test('home links to Learning center and the free default panel exposes three native comparisons', t => {
   const home = open('home.html', t).window.document;
-  const link = Array.from(home.querySelectorAll('a[href="/learn.html"]')).find(a => /Learning center/i.test(a.textContent));
+  const link = Array.from(home.querySelectorAll('a[href="/learn"]')).find(a => /Learning center/i.test(a.textContent));
   assert.ok(link);
   const learn = open(link.pathname.slice(1), t).window.document;
   const region = learn.querySelector('#compare-concepts');
@@ -106,7 +107,7 @@ test('keyboard tablist keeps a single stop and moves focus, selection and panel 
     assert.equal(document.activeElement, tabs[active], name + ' should move focus with selection');
   }
   move('ArrowRight', 1);
-  assert.equal(panels[1].querySelector('a').pathname, '/trading-quizzes.html');
+  assert.equal(panels[1].querySelector('a').pathname, '/trading-quizzes');
   move('ArrowRight', 0);
   move('ArrowLeft', 1);
   move('Home', 0);
