@@ -158,6 +158,37 @@ function renderPortfolioDrivers(area,rows){
  if(flatCount)details.append(node('p',`${flatCount} ${flatCount===1?'symbol has':'symbols have'} no net change.`));
  area.append(details);
 }
+// Invert the existing linear shock model without re-running or saving it.
+function renderPortfolioLossTarget(area,result,historical){
+ if(selected!=='portfolio'||!user||!entitled()||!Number.isFinite(result.netExposure))return;
+ const exposure=result.netExposure,uid=user.uid,epoch=authEpoch,revision=inputRevision;
+ const panel=node('details',undefined,'portfolio-loss-target');
+ panel.append(node('summary','Find the shock for a loss amount'),node('p',
+  (historical?'Based on this saved result. ':'')+'Uses the same uniform price move across all positions. Enter a positive loss in account currency. This is a model, not a forecast or liquidation level.'));
+ const field=node('label','Modeled loss amount (account currency)'),input=node('input');
+ input.type='text';input.inputMode='decimal';input.autocomplete='off';input.maxLength=18;input.placeholder='e.g. 250.00';
+ field.append(input);panel.append(field);
+ const message=node('p');message.setAttribute('role','status');message.setAttribute('aria-atomic','true');
+ panel.append(message);
+ input.oninput=()=>{
+  message.textContent='';input.removeAttribute('aria-invalid');
+  if(!accountIsCurrent(uid,epoch)||revision!==inputRevision||selected!=='portfolio'||!hasCurrentResult||!entitled()){panel.remove();return;}
+  const raw=input.value.trim();
+  if(!raw)return;
+  const target=Number(raw);
+  if(!/^(?:\d{1,15}(?:\.\d{1,2})?|\.\d{1,2})$/.test(raw)||!(target>0)){
+   input.setAttribute('aria-invalid','true');message.textContent='Enter a positive loss amount with up to two decimal places.';return;
+  }
+  const size=Math.abs(exposure);
+  if(size===0){message.textContent='No uniform price move reaches this loss with zero net exposure.';return;}
+  if(target>size){message.textContent='The required move is outside the supported −100% to +100% range.';return;}
+  const pct=target/size*100;
+  const magnitude=pct<0.001?'less than 0.001%':pct.toLocaleString('en-US',{maximumFractionDigits:6})+'%';
+  message.textContent=`A uniform ${exposure>0?'fall':'rise'} of ${magnitude} would produce about ${target.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} in modeled losses.`;
+ };
+ area.append(panel);
+}
+
 // Compare only successful runs in this page, never a saved snapshot with an unknown model version.
 function renderSimulationComparison(area,result,input){
  const keys=['endingEquityMedian','drawdownP90','lossFrequency'];
@@ -384,6 +415,7 @@ function render(result,simulationInput=null,historical=false){clearExportUrl();h
   table.append(tbody);wrap.append(table);area.append(wrap);
  }
  renderPortfolioDrivers(area,result.rows);
+ renderPortfolioLossTarget(area,result,historical);
  renderRiskIncrement(area,result,historical);
  renderScenarioDelta(area,result.scenarios,historical);
  if(result.symbols){const list=node('ul');result.symbols.forEach(symbol=>{const li=node('li'),a=node('a',symbol+' — research news ↗︎');a.href='/tools/symbol-news.html?q='+encodeURIComponent(symbol);li.append(a);list.append(li);});area.append(list);}
