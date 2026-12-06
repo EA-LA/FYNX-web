@@ -220,3 +220,13 @@ html[data-theme=dark] .hd-news-meta time { color: #ff8e96; }
   .hd-form, .hd-card:is([aria-labelledby="hdRiskTitle"], [aria-labelledby="hdSizeTitle"]) .hd-stats { grid-template-columns: minmax(0, 1fr); }
   .hd-field-wide { grid-column: auto; }
 }
+
+/* Size home heat-map tiles for their container and user text settings. */
+.hd-map { grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.75rem), 1fr)); }
+.hd-map > li, .hd-tile > * { min-width: 0; }
+.hd-tile { min-height: 3rem; height: 100%; overflow-wrap: anywhere; }
+.hd-tile b { font-size: .75rem; }
+.hd-tile span { font-size: .6875rem; }
+.hd-map-group .hd-map-label { flex-wrap: wrap; gap: 2px 8px; font-size: .6875rem; overflow-wrap: anywhere; }
+.hd-map-group .hd-map-label small { font-size: .6875rem; }
+.hd-tile:focus-visible { outline: 2px solid var(--terminal-text); outline-offset: -2px; }
