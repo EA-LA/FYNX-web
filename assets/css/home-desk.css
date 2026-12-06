@@ -178,3 +178,17 @@ html[data-theme=dark] .hd-news-meta time { color: #ff8e96; }
   .hd-check label { min-height: 44px; }
 }
 @media (max-width: 640px), (pointer: coarse) { .hd-links { gap: 0 18px; margin-top: 4px; } .hd-links a { display: inline-flex; align-items: center; min-height: 44px; } }
+
+/* Let the market map's ranking columns follow card width, not screen width. */
+.hd-leaders { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 16px 24px; }
+.hd-lead-col { min-width: 0; }
+.hd-lead-list { container-type: inline-size; }
+.hd-lead-list li { grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, max-content); }
+.hd-lead-name { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.hd-lead-name b { display: block; font-size: .75rem; margin-right: 0; }
+.hd-lead-name small { display: block; font-size: .6875rem; white-space: normal; overflow: visible; }
+.hd-lead-price, .hd-lead-list > li > b { min-width: 0; overflow-wrap: anywhere; font-size: .75rem; }
+@container (max-width: 15rem) {
+  .hd-lead-list li { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+  .hd-lead-name { grid-column: 1 / -1; }
+}
