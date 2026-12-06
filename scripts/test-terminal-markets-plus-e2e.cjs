@@ -890,7 +890,7 @@ test('follow ★: saves to the account watchlist, adds a ★ tab, alerts for fol
   assert.ok(keys.some(k => /^move:\^VIX:2026-11-26:down$/.test(k)), 'VIX −5% is a big move');
   assert.equal(new Set(keys).size, keys.length, 'never twice');
   const r = emits.find(e => e.dedupeKey === 'rule:r1:2026-11-26');
-  assert.equal(r.category, 'market_alerts'); assert.equal(r.priority, 'high'); assert.equal(r.sourceUrl, '/terminal.html?sym=AAPL'); assert.deepEqual(r.metadata, {symbol: 'AAPL', kind: 'rule'});
+  assert.equal(r.category, 'market_alerts'); assert.equal(r.priority, 'high'); assert.equal(r.sourceUrl, '/terminal?sym=AAPL'); assert.deepEqual(r.metadata, {symbol: 'AAPL', kind: 'rule'});
   // Turning market alerts off stops new ones.
   await page.click('.fx-bell'); await page.click('.fx-bellpref >> text=Market alerts');
   assert.equal(await page.evaluate(() => window.__bridge.prefs.marketAlerts), false);
