@@ -203,6 +203,9 @@ function run(product,d={},trades=[]){
   const seen=new Set(),repeated=new Set();
   for(const raw of d.symbols){
    const symbol=label(raw,30).toUpperCase();
+   // Saved watchlists reopen as comma-separated text. Reject ambiguous entries
+   // and uppercase expansions that could not be submitted again unchanged.
+   if(/[,\r\n]/.test(symbol)||symbol.length>30)throw Error('Each symbol must be 1–30 characters after normalization, without commas or line breaks.');
    if(seen.has(symbol))repeated.add(symbol);
    else seen.add(symbol);
   }
