@@ -366,3 +366,35 @@ test('adverse move uses the conversion basis and rejects incomplete numeric edit
     assert.match(output.textContent, /zero or more/);
   } finally { dom.window.close(); }
 });
+
+
+test('leverage comparison downloads displayed numeric results and clears stale exports', () => {
+  const { dom, doc } = runLev({});
+  try {
+    const box = doc.getElementById('levExport');
+    const link = doc.getElementById('levExportLink');
+    const read = () => decodeURIComponent(link.getAttribute('href').split(',')[1]).trim().split('\r\n');
+    assert.equal(box.hidden, false);
+    assert.equal(link.getAttribute('download'), 'fynx-margin-leverage-comparison.csv');
+    assert.equal(read()[0], 'Leverage (ratio),Selected leverage,Margin needed (USD),Margin level (%),Pips to 50% stop-out,Status');
+    assert.equal(read().length, 8);
+    assert.equal(read()[1], '10,No,11000.00,43,,Already below 50%');
+    assert.equal(read()[3], '30,Yes,3666.67,120,291.7,');
+    const lev = doc.getElementById('leverage');
+    lev.value = '75';
+    lev.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.equal(box.hidden, true);
+    assert.equal(link.hasAttribute('href'), false);
+    doc.getElementById('calculateBtn').click();
+    assert.equal(box.hidden, false);
+    assert.equal(read().length, 9);
+    assert.equal(read().filter(row => row.includes(',Yes,')).length, 1);
+    assert.match(read().find(row => row.includes(',Yes,')), /^75,Yes,/);
+    lev.value = '0';
+    doc.getElementById('calculateBtn').click();
+    assert.equal(box.hidden, true);
+    assert.equal(link.hasAttribute('href'), false);
+    doc.getElementById('resetBtn').click();
+    assert.equal(read()[3], '30,Yes,3666.67,120,291.7,');
+  } finally { dom.window.close(); }
+});
