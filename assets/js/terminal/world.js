@@ -16,7 +16,9 @@
     st.textContent = '.fx-gstage .fx-gsvg,.fx-gstage .fx-gships{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
       '.fx-gships{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}' +
       '.fx-gsvg-top{pointer-events:none;background:none}.fx-gsvg-top .g-light,.fx-gsvg-top .g-choke,.fx-gsvg-top .gi{pointer-events:auto}' +
-      '.fx-gstage.fx-dragging,.fx-gstage.fx-dragging *{cursor:grabbing!important}';
+      '.fx-gstage.fx-dragging,.fx-gstage.fx-dragging *{cursor:grabbing!important}' +
+      '.fx-shiptab .fx-ship-open{background:transparent;border:0;padding:0;color:inherit;font:inherit;text-align:start;cursor:pointer;text-decoration:underline;text-underline-offset:.18em}' +
+      '.fx-shiptab .fx-ship-open:focus-visible{outline:2px solid currentColor;outline-offset:2px}';
     document.head.append(st);
   }
   const EUROZONE = ['DE', 'FR', 'IT', 'ES', 'NL', 'BE', 'IE', 'AT', 'PT', 'GR', 'FI', 'SK', 'SI', 'LT', 'LV', 'EE', 'LU', 'MT', 'CY', 'HR'];
@@ -302,11 +304,18 @@
     host.append(kpi);
     const t = el('table', 'fx-table fx-shiptab'), h = el('tr'); [['CHOKEPOINT', ''], ['SHIPS', 'Ships reporting inside the area'], ['TNK', 'Tankers'], ['CGO', 'Cargo ships'], ['WAIT', 'At anchor, moored or stopped'], ['KN', 'Average speed of moving ships, knots'], ['FLOW', 'Moving ships by direction']].forEach(([x, tip]) => { const th = el('th', '', x); if (tip) th.title = tip; h.append(th); }); t.append(h);
     for (const [n, c] of Object.entries(sd.counts || {}).sort((a, b) => b[1].ships - a[1].ships)) {
-      const tr = el('tr', 'pg-click'); tr.tabIndex = 0; tr.setAttribute('aria-label', `${n}: ${c.ships} ships. Show on globe`);
-      const go = () => { W.focusPoint?.(mid(sd.chokepoints[n])); W.chokeCard?.(n); }; tr.addEventListener('click', go); tr.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+      const box = sd.chokepoints?.[n];
+      const tr = el('tr', box ? 'pg-click' : '');
+      const name = el('th'); name.scope = 'row';
+      // Let the native button supply Enter and Space without disguising a table row as a control.
+      if (box) {
+        const show = () => { W.focusPoint?.(mid(box)); W.chokeCard?.(n); };
+        name.append(btn(n, 'fx-ship-open', e => { e.stopPropagation(); show(); }, `Show ${n} on globe`));
+        tr.addEventListener('click', show);
+      } else name.textContent = n;
       const none = !c.ships, cell = (v, cls = '') => el('td', 'fx-num ' + cls, none ? '—' : v === undefined || v === null ? '—' : String(v));
       const f = c.flow || {}, fl = c.axis === 'ew' ? `${f.E || 0}E ${f.W || 0}W` : `${f.N || 0}N ${f.S || 0}S`;
-      tr.append(el('th', '', n), cell(c.ships), cell(c.tankers, c.tankers ? 'fx-tank' : ''), cell(c.cargo), cell(c.waiting, c.waiting ? 'fx-wait' : ''), cell(finite(c.avgKnots) ? c.avgKnots.toFixed(1) : null), cell(c.moving ? fl : null, 'fx-flow'));
+      tr.append(name, cell(c.ships), cell(c.tankers, c.tankers ? 'fx-tank' : ''), cell(c.cargo), cell(c.waiting, c.waiting ? 'fx-wait' : ''), cell(finite(c.avgKnots) ? c.avgKnots.toFixed(1) : null), cell(c.moving ? fl : null, 'fx-flow'));
       if (none) tr.title = 'No AIS position reports from this area in the sample. Free receivers do not cover every strait.';
       t.append(tr);
     }

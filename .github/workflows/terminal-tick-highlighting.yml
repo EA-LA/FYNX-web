@@ -17,6 +17,7 @@ on:
       - 'assets/css/terminal-all.css'
       - 'terminal.html'
       - 'scripts/test-terminal-tick*.cjs'
+      - 'scripts/test-terminal-world-ships.cjs'
       - 'scripts/test-terminal-pro-tools-e2e.cjs'
       - 'scripts/test-terminal-dashboard-e2e.cjs'
       - 'scripts/test-terminal-markets-plus-e2e.cjs'
@@ -55,6 +56,7 @@ jobs:
             npx playwright install --with-deps chromium
           fi
       - run: node --check assets/js/terminal/tick.js
+      - run: node --check assets/js/terminal/world.js && node --test scripts/test-terminal-world-ships.cjs
       - run: node --test scripts/test-terminal-tick.cjs
       - run: node --test scripts/test-terminal-tick-browser.cjs
       - run: node --test scripts/test-terminal-tick-e2e.cjs
