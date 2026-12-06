@@ -191,10 +191,16 @@ function renderPortfolioLossTarget(area,result,historical){
 
 // Compare only successful runs in this page, never a saved snapshot with an unknown model version.
 function renderSimulationComparison(area,result,input){
- const keys=['endingEquityMedian','drawdownP90','lossFrequency'];
- if(!keys.every(key=>Number.isFinite(result[key])))return;
+ const metrics=[
+  ['endingEquityMedian','Median ending equity (account currency)',false],
+  ['drawdownP90','P90 maximum drawdown',true],
+  ['lossFrequency','Paths ending below starting equity',true],
+  ['endingEquityP10','Lower ending equity (P10, account currency)',false,true],
+  ['endingEquityP90','Upper ending equity (P90, account currency)',false,true]
+ ];
+ if(!metrics.every(([key,,,optional])=>optional||Number.isFinite(result[key])))return;
  const latest={
-  metrics:Object.fromEntries(keys.map(key=>[key,result[key]])),
+  metrics:Object.fromEntries(metrics.map(([key,,,optional])=>[key,optional&&(!Number.isFinite(result[key])||result[key]<0)?null:result[key]])),
   assumptions:Object.fromEntries(['balance','riskPct','winRate','rewardRisk','trades'].map(key=>[key,Number(input[key])]))
  };
  if(!Object.values(latest.assumptions).every(Number.isFinite))return;
@@ -225,15 +231,20 @@ function renderSimulationComparison(area,result,input){
    table.append(node('caption','Simulated outcomes: baseline versus latest'));
    for(const label of ['Metric','Baseline','Latest','Change']){const cell=node('th',label);cell.scope='col';header.append(cell);}
    thead.append(header);table.append(thead);
-   const labels=['Median ending equity (account currency)','P90 maximum drawdown','Paths ending below starting equity'];
-   keys.forEach((key,i)=>{
-    const before=baseline.metrics[key],after=latest.metrics[key],delta=after-before;
-    const row=node('tr'),header=node('th',labels[i]);header.scope='row';
-    const percent=i>0,difference=delta,change=fmt(difference);
-    row.append(header,node('td',fmt(before)+(percent?'%':'')),node('td',fmt(after)+(percent?'%':'')),node('td',(difference>0?'+':'')+change+(percent?' pp':'')));
+   for(const [key,label,percent,optional] of metrics){
+    const before=baseline.metrics[key],after=latest.metrics[key],hasBefore=Number.isFinite(before),hasAfter=Number.isFinite(after);
+    if(optional&&!hasBefore&&!hasAfter)continue;
+    const delta=hasBefore&&hasAfter?after-before:null;
+    const row=node('tr'),header=node('th',label);header.scope='row';
+    const value=n=>Number.isFinite(n)?fmt(n)+(percent?'%':''):'—';
+    const change=Number.isFinite(delta)?(delta>0?'+':'')+fmt(delta)+(percent?' pp':''):'—';
+    row.append(header,node('td',value(before)),node('td',value(after)),node('td',change));
     body.append(row);
-   });
-   table.append(body);wrap.append(table);panel.append(wrap,node('p','pp = percentage points. Simulated outcomes are not forecasts.'));
+   }
+   table.append(body);wrap.append(table);panel.append(wrap);
+   if(metrics.some(([key,,,optional])=>optional&&(Number.isFinite(baseline.metrics[key])||Number.isFinite(latest.metrics[key]))))
+    panel.append(node('p','P10 and P90 mark the lower and upper ends of the middle 80% of simulated ending balances. They are not worst- or best-case limits.'));
+   panel.append(node('p','pp = percentage points. Simulated outcomes are not forecasts.'));
   }
   if(restoreFocus)(pin.disabled?remove:pin).focus({preventScroll:true});
  }
