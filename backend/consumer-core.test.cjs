@@ -901,3 +901,26 @@ test('paid Journal retains small remaining P/L after omitting one largest win',(
  const r=usdAnalytics([{pl:2e16},{pl:1e16},{pl:1},{pl:-1e16}]);
  assert.equal(r.netWithoutLargestWin,1);
 });
+
+test('paid Journal rejects Unicode spellings that uppercase into ASCII currency codes',()=>{
+ for(const [invalid,canonical] of [['u\u017fd','USD'],['\u0131qd','IQD'],['\u00dfp','SSP']]){
+  const rows=[{pl:100,currency:canonical},{pl:-25,currency:invalid}];
+  const r=run('analytics',{},rows);
+  assert.deepEqual(r.journalCurrency,{unit:null,recorded:[canonical],unlabeled:1});
+  assert.equal(r.netPL,null);
+  assert.equal(r.winRate,50);
+  assert.equal(r.trades,2);
+  assert.deepEqual(r.curve,[]);
+  const exported=run('export',{},rows);
+  assert.equal(exported.rows,2);
+  assert.ok(exported.csv.split('\r\n')[1].endsWith(',"'+canonical+'"'));
+  assert.ok(exported.csv.split('\r\n')[2].endsWith(',""'));
+ }
+});
+test('paid Journal retains ASCII lowercase and trimmed currency compatibility',()=>{
+ const rows=[{pl:100,currency:' usd '},{pl:-25,currency:'UsD'}];
+ const r=run('analytics',{},rows);
+ assert.equal(r.netPL,75);
+ assert.deepEqual(r.journalCurrency,{unit:'USD',recorded:['USD'],unlabeled:0});
+ assert.ok(run('export',{},rows).csv.split('\r\n').slice(1).every(line=>line.endsWith(',"USD"')));
+});
