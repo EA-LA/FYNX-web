@@ -1314,7 +1314,7 @@ test('FOCUS regression: META, BFLR and ANT never show EUR/USD, Apple’s stateme
     assert.doesNotMatch(b.opt.text, /AAPL|SPY/, `${label}: no other underlying's options`);
     assert.equal(await page.$eval('#tp-tools select', n => n.value), sym, `${label}: the position-size tool starts on ${sym}`);
     for (const id of ['committee', 'earnprev']) assert.doesNotMatch(b[id].text + b[id].title, /\b(MSFT|NVDA|AAPL)\b/, `${label}: ${id} reviews ${sym}`);
-    assert.equal(await page.title(), `FYNX Terminal · ${sym}`, label + ': page title');
+    assert.equal(await page.title(), `FYNX Finance World | Terminal · ${sym}`, label + ': page title');
     assert.deepEqual(errors, [], label);
     await ctx.close();
   }
