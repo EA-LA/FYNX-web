@@ -1496,6 +1496,26 @@ test('dragging on charts never selects them (no grey-green highlight) on any des
   await ctx.close();
 });
 
+test('WORLD search: initial ArrowUp selects the last option and arrows wrap', async () => {
+  const {ctx, page} = await boot({url: '?desk=world'});
+  try {
+    for (let i = 0; i < 40 && !(await page.$('.fx-wsearch-in')); i++) { await page.clock.runFor(500); await page.waitForTimeout(25); }
+    await page.waitForSelector('.fx-wsearch-in');
+    await page.fill('.fx-wsearch-in', 'a'); // local-only query, so geocoder responses cannot reset selection
+    await page.clock.runFor(400);
+    await page.waitForSelector('.fx-wsearch-r');
+    const ids = await page.$eval('.fx-wsearch-r', opts => opts.map(o => o.id));
+    assert.ok(ids.length > 2, 'fixture must offer multiple search results');
+    const selected = () => page.$eval('.fx-wsearch-in', n => n.getAttribute('aria-activedescendant'));
+    await page.press('.fx-wsearch-in', 'ArrowUp');
+    assert.equal(await selected(), ids[ids.length - 1]);
+    await page.press('.fx-wsearch-in', 'ArrowDown');
+    assert.equal(await selected(), ids[0]);
+    await page.press('.fx-wsearch-in', 'ArrowUp');
+    assert.equal(await selected(), ids[ids.length - 1]);
+  } finally { await ctx.close(); }
+});
+
 test('WORLD satellite on iPhone: search and map menu fit the toolbar', {skip: !fs.existsSync(path.join(MAPLIBRE_DIR, 'maplibre-gl.js')) && 'maplibre-gl not installed (MAPLIBRE_DIR)'}, async () => {
   const calls = [];
   const {ctx, page, errors} = await boot({intercept: satelliteRoutes(calls), url: '?desk=world', phone: true, width: 390, height: 844});
