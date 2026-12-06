@@ -414,6 +414,9 @@
     #customMarginResult,#adverseMoveResult{overflow-wrap:anywhere}
     .room-lots div{font-size:.92rem;color:var(--text-soft)}
     .room-lots strong{color:var(--text)}
+    #levExport{margin-top:.8rem}
+    #levExportLink{min-height:44px;max-width:100%;box-sizing:border-box;text-decoration:none;white-space:normal}
+    #levExportLink:focus-visible{outline:2px solid var(--text-strong);outline-offset:2px}
     .lev-table td.lev-you{font-weight:700}
     .lev-table .lev-tag{display:inline-block;margin-left:.3rem;color:var(--text-muted);font-size:.75rem;font-weight:600}
     .lev-table .lev-below{display:inline-block;white-space:normal;min-width:5.5em;font-size:.85em;color:var(--text-soft)}
@@ -681,6 +684,10 @@
           </table>
         </div>
         <div class="room-note" id="levNote"></div>
+        <div id="levExport" hidden>
+          <a class="btn secondary" id="levExportLink" download="fynx-margin-leverage-comparison.csv" aria-describedby="levExportHelp">Download comparison (CSV)</a>
+          <p class="room-note" id="levExportHelp">Save these hypothetical leverage estimates locally for comparison. The file contains calculated results, not live broker quotes. No data is sent to a server.</p>
+        </div>
       </section>
 
       <div class="hint">
@@ -891,9 +898,14 @@
 
     function renderLeverage(ctx){
       const card = document.getElementById("levCard");
+      const exportBox = document.getElementById("levExport");
+      const exportLink = document.getElementById("levExportLink");
+      exportBox.hidden = true;
+      exportLink.removeAttribute("href");
       if (!ctx){ card.hidden = true; return; }
       const { balance, existingUsedMargin, notionalUSD, pipValueUSD, leverage } = ctx;
       const list = [10, 20, 30, 50, 100, 200, 500].filter(l => l !== leverage).concat([leverage]).sort((a, b) => a - b);
+      const csvRows = [];
       const rows = list.map(lev => {
         const need = notionalUSD / lev;
         const total = existingUsedMargin + need;
@@ -903,10 +915,24 @@
           ? loss / pipValueUSD
           : null;
         const mine = lev === leverage;
-        const levText = `${lev.toLocaleString("en-US", { maximumFractionDigits: 2 })}:1`;
-        return `<tr><td${mine ? ' class="lev-you"' : ""}>${levText}${mine ? '<span class="lev-tag">yours</span>' : ""}</td><td>${formatCurrency(need)}</td><td>${Math.round(level).toLocaleString("en-US")}%</td><td>${pips === null ? '<span class="lev-below">Already below 50%</span>' : pips.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td></tr>`;
+        const levValue = lev.toLocaleString("en-US", { maximumFractionDigits: 2 });
+        const marginText = formatCurrency(need);
+        const levelText = Math.round(level).toLocaleString("en-US");
+        const pipsText = pips === null ? "" : pips.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        if ([lev, need, level].every(Number.isFinite) && (pips === null || Number.isFinite(pips))) {
+          csvRows.push([levValue.replace(/,/g, ""), mine ? "Yes" : "No",
+            marginText.replace(/[$,]/g, ""), levelText.replace(/,/g, ""),
+            pipsText.replace(/,/g, ""), pips === null ? "Already below 50%" : ""].join(","));
+        }
+        return `<tr><td${mine ? ' class="lev-you"' : ""}>${levValue}:1${mine ? '<span class="lev-tag">yours</span>' : ""}</td><td>${marginText}</td><td>${levelText}%</td><td>${pips === null ? '<span class="lev-below">Already below 50%</span>' : pipsText}</td></tr>`;
       });
       document.querySelector("#levTable tbody").innerHTML = rows.join("");
+      if (csvRows.length === list.length) {
+        const header = "Leverage (ratio),Selected leverage,Margin needed (USD),Margin level (%),Pips to 50% stop-out,Status";
+        const csv = [header, ...csvRows].join("\r\n") + "\r\n";
+        exportLink.setAttribute("href", "data:text/csv;charset=utf-8," + encodeURIComponent(csv));
+        exportBox.hidden = false;
+      }
       document.getElementById("levNote").textContent =
         `One pip is worth ${formatCurrency(pipValueUSD)} at every leverage: leverage changes how much of your balance is locked up as margin, not what the trade gains or loses per pip. Higher leverage leaves more room before a 50% stop-out only because less margin is reserved. Your broker sets the leverage it allows.`;
       card.hidden = false;
