@@ -14,8 +14,9 @@ function recordedJournalDate(value){
 }
 // Use the same recorded currency label for analytics and exports; never infer a missing currency.
 function recordedCurrency(value){
- const code=typeof value==='string'?value.trim().toUpperCase():'';
- return /^[A-Z]{3}$/.test(code)?code:null;
+ const code=typeof value==='string'?value.trim():'';
+ // Validate the recorded spelling before case conversion: Unicode uppercasing can invent ASCII codes.
+ return /^[A-Za-z]{3}$/.test(code)?code.toUpperCase():null;
 }
 // Retain small realized P/L when large opposing amounts cancel. Keep the
 // existing unavailable-result behavior if an intermediate sum overflows.
