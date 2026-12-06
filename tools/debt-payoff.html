@@ -816,7 +816,8 @@
 
     // Level payment that clears the loan in n months (rounded up to the cent so it never takes longer).
     function paymentForMonths(loan, monthlyRate, n){
-      const exact = monthlyRate > 0 ? loan * monthlyRate / (1 - Math.pow(1 + monthlyRate, -n)) : loan / n;
+      // log1p/expm1 avoid cancellation when the positive rate is close to zero.
+      const exact = monthlyRate > 0 ? loan * (monthlyRate / -Math.expm1(-n * Math.log1p(monthlyRate))) : loan / n;
       return Math.ceil(exact * 100 - 1e-6) / 100;
     }
 
