@@ -348,6 +348,12 @@
       font-weight:700;
       transition:.2s ease;
     }
+    .alpha-link:focus-visible,
+    section[id^="letter-"]:focus-visible{
+      outline:2px solid var(--text);
+      outline-offset:3px;
+    }
+    section[id^="letter-"]{scroll-margin-top:84px}
     .alpha-link:hover{
       color:var(--text);
       border-color:var(--line-strong);
@@ -612,27 +618,27 @@
         </div>
       </div>
     </section>
-    <nav class="alpha-nav">
-      <a class="alpha-link" href="#letter-a">A</a>
-      <a class="alpha-link" href="#letter-b">B</a>
-      <a class="alpha-link" href="#letter-c">C</a>
-      <a class="alpha-link" href="#letter-d">D</a>
-      <a class="alpha-link" href="#letter-e">E</a>
-      <a class="alpha-link" href="#letter-f">F</a>
-      <a class="alpha-link" href="#letter-g">G</a>
-      <a class="alpha-link" href="#letter-h">H</a>
-      <a class="alpha-link" href="#letter-i">I</a>
-      <a class="alpha-link" href="#letter-l">L</a>
-      <a class="alpha-link" href="#letter-m">M</a>
-      <a class="alpha-link" href="#letter-o">O</a>
-      <a class="alpha-link" href="#letter-p">P</a>
-      <a class="alpha-link" href="#letter-r">R</a>
-      <a class="alpha-link" href="#letter-s">S</a>
-      <a class="alpha-link" href="#letter-t">T</a>
-      <a class="alpha-link" href="#letter-v">V</a>
+    <nav class="alpha-nav" aria-label="Glossary alphabet">
+      <a class="alpha-link" href="#letter-a" aria-label="Terms starting with A">A</a>
+      <a class="alpha-link" href="#letter-b" aria-label="Terms starting with B">B</a>
+      <a class="alpha-link" href="#letter-c" aria-label="Terms starting with C">C</a>
+      <a class="alpha-link" href="#letter-d" aria-label="Terms starting with D">D</a>
+      <a class="alpha-link" href="#letter-e" aria-label="Terms starting with E">E</a>
+      <a class="alpha-link" href="#letter-f" aria-label="Terms starting with F">F</a>
+      <a class="alpha-link" href="#letter-g" aria-label="Terms starting with G">G</a>
+      <a class="alpha-link" href="#letter-h" aria-label="Terms starting with H">H</a>
+      <a class="alpha-link" href="#letter-i" aria-label="Terms starting with I">I</a>
+      <a class="alpha-link" href="#letter-l" aria-label="Terms starting with L">L</a>
+      <a class="alpha-link" href="#letter-m" aria-label="Terms starting with M">M</a>
+      <a class="alpha-link" href="#letter-o" aria-label="Terms starting with O">O</a>
+      <a class="alpha-link" href="#letter-p" aria-label="Terms starting with P">P</a>
+      <a class="alpha-link" href="#letter-r" aria-label="Terms starting with R">R</a>
+      <a class="alpha-link" href="#letter-s" aria-label="Terms starting with S">S</a>
+      <a class="alpha-link" href="#letter-t" aria-label="Terms starting with T">T</a>
+      <a class="alpha-link" href="#letter-v" aria-label="Terms starting with V">V</a>
     </nav>
 
-    <section id="letter-a" class="section">
+    <section id="letter-a" class="section" role="group" aria-label="Terms starting with A" tabindex="-1">
       <div class="section-title">
         <h2>A</h2>
         <p>Core terms starting with A.</p>
@@ -655,7 +661,7 @@
       </div>
     </section>
 
-    <section id="letter-b" class="section">
+    <section id="letter-b" class="section" role="group" aria-label="Terms starting with B" tabindex="-1">
       <div class="section-title">
         <h2>B</h2>
         <p>Price movement, order flow, and directional terms.</p>
@@ -692,7 +698,7 @@
       </div>
     </section>
 
-    <section id="letter-c" class="section">
+    <section id="letter-c" class="section" role="group" aria-label="Terms starting with C" tabindex="-1">
       <div class="section-title">
         <h2>C</h2>
         <p>Structure, charting, and market flow terms.</p>
@@ -729,7 +735,7 @@
       </div>
     </section>
 
-    <section id="letter-d" class="section">
+    <section id="letter-d" class="section" role="group" aria-label="Terms starting with D" tabindex="-1">
       <div class="section-title">
         <h2>D</h2>
         <p>Risk and performance terms starting with D.</p>
@@ -752,7 +758,7 @@
       </div>
     </section>
 
-    <section id="letter-e" class="section">
+    <section id="letter-e" class="section" role="group" aria-label="Terms starting with E" tabindex="-1">
       <div class="section-title">
         <h2>E</h2>
         <p>Execution and market event terms.</p>
@@ -782,7 +788,7 @@
       </div>
     </section>
 
-    <section id="letter-f" class="section">
+    <section id="letter-f" class="section" role="group" aria-label="Terms starting with F" tabindex="-1">
       <div class="section-title">
         <h2>F</h2>
         <p>Fast-moving concepts used daily by traders.</p>
@@ -812,7 +818,7 @@
       </div>
     </section>
 
-    <section id="letter-g" class="section">
+    <section id="letter-g" class="section" role="group" aria-label="Terms starting with G" tabindex="-1">
       <div class="section-title">
         <h2>G</h2>
         <p>Gap and growth related terms.</p>
@@ -828,7 +834,7 @@
       </div>
     </section>
 
-    <section id="letter-h" class="section">
+    <section id="letter-h" class="section" role="group" aria-label="Terms starting with H" tabindex="-1">
       <div class="section-title">
         <h2>H</h2>
         <p>Structure and protection terms.</p>
@@ -851,7 +857,7 @@
       </div>
     </section>
 
-    <section id="letter-i" class="section">
+    <section id="letter-i" class="section" role="group" aria-label="Terms starting with I" tabindex="-1">
       <div class="section-title">
         <h2>I</h2>
         <p>Invalidation and indicator language.</p>
@@ -874,7 +880,7 @@
       </div>
     </section>
 
-    <section id="letter-l" class="section">
+    <section id="letter-l" class="section" role="group" aria-label="Terms starting with L" tabindex="-1">
       <div class="section-title">
         <h2>L</h2>
         <p>Liquidity, leverage, and downside terms.</p>
@@ -911,7 +917,7 @@
       </div>
     </section>
 
-    <section id="letter-m" class="section">
+    <section id="letter-m" class="section" role="group" aria-label="Terms starting with M" tabindex="-1">
       <div class="section-title">
         <h2>M</h2>
         <p>Broad terms used across all markets.</p>
@@ -941,7 +947,7 @@
       </div>
     </section>
 
-    <section id="letter-o" class="section">
+    <section id="letter-o" class="section" role="group" aria-label="Terms starting with O" tabindex="-1">
       <div class="section-title">
         <h2>O</h2>
         <p>Options and order terms.</p>
@@ -964,7 +970,7 @@
       </div>
     </section>
 
-    <section id="letter-p" class="section">
+    <section id="letter-p" class="section" role="group" aria-label="Terms starting with P" tabindex="-1">
       <div class="section-title">
         <h2>P</h2>
         <p>Execution and measurement terms.</p>
@@ -1001,7 +1007,7 @@
       </div>
     </section>
 
-    <section id="letter-r" class="section">
+    <section id="letter-r" class="section" role="group" aria-label="Terms starting with R" tabindex="-1">
       <div class="section-title">
         <h2>R</h2>
         <p>Risk and reward terms every trader should know.</p>
@@ -1038,7 +1044,7 @@
       </div>
     </section>
 
-    <section id="letter-s" class="section">
+    <section id="letter-s" class="section" role="group" aria-label="Terms starting with S" tabindex="-1">
       <div class="section-title">
         <h2>S</h2>
         <p>Structure, spreads, and protection terms.</p>
@@ -1089,7 +1095,7 @@
       </div>
     </section>
 
-    <section id="letter-t" class="section">
+    <section id="letter-t" class="section" role="group" aria-label="Terms starting with T" tabindex="-1">
       <div class="section-title">
         <h2>T</h2>
         <p>Trend, technical, and timing terms.</p>
@@ -1126,7 +1132,7 @@
       </div>
     </section>
 
-    <section id="letter-v" class="section">
+    <section id="letter-v" class="section" role="group" aria-label="Terms starting with V" tabindex="-1">
       <div class="section-title">
         <h2>V</h2>
         <p>Volatility and volume terms.</p>

@@ -148,3 +148,26 @@ test('shuffle visits each selected term once, hides the answer, and preserves or
     assert.equal(shuffle.disabled,false);
   }
 });
+
+test('the public alphabet names its links and focuses existing letter fragments without changing tab order',t=>{
+ const dom=new JSDOM(read('trading-glossary.html'));
+ t.after(()=>dom.window.close());
+ const {document}=dom.window;
+ const nav=document.querySelector('nav.alpha-nav');
+ assert.equal(nav.getAttribute('aria-label'),'Glossary alphabet');
+ const links=[...nav.querySelectorAll('a')];
+ const sections=[...document.querySelectorAll('section[id^="letter-"]')];
+ assert.equal(links.length,sections.length);
+ assert.ok(links.length>10);
+ for(const [i,link] of links.entries()){
+  const label='Terms starting with '+link.textContent.trim();
+  assert.equal(link.getAttribute('aria-label'),label);
+  assert.equal(link.getAttribute('href'),'#'+sections[i].id);
+  assert.equal(sections[i].getAttribute('aria-label'),label);
+  assert.equal(sections[i].getAttribute('role'),'group');
+  assert.equal(sections[i].tabIndex,-1);
+  assert.equal(sections[i].getAttribute('tabindex'),'-1');
+  sections[i].focus();
+  assert.equal(document.activeElement,sections[i]);
+ }
+});
