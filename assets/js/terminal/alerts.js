@@ -62,7 +62,7 @@
   (root.FynxTerminalPlugins = root.FynxTerminalPlugins || []).push((T, PG) => {
     const {S, el, btn, store, shortOf, nameOf, quoteFor, symClass, signed, fmt, digitsOf, say} = T;
     const $ = id => document.getElementById(id);
-    const A = {bridge: null, user: null, items: [], followed: [], rules: [], prefs: null, sent: new Set(), open: false};
+    const A = {bridge: null, user: null, items: [], followed: [], rules: [], prefs: null, prefPending: null, sent: new Set(), open: false};
     const C = root.FynxAlertsCore;
     // Bell in the Terminal header, next to Edit.
     const top = document.querySelector('.fx-top-actions, #fx-edit')?.parentElement;
@@ -146,9 +146,29 @@
       drop.append(list);
       // Preferences: the account's own notification preferences (shared with the Notification Center).
       const pr = A.prefs || {}, row = el('div', 'fx-bellprefs');
-      const toggleBtn = (label, key, on) => { const b = btn(`${on ? '●' : '○'} ${label}`, 'fx-bellpref' + (on ? ' on' : ''), async () => {
-        if (key === 'browserEnabled' && !on) { const r = await A.bridge.requestDesktop(); if (r?.permission !== 'granted') return say('Desktop notifications are blocked in this browser. Allow them in the site settings to turn them on.'); }
-        A.prefs = {...pr, [key]: !on}; draw(); try { await A.bridge.savePrefs({[key]: !on}); } catch (e) { say('Could not save the preference. Check your connection.'); T.report('notify-pref', e); } }); b.setAttribute('aria-pressed', String(on)); focusKeys.set(b, 'pref:' + key); return b; };
+      const toggleBtn = (label, key, on) => {
+        const b = btn(A.prefs ? `${on ? '●' : '○'} ${label}` : label, 'fx-bellpref' + (A.prefs && on ? ' on' : ''), async () => {
+          if (!A.user || !A.prefs || A.prefPending) return;
+          const owner = A.user, pending = {}; A.prefPending = pending; draw();
+          try {
+            if (key === 'browserEnabled' && !on) {
+              const r = await A.bridge.requestDesktop();
+              if (A.user !== owner) return;
+              if (r?.permission !== 'granted') return say('Desktop notifications are blocked in this browser. Allow them in the site settings to turn them on.');
+            }
+            if (A.user !== owner) return;
+            await A.bridge.savePrefs({[key]: !on});
+          } catch (e) {
+            if (A.user === owner) { say('Could not save the preference. Check your connection.'); T.report('notify-pref', e); }
+          } finally {
+            if (A.prefPending === pending) { A.prefPending = null; if (A.open) draw(); }
+          }
+        });
+        if (A.prefs) b.setAttribute('aria-pressed', String(on));
+        b.setAttribute('aria-disabled', String(!A.prefs || !!A.prefPending));
+        if (A.prefPending) b.setAttribute('aria-busy', 'true');
+        focusKeys.set(b, 'pref:' + key); return b;
+      };
       row.append(toggleBtn('Market alerts', 'marketAlerts', pr.marketAlerts !== false), toggleBtn('Desktop', 'browserEnabled', !!pr.browserEnabled));
       const center = el('a', 'fx-belllink', 'Notification Center ↗'); center.href = '/notifications.html'; center.target = '_blank'; center.rel = 'noopener'; focusKeys.set(center, 'center');
       row.append(center); drop.append(row);
@@ -187,8 +207,8 @@
     function remember(key) { A.sent.add(key); try { store.set(sentKey(), JSON.stringify([...A.sent].slice(-500))); } catch {} }
     let scanning = false;
     async function scan() {
-      if (scanning || !A.bridge || !A.user || A.prefs?.marketAlerts === false || !A.followed.length && !A.rules.length) return;
-      scanning = true;
+      if (scanning || !A.bridge || !A.user || !A.prefs || A.prefs.marketAlerts === false || !A.followed.length && !A.rules.length) return;
+      const owner = A.user; scanning = true;
       try {
         const out = [], now = Date.now(), heads = [...(S.briefing || []), ...Object.values(S.desks || {}).flatMap(x => x.items || [])];
         for (const raw of A.followed) {
@@ -203,6 +223,7 @@
         }
         for (const rule of A.rules) { const q = quoteFor(rule.symbol), r = C.ruleSignal(rule, q, now); if (r) out.push({sig: r, sym: rule.symbol, title: `${shortOf(rule.symbol)} alert: ${({priceAbove: 'price at or above', priceBelow: 'price at or below', changeAbove: 'day change at or above', changeBelow: 'day change at or below'})[rule.kind]} ${rule.kind.startsWith('change') ? rule.threshold + '%' : fmt(rule.threshold, digitsOf(rule.symbol))}`, message: `Now ${rule.kind.startsWith('change') ? signed(r.value, 2, '%') : fmt(r.value, digitsOf(rule.symbol))} · Research Desk rule`, url: `/terminal.html?sym=${encodeURIComponent(rule.symbol)}`, type: 'market.price-alert'}); }
         for (const a of out.slice(0, 12)) {
+          if (A.user !== owner || !A.prefs || A.prefs.marketAlerts === false) break;
           if (A.sent.has(a.sig.key)) continue; remember(a.sig.key);
           try { await A.bridge.emit({type: a.type, category: 'market_alerts', title: a.title, message: a.message, source: 'FYNX Terminal', sourceUrl: a.url, priority: a.sig.priority, metadata: {symbol: a.sym, kind: a.sig.kind}, deliveryChannels: ['in_app', 'browser'], dedupeKey: a.sig.key}); }
           catch (e) { T.report('notify-emit', e); }
@@ -217,9 +238,9 @@
     /* Bridge (module): account, notifications, preferences, watchlists. */
     function attach(b) {
       if (A.bridge) return; A.bridge = b;
-      b.onUser(user => { A.user = user; A.items = []; loadSent(); paintBadge(); if (A.open) draw(false); });
+      b.onUser(user => { A.user = user; A.items = []; A.followed = []; A.rules = []; A.prefs = null; A.prefPending = null; loadSent(); paintBadge(); if (A.open) draw(false); });
       b.onNotifications(items => { A.items = items; paintBadge(); if (A.open) draw(); });
-      b.onAccount(({followed, rules, prefs}) => { A.followed = (followed || []).map(s => String(s).toUpperCase()); A.rules = rules || []; A.prefs = prefs || A.prefs; decorate(); if (A.open) draw(); T.R?.('mkts'); scan(); });
+      b.onAccount(({followed, rules, prefs}) => { A.followed = (followed || []).map(s => String(s).toUpperCase()); A.rules = rules || []; A.prefs = prefs || null; decorate(); if (A.open) draw(); T.R?.('mkts'); scan(); });
       if (A.open) draw();
     }
     if (root.FynxNotifyBridge) attach(root.FynxNotifyBridge); else root.addEventListener('fynx:notify-bridge', () => attach(root.FynxNotifyBridge), {once: true});
