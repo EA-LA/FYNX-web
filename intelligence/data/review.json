@@ -1,6 +1,24 @@
 {
- "generatedAt": "2026-12-06T03:18:44.462Z",
+ "generatedAt": "2026-12-06T13:37:56.325Z",
  "items": [
+  {
+   "reason": "sensitive subject",
+   "title": "Bank of America's former India CEO Kaku Nakhate dies",
+   "sources": [
+    "The Economic Times",
+    "Firstpost",
+    "bfsi.economictimes.indiatimes.com"
+   ],
+   "at": "2026-12-06T13:37:56.325Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Weekly Market News: Buffett's Death, AI Funding Risks and Economic Growth Concerns - NVIDIA (NASDAQ:NVDA)",
+   "sources": [
+    "Benzinga"
+   ],
+   "at": "2026-12-06T13:37:56.325Z"
+  },
   {
    "reason": "sensitive subject",
    "title": "North Texas man indicted in $1M crypto fraud targeting Indian community",
@@ -57,14 +75,6 @@
     "Benzinga"
    ],
    "at": "2026-12-05T01:02:31.535Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "‘The casino has gotten very attractive to people’: Warren Buffett has died at a pivotal moment for the stock market",
-   "sources": [
-    "MarketWatch"
-   ],
-   "at": "2026-12-03T07:41:27.479Z"
   }
  ]
 }
