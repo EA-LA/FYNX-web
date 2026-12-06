@@ -1047,8 +1047,8 @@ test('saved Journal analysis labels its snapshot and explicitly compares without
   await compare.onclick();
   assert.equal(h.calls.filter(x=>x.action==='run'&&x.product==='analytics').length,1);
   const rows=()=>[...result.querySelectorAll('section table tbody tr')].map(row=>[...row.cells].map(cell=>cell.textContent));
-  assert.deepEqual(rows(),[['Trades with valid realized P/L','1','2','+1'],['Net P/L','100 USD','60 USD','-40 USD'],['Win rate','100%','50%','-50 pp'],['Avg. realized P/L per trade','—','—','—']]);
-  assert.equal(result.querySelectorAll('section table tbody th[scope=row]').length,4);
+  assert.deepEqual(rows(),[['Trades with valid realized P/L','1','2','+1'],['Net P/L','100 USD','60 USD','-40 USD'],['Win rate','100%','50%','-50 pp'],['Avg. realized P/L per trade','—','—','—'],['Profit factor','—','—','—'],['Payoff ratio','—','—','—']]);
+  assert.equal(result.querySelectorAll('section table tbody th[scope=row]').length,6);
   assert.match(result.querySelector(':scope > .metric-grid').textContent,/Net P\/L100/);
   assert.equal(doc.getElementById('workspaceName').value,saved.name);
   assert.equal(h.calls.filter(x=>['save','delete'].includes(x.action)).length,0);
@@ -2259,4 +2259,51 @@ test('paid saved Portfolio copies keep a loss preview local and do not expose it
    assert.equal(h.calls.some(d=>d.action==='run'||d.action==='save'),false);
   }finally{h.close();}
  }
+});
+
+const usd={unit:'USD'},jpy={unit:'JPY'};
+const sample={trades:4,winningTrades:2,losingTrades:2,breakEvenTrades:0,netPL:80,winRate:50,profitFactor:2,payoffRatio:2,journalCurrency:usd};
+const compareResult={
+ both:{...sample,profitFactor:3,payoffRatio:1.5},
+ noLoss:{...sample,winningTrades:4,losingTrades:0,profitFactor:null,payoffRatio:null},
+ lossesOnly:{...sample,winningTrades:0,losingTrades:4,profitFactor:0,payoffRatio:null},
+ otherCurrency:{...sample,profitFactor:3,payoffRatio:1.5,journalCurrency:jpy}
+};
+const ratioRows=document=>[...document.querySelectorAll('#journal-snapshot-title ~ div tbody tr')].filter(tr=>/^(Profit factor|Payoff ratio)$/.test(tr.cells[0].textContent))
+ .map(row=>[...row.cells].map(cell=>cell.textContent));
+async function open(t,{tier='starter',saved=sample,current=compareResult.both}={}){
+ const h=await load({user:true,tier,handler:data=>data.action==='list'?{items:[{name:'Synthetic Journal',product:'analytics',input:{},result:saved}],limit:25}:data.action==='run'?{result:current}:undefined});
+ t.after(h.close);
+ const open=h.document.querySelector('#savedItems article button');
+ open?.click();
+ const compare=[...h.document.querySelectorAll('button')].find(b=>b.textContent==='Compare with current Journal');
+ return {...h,open,compare};
+}
+test('saved vs current Journal compares both ratios and does not save or recalculate twice',async t=>{
+ const h=await open(t);
+ await h.compare.onclick();
+ assert.deepEqual(ratioRows(h.document),[['Profit factor','2×','3×','+1×'],['Payoff ratio','2×','1.5×','-0.5×']]);
+ assert.deepEqual(h.calls.map(x=>x.action),['status','list','run']);
+ await h.changeUser(null);
+ assert.equal(ratioRows(h.document).length,0);
+});
+test('one-sided and older Journal results never infer a missing ratio',async t=>{
+ for(const [current,expected] of [[compareResult.noLoss,['—','—']],[compareResult.lossesOnly,['0×','—']]]){
+  const h=await open(t,{saved:{...sample,profitFactor:undefined,payoffRatio:undefined},current});
+  await h.compare.onclick();
+  assert.deepEqual(ratioRows(h.document),[['Profit factor','—',expected[0],'—'],['Payoff ratio','—',expected[1],'—']]);
+ }
+});
+test('ratio deltas require one matching recorded currency; mixed results show no values',async t=>{
+ for(const [saved,before] of [[sample,'2×'],[{...sample,journalCurrency:{unit:null}},'—']]){
+  const h=await open(t,{saved,current:compareResult.otherCurrency});
+  await h.compare.onclick();
+  assert.deepEqual(ratioRows(h.document),[['Profit factor',before,'3×','—'],['Payoff ratio',before,'1.5×','—']]);
+ }
+});
+test('no active plan cannot open a Journal snapshot or run a comparison',async t=>{
+ const h=await open(t,{tier:null});
+ assert.equal(h.compare,undefined);
+ assert.equal(ratioRows(h.document).length,0);
+ assert.deepEqual(h.calls.map(x=>x.action),['status']);
 });
