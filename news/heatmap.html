@@ -767,11 +767,11 @@
     </section>
 
     <div class="controls">
-      <div class="toggle-group" id="viewButtons">
-        <button class="toggle-btn active" data-view="stocks">Stocks</button>
-        <button class="toggle-btn" data-view="crypto">Crypto</button>
-        <button class="toggle-btn" data-view="forex">Forex</button>
-        <button class="toggle-btn" data-view="etf">ETF</button>
+      <div class="toggle-group" id="viewButtons" role="group" aria-label="Heatmap market">
+        <button type="button" class="toggle-btn active" data-view="stocks" aria-pressed="true" aria-controls="stocksPanel">Stocks</button>
+        <button type="button" class="toggle-btn" data-view="crypto" aria-pressed="false" aria-controls="cryptoPanel">Crypto</button>
+        <button type="button" class="toggle-btn" data-view="forex" aria-pressed="false" aria-controls="forexPanel">Forex</button>
+        <button type="button" class="toggle-btn" data-view="etf" aria-pressed="false" aria-controls="etfPanel">ETF</button>
       </div>
 
       <div class="update-note">
@@ -982,13 +982,20 @@
       themeStatus.textContent = getSiteTheme() === 'light' ? 'Light' : 'Dark';
     }
 
+    let activeView = 'stocks';
+    const renderedThemes = new Map();
+
     function setActiveView(view) {
+      if (!Object.prototype.hasOwnProperty.call(panels, view)) return;
+      activeView = view;
       Object.keys(panels).forEach(key => {
         panels[key].style.display = key === view ? 'block' : 'none';
       });
 
       document.querySelectorAll('#viewButtons .toggle-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.view === view);
+        const selected = btn.dataset.view === view;
+        btn.classList.toggle('active', selected);
+        btn.setAttribute('aria-pressed', String(selected));
       });
 
       const labelMap = {
@@ -999,6 +1006,7 @@
       };
 
       currentViewLabel.textContent = labelMap[view] || 'Stocks';
+      buildWidgets(view);
     }
 
     document.getElementById('viewButtons').addEventListener('click', (e) => {
@@ -1020,8 +1028,12 @@
       container.replaceChildren(frame);
     }
 
-    function buildWidgets() {
-      injectTradingViewWidget('tv-stock-heatmap', {
+    // Defer third-party embeds until their panel is actually visible. Reuse
+    // an already visited panel until its theme changes.
+    function buildWidgets(view) {
+      const theme = getTradingViewTheme();
+      if (renderedThemes.get(view) === theme) return;
+      if (view === 'stocks') injectTradingViewWidget('tv-stock-heatmap', {
         widgetName: 'stock-heatmap',
         payload: {
           "exchanges": [],
@@ -1040,7 +1052,7 @@
         }
       });
 
-      injectTradingViewWidget('tv-crypto-heatmap', {
+      else if (view === 'crypto') injectTradingViewWidget('tv-crypto-heatmap', {
         widgetName: 'crypto-coins-heatmap',
         payload: {
           "dataSource": "Crypto",
@@ -1057,7 +1069,7 @@
         }
       });
 
-      injectTradingViewWidget('tv-forex-cross', {
+      else if (view === 'forex') injectTradingViewWidget('tv-forex-cross', {
         widgetName: 'forex-cross-rates',
         payload: {
           "width": "100%",
@@ -1078,7 +1090,7 @@
         }
       });
 
-      injectTradingViewWidget('tv-etf-heatmap', {
+      else if (view === 'etf') injectTradingViewWidget('tv-etf-heatmap', {
         widgetName: 'etf-heatmap',
         payload: {
           "dataSource": "AllUSEtf",
@@ -1094,17 +1106,15 @@
           "height": "100%"
         }
       });
+      else return;
+      renderedThemes.set(view, theme);
     }
 
     let pendingRebuild;
-    let renderedTheme = getTradingViewTheme();
     function rebuildWidgets() {
       clearTimeout(pendingRebuild);
       pendingRebuild = setTimeout(() => {
-        const theme = getTradingViewTheme();
-        if (theme === renderedTheme) return;
-        renderedTheme = theme;
-        buildWidgets();
+        buildWidgets(activeView);
       }, 150);
     }
 
@@ -1120,7 +1130,6 @@
 
     updateThemeLabel();
     setActiveView('stocks');
-    buildWidgets();
   </script>
   <script src="../assets/js/tradingview-fit.js?v=20260922-fit2"></script>
 
