@@ -138,5 +138,27 @@ ok(T.DESK_DEFS.strategy?.slots.length === 4 && T.RENDER.btest && T.RENDER.optim 
   }
 }
 
+// Monthly comparison: same post-split starting value for both series.
+{
+  const days = ['2025-01-01', '2025-01-29', '2025-01-31', '2025-02-03', '2025-02-28', '2025-04-01'];
+  const strategy = [5, 100, 110, 100, 99, 99], bench = [15, 100, 102, 100, 102, 102];
+  const rows = S.monthlyOutOfSample(days, strategy, bench, 1);
+  const near = (a, b) => typeof a === 'number' && Math.abs(a - b) < 1e-10;
+  ok(rows.length === 3 && rows[0].start === days[1] && rows[0].steps === 1 &&
+    near(rows[0].strategy, .10) && near(rows[0].benchmark, .02) && near(rows[0].delta, .08), 'monthly comparison excludes pre-split gains');
+  ok(rows[1].start === days[2] && rows[1].end === days[4] && rows[1].steps === 2 &&
+    near(rows[1].strategy, -.10) && rows[1].benchmark === 0 && near(rows[1].delta, -.10), 'next month uses the previous observed close');
+  ok(rows[2].month === '2025-04' && rows[2].delta === 0, 'no fabricated month for missing bars, real zero retained');
+  const missing = S.monthlyOutOfSample(days, [...strategy.slice(0,3), NaN, 99, 99], bench, 1);
+  ok(missing[1].strategy === null && missing[1].benchmark === null && missing[1].delta === null &&
+    missing[2].delta === 0, 'unavailable pairs leave dashes without suppressing later valid rows');
+  ok(S.monthlyOutOfSample(days, strategy, bench, 5).length === 0 &&
+    S.monthlyOutOfSample(days, strategy, bench, 2, 99).length === 0, 'empty or invalid split returns no rows');
+  ok(S.monthlyOutOfSample(['2025-02-01','2025-01-31'], [100,110], [100,100], 0).length === 0,
+    'invalid chronology is not reported as a monthly result');
+  const hourly = S.monthlyOutOfSample(['2025-01-31','2025-01-31','2025-02-01'], [100,102,0], [100,102,106], 0);
+  ok(hourly[0].steps === 1 && hourly[0].delta === 0 && hourly[1].strategy === -1, 'hourly dates can repeat and ending at zero is a real loss');
+}
+
 if (!fail) console.log('Strategy Lab: rule parser, next-bar fills, gap stops, costs, optimizer and forecaster checks passed.');
 process.exit(fail ? 1 : 0);
