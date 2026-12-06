@@ -213,7 +213,12 @@ function run(product,d={},trades=[]){
   const duplicateNotice=repeated.size?' Repeated symbols: '+[...repeated].join(', ')+'. Only the first occurrence of each is kept.':'';
   return {symbols,notes,uniqueSymbols:symbols.length,duplicateEntriesSkipped,notice:'A saved research list. Prices are not supplied by this tool.'+duplicateNotice};
  }
- if(product==='portfolio'){const balance=number(d.balance,'Balance',1),shock=number(d.shock,'Shock percent',-100,100);if(!Array.isArray(d.positions)||!d.positions.length||d.positions.length>30)throw Error('Enter 1–30 positions.');const rows=d.positions.map((p,i)=>{const position=i+1;if(!p||typeof p!=='object'||Array.isArray(p))throw Error(`Position ${position} needs a symbol and signed value.`);const value=number(p.value,`Signed position value for position ${position}`,-1e9,1e9);return {symbol:label(p.symbol,30,`Position ${position} needs a symbol (1–30 characters).`),value,scenarioPL:value*shock/100};});const grossExposure=rows.reduce((a,p)=>a+Math.abs(p.value),0);
+ if(product==='portfolio'){const balance=number(d.balance,'Balance',1),shock=number(d.shock,'Shock percent',-100,100);if(!Array.isArray(d.positions)||!d.positions.length||d.positions.length>30)throw Error('Enter 1–30 positions.');const rows=d.positions.map((p,i)=>{const position=i+1;if(!p||typeof p!=='object'||Array.isArray(p))throw Error(`Position ${position} needs a symbol and signed value.`);const value=number(p.value,`Signed position value for position ${position}`,-1e9,1e9);const symbol=label(p.symbol,30,`Position ${position} needs a symbol (1–30 characters).`);
+  // Saved portfolio inputs reopen as one comma-delimited position per line.
+  // Check the raw fields because trimming does not change the stored input.
+  if(/[,\r\n]/.test(p.symbol))throw Error(`Position ${position} symbol must not contain commas or line breaks.`);
+  if(typeof p.value==='string'&&/[\r\n]/.test(p.value))throw Error(`Signed position value for position ${position} must not contain line breaks.`);
+  return {symbol,value,scenarioPL:value*shock/100};});const grossExposure=rows.reduce((a,p)=>a+Math.abs(p.value),0);
   // Compensated summation retains small residuals when large opposing positions cancel.
   let sum=0,correction=0;
   for(const {value} of rows){

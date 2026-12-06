@@ -938,3 +938,21 @@ test('paid watchlist preserves supported ticker punctuation, case normalization 
  assert.equal(result.notes,'Research only');
  assert.deepEqual(run('watchlist',{symbols:result.symbols.join(', ').split(',').map(s=>s.trim())}).symbols,result.symbols);
 });
+
+test('paid Portfolio Stress rejects raw position fields that cannot reopen in the saved editor',()=>{
+ const base={balance:10000,shock:-5};
+ for(const symbol of ['A,B','A\nB','A\rB','\nA','A\r']){
+  assert.throws(()=>run('portfolio',{...base,positions:[{symbol:'BASE',value:6000},{symbol,value:12}]}),{message:'Position 2 symbol must not contain commas or line breaks.'});
+ }
+ for(const value of ['\n12','12\r','\r\n-12']){
+  assert.throws(()=>run('portfolio',{...base,positions:[{symbol:'BASE',value:6000},{symbol:'A',value}]}),{message:'Signed position value for position 2 must not contain line breaks.'});
+ }
+});
+test('paid Portfolio Stress preserves supported symbols and values through the saved editor',()=>{
+ const base={balance:10000,shock:-5};
+ const positions=[{symbol:' BRK.B ',value:' -100.5 '},{symbol:'FX:EURUSD',value:'2e3'},{symbol:'BTC-USD',value:0},{symbol:'GC=F',value:5},{symbol:'BTC/USD',value:1}];
+ const result=run('portfolio',{...base,positions});
+ const reopened=positions.map(p=>p.symbol+', '+p.value).join('\n').split('\n').map(line=>{const [symbol,value]=line.split(',');return {symbol:symbol.trim(),value:value.trim()};});
+ assert.deepEqual(run('portfolio',{...base,positions:reopened}),result);
+ assert.deepEqual(result.rows.map(row=>row.symbol),['BRK.B','FX:EURUSD','BTC-USD','GC=F','BTC/USD']);
+});
