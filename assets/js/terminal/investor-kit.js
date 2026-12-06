@@ -176,13 +176,32 @@
     w.append(card(S.list ? 'HOLDINGS (YOUR LIST)' : own.length ? 'HOLDINGS (FROM YOUR TERMINAL PORTFOLIO)' : 'HOLDINGS', f, S.list && own.length ? chips([['p', 'Use my portfolio instead']], '', () => { S.list = ''; save('brief', S); PG.rerender(); }) : el('span')));
     if (!list.length) return w.append(note('Type the tickers you own, or add holdings on the PORT page (or import a broker file with IMPORT).'));
     const st = status(w, `Reading headlines for ${list.length} holding${list.length === 1 ? '' : 's'}…`);
-    const items = [], names = {};
+    const items = [], names = {}, checked = new Set();
     let cursor = 0;
-    await Promise.all(Array.from({length: Math.min(4, list.length)}, async () => { while (cursor < list.length) { const s = list[cursor++]; try { const d = await T.fnMarket({op: 'search', q: s}, 15000); const q = (d.quotes || []).find(x => x.symbol === s); if (q) names[s] = q.name; for (const n of d.news || []) items.push({...n, symbol: s}); } catch (e) { report('kit-brief', e); } } }));
+    await Promise.all(Array.from({length: Math.min(4, list.length)}, async () => {
+      while (cursor < list.length) {
+        const s = list[cursor++];
+        try {
+          const d = await T.fnMarket({op: 'search', q: s}, 15000);
+          // An explicit empty array is a successful search. An incomplete response isn't.
+          if (!Array.isArray(d?.news)) throw new Error('News response missing');
+          checked.add(s);
+          const q = Array.isArray(d.quotes) ? d.quotes.find(x => x?.symbol === s) : null;
+          if (q) names[s] = q.name;
+          for (const n of d.news) items.push({...n, symbol: s});
+        } catch (e) { report('kit-brief', e); }
+      }
+    }));
     if (!w.isConnected) return;
+    const missing = list.filter(s => !checked.has(s));
+    if (!checked.size) {
+      st.textContent = `Headlines unavailable for ${missing.join(', ')}. Select Brief me to try again.`;
+      return;
+    }
     const b = K.morningBrief(items, {names});
-    st.textContent = `${b.considered} fresh headlines across ${list.length} holdings · ${b.droppedOpinion} opinion piece${b.droppedOpinion === 1 ? '' : 's'} left out · last 72 hours.`;
-    if (!b.top.length) return w.append(note('No fresh news on these holdings right now.'));
+    const coverage = missing.length ? ` · ${checked.size} of ${list.length} holdings checked. Headlines unavailable for ${missing.join(', ')}.` : '';
+    st.textContent = `${b.considered} eligible headline${b.considered === 1 ? '' : 's'} · ${b.droppedOpinion} opinion piece${b.droppedOpinion === 1 ? '' : 's'} left out${coverage || ` · ${list.length} holding${list.length === 1 ? '' : 's'} checked.`}`;
+    if (!b.top.length) return w.append(note(missing.length ? 'No fresh news for the holdings that were checked.' : 'No fresh news on these holdings right now.'));
     const ol = el('ol'); ol.style.cssText = 'margin:0;padding-left:20px;line-height:1.6';
     for (const n of b.top) {
       const li = el('li'), a = el('a', '', n.title); a.href = n.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.style.color = 'var(--tx,#fff)';
