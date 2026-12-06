@@ -326,6 +326,8 @@
     .move-note{color:var(--text-muted);font-size:.88rem;line-height:1.5;margin:.15rem 0 .6rem}
     .move-scroll{max-inline-size:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
     .move-scroll:focus-visible{outline:2px solid var(--text-strong);outline-offset:2px}
+    .move-export{display:inline-flex;align-items:center;min-height:44px;max-width:100%;box-sizing:border-box;margin:.45rem 0;padding:.4rem .7rem;border:1px solid var(--border);border-radius:9px;color:var(--text-strong);font-size:.9rem;font-weight:700;text-decoration:underline;overflow-wrap:anywhere}
+    .move-export:focus-visible{outline:2px solid currentColor;outline-offset:2px}
     .move-scroll-help{display:none}
     .move-table{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}
     .move-table th,.move-table td{padding:.45rem .4rem;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
@@ -659,6 +661,7 @@
         <div class="move-wrap">
           <h3 id="moveTableTitle">If the price moves</h3>
           <div class="move-note">Net result after both fees for the same ${fmt(quantity, 4, 10)} coins if you exit at each price, measured from your entry of ${price(entryPrice)}. Your exit and the break-even price are included for comparison. Example moves, not forecasts.</div>
+          <a class="move-export" id="moveExport" download="fynx-crypto-price-moves.csv" href="data:text/csv;charset=utf-8,${encodeURIComponent(cryptoMoveCsv(moveRows, priceDp))}">Download price moves (CSV)</a>
           <p class="move-note move-scroll-help" id="moveScrollHelp">Swipe the table or focus it and use the arrow keys to see all columns.</p>
           <div class="move-scroll" role="region" tabindex="0" aria-labelledby="moveTableTitle" aria-describedby="moveScrollHelp"><table class="move-table" id="moveTable">
             <thead><tr><th scope="col">Move</th><th scope="col">Exit price</th><th scope="col">Net P/L</th><th scope="col">ROI</th></tr></thead>
@@ -750,6 +753,22 @@
       rows.push(at(exitPrice, (exitPrice / entryPrice - 1) * 100, "exit"));
       rows.push(at(breakEven, (breakEven / entryPrice - 1) * 100, "be"));
       return rows.sort((a, b) => a.price - b.price || (a.kind === "exit" ? -1 : 1));
+    }
+
+    // Export only the displayed move table, using spreadsheet-friendly decimal values.
+    // Scenario labels are fixed, not user input; no account, pair name or plan fields are exported.
+    function cryptoMoveCsv(rows, priceDp) {
+      const decimal = (value, places) => fmt(value, places, places).replace(/,/g, "");
+      const signed = value => (value <= -0.005 ? "-" : "") + decimal(Math.abs(value), 2);
+      return [
+        "Scenario,Exit price (USD),Net P/L (USD),ROI (%)",
+        ...rows.map(row => [
+          row.kind === "exit" ? "Your exit" : row.kind === "be" ? "Break-even" : "Price move " + row.move + "%",
+          decimal(row.price, priceDp),
+          signed(row.net),
+          signed(row.roi)
+        ].join(","))
+      ].join("\r\n") + "\r\n";
     }
 
     function clearForm() {

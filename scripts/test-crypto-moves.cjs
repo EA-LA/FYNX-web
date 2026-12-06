@@ -138,3 +138,45 @@ test('unrepresentable optional target and stop show warnings without hiding the 
     assert.equal(Object.keys(plan(values).rows).length, 0);
   }
 });
+
+test('price-move CSV matches the current table and excludes user-entered labels and plan fields', () => {
+  const dom = new JSDOM(page, { url: 'https://www.fynxfinanceworld.com/tools/crypto.html', runScripts: 'outside-only' });
+  dom.window.eval(inline);
+  const doc = dom.window.document;
+  const set = (id, value) => { doc.getElementById(id).value = value; };
+  const calculate = () => doc.getElementById('calculateBtn').click();
+  const link = () => doc.getElementById('moveExport');
+  const csv = () => decodeURIComponent(link().getAttribute('href').split(',').slice(1).join(','));
+  assert.equal(link(), null);
+  for (const [id, value] of Object.entries({ ...btc, coin: '=1+1', targetProfit: '159', stopPrice: '62000' })) set(id, value);
+  calculate();
+  assert.equal(link().download, 'fynx-crypto-price-moves.csv');
+  const lines = csv().trim().split(/\r?\n/);
+  assert.equal(lines.length, 10);
+  assert.equal(lines[0], 'Scenario,Exit price (USD),Net P/L (USD),ROI (%)');
+  assert.ok(lines.includes('Your exit,70000.00,74.85,7.48'));
+  assert.ok(lines.includes('Break-even,65130.13,0.00,0.00'));
+  assert.ok(lines.includes('Price move -50%,32500.00,-501.50,-50.15'));
+  assert.doesNotMatch(csv(), /=1\+1|62000|159/);
+  set('exitPrice', '60000');
+  doc.getElementById('exitPrice').dispatchEvent(new dom.window.Event('input'));
+  assert.equal(link(), null);
+  set('tradeType', 'short');
+  calculate();
+  assert.match(csv(), /Your exit,60000\.00,75\.00,7\.50/);
+  set('entryPrice', '0.1234');
+  set('exitPrice', '0.15');
+  set('capital', '500');
+  set('tradeType', 'long');
+  calculate();
+  assert.match(csv(), /Break-even,0\.1236,0\.00,0\.00/);
+  set('capital', '');
+  calculate();
+  assert.equal(link(), null);
+  set('capital', '500');
+  calculate();
+  assert.ok(link());
+  doc.getElementById('clearBtn').click();
+  assert.equal(link(), null);
+  dom.window.close();
+});
