@@ -171,7 +171,8 @@
     const list = [...new Set((S.list ? S.list.split(/[\s,]+/) : own).map(s => s.trim().toUpperCase()).filter(s => /^[A-Z0-9.\-=^]{1,12}$/.test(s)))].slice(0, 15);
     const w = page(host, 'BRIEF', 'Morning brief on what you own', 'The five headlines that matter for your holdings, one line each, opinion pieces left out');
     const f = el('form', 'fx-ql-row'), i = el('input', 'sym'); i.value = list.join(' '); i.placeholder = 'Your holdings: AAPL MSFT VTI'; i.setAttribute('aria-label', 'Holdings'); i.style.width = '320px';
-    f.append(i, btn('Brief me', 'fx-ql-btn pri')); f.addEventListener('submit', e => { e.preventDefault(); S.list = i.value.trim().toUpperCase(); save('brief', S); memo.delete('brief'); PG.rerender(); });
+    const submit = el('button', 'fx-ql-btn pri', 'Brief me'); submit.type = 'submit';
+    f.append(i, submit); f.addEventListener('submit', e => { e.preventDefault(); S.list = i.value.trim().toUpperCase(); save('brief', S); memo.delete('brief'); PG.rerender(); });
     w.append(card(S.list ? 'HOLDINGS (YOUR LIST)' : own.length ? 'HOLDINGS (FROM YOUR TERMINAL PORTFOLIO)' : 'HOLDINGS', f, S.list && own.length ? chips([['p', 'Use my portfolio instead']], '', () => { S.list = ''; save('brief', S); PG.rerender(); }) : el('span')));
     if (!list.length) return w.append(note('Type the tickers you own, or add holdings on the PORT page (or import a broker file with IMPORT).'));
     const st = status(w, `Reading headlines for ${list.length} holding${list.length === 1 ? '' : 's'}…`);
