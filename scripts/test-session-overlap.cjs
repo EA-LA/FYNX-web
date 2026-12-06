@@ -204,3 +204,31 @@ test('spring-forward sessions cannot end at or before their shifted start', () =
     }
   }
 });
+
+test('same noon offsets do not imply identical UTC sessions across a clock change', () => {
+  const x = S.readInputs(raw(['2026-03-08', '2026-03-09', '00:00', '12:00', '00:00', '12:00', '00:30'], 'UTC'), 'UTC');
+  const r = S.analyse(x);
+  assert.deepEqual(r.days.map(q => q.overlap.minutes), [420, 480]);
+  const text = S.explain(x, r).join(' ');
+  assert.match(text, /At noon UTC on both dates/);
+  assert.match(text, /7 h \(05:00–12:00 UTC\) to 8 h \(04:00–12:00 UTC\)/);
+  assert.doesNotMatch(text, /sit at the same UTC times/);
+});
+
+test('overnight overlap and release explanations identify the next calendar day', () => {
+  const x = S.readInputs(raw(['2026-01-14', '', '22:00', '06:00', '18:00', '23:00', '20:00'], 'UTC'), 'UTC');
+  const text = S.explain(x, S.analyse(x)).join(' ');
+  assert.match(text, /23:00–04:00 \(\+1d\) UTC/);
+  assert.match(text, /01:00 \(\+1d\) UTC \(01:00 \(\+1d\) London\)/);
+});
+
+test('release outside the overlap identifies the correct session', () => {
+  for (const [ls, le, ns, ne, rel, expected] of [
+    ['08:00', '12:00', '08:00', '17:00', '10:00', /inside New York hours but outside the overlap/],
+    ['08:00', '17:00', '08:00', '17:00', '05:00', /inside London hours but outside the overlap/],
+    ['08:00', '17:00', '08:00', '17:00', '23:00', /outside both sessions/]
+  ]) {
+    const x = S.readInputs(raw(['2026-01-14', '', ls, le, ns, ne, rel], 'UTC'), 'UTC');
+    assert.match(S.explain(x, S.analyse(x)).join(' '), expected);
+  }
+});
