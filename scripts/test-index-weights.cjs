@@ -106,7 +106,8 @@ test('lesson page carries the box, its assets and the generator config', () => {
   const t = tools['/learn/lessons/indices/index-trading-fundamentals.html'];
   assert.ok(t, 'config entry');
   assert.ok(html.includes(t.html), 'page has the generator html');
-  assert.ok(html.includes(t.head), 'page has the generator head');
+  const release = require('./build-release-assets.cjs');
+  assert.ok(html.includes(release.rewriteReferences(t.head, 'learn/lessons/indices/index-trading-fundamentals.html', new Set(release.ASSETS))), 'page has the generator head with released asset identities');
   assert.ok(html.includes('<a href="#ixBox">Try the numbers</a>'));
   for (const id of ['ixMembers', 'ixAddRow', 'ixStatus', 'ixCap', 'ixPrice', 'ixEqual', 'ixRows', 'ixPick', 'ixShock', 'ixShockRows', 'ixSaveMsg']) assert.ok(html.includes(`id="${id}"`), id);
 });

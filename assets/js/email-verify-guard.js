@@ -1,10 +1,10 @@
 // Site-wide email verification check. Loaded on every page by company-products.js, but only
 // when this browser has signed in before, so guests never download the sign-in SDK for it.
 // A signed-in email/password account that has not confirmed its address is sent to
-// /auth/verify.html; the server refuses its writes either way (Firestore rules, account sync).
-import {auth, authPersistenceReady} from '/auth/firebase.js';
+// /auth/verify; the server refuses its writes either way (Firestore rules, account sync).
+import {auth, authPersistenceReady} from '/auth/firebase.js?v=20261206-clean-urls-1';
 import {onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
-import {needsVerification, exemptPath, verifyUrl} from '/assets/js/account-security.js?v=20261203-security-1';
+import {needsVerification, exemptPath, verifyUrl} from '/assets/js/account-security.js?v=20261206-clean-urls-1';
 
 if (!exemptPath()) {
   await authPersistenceReady;

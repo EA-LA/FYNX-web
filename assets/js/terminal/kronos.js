@@ -61,7 +61,7 @@
   const waiting = new Map();
   function W() {
     if (worker) return worker;
-    worker = new Worker('/assets/js/kronos/kronos-worker.js?v=20261121-kronos-1');
+    worker = new Worker('/assets/js/kronos/kronos-worker.js?v=20261206-clean-urls-1');
     worker.onmessage = ev => {
       const m = ev.data || {};
       if (m.type === 'progress') { (m.id ? [waiting.get(m.id)] : [...waiting.values()]).forEach(w => w?.progress?.(m)); return; }

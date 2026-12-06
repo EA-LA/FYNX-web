@@ -1,4 +1,4 @@
-import { app, auth } from '../../auth/firebase.js';
+import { app, auth } from '../../auth/firebase.js?v=20261206-clean-urls-1';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js';
 const functions = getFunctions(app, 'us-central1');
 export async function cloudCall(name, data, { expectedUid } = {}) {

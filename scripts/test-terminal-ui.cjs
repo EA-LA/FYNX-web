@@ -186,7 +186,7 @@ test('deferred header waits for actual fynx-nav at interactive, preserves accoun
     assert(editionSelect); assert.equal(editionSelect.getAttribute('aria-label'), 'News edition');
     assert.equal(editionSelect.options.length, w.FynxEdition.editions.length);
     assert.equal(w.document.querySelectorAll('.terminal-topic-nav').length, 1);
-    assert(w.document.querySelector('.top-bar a.terminal-your-news[href="/news/your-news.html"]'));
+    assert(w.document.querySelector('.top-bar a.terminal-your-news[href="/news/your-news"]'));
     for (const section of w.FynxEdition.sections) assert(w.document.querySelector('.terminal-topic-nav a[href="' + section.href + '"]'), section.id);
     assert(w.document.querySelector('.terminal-topic-more summary'));
     editionSelect.value = 'uk'; editionSelect.dispatchEvent(new w.Event('change', { bubbles: true }));
@@ -197,10 +197,10 @@ test('deferred header waits for actual fynx-nav at interactive, preserves accoun
     w.FynxIdentity = { uid: 'fixture-user', displayName: 'Test Trader' };
     w.dispatchEvent(new w.Event('fynx:identity'));
     assert.equal(originalAvatar.textContent, 'TT');
-    assert.equal(w.document.querySelector('#publicAccountLinks a:last-child').pathname, '/profile.html');
-    assert.equal(w.document.querySelectorAll('.nav-item[href="/quant-analyst.html"]').length, 1);
+    assert.equal(w.document.querySelector('#publicAccountLinks a:last-child').pathname, '/profile');
+    assert.equal(w.document.querySelectorAll('.nav-item[href="/quant-analyst"]').length, 1);
     assert.equal(w.document.querySelectorAll('.nav-item[href="/edge-radar/"]').length, 1);
-    assert.equal(w.document.querySelector('.terminal-header-search').action, 'https://www.fynxfinanceworld.com/explore.html');
+    assert.equal(w.document.querySelector('.terminal-header-search').action, 'https://www.fynxfinanceworld.com/explore');
     assert.equal(w.document.querySelector('.nav-item[aria-current="page"]').dataset.view, 'home');
     state = 'complete'; w.dispatchEvent(new w.Event('load')); await tick();
     assert.equal(w.document.querySelectorAll('.terminal-utility').length, 1);
@@ -279,7 +279,7 @@ test('a complete upstream outage renders explicit unavailable states without inv
     w.eval(read('assets/js/terminal-home.js'));
     await tick(); await tick();
     assert.match(w.document.getElementById('homeLeadStory').textContent, /No recent verified coverage is available for the US edition/);
-    assert.equal(w.document.querySelector('#homeLeadStory a').pathname, '/news.html');
+    assert.equal(w.document.querySelector('#homeLeadStory a').pathname, '/news');
     assert.equal(w.document.querySelectorAll('#homeLatestStories article, #homeSecondaryStories article').length, 0);
     assert.equal(w.document.querySelectorAll('#homeHistoryChart polyline, #homeHistoryChart path').length, 0);
     assert.equal(w.document.getElementById('homeChartValue').textContent, '—');

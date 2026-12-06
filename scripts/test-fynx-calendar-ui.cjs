@@ -8,24 +8,24 @@ const {JSDOM} = require('jsdom');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'assets/js/fynx-calendar.js'), 'utf8');
 const page = fs.readFileSync(path.join(__dirname, '..', 'tools/economic-calendar.html'), 'utf8');
-assert.match(page, /fynx-calendar\.js\?v=20261201-calendar-event-identity-1/, 'page loads the updated calendar script');
+assert.match(page, /fynx-calendar\.js\?v=20261206-clean-urls-1/, 'page loads the updated calendar script');
 assert.match(page, /verify the actual figure at the source/, 'page does not promise verified release data');
 const home = fs.readFileSync(path.join(__dirname, '..', 'home.html'), 'utf8');
 assert.match(home, /fynx-calendar\.js\?v=[a-z0-9-]+/, 'homepage preview is versioned before packaging');
 const releaseAssets = require('./build-release-assets.cjs');
-assert.equal(releaseAssets.ASSET_VERSIONS['assets/js/fynx-calendar.js'], '20261201-calendar-event-identity-1',
+assert.equal(releaseAssets.ASSET_VERSIONS['assets/js/fynx-calendar.js'], '20261206-clean-urls-1',
   'release asset builder must not undo calendar cache invalidation');
 const rewritten = releaseAssets.rewriteReferences(
   home, 'home.html', new Set(['assets/js/fynx-calendar.js'])
 );
-assert.match(rewritten, /fynx-calendar\.js\?v=20261201-calendar-event-identity-1/,
+assert.match(rewritten, /fynx-calendar\.js\?v=20261206-clean-urls-1/,
   'a website build upgrades stale economic calendar script versions');
 
 const repinned = releaseAssets.rewriteReferences(
-  page.replace('v=20261201-calendar-event-identity-1', 'v=previous'),
+  page.replace('v=20261206-clean-urls-1', 'v=previous'),
   'tools/economic-calendar.html', new Set(['assets/js/fynx-calendar.js'])
 );
-assert.match(repinned, /fynx-calendar\.js\?v=20261201-calendar-event-identity-1&amp;results=count-1&amp;share=manual-link-1/,
+assert.match(repinned, /fynx-calendar\.js\?v=20261206-clean-urls-1&amp;results=count-1&amp;share=manual-link-1/,
   'full calendar result UI uses a fresh URL without changing the shared compact pin');
 
 const base = Date.now();
@@ -240,7 +240,7 @@ const fixture = {updatedAt: new Date(base).toISOString(), all: [
     (expected ? row.querySelector('.fc-actual') : row.querySelector('.fc-title')).click();
     const detail = beaHost.querySelector('.fc-detail');
     assert.equal(detail.querySelector('.fc-detail-title').textContent, title);
-    const archive = detail.querySelector('a[href="/news.html#official-sources"]'), source = detail.querySelector('a[href^="https://www.bea.gov/"]');
+    const archive = detail.querySelector('a[href="/news#official-sources"]'), source = detail.querySelector('a[href^="https://www.bea.gov/"]');
     assert.equal(!!archive, !!expected, `FYNX release archive must match country, event, missing result and release time (${currency}/${offset})`);
     assert.equal(source?.getAttribute('href') || null, expected);
     if (expected) assert.deepEqual([...detail.querySelectorAll('.fc-detail-figures .fc-val b')].map(n => n.textContent), ['—', '0.3%', '0.2%'], 'link must not turn a forecast into an actual');
@@ -384,7 +384,7 @@ const fixture = {updatedAt: new Date(base).toISOString(), all: [
     const button = text => [...sh.querySelectorAll('.fc-detail button')].find(n=>n.textContent===text);
     const manual = () => sh.querySelector('.fc-detail [aria-label="Event link"]');
     for (let i=0; i<20 && !sh.querySelector('.fc-title'); i++) await tick();
-    const chosen = 'https://www.fynxfinanceworld.com/tools/economic-calendar.html?event='+'b'.repeat(64);
+    const chosen = 'https://www.fynxfinanceworld.com/tools/economic-calendar?event='+'b'.repeat(64);
     open(1); button('Share event').click(); await tick();
     assert.ok(manual(), 'a blocked embedded share supplies an event URL, not the outer page URL');
     assert.equal(manual().value, chosen);

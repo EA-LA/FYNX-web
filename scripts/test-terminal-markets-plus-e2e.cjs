@@ -890,7 +890,7 @@ test('follow ★: saves to the account watchlist, adds a ★ tab, alerts for fol
   assert.ok(keys.some(k => /^move:\^VIX:2026-11-26:down$/.test(k)), 'VIX −5% is a big move');
   assert.equal(new Set(keys).size, keys.length, 'never twice');
   const r = emits.find(e => e.dedupeKey === 'rule:r1:2026-11-26');
-  assert.equal(r.category, 'market_alerts'); assert.equal(r.priority, 'high'); assert.equal(r.sourceUrl, '/terminal.html?sym=AAPL'); assert.deepEqual(r.metadata, {symbol: 'AAPL', kind: 'rule'});
+  assert.equal(r.category, 'market_alerts'); assert.equal(r.priority, 'high'); assert.equal(r.sourceUrl, '/terminal?sym=AAPL'); assert.deepEqual(r.metadata, {symbol: 'AAPL', kind: 'rule'});
   // Turning market alerts off stops new ones.
   await page.click('.fx-bell'); await page.click('.fx-bellpref >> text=Market alerts');
   assert.equal(await page.evaluate(() => window.__bridge.prefs.marketAlerts), false);
@@ -1314,7 +1314,7 @@ test('FOCUS regression: META, BFLR and ANT never show EUR/USD, Apple’s stateme
     assert.doesNotMatch(b.opt.text, /AAPL|SPY/, `${label}: no other underlying's options`);
     assert.equal(await page.$eval('#tp-tools select', n => n.value), sym, `${label}: the position-size tool starts on ${sym}`);
     for (const id of ['committee', 'earnprev']) assert.doesNotMatch(b[id].text + b[id].title, /\b(MSFT|NVDA|AAPL)\b/, `${label}: ${id} reviews ${sym}`);
-    assert.equal(await page.title(), `FYNX Terminal · ${sym}`, label + ': page title');
+    assert.equal(await page.title(), `FYNX Finance World | Terminal · ${sym}`, label + ': page title');
     assert.deepEqual(errors, [], label);
     await ctx.close();
   }

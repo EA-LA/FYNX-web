@@ -92,7 +92,7 @@
     const title = node(kind === 'lead' ? 'h2' : 'h3');
     const link = node('a', '', item.title);
     headlineURLs.set(link, item.url);
-    link.href = window.FYNXNewsReaderData?.href(item) || '/news/article.html';
+    link.href = window.FYNXNewsReaderData?.href(item) || '/news/article';
     const arrow = node('span', 'newsroom-story-arrow', '→'); arrow.setAttribute('aria-hidden', 'true'); link.append(document.createTextNode(' '), arrow);
     title.append(link);
     const meta = node('div', 'newsroom-story-meta');

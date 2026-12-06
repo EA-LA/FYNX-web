@@ -18,7 +18,7 @@ async function load(options={}){
    return {data:{url:options.destination||'https://checkout.stripe.com/c/pay/qa'}};
   };}}
  };
- const context={document:dom.window.document,window:dom.window,location,history:{replaceState:(_,__,url)=>{location.href=String(url);}},sessionStorage:dom.window.sessionStorage,URL,URLSearchParams,Blob,console,setTimeout:fn=>{queueMicrotask(fn);return 1;},matchMedia:()=>({matches:true}),loadModule:path=>Promise.resolve(modules[path])};
+ const context={document:dom.window.document,window:dom.window,location,history:{replaceState:(_,__,url)=>{location.href=String(url);}},sessionStorage:dom.window.sessionStorage,URL,URLSearchParams,Blob,console,setTimeout:fn=>{queueMicrotask(fn);return 1;},matchMedia:()=>({matches:true}),loadModule:path=>Promise.resolve(modules[path.split(/[?#]/)[0]])};
  vm.runInNewContext(fs.readFileSync('assets/js/pro-catalog.js','utf8'),context);
  const source=fs.readFileSync('assets/js/pro-workspace.js','utf8').replace(/\bimport\(/g,'loadModule(');
  await vm.runInNewContext('(async()=>{'+source+'})()',context);await ready;
@@ -35,13 +35,16 @@ test('untrusted payment redirect is rejected',async()=>{const h=await load({user
 test('late membership response cannot repopulate an account after sign-out',async()=>{let deferred=false,resolveStatus;const h=await load({user:true,tier:'plus',billing:true,handler:data=>{if(deferred&&data.action==='status')return new Promise(resolve=>{resolveStatus=resolve;});}});deferred=true;const pending=h.changeUser({uid:'other'});await Promise.resolve();await h.changeUser(null);resolveStatus({tier:'pro',hasBillingAccount:true,plans:PLANS});await pending;assert.equal(h.document.getElementById('membershipTitle').textContent,'Free to explore');assert.equal(h.document.getElementById('manageBilling').hidden,true);assert.doesNotMatch(h.document.getElementById('savedItems').textContent,/saved$/);h.close();});
 
 
-test('checkout workspace offers an account-bound return to a news research draft',async()=>{
- const draft={article:{title:'Research'},notes:'Private note',ownerUid:null,claimOnSignIn:true,createdAt:Date.now(),returnPath:'/news.html'};
+test('checkout workspace offers an account-bound return to legacy and clean news research drafts',async()=>{
+ for(const returnPath of ['/news.html','/news','/news/news.html','/news/news','/market-analysis.html','/market-analysis']){
+ const draft={article:{title:'Research'},notes:'Private note',ownerUid:null,claimOnSignIn:true,createdAt:Date.now(),returnPath};
  const h=await load({user:true,query:'?tool=watchlist&from=news',newsDraft:draft});
  assert.match(h.document.getElementById('newsDraftReturn').textContent,/Return to your research note/);
- assert.match(h.document.querySelector('#newsDraftReturn a').href,/news.html\?resumeResearch=1$/);
+ assert.equal(new URL(h.document.querySelector('#newsDraftReturn a').href).pathname,returnPath.replace(/\.html$/, ''));
+ assert.equal(new URL(h.document.querySelector('#newsDraftReturn a').href).search,'?resumeResearch=1');
  assert.doesNotMatch(h.document.body.textContent,/Private note/);
  await h.changeUser({uid:'other'});assert.equal(h.document.getElementById('newsDraftReturn'),null);h.close();
+ }
 });
 test('expired and cross-account drafts never appear in the payment workspace',async()=>{
  for(const draft of [{ownerUid:'other',createdAt:Date.now(),returnPath:'/news.html'},{ownerUid:'owner',createdAt:Date.now()-8000000,returnPath:'/news.html'},{ownerUid:'owner',createdAt:Date.now(),returnPath:'https://evil.invalid'}]){

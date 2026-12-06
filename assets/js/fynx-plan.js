@@ -50,7 +50,7 @@
   async function loadServices() {
     if (services) return services;
     const [config, authSDK, functionsSDK] = await Promise.all([
-      import('/auth/firebase.js'), import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js'), import('https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js')
+      import('/auth/firebase.js?v=20261206-clean-urls-1'), import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js'), import('https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js')
     ]);
     await config.authPersistenceReady;
     const callable = functionsSDK.httpsCallable(functionsSDK.getFunctions(config.app, 'us-central1'), 'consumerLiveWorkspace', {timeout: 9000});
@@ -154,7 +154,7 @@
     if (state.owner) throw new Error('Owner access is lifetime and complimentary. No checkout is needed.');
     const back = root.location.pathname + root.location.search + root.location.hash;
     const rememberReturn = () => { try { root.sessionStorage.setItem('fynx.plan.return', JSON.stringify({path: back, at: Date.now()})); } catch (_) {} };
-    if (!state.signedIn) { rememberReturn(); root.location.href = '/auth/signup.html?returnTo=' + encodeURIComponent('/pro.html?plan=' + tier + '#plans'); return; }
+    if (!state.signedIn) { rememberReturn(); root.location.href = '/auth/signup?returnTo=' + encodeURIComponent('/pro?plan=' + tier + '#plans'); return; }
     // A checkout belongs to the account and verification that requested it. Firebase's
     // currentUser can change before the auth listener updates our membership state.
     const uid = state.uid, revision = verificationRevision;
@@ -250,8 +250,8 @@
     const plans = el('div', 'fxp-plans'); plans.append(planCard('starter', buy), planCard('plus', buy, true), planCard('pro', buy)); box.append(plans, err);
     const fine = el('p', 'fxp-fine');
     fine.append(document.createTextNode(state.signedIn ? 'Secure payment with Stripe. Monthly, cancel renewal anytime in Manage subscription. ' : 'You will create or sign in to your free FYNX account first, then choose a plan. '));
-    const a = el('a', '', 'Compare every plan →'); a.href = '/pro.html#plans'; fine.append(a);
-    if (state.tier === 'guest') { fine.append(document.createTextNode(' · ')); const s = el('a', '', 'Create a free account'); s.href = '/auth/signup.html?returnTo=' + encodeURIComponent(root.location.pathname + root.location.search + root.location.hash); fine.append(s); }
+    const a = el('a', '', 'Compare every plan →'); a.href = '/pro#plans'; fine.append(a);
+    if (state.tier === 'guest') { fine.append(document.createTextNode(' · ')); const s = el('a', '', 'Create a free account'); s.href = '/auth/signup?returnTo=' + encodeURIComponent(root.location.pathname + root.location.search + root.location.hash); fine.append(s); }
     box.append(fine); wrap.append(box);
     const close = () => { wrap.remove(); open = null; doc.removeEventListener('keydown', onKey); if (back && back.isConnected && typeof back.focus === 'function') back.focus({preventScroll: true}); };
     const onKey = e => { if (e.key === 'Escape') close(); };

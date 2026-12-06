@@ -1,5 +1,5 @@
 /* Native Web Push client for the existing webNotificationSettings callable. */
-import { app, auth } from '/auth/firebase.js';
+import { app, auth } from '/auth/firebase.js?v=20261206-clean-urls-1';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js';
 const settings = httpsCallable(getFunctions(app, 'us-central1'), 'webNotificationSettings');
 const scope = '/fynx-web-push/';
@@ -14,7 +14,7 @@ export async function enableFcmFromUserGesture() {
   if (permission !== 'granted') return null;
   const status = (await settings({action:'status'})).data;
   if (!status?.publicKey || auth.currentUser?.uid !== uid) return null;
-  const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js', {scope});
+  const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js?v=20261206-clean-urls-1', {scope});
   if (!registration.active) {
     const worker = registration.installing || registration.waiting;
     if (!worker) throw new Error('Push worker unavailable');

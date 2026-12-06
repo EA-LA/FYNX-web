@@ -4,7 +4,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 const {JSDOM} = require('jsdom');
 const root = path.join(__dirname, '..');
 function harness(ai) {
-  const dom = new JSDOM('<!doctype html><body></body>', {url: 'https://www.fynxfinanceworld.com/calculator.html', runScripts: 'outside-only'});
+  const dom = new JSDOM('<!doctype html><body></body>', {url: 'https://www.fynxfinanceworld.com/calculator', runScripts: 'outside-only'});
   const w = dom.window;
   const index = JSON.parse(fs.readFileSync(path.join(root, 'assets/resource-index.json'), 'utf8'));
   const glossary = JSON.parse(fs.readFileSync(path.join(root, 'assets/data/forex_glossary.json'), 'utf8'));
@@ -53,7 +53,7 @@ test('definitions, calendar, page search and site help come from FYNX content', 
   assert.match((await A.answer('What is ATR?')).text, /Average True Range/);
   assert.match(html(await A.answer('When is the next CPI?')), /CPI m\/m/);
   assert.match(html(await A.answer('Where is the position size calculator?')), /Position Size/i);
-  assert.match(html(await A.answer('contact support')), /\/contact\.html/);
+  assert.match(html(await A.answer('contact support')), /\/contact(?:["'?&#]|$)/);
   assert.match((await A.answer('zzqx plorb')).text, /couldn’t find that on FYNX/);
 });
 
@@ -142,7 +142,7 @@ test('market hours distinguish indicative windows from verified exchange status'
       assert.doesNotMatch(a.text, /open now|closed now/);
       assert.match(html(a), /Indicative forex session windows/);
       assert.match(html(a), /In window|Outside window/);
-      assert.match(html(a), /market-holidays\.html/);
+      assert.match(html(a), /market-holidays(?:["'?&#]|$)/);
     }
   } finally { w.close(); }
 });

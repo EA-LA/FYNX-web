@@ -578,7 +578,7 @@
       const b = M.smartBias(pair, {desk: S.desk, edgeMarket: edgeM, livePrice: q?.price});
       tag.append(el('span', 'fx-chip', `Regime ${edgeM.state?.regime?.value || '—'}`), el('span', 'fx-chip', `Vol ${M.ordinal(Math.round(edgeM.state?.volatilityPercentile?.value ?? 0))} pct`), el('span', 'fx-chip ' + tone(edgeM.positioning?.net?.value), `COT ${signed((edgeM.positioning?.net?.value ?? 0) * 100, 0, '%')}${edgeM.positioning?.crowded?.value ? ' crowded' : ''}`));
       if (finite(b.score)) tag.append(el('span', 'fx-chip ' + (b.score >= 15 ? 'fx-up' : b.score <= -15 ? 'fx-down' : ''), `Bias ${b.label} ${b.score > 0 ? '+' : ''}${b.score}`));
-      tag.append(btn('Edge detail ▸', 'fx-chip fx-chip-link', () => openPage('edge', id)), link('Backtest ↗︎', `/quant-analyst.html?symbol=${id}`, 'fx-chip fx-chip-link'));
+      tag.append(btn('Edge detail ▸', 'fx-chip fx-chip-link', () => openPage('edge', id)), link('Backtest ↗︎', `/quant-analyst?symbol=${id}`, 'fx-chip fx-chip-link'));
     }
     tag.append(btn('Full page ▸', 'fx-chip fx-chip-link', () => openPage('des', id)));
     if (info(id).group === 'Stocks') tag.append(btn('Financials ▸', 'fx-chip fx-chip-link', () => openPage('fa', id)));
@@ -1249,7 +1249,7 @@
   }
   function renderJournal(host) {
     const j = S.journal;
-    if (j.status === 'signed-out') { host.append(el('p', 'fx-sub', 'Sign in to see your saved trades here.')); host.append(link('Sign in ↗︎', '/auth/login.html?return=/terminal.html', 'fx-chip fx-chip-link'), btn('Journal page ▸', 'fx-chip fx-chip-link', () => openPage('journal'))); return; }
+    if (j.status === 'signed-out') { host.append(el('p', 'fx-sub', 'Sign in to see your saved trades here.')); host.append(link('Sign in ↗︎', '/auth/login?return=/terminal', 'fx-chip fx-chip-link'), btn('Journal page ▸', 'fx-chip fx-chip-link', () => openPage('journal'))); return; }
     if (j.status !== 'ready') return empty(host, j.status === 'error' ? 'Journal sync is unavailable right now.' : j.status === 'signed-out' ? 'Sign in to see your own trades here: they come from your FYNX Journal.' : 'Loading your journal…');
     const t = j.trades, pls = t.map(x => x.pl).filter(finite), net = pls.reduce((s, v) => s + v, 0), wins = pls.filter(v => v > 0).length;
     const out = el('div', 'fx-calcout'); const card = (k, v, cls) => { const d = el('div'); d.append(el('span', '', k), el('b', cls || '', v)); out.append(d); };
@@ -1647,7 +1647,7 @@
     commitTicks(true);
     if (d?.name && !meta.name) S.sym.name = d.name;
     if (d?.rows?.length && !EDGE[S.focus]) S.history[id] = {source: d.source || 'Yahoo Finance', rows: d.rows};
-    const was = S.sym.cls; S.sym.cls = symClass(id, meta.type || d?.type); document.title = `FYNX Terminal · ${shortOf(id)}`;
+    const was = S.sym.cls; S.sym.cls = symClass(id, meta.type || d?.type); document.title = `FYNX Finance World | Terminal · ${shortOf(id)}`;
     if (S.sym.cls === 'stock') S.finTicker = id.replace('.', '-');
     if (was !== S.sym.cls) { buildGrid(); renderAll(); }
     renderDeskBar(); buildGrid(); renderAll(); say(d ? `${shortOf(id)} loaded: every box shows this market` : `${id}: no data found`);
@@ -1691,7 +1691,7 @@
     S.sym = null; S.cmp = ids; S.focusGen++; S.lastCmp = [...ids]; S.mktTab = null;
     store.set('cmp', JSON.stringify(ids)); store.set('last-cmp', JSON.stringify(ids)); store.set('sym', '');
     const u = new URL(location.href); u.searchParams.set('cmp', ids.join(',')); u.searchParams.delete('sym'); history.replaceState(history.state, '', u);
-    document.title = `FYNX Terminal · ${ids.map(shortOf).join(' vs ')}`;
+    document.title = `FYNX Finance World | Terminal · ${ids.map(shortOf).join(' vs ')}`;
     PG?.closeAll(); announce(); renderDeskBar(); buildGrid(); renderAll();
     if (!quiet) say(`Comparing ${ids.map(shortOf).join(', ')}: loading every box…`);
     const gen = S.focusGen, hist = await Promise.all(ids.map(id => symHistory(id)));
@@ -1886,7 +1886,7 @@
     const d = D(); S.mktTab = null; S.focus = resolve(d.focus) || d.focus; S.tool = 'calc'; if (d.opt) { S.optSym = d.opt; S.optExp = 0; } if (d.newsTabs) S.deskTab = d.newsTabs[0];
     if (info(S.focus).group === 'Stocks') S.finTicker = S.focus;
     if (!initial) { const u = new URL(location.href); if (key === 'all') u.searchParams.delete('desk'); else u.searchParams.set('desk', key); history.replaceState(history.state, '', u); }
-    document.title = `FYNX Terminal · ${d.label} desk`;
+    document.title = `FYNX Finance World | Terminal · ${d.label} desk`;
     renderDeskBar(); buildGrid(); renderStrip(); renderNews();
     renderAll(); say(`${d.label} desk loaded`);
     if (initial) return;

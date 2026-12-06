@@ -169,7 +169,7 @@ function load() {
     ({P, store, location} = load());
     P._test.set({call: async () => { throw new Error('guest must not call checkout'); }}, {tier: 'guest', signedIn: false, verified: true});
     await P.checkout('plus');
-    assert.match(location.href, /^\/auth\/signup\.html\?returnTo=/);
+    assert.match(location.href, /^\/auth\/signup\?returnTo=/);
     assert.equal(JSON.parse(store.get('fynx.plan.return')).path, '/terminal.html');
   }
 

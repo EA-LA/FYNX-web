@@ -2,7 +2,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
+const {routeManifest}=require('./url-routing.cjs');
 const root = path.resolve(__dirname, '..');
+const cleanSources=Object.fromEntries(Object.entries(routeManifest(root)).map(([source,clean])=>[clean,source]));
 const files = fs.readdirSync(path.join(root, 'api')).filter(f => f.endsWith('.html'));
 for (const file of files) {
  const doc = new JSDOM(fs.readFileSync(path.join(root, 'api', file), 'utf8')).window.document;
@@ -13,7 +15,7 @@ for (const file of files) {
   const href = node.getAttribute('href') || node.getAttribute('src');
   if (!href.startsWith('/') && !href.startsWith('#')) continue;
   const url = new URL(href, 'https://example.com/api/' + file);
-  const target = path.join(root, decodeURIComponent(url.pathname), url.pathname.endsWith('/') ? 'index.html' : '');
+  const target = path.join(root, cleanSources[url.pathname] || decodeURIComponent(url.pathname), url.pathname.endsWith('/') && !cleanSources[url.pathname] ? 'index.html' : '');
   assert(fs.existsSync(target), `${file}: missing ${href}`);
   if (url.hash && target.endsWith('.html')) {
    const targetDoc = new JSDOM(fs.readFileSync(target, 'utf8')).window.document;
@@ -80,8 +82,8 @@ const accessPage = new JSDOM(fs.readFileSync(path.join(root, 'api/access.html'),
 const accessSection = accessPage.window.document.querySelector('.section');
 assert.match(accessSection.textContent, /available plans, included live calls per UTC calendar month, and requests per second/);
 assert.doesNotMatch(accessSection.textContent, /50,000 live calls|30 requests per second/);
-assert.equal(accessSection.querySelector('a[href="/api/workspace.html#billing"]')?.textContent, 'Billing in your verified workspace');
-assert(accessSection.querySelector('a[href="/api/pricing.html"]'), 'Public plan comparison remains reachable');
+assert.equal(accessSection.querySelector('a[href="/api/workspace#billing"]')?.textContent, 'Billing in your verified workspace');
+assert(accessSection.querySelector('a[href="/api/pricing"]'), 'Public plan comparison remains reachable');
 accessPage.window.close();
 
 const overviewPage = new JSDOM(fs.readFileSync(path.join(root, 'api/index.html'), 'utf8'));
@@ -94,7 +96,7 @@ const catalogCards = [...overview.querySelectorAll('.catalog-card')];
 const status = card => card.querySelector('.card-number').textContent.split(' / ')[1];
 assert.equal(catalogCards.filter(card => status(card) === 'AVAILABLE').length, 5);
 assert.deepEqual(catalogCards.filter(card => status(card) === 'PREVIEW').map(card => card.getAttribute('href')),
-  ['/api/finance.html', '/api/options.html', '/api/journal.html', '/api/strategy-lab.html', '/api/pre-trade.html']);
+  ['/api/finance', '/api/options', '/api/journal', '/api/strategy-lab', '/api/pre-trade']);
 // Preview products are never labelled live, and every card states its scope and endpoint count.
 for (const card of catalogCards) {
   assert.equal(card.querySelector('.pill.live') !== null, status(card) === 'AVAILABLE', card.getAttribute('href'));

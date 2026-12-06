@@ -15,8 +15,8 @@ const checkoutOutcome=()=>new URLSearchParams(location.search).get('checkout');
 function rememberTool(tool){try{sessionStorage.setItem(checkoutToolKey,tool);}catch{}}
 // Prefer the explicit server return route (or a later tool selection); storage is only a legacy fallback.
 const requestedTool=()=>{let key=new URLSearchParams(location.search).get('tool');if(!Object.hasOwn(catalog,key)&&['complete','cancelled'].includes(checkoutOutcome())){try{const saved=sessionStorage.getItem(checkoutToolKey);if(Object.hasOwn(catalog,saved))key=saved;}catch{}}return Object.hasOwn(catalog,key)?key:'analytics';};
-const returnPath=()=>'/pro.html?tool='+selected+'#workbench';
-const signInPath=()=>'/auth/login.html?returnTo='+encodeURIComponent(returnPath());
+const returnPath=()=>'/pro?tool='+selected+'#workbench';
+const signInPath=()=>'/auth/login?returnTo='+encodeURIComponent(returnPath());
 const title=k=>k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase()).replace(/PL/g,'P/L');
 // Position sizing returns values down to 0.000001; rounding units to 3 decimals can falsely show zero.
 const fmt=(v,key,digits=key==='units'?6:3)=>{
@@ -67,14 +67,14 @@ function updateNewsDraftLink(){
  if(!authEpoch)return;
  try{
   const key='fynx.news.researchDraft.v1',draft=JSON.parse(sessionStorage.getItem(key));
-  if(!draft||!Number.isFinite(draft.createdAt)||draft.createdAt>Date.now()||Date.now()-draft.createdAt>7200000||!['/news.html','/news/news.html','/market-analysis.html'].includes(draft.returnPath))return;
+  if(!draft||!Number.isFinite(draft.createdAt)||draft.createdAt>Date.now()||Date.now()-draft.createdAt>7200000||typeof draft.returnPath!=='string'||!/^\/(?:news(?:\/news)?|market-analysis)(?:\.html)?$/.test(draft.returnPath))return;
   if(draft.ownerUid&&draft.ownerUid!==user?.uid){sessionStorage.removeItem(key);return;}
   if(!draft.ownerUid){if(!draft.claimOnSignIn)return;if(user){draft.ownerUid=user.uid;draft.claimOnSignIn=false;sessionStorage.setItem(key,JSON.stringify(draft));}}
   const note=node('p','Your news research draft is kept in this tab for up to two hours. ');note.id='newsDraftReturn';
-  const link=node('a','Return to your research note');link.href=draft.returnPath+'?resumeResearch=1';note.append(link);$('accessMessage').after(note);
+  const link=node('a','Return to your research note');link.href=draft.returnPath.replace(/\.html$/, '')+'?resumeResearch=1';note.append(link);$('accessMessage').after(note);
  }catch{}
 }
-function updateAccess(){if(selected==='export')for(const field of $('fields').querySelectorAll('[data-export-date-control]'))field.hidden=!entitled();const plan=state.plans[state.tier];$('membershipTitle').textContent=plan?(state.accessProvider==='owner'?(state.membershipLabel||'FYNX Owner — Lifetime Unlimited Access'):state.accessProvider==='apple'?'FYNX Pro · App Store':plan.name+' membership'):state.billingUnavailable?'Membership unavailable':user?'Free account':'Free to explore';$('membershipText').textContent=plan&&state.accessProvider==='owner'?'Complimentary lifetime access to every FYNX product and every future premium feature. No subscription, no payment, no daily limits.':plan&&state.accessProvider==='apple'?'Verified App Store access. Manage renewal through Apple.':plan?`${plan.products.length} advanced tools · ${plan.saved} saved workspaces. ${state.subscription?.cancelAtPeriodEnd?'Cancels at period end.':'Monthly subscription active.'}`:state.billingUnavailable?(state.hasBillingAccount?'We could not verify your membership. Refresh to try again; Manage subscription remains available for payment details and cancellation.':'We could not verify your membership. Refresh to try again.'):'Free dashboard, news, learning and standard tools. Pro remains optional.';$('manageBilling').hidden=!state.hasBillingAccount;$('signIn').textContent=user?'Profile':'Sign in';$('signIn').href=user?'/profile.html':signInPath();$('accessMessage').replaceChildren();if(!user){$('accessMessage').append(node('span','Browsing is free. '));const a=node('a','Sign in to save work or choose a membership.');a.href=signInPath();$('accessMessage').append(a);}else if(state.billingUnavailable){$('accessMessage').textContent='Membership verification is temporarily unavailable. Refresh before using a paid tool.';}else if(!entitled()){$('accessMessage').textContent=`${catalog[selected][1]} or higher unlocks this tool. Choose a monthly membership above.`;}else $('accessMessage').textContent='Included in your membership.';updateNewsDraftLink();}
+function updateAccess(){if(selected==='export')for(const field of $('fields').querySelectorAll('[data-export-date-control]'))field.hidden=!entitled();const plan=state.plans[state.tier];$('membershipTitle').textContent=plan?(state.accessProvider==='owner'?(state.membershipLabel||'FYNX Owner — Lifetime Unlimited Access'):state.accessProvider==='apple'?'FYNX Pro · App Store':plan.name+' membership'):state.billingUnavailable?'Membership unavailable':user?'Free account':'Free to explore';$('membershipText').textContent=plan&&state.accessProvider==='owner'?'Complimentary lifetime access to every FYNX product and every future premium feature. No subscription, no payment, no daily limits.':plan&&state.accessProvider==='apple'?'Verified App Store access. Manage renewal through Apple.':plan?`${plan.products.length} advanced tools · ${plan.saved} saved workspaces. ${state.subscription?.cancelAtPeriodEnd?'Cancels at period end.':'Monthly subscription active.'}`:state.billingUnavailable?(state.hasBillingAccount?'We could not verify your membership. Refresh to try again; Manage subscription remains available for payment details and cancellation.':'We could not verify your membership. Refresh to try again.'):'Free dashboard, news, learning and standard tools. Pro remains optional.';$('manageBilling').hidden=!state.hasBillingAccount;$('signIn').textContent=user?'Profile':'Sign in';$('signIn').href=user?'/profile':signInPath();$('accessMessage').replaceChildren();if(!user){$('accessMessage').append(node('span','Browsing is free. '));const a=node('a','Sign in to save work or choose a membership.');a.href=signInPath();$('accessMessage').append(a);}else if(state.billingUnavailable){$('accessMessage').textContent='Membership verification is temporarily unavailable. Refresh before using a paid tool.';}else if(!entitled()){$('accessMessage').textContent=`${catalog[selected][1]} or higher unlocks this tool. Choose a monthly membership above.`;}else $('accessMessage').textContent='Included in your membership.';updateNewsDraftLink();}
 function selectTool(key,input,{reset=false}={}){if(!Object.hasOwn(catalog,key))return;
  if(reset){toolDrafts.clear();simulationBaseline=null;}
  else if($('fields')?.querySelector('[name]')){
@@ -418,7 +418,7 @@ function render(result,simulationInput=null,historical=false){clearExportUrl();h
  renderPortfolioLossTarget(area,result,historical);
  renderRiskIncrement(area,result,historical);
  renderScenarioDelta(area,result.scenarios,historical);
- if(result.symbols){const list=node('ul');result.symbols.forEach(symbol=>{const li=node('li'),a=node('a',symbol+' — research news ↗︎');a.href='/tools/symbol-news.html?q='+encodeURIComponent(symbol);li.append(a);list.append(li);});area.append(list);}
+ if(result.symbols){const list=node('ul');result.symbols.forEach(symbol=>{const li=node('li'),a=node('a',symbol+' — research news ↗︎');a.href='/tools/symbol-news?q='+encodeURIComponent(symbol);li.append(a);list.append(li);});area.append(list);}
  for(const key of ['completed','missing'])if(result[key])area.append(node('p',`${title(key)}: ${result[key].join(', ')||'None'}`));if(result.notes)area.append(node('p',result.notes));if(shownNotice)area.append(node('p',shownNotice));renderReviewChecklistDownload(area,result,historical);}
 let savedDateFormatter;
 function journalSnapshotDate(createdAt){
@@ -761,7 +761,7 @@ function showMembershipStatus(fallback){
 selectTool(requestedTool());
 try {
  const [config, authSDK, functionsSDK]=await Promise.all([
-  import('../../auth/firebase.js'),
+  import('../../auth/firebase.js?v=20261206-clean-urls-1'),
   import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js'),
   import('https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js')
  ]);

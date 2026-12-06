@@ -78,7 +78,7 @@ test('changing direction never reuses quotes for the old pair; going back restor
 test('the public tool directory links to the original currency tool',t=>{
   const dom=new JSDOM(read('calculator.html'));
   t.after(()=>dom.window.close());
-  assert.ok(dom.window.document.querySelector('article a[href="/tools/currency.html"]'));
+  assert.ok(dom.window.document.querySelector('article a[href="/tools/currency"]'));
 });
 
 test('break-even budget explains both sides and does not change the current comparison',t=>{

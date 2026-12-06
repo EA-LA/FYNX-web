@@ -1,4 +1,4 @@
-import { auth } from '../../auth/firebase.js';
+import { auth } from '../../auth/firebase.js?v=20261206-clean-urls-1';
 import { multiFactor, TotpMultiFactorGenerator, getMultiFactorResolver, EmailAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, GoogleAuthProvider, OAuthProvider, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
 function mfaErrorMessage(error){
   const messages={

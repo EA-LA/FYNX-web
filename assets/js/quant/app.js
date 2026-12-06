@@ -38,7 +38,7 @@
     if(state.cancelled)throw new Error('Calculation cancelled.');
     if ($(id).closest('[role=tabpanel]')?.hidden) return;
     if(!window.Plotly) {
-      plotPromise ||= new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/assets/js/quant/plotly.min.js';s.onload=resolve;s.onerror=()=>{s.remove();plotPromise=null;reject(new Error('Charts could not load. Results remain in the tables. Try running again.'));};document.head.append(s);});
+      plotPromise ||= new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/assets/js/quant/plotly.min.js?v=20261206-clean-urls-1';s.onload=resolve;s.onerror=()=>{s.remove();plotPromise=null;reject(new Error('Charts could not load. Results remain in the tables. Try running again.'));};document.head.append(s);});
       await plotPromise;
     }
     await new Promise(requestAnimationFrame);
@@ -295,14 +295,14 @@
   async function loadHeadlines() {
     const requestedSymbol=state.symbol;
     try{const data=await api(`/news/headlines?symbol=${requestedSymbol}`);if(state.symbol!==requestedSymbol)return;const items=data.headlines||data.items||data.articles||[];
-      $('headlines').replaceChildren();for(const item of items.slice(0,4)){const a=document.createElement('a');const candidate=item.readerUrl||item.url||'/news.html';const u=new URL(candidate,location.origin);a.href=u.origin===location.origin||(u.protocol==='https:'&&['fynxfinanceworld.com','www.fynxfinanceworld.com'].includes(u.hostname))?candidate:'/news.html';a.className='headline';a.textContent=item.title||item.headline;const small=document.createElement('small'),sourceName=item.source?.name||(typeof item.source==='string'?item.source:'FYNX News'),published=item.pubDate||item.publishedAt||item.published_at||item.date;small.textContent=sourceName+' · ';if(published&&Number.isFinite(Date.parse(published))){const time=document.createElement('time');time.dateTime=new Date(published).toISOString();time.textContent=new Date(published).toLocaleString();small.append(time);}else small.append(document.createTextNode('publication time unavailable'));if(data.stale||data.status==='stale')small.append(document.createTextNode(' · cached feed'));a.append(small);$('headlines').append(a);}if(!items.length)$('headlines').innerHTML='<a href="/news.html">Read FYNX News →</a>';
+      $('headlines').replaceChildren();for(const item of items.slice(0,4)){const a=document.createElement('a');const candidate=item.readerUrl||item.url||'/news';const u=new URL(candidate,location.origin);a.href=u.origin===location.origin||(u.protocol==='https:'&&['fynxfinanceworld.com','www.fynxfinanceworld.com'].includes(u.hostname))?candidate:'/news';a.className='headline';a.textContent=item.title||item.headline;const small=document.createElement('small'),sourceName=item.source?.name||(typeof item.source==='string'?item.source:'FYNX News'),published=item.pubDate||item.publishedAt||item.published_at||item.date;small.textContent=sourceName+' · ';if(published&&Number.isFinite(Date.parse(published))){const time=document.createElement('time');time.dateTime=new Date(published).toISOString();time.textContent=new Date(published).toLocaleString();small.append(time);}else small.append(document.createTextNode('publication time unavailable'));if(data.stale||data.status==='stale')small.append(document.createTextNode(' · cached feed'));a.append(small);$('headlines').append(a);}if(!items.length)$('headlines').innerHTML='<a href="/news">Read FYNX News →</a>';
     }catch{if(state.symbol!==requestedSymbol)return;
       // Fallback: the same attributed newsroom feed the News page uses, matched to this market's desk.
       const cat=/BTC|ETH/.test(requestedSymbol)?'crypto':/XAU|XAG/.test(requestedSymbol)?'commodities':/US30|NAS|SPX/.test(requestedSymbol)?'stocks':'forex';
       try{const D=window.FYNXMarketIntelligenceData;if(!D)throw 0;const r=await D.loadHeadlines(cat,{timeoutMs:8000});if(state.symbol!==requestedSymbol)return;
         const items=(r.items||[]).filter(i=>i.title&&i.url).slice(0,5);if(!items.length)throw 0;$('headlines').replaceChildren();
-        for(const item of items){const a=document.createElement('a');a.className='headline';a.href=window.FYNXNewsReaderData?.href(item)||'/news.html';a.textContent=item.title;const small=document.createElement('small');small.textContent=(item.source||'FYNX News')+(item.publishedAt?' · '+new Date(item.publishedAt).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'');a.append(small);$('headlines').append(a);}
-      }catch{$('headlines').innerHTML='<a href="/news.html">Open FYNX News for attributed headlines →</a>';}}
+        for(const item of items){const a=document.createElement('a');a.className='headline';a.href=window.FYNXNewsReaderData?.href(item)||'/news';a.textContent=item.title;const small=document.createElement('small');small.textContent=(item.source||'FYNX News')+(item.publishedAt?' · '+new Date(item.publishedAt).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'');a.append(small);$('headlines').append(a);}
+      }catch{$('headlines').innerHTML='<a href="/news">Open FYNX News for attributed headlines →</a>';}}
   }
   function renderMarketQuotes() {
     for(const market of Q.SYMBOLS){
@@ -424,7 +424,7 @@
     $('storageStatus').textContent='Checking account identity…';
     identityTask=(async()=>{
       try{
-        const [{auth},{onAuthStateChanged}]=await Promise.all([import('/auth/firebase.js'),import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);
+        const [{auth},{onAuthStateChanged}]=await Promise.all([import('/auth/firebase.js?v=20261206-clean-urls-1'),import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);
         state.auth=auth;await auth.authStateReady();changeIdentity(auth.currentUser?.uid||null);
         onAuthStateChanged(auth,user=>{
           if(!identityReady||(user?.uid||null)!==state.uid){changeIdentity(user?.uid||null);const owner={uid:state.uid,version:identityVersion};syncSaved(owner).catch(e=>{if(owner.version===identityVersion)$('storageStatus').textContent=`Account workspace loaded on this device. Cloud sync unavailable: ${e.message}`;});}

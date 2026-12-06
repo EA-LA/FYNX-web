@@ -9,6 +9,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check firebase-messaging-sw.js
+      - run: node --test scripts/test-notification-worker-routes.cjs
       - run: node --check assets/js/fcm-client.js
       - run: node --check assets/js/fcm-config.js
       - run: node --check backend/news-notifications.js

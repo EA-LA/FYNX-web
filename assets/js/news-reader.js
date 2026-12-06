@@ -30,7 +30,7 @@
   }
   function time(value) {const at=typeof value==='string'?Date.parse(value):NaN;return Number.isFinite(at)?new Date(at).toLocaleString([], {month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}):'';}
   function labelEdition(code) {return window.FynxEdition?.editions?.find(item=>item.id===code)?.label || code;}
-  function deskURL(code) {const route=sections[options.category];return (route?'/news/'+route+'.html':'/news.html')+'?edition='+encodeURIComponent(code || originalEdition);}
+  function deskURL(code) {const route=sections[options.category];return (route?'/news/'+route:'/news')+'?edition='+encodeURIComponent(code || originalEdition);}
   function syncBackLinks() {const code=window.FynxEdition?.get() || originalEdition;root.querySelectorAll('[data-reader-back]').forEach(link=>{link.href=deskURL(code);});}
   function validate(article) {
     if(!article || article.id!==options.id || !/^[a-f0-9]{64}$/.test(article.id) || !text(article.title) || !text(article.source) || !safeURL(article.sourceUrl) || !time(article.publishedAt) || Date.parse(article.publishedAt)>Date.now()+300000)throw new Error('This story could not be verified.');
@@ -64,7 +64,7 @@
     if(save)try{localStorage.setItem(preferenceKey,JSON.stringify(preferences));}catch{ $('[data-reader-preferences-note]').textContent='Preferences apply for this visit. Browser storage is unavailable.'; }
   }
   function storyURL() {
-    const url=new URL('/news/article.html',location.origin);
+    const url=new URL('/news/article',location.origin);
     url.searchParams.set('id',options.id);
     if(!resolveShared){url.searchParams.set('edition',originalEdition);url.searchParams.set('category',options.category);if(options.symbol)url.searchParams.set('symbol',options.symbol);}
     return url.href;
@@ -231,12 +231,12 @@
       // it directly instead of searching a different edition/category feed.
       const sourceValue=row.sourceUrl??row.sourceURL,source=sourceValue==null?null:safeURL(sourceValue);
       if(sourceValue!=null&&!source)continue;
-      const exact=source?new URL('/news/article.html',location.origin):null;if(exact)exact.searchParams.set('url',source);
+      const exact=source?new URL('/news/article',location.origin):null;if(exact)exact.searchParams.set('url',source);
       const href=exact?.href||window.FYNXNewsReaderData?.href({...row,articleId:id,edition:row.edition||originalEdition,category:row.category||options.category});
       if(!href)continue;let target;try{target=new URL(href,location.origin);}catch{continue;}
       // Both the source-backed reader and its published FYNX Intelligence analysis are valid internal destinations.
       // An Intelligence URL has no article id parameter; only accept the exact, clean slug route.
-      const readerRoute=target.pathname==='/news/article.html'&&(source?target.searchParams.get('url')===source&&!target.searchParams.has('edition'):target.searchParams.get('id')===id);
+      const readerRoute=target.pathname.replace(/\.html$/i,'')==='/news/article'&&(source?target.searchParams.get('url')===source&&!target.searchParams.has('edition'):target.searchParams.get('id')===id);
       const intelligenceRoute=/^\/intelligence\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(target.pathname)&&!target.search&&!target.hash;
       if(target.origin!==location.origin||(!readerRoute&&!intelligenceRoute))continue;
       seen.add(id);const card=node('article'),heading=node('h3'),link=node('a',text(row.title,500));const figure=imageFigure({...row,id},{compact:true,parentExpiry:contentExpiry(article)});if(figure)card.append(figure);link.href=target.pathname+target.search;heading.append(link);const publishedAt=node('time',time(row.publishedAt));publishedAt.dateTime=row.publishedAt;card.append(node('p',text(row.source,150),'reader-related-source'),heading,publishedAt);host.append(card);
@@ -247,7 +247,7 @@
   function render(article) {
     current=validate(article);pendingUpdate=null;refreshUnavailable=article.refreshUnavailable===true;
     $('[data-reader-error]').hidden=true;$('[data-reader-content]').hidden=false;$('[data-reader-content]').setAttribute('aria-busy','false');$('[data-reader-loading]').hidden=true;$('[data-reader-loaded]').hidden=false;
-    $('[data-reader-title]').textContent=text(article.title,600);document.title=text(article.title,150)+' | FYNX Reader';
+    $('[data-reader-title]').textContent=text(article.title,600);document.title='FYNX Finance World | '+text(article.title,150);
     $('[data-reader-copy]').disabled=false;
     $('[data-reader-share]').disabled=sharing;
     metadata(article);photograph(article);summary(article);points(article);context(article);rail(article);sources(article);related(article);scheduleImageExpiry();syncBackLinks();updateStatus();
@@ -312,7 +312,7 @@
   window.addEventListener('pagehide',()=>{clearInterval(timer);timer=null;window.clearTimeout(imageExpiryTimer);imageExpiryTimer=null;});
   window.addEventListener('pageshow',()=>{if(/^[a-f0-9]{64}$/.test(options.id)){schedule();onReturn();}});
   start();
-  import('/assets/js/account-sync.js?v=20261115-intelligence-1').then(api=>{
+  import('/assets/js/account-sync.js?v=20261206-clean-urls-1').then(api=>{
     shared=api;const saveButton=node('button','Save story');saveButton.type='button';$('[data-reader-share]').before(saveButton);
     let version=0;
     function sourceIdentity(value){
@@ -331,7 +331,7 @@
     }
     async function bookmark(article){const existing=existingBookmark(article);return {id:existing?.id||await api.storyID(article.sourceUrl),url:existing?.data.url||article.sourceUrl};}
     async function paint(){const request=++version,article=current,uid=api.sync.uid;if(!article){saveButton.disabled=true;return;}const {id}=await bookmark(article);if(request!==version||uid!==api.sync.uid||article!==current)return;const saved=!!api.accountData('readingRecords',id)?.saved;saveButton.disabled=false;saveButton.textContent=saved?'Saved story':'Save story';saveButton.setAttribute('aria-pressed',String(saved));}
-    saveButton.onclick=async()=>{if(!current)return;if(!api.sync.uid){location.href='/auth/login.html?returnTo='+encodeURIComponent(location.pathname+location.search);return;}saveButton.disabled=true;const article=current,uid=api.sync.uid;try{const {id,url}=await bookmark(article);if(uid!==api.sync.uid)throw Error('Your account changed. Please try again.');const saved=!!api.accountData('readingRecords',id)?.saved;await api.save('readingRecords',id,{id,webArticleId:article.id,title:article.title,url,source:article.source,publishedAt:article.publishedAt,readerUrl:new URL(storyURL()).pathname+new URL(storyURL()).search,saved:!saved});actionStatus(saved?'Removed from saved stories.':'Story saved to your account.');}catch(error){actionStatus(error.message);}finally{await paint();}};
+    saveButton.onclick=async()=>{if(!current)return;if(!api.sync.uid){location.href='/auth/login?returnTo='+encodeURIComponent(location.pathname+location.search);return;}saveButton.disabled=true;const article=current,uid=api.sync.uid;try{const {id,url}=await bookmark(article);if(uid!==api.sync.uid)throw Error('Your account changed. Please try again.');const saved=!!api.accountData('readingRecords',id)?.saved;await api.save('readingRecords',id,{id,webArticleId:article.id,title:article.title,url,source:article.source,publishedAt:article.publishedAt,readerUrl:new URL(storyURL()).pathname+new URL(storyURL()).search,saved:!saved});actionStatus(saved?'Removed from saved stories.':'Story saved to your account.');}catch(error){actionStatus(error.message);}finally{await paint();}};
     api.subscribe(()=>{const settings=api.accountData('preferences')?.reader;if(settings){if(['standard','large','larger'].includes(settings.size))preferences.size=settings.size;if(typeof settings.focus==='boolean')preferences.focus=settings.focus;readingPreferences();}paint();});
     const observer=new MutationObserver(()=>paint());observer.observe($('[data-reader-share]'),{attributes:true,attributeFilter:['disabled']});paint();
   }).catch(()=>{});

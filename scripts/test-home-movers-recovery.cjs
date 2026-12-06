@@ -384,7 +384,7 @@ test('scheduled refresh preserves the focused instrument across row reordering',
     app.snapshot({...snapshot, gainers:[{symbol:'MSFT',price:400,changePct:3}, ...snapshot.gainers]});
     app.intervals[0](); await flush(); await flush();
     assert.notEqual(app.w.document.activeElement, row);
-    assert.equal(app.w.document.activeElement.getAttribute('href'), '/terminal.html?sym=AAPL');
+    assert.equal(app.w.document.activeElement.getAttribute('href'), '/terminal?sym=AAPL');
     assert.equal(app.host().querySelectorAll('.fx-mv').length, 2);
     app.snapshot({...snapshot, gainers:[]});
     app.intervals[0](); await flush(); await flush();

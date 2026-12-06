@@ -32,7 +32,7 @@ function open(t) {
 test('free directory and Stock Calculator expose and isolate the new panel', t => {
   const dir = new JSDOM(read('calculator.html'));
   t.after(() => dir.window.close());
-  assert.ok(dir.window.document.querySelector('article a[href="/tools/stock.html"]'));
+  assert.ok(dir.window.document.querySelector('article a[href="/tools/stock"]'));
   const p = open(t);
   assert.ok(p.doc.querySelector('a[href="#stock-two-exits"]'));
   const src = Array.from(p.doc.scripts, script=>script.getAttribute('src')||'');

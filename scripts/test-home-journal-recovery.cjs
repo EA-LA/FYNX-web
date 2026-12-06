@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const {ASSET_VERSIONS, rewriteReferences} = require('./build-release-assets.cjs');
+const {ASSET_VERSIONS, VERSION, rewriteReferences} = require('./build-release-assets.cjs');
 
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'home.html'), 'utf8');
@@ -50,10 +50,11 @@ const snapshot = values => ({empty:values.length===0,docs:values.map(value=>({da
 test('Home includes a real accessible, initially hidden, mobile-sized retry action', () => {
  assert.match(html, /id="homeStatsStatus"[^>]*role="status"[^>]*aria-live="polite"/);
  assert.match(html, /<button[^>]*type="button"[^>]*id="homeJournalRetry"[^>]*hidden>/);
- assert.equal(ASSET_VERSIONS['assets/js/home-journal.js'], '20261203-home-desk-1');
- assert.match(html, /home-journal\.js\?v=20261203-home-desk-1/);
+ const journalPin = ASSET_VERSIONS['assets/js/home-journal.js'];
+ assert.match(journalPin, /^\d{8}-[a-z0-9-]+$/);
+ assert.ok(html.includes('home-journal.js?v=' + journalPin));
  assert.equal(rewriteReferences(html, 'home.html', new Set(['assets/js/home-journal.js'])), html, 'the packager keeps the exact Home journal pin');
- assert.match(html, /terminal-home\.css\?v=20261117-journal-retry/);
+ assert.ok(html.includes('terminal-home.css?v=' + (ASSET_VERSIONS['assets/css/terminal-home.css'] || VERSION)));
  assert.match(css, /\.nr-actions \.nr-journal-retry\s*\{[^}]*min-height:\s*44px/);
  assert.match(css, /\.nr-journal-retry:focus-visible/);
  assert.match(css, /\.nr-journal-retry\[hidden\]/);
@@ -64,7 +65,7 @@ test('Home journal action links and retry share readable target sizing and visib
  assert.ok(group);
  assert.match(group, /id="homeJournalRetry"[^>]*hidden/);
  assert.deepEqual([...group.matchAll(/href="([^"]+)"/g)].map(match => match[1]), [
-  '/journal.html', '/tools/trading-journal.html#worked-example', '/calculator.html'
+  '/journal', '/tools/trading-journal#worked-example', '/calculator'
  ]);
  assert.match(html, /#fynx-home-content \.nr-actions > a,\s*#fynx-home-content \.nr-actions > \.nr-journal-retry\s*\{[^}]*min-width:\s*0;[^}]*max-width:\s*100%;[^}]*min-height:\s*44px;[^}]*font-size:\s*\.8125rem;[^}]*overflow-wrap:\s*anywhere;/);
  assert.match(html, /#fynx-home-content \.nr-actions > a:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--terminal-text\)/);
@@ -247,10 +248,10 @@ test('Missing amounts cannot produce a total or a win rate, even with known curr
 test('Home Journal links to the existing public, hypothetical sample without replacing real Journal actions', () => {
  const card = html.match(/<section class="nr-journal">[\s\S]*?<\/section>/)?.[0];
  assert.ok(card);
- assert.match(card, /href="\/journal\.html">Open journal/);
- assert.match(card, /class="nr-primary" href="\/journal\.html">Review your journal/);
- assert.match(card, /href="\/calculator\.html">Plan a position/);
- assert.match(card, /class="nr-journal-example" href="\/tools\/trading-journal\.html#worked-example">See a sample trade \(no sign-in\)<\/a>/);
+ assert.match(card, /href="\/journal">Open journal/);
+ assert.match(card, /class="nr-primary" href="\/journal">Review your journal/);
+ assert.match(card, /href="\/calculator">Plan a position/);
+ assert.match(card, /class="nr-journal-example" href="\/tools\/trading-journal#worked-example">See a sample trade \(no sign-in\)<\/a>/);
  assert.match(html, /\.nr-journal-example\s*\{[^}]*min-height:\s*44px/);
  assert.match(html, /\.nr-journal-example:focus-visible/);
 

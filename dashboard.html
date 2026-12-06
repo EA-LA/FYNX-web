@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261127-sync-1"></script><script src="/assets/js/auth-gate.js?v=20261119-guest-1"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script><script src="/assets/js/auth-gate.js?v=20261206-clean-urls-1"></script>
     <meta charset="UTF-8">
 
-    <!-- ✅ ONLY CHANGE: kill this legacy page by redirecting instantly to home.html -->
+    <!-- ✅ ONLY CHANGE: kill this legacy page by redirecting instantly to home -->
     <script>
       // Immediate redirect (prevents the "empty first screen" flash)
-      window.location.replace('./home.html');
+      window.location.replace('./home');
     </script>
     <!-- ✅ END ONLY CHANGE -->
 
@@ -588,22 +588,44 @@
         }
     </style>
   <link rel="stylesheet" href="assets/css/mobile-fixes.css">
-  <script type="module" src="assets/js/session-bootstrap.js?v=20261119-guest-1"></script><script type="module" src="./assets/js/protect-route.js?v=59193b13e9f5"></script>
+  <script type="module" src="assets/js/session-bootstrap.js?v=20261206-clean-urls-1"></script><script type="module" src="./assets/js/protect-route.js?v=20261206-clean-urls-1"></script>
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
 
-<title>FYNX Finance World - Dashboard</title>
-<meta name="description" content="FYNX Finance World - Dashboard. Explore this resource from FYNX Finance World.">
-<meta name="robots" content="noindex, follow">
-<link rel="canonical" href="https://www.fynxfinanceworld.com/dashboard.html">
-<meta property="og:title" content="FYNX Finance World - Dashboard">
-<meta property="og:description" content="FYNX Finance World - Dashboard. Explore this resource from FYNX Finance World.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/dashboard.html">
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Dashboard</title>
+<meta name="description" content="Open your personal FYNX dashboard to continue your market research, trading preparation and learning.">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/dashboard">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Dashboard">
+<meta property="og:description" content="Open your personal FYNX dashboard to continue your market research, trading preparation and learning.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/dashboard">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-accounts.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-accounts.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Dashboard">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Dashboard">
+<meta name="twitter:description" content="Open your personal FYNX dashboard to continue your market research, trading preparation and learning.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/dashboard">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-accounts.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Dashboard">
+<!-- site-metadata:end -->
 </head>
 <body data-fynx-layout="workspace" data-fynx-section="FINANCE WORLD">
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <script>
       (function () {
         try {
@@ -812,13 +834,13 @@
 
     <script>
         const viewPages = {
-            home: 'dashboard.html',
-            journal: 'journal.html',
-            calculator: 'calculator.html',
-            news: 'news.html',
-            calendar: 'calendar.html',
-            learn: 'learn.html',
-            profile: 'profile.html'
+            home: 'dashboard',
+            journal: 'journal',
+            calculator: 'calculator',
+            news: 'news',
+            calendar: 'calendar',
+            learn: 'learn',
+            profile: 'profile'
         };
 
         const navItems = document.querySelectorAll('.nav-item');
@@ -840,6 +862,6 @@
         }
     </script>
 
-<script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

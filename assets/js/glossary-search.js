@@ -63,7 +63,7 @@
     // Keep each finished market result even if another glossary stalls until timeout.
     const completed = Array(pendingMarkets.length).fill(null);
     const requests = Promise.all(pendingMarkets.map(([slug, market], index) => {
-      const href = `/learn/${slug}-glossary.html`;
+      const href = `/learn/${slug}-glossary`;
       const options = controller ? { credentials: 'same-origin', signal: controller.signal } : { credentials: 'same-origin' };
       return fetch(href, options)
         .then(res => {
