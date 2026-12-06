@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path');
 global.window = {FynxTerminalPlugins: []}; global.document = {head: {append() {}}}; global.location = {hostname: 'www.fynxfinanceworld.com'};
 const stubEl = (tag, cls, text) => ({
-  tag, text, children: [], handlers: {}, style: {setProperty() {}},
+  tag, text, isConnected: true, children: [], handlers: {}, style: {setProperty() {}},
   append(...kids) { this.children.push(...kids); }, setAttribute() {},
   addEventListener(type, handler) { this.handlers[type] = handler; }
 });
@@ -47,5 +47,33 @@ const briefButton = find(briefForm, 'button');
 ok(briefButton.text === 'Brief me' && briefButton.type === 'submit' &&
   typeof briefForm.handlers.submit === 'function', 'BRIEF button submits its holdings form');
 
-if (fail) { console.error(fail + ' investor-kit check(s) failed'); process.exit(1); }
-console.log('investor kit plugin: all checks passed');
+async function checkBrief() {
+  const fixture = {title:'SPY reports preliminary results',url:'https://fixture.example/spy',publishedAt:new Date().toISOString()};
+  T.ago = () => 'now';
+  const texts = node => [node.text,node.textContent,...node.children.flatMap(texts)].filter(Boolean).join(' ');
+  const run = async (symbols, responses) => {
+    const host = stubEl('main');
+    const requests = [];
+    T.fnMarket = async ({q}) => {
+      requests.push(q);
+      if (responses[q] instanceof Error) throw responses[q];
+      return responses[q];
+    };
+    await pages.brief(host, symbols);
+    ok(requests.join() === symbols.split(' ').join(), 'only the submitted symbols are fetched once by BRIEF');
+    return texts(host);
+  };
+  const allFail = await run('AMD MSFT', {AMD:new Error('503'),MSFT:{quotes:[]}});
+  ok(/Headlines unavailable for AMD, MSFT/.test(allFail) && !/No fresh news/.test(allFail), 'all failures do not masquerade as an empty brief');
+  const partial = await run('SPY AMD MSFT', {SPY:{news:[fixture],quotes:[{symbol:'SPY',name:'SPY'}]},AMD:new Error('503'),MSFT:{news:[]}});
+  ok(/2 of 3 holdings checked/.test(partial) && /unavailable for AMD/.test(partial) && partial.includes(fixture.title), 'partial coverage labels missing holdings but retains available headlines');
+  const partialEmpty = await run('SPY AMD', {SPY:{news:[]},AMD:new Error('503')});
+  ok(/No fresh news for the holdings that were checked/.test(partialEmpty), 'partial empty brief does not imply all holdings were checked');
+  const empty = await run('SPY', {SPY:{news:[]}});
+  ok(/No fresh news on these holdings/.test(empty) && !/unavailable/.test(empty), 'successful empty brief is still shown as empty');
+}
+
+checkBrief().then(() => {
+  if (fail) { console.error(fail + ' investor-kit check(s) failed'); process.exitCode = 1; }
+  else console.log('investor kit plugin: all checks passed');
+}).catch(error => { console.error(error); process.exitCode = 1; });
