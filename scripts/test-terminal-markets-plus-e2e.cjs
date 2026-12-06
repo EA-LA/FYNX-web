@@ -2051,3 +2051,30 @@ test('OPTLAB held-out misses stay behind exhausted AI gate at ' + width + 'px', 
 
 }
 }
+
+for (const width of [1365, 390]) {
+ test(`MLPRED Brier scores follow the calibration model at ${width}px`, async () => {
+  const phone = width === 390, f = mlpredDirectionFixture();
+  const {ctx, page, errors} = await boot({width, phone, plan: {tier: 'pro'}, blockSockets: true, intercept: f.intercept, seed: {'fx-term-mlpred': JSON.stringify({sym: 'SPY', step: 252})}});
+  try {
+   await command(page, phone ? 'PREDICT' : 'MLPRED');
+   const box = page.locator('.fx-ql-card').filter({has: page.getByRole('heading', {name: 'HOW WELL DID FORECAST PROBABILITIES MATCH?'})});
+   await box.waitFor({timeout: 20000});
+   const status=box.getByRole('status'), picker=box.getByLabel('Calibration model'), scores=[];
+   const charges=await usageCharges(page);
+   for (const model of ['Logistic regression','Random forest','Neural net']) {
+    await picker.selectOption({label:model});
+    const output=await status.innerText();
+    assert.match(output,new RegExp(model+' · 348 usable test days'));
+    const match=output.match(/Brier score\): (0\.\d{3}|1\.000) · Fixed 50% forecast: 0\.250/);
+    assert.ok(match, output);scores.push(match[1]);
+    assert.equal(await box.getByRole('row').count(),6);
+   }
+   assert.ok(new Set(scores).size>1, 'different models can score differently');
+   assert.equal(await box.locator('.fx-ml-probability-error').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
+   assert.deepEqual(f.calls,['SPY']);
+   assert.deepEqual(await usageCharges(page),charges);
+   assert.deepEqual(errors,[]);
+  } finally {await ctx.close();}
+ });
+}
