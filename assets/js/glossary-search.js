@@ -194,13 +194,19 @@
     const extraLabel = extraCount ? ` Also ${plural(extraCount)} in the market glossaries below.` : '';
     const pendingLabel = searchingMarkets ? ' Checking other market glossaries…' : '';
     const incompleteLabel = incompleteMarkets && !searchingMarkets ? ' Some market glossaries could not be checked; retry for complete results.' : '';
-    if (retry) retry.hidden = !incompleteMarkets || searchingMarkets;
+    if (retry) {
+      const hideRetry = !incompleteMarkets || searchingMarkets;
+      if (hideRetry && document.activeElement === retry) input.focus({ preventScroll: true });
+      retry.hidden = hideRetry;
+    }
     if (!filtering) status.textContent = `${plural(total)} from A to Z.`;
     else if (shown) status.textContent = `Showing ${plural(shown)}${query ? ` for “${query}”` : ''}${topicLabel}.${extraLabel}${pendingLabel}${incompleteLabel}`;
     else if (extraCount) status.textContent = `No terms on this page match “${query}”. Found ${plural(extraCount)} in the market glossaries below.${pendingLabel}${incompleteLabel}`;
     else if (searchingMarkets) status.textContent = `No terms on this page match “${query}”. Checking the market glossaries…`;
     else if (incompleteMarkets) status.textContent = `No terms on this page match “${query}”. Some market glossaries are unavailable; retry before treating this as no results.`;
     else status.textContent = `No terms match${query ? ` “${query}”` : ''}${topicLabel}. Try a shorter word${select.value ? ' or All topics' : ''}.`;
+    // History navigation may hide a focused control without a click handler.
+    if (!filtering && document.activeElement === clear) input.focus({ preventScroll: true });
     clear.hidden = !filtering;
     finder.classList.toggle('is-empty', filtering && !shown && !extraCount);
     if (save) {
