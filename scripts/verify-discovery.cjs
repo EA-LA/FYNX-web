@@ -71,6 +71,25 @@ assert.equal(directory.window.document.querySelectorAll('script').length,0,'Ligh
  contact.window.close();
 }
 
+// The public attribution page must be reachable without tabbing through site navigation.
+{
+ const sources=new JSDOM(fs.readFileSync(path.join(root,'data-sources.html'),'utf8'),{url:base+'/data-sources'});
+ const doc=sources.window.document;
+ const skip=doc.querySelector('body > a.sources-skip');
+ assert(skip && doc.body.firstElementChild===skip,'Skip link must precede site navigation');
+ assert.equal(skip.getAttribute('href'),'#sources-main');
+ assert(doc.getElementById('sources-main')?.matches('main[tabindex="-1"]'),'Skip destination must accept focus');
+ assert(doc.querySelector('header nav[aria-label="Main navigation"]'),'Distinguish the main navigation from breadcrumbs');
+ const photos=[...doc.querySelectorAll('main section.content-card')].find(section=>section.querySelector('h2')?.textContent==='Photos');
+ assert(photos,'Missing image attribution section');
+ for(const url of ['https://commons.wikimedia.org/','https://unsplash.com/']){
+  const link=photos.querySelector('a[href="'+url+'"]');
+  assert(link && link.relList.contains('noopener'),'Missing safe provider link: '+url);
+ }
+ assert.match(photos.textContent,/not evidence of the specific event/);
+ sources.window.close();
+}
+
 // Disclosure navigation must remain relevant and independent of rolling news articles.
 for(const [file,targets] of [
  ['risk-disclosure.html',['/risk-management','/affiliate-disclosure','/contact','/explore']],
