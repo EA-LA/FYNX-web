@@ -408,7 +408,7 @@
 <style>.scenario-link-status{margin:10px 0 0;font-size:13px;line-height:1.5;color:inherit;opacity:.85}.scenario-link-status:empty{display:none}.scenario-link-box{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:16px;padding:10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit}</style>
 <script src="/assets/js/currency-check.js?v=20261202-finite-results" defer></script>
 <script src="/assets/vendor/decimal.js" defer></script>
-<script src="/assets/js/currency-offer-compare.js?v=20261204-break-even" defer></script>
+<script src="/assets/js/currency-offer-compare.js?v=20261206-receive-target-1" defer></script>
 <script src="/assets/js/scenario-link.js?v=20261111-scenario-privacy-4" defer></script>
 
 <!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
@@ -548,7 +548,7 @@
   <section id="currency-offers" class="tool-explainer" aria-labelledby="currency-offers-title" style="scroll-margin-top:6rem">
     <div class="discovery-kicker">MANUAL OFFER COMPARISON</div>
     <h2 id="currency-offers-title">Compare what two offers would deliver</h2>
-    <p>Use the amount and currencies above as one total budget. Compare two provider quotes with a fixed fee deducted from that budget before conversion.</p>
+    <p>Compare two provider quotes with a fixed fee deducted before conversion. Use the amount above as a sending budget, or enter a receiving target below.</p>
     <form id="currency-offer-form" aria-describedby="currency-offer-basis">
       <p id="currency-offer-basis"></p>
       <div class="form-grid" style="margin:.8rem 0">
@@ -564,6 +564,14 @@
         </fieldset>
       </div>
       <div class="actions"><button type="submit" id="currency-offer-run" disabled>Compare offers</button></div>
+      <fieldset id="currency-target-fields" style="border:0;padding:0;min-width:0;margin-top:1rem" disabled>
+        <legend>Work backward from a receiving target</legend>
+        <div class="field-group">
+          <label id="currency-target-label" for="currency-target">Amount to receive</label>
+          <input id="currency-target" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 500">
+        </div>
+        <div class="actions"><button type="button" id="currency-target-run">Compare required budgets</button></div>
+      </fieldset>
     </form>
     <div role="status" aria-live="polite" aria-atomic="true" style="margin:.7rem 0;overflow-wrap:anywhere">
       <p id="currency-offer-status"></p>
@@ -573,6 +581,14 @@
         <div id="currency-offer-switch-row" hidden><dt>Break-even sending budget</dt><dd id="currency-offer-switch"></dd></div>
       </dl>
     </div>
+    <div role="status" aria-live="polite" aria-atomic="true" style="margin:.7rem 0;overflow-wrap:anywhere">
+      <p id="currency-target-status"></p>
+      <dl id="currency-target-results" hidden>
+        <div><dt>Offer A sending budget</dt><dd id="currency-target-a"></dd></div>
+        <div><dt>Offer B sending budget</dt><dd id="currency-target-b"></dd></div>
+      </dl>
+    </div>
+    <p class="mini-note">Required budgets include the entered fixed fee and round up to 8 decimal places. Your provider may round differently or use a different rate.</p>
     <p class="mini-note">Use fees in the sending currency and enter 0 for no fee. Only the entered rates and fees are included; receiving fees, rate changes, rounding by providers and other charges may differ. Offer inputs stay on this page until it’s closed or reloaded and are not included in scenario links.</p>
     <noscript><p>This comparison requires JavaScript.</p></noscript>
   </section>
