@@ -157,6 +157,45 @@
  function observationStale(data){
   return !!data.stale||(kind==='liquidity'?!isFreshLiquidity(data):Date.now()-Date.parse(data.observationDate)>7*86400000);
  }
+ const scanPanel=kind==='correlation'?root.querySelector('[data-correlation-scan]'):null;
+ const scanThreshold=scanPanel?.querySelector('#correlationThreshold');
+ const scanDirection=scanPanel?.querySelector('#correlationDirection');
+ const scanStatus=scanPanel?.querySelector('[data-correlation-scan-status]');
+ const scanList=scanPanel?.querySelector('[data-correlation-scan-list]');
+ function updateCorrelationScan(){
+  if(!scanThreshold||!scanDirection||!scanStatus||!scanList)return;
+  const announce=message=>{if(scanStatus.textContent!==message)scanStatus.textContent=message;};
+  scanList.replaceChildren();scanList.hidden=true;
+  const ready=last&&!observationStale(last);
+  scanThreshold.disabled=scanDirection.disabled=!ready;
+  if(!ready){
+   announce(last||refreshFailed?'No current matrix to scan. Refresh data to retry.':'Waiting for the selected observation window.');
+   return;
+  }
+  const threshold=Number(scanThreshold.value),direction=scanDirection.value;
+  if(!['0.5','0.7','0.9'].includes(scanThreshold.value)||!['both','positive','negative'].includes(direction)){
+   announce('Choose a supported threshold and direction.');return;
+  }
+  if(new Set(last.pairs).size!==last.pairs.length){
+   announce('This matrix does not identify unique pairs to scan.');return;
+  }
+  const matches=[];let measured=0,omitted=0;
+  for(let i=0;i<last.pairs.length;i++)for(let j=i+1;j<last.pairs.length;j++){
+   const value=last.matrix[i][j],mirror=last.matrix[j][i];
+   if(value===null||mirror===null||Math.abs(value-mirror)>1e-10){omitted++;continue;}
+   measured++;
+   if(Math.abs(value)<threshold||(direction==='positive'&&value<=0)||(direction==='negative'&&value>=0))continue;
+   matches.push({i,j,value});
+  }
+  matches.sort((a,b)=>Math.abs(b.value)-Math.abs(a.value)||a.i-b.i||a.j-b.j);
+  announce(`${matches.length} of ${measured} measured relationships match across ${last.observations} daily returns${omitted?`; ${omitted} unavailable or inconsistent`:''}.`+(matches.length?'':' No matches; try another filter.'));
+  for(const {i,j,value} of matches){
+   const row=document.createElement('li');
+   row.textContent=`${last.pairs[i]} / ${last.pairs[j]} · ${value<0?'−':'+'}${Math.abs(value).toFixed(3)}`;
+   scanList.append(row);
+  }
+  scanList.hidden=!matches.length;
+ }
  function updateCorrelationFocus(){
   // Older cached markup can fetch this same script without the new panel.
   if(!focusSelect||!focusStatus||!focusList)return;
@@ -216,6 +255,11 @@
   focusPanel.hidden=false;
   focusSelect.addEventListener('change',updateCorrelationFocus);
  }
+ if(scanThreshold&&scanDirection&&scanStatus&&scanList){
+  scanPanel.hidden=false;
+  scanThreshold.addEventListener('change',updateCorrelationScan);
+  scanDirection.addEventListener('change',updateCorrelationScan);
+ }
  function render(data){
   // Build the next table off-screen; a malformed response must not erase the last good one.
   const table=document.createElement('table'),caption=document.createElement('caption');
@@ -262,7 +306,7 @@
  }
  function updateStatus(){if(!last)return;const stale=observationStale(last);
  if(kind==='liquidity')updateSizeForSnapshot(last);
- else updateCorrelationFocus();
+ else {updateCorrelationFocus();updateCorrelationScan();}
  status.textContent=`${stale?'Stale data — ':''}${last.source} · ${kind==='liquidity'?'Source time '+new Date(last.observationTime).toLocaleString():'Observation window '+last.startDate+' to '+last.observationDate} · Retrieved ${new Date(last.fetchedAt).toLocaleString()}.${refreshFailed?' Refresh failed; previous observations remain.':''}`;}
  function syncSourceLink(){
   if(kind!=='liquidity')return;
@@ -285,7 +329,7 @@
   else {
    refreshFailed=false;
    status.textContent='Loading source observations…';
-   updateCorrelationFocus();
+   updateCorrelationFocus();updateCorrelationScan();
   }
   // Race the entire request (including JSON decoding), even when abort is unavailable or ignored.
   const timeout=setTimeout(()=>{const error=Error('Market observations timed out');error.name='TimeoutError';active.cancel(error);},20000);
@@ -306,7 +350,7 @@
    if(last){last.stale=true;updateStatus();}
    else {
     status.textContent='Source data is unavailable. Retry or open the source link below. No estimated values are shown.';
-    updateCorrelationFocus();
+    updateCorrelationFocus();updateCorrelationScan();
    }
   }finally{
    clearTimeout(timeout);
