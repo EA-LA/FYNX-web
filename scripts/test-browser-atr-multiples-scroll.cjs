@@ -60,9 +60,12 @@ async function run() {
         }
       }
       await page.locator('#atrValue').fill('');
-      assert.equal(await wrap.isVisible(), false, 'invalid input removes the table from navigation');
+      // Role locators exclude hidden regions; inspect the same mounted DOM node after hiding it.
+      const hiddenWrap = page.locator('#multWrap');
+      assert.equal(await hiddenWrap.count(), 1, 'the comparison region remains mounted');
+      assert.equal(await hiddenWrap.isVisible(), false, 'invalid input removes the table from navigation');
       assert.equal(await page.locator('#multScrollHelp').isVisible(), false);
-      assert.equal(await wrap.getAttribute('aria-describedby'), null);
+      assert.equal(await hiddenWrap.getAttribute('aria-describedby'), null);
       console.log(`PASS ATR multiplier columns and navigation at ${width}px${dark ? ' dark' : ''}`);
       await page.close();
     }
