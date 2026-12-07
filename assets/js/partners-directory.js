@@ -58,7 +58,9 @@
     // Keep native link behavior for new tabs/windows and already handled clicks.
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    history.pushState(null,'',link.getAttribute('href'));
+    const destination = link.getAttribute('href');
+    // Re-selecting the current category should not add a redundant Back step.
+    if (location.hash !== destination) history.pushState(null,'',destination);
     render();
     revealResults(category(), event.detail === 0);
   }));
