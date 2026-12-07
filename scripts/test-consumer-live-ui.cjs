@@ -843,7 +843,7 @@ test('Professional compares fresh runs against a page-only baseline and can repl
   edit('riskPct',2);assert.equal(panel(),null);
   await submit();
   const rows=[...panel().querySelectorAll('tbody tr')].map(tr=>[...tr.children].map(td=>td.textContent));
-  assert.equal(rows.length,3);
+  assert.equal(rows.length,5);
   assert.equal(panel().querySelector('.table-wrap').tabIndex,0);
   assert.match(rows[0][0],/Median ending equity/);
   assert.match(rows[0][3],/^\+5,201/);
@@ -1505,7 +1505,7 @@ test('Professional save keeps the current simulation comparison and its submitte
   assert.ok(panel(),'saving must not remove the simulation comparison');
   assert.match(panel().textContent,/1% risk\/trade/);
   assert.match(panel().textContent,/2% risk\/trade/);
-  assert.equal(panel().querySelectorAll('tbody tr').length,3);
+  assert.equal(panel().querySelectorAll('tbody tr').length,5);
   assert.match($('status').textContent,/Workspace saved/);
   assert.equal(h.calls.filter(d=>d.action==='run').length,1);
   assert.equal(h.calls.filter(d=>d.action==='save').length,1);
@@ -2349,5 +2349,26 @@ test('switching the copy group clears its fallback and suppresses late clipboard
   const current=copy.onclick();reject(Error('denied'));await current;
   assert.equal(field.closest('label').hidden,false);assert.equal(field.value,'SPY');
   change(group,'2');assert.equal(field.value,'');assert.equal(field.closest('label').hidden,true);
+ }finally{h.close();}
+});
+
+
+test('Professional simulation compares lower and upper ending balances without inventing missing percentiles',async()=>{
+ let result={endingEquityMedian:10000,drawdownP90:15,lossFrequency:40,endingEquityP10:0,endingEquityP90:Infinity};
+ const h=await load({user:true,tier:'pro',query:'?tool=simulation',handler:d=>d.action==='run'?{result}:undefined});
+ try{
+  const doc=h.document;
+  const submit=async()=>{doc.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));};
+  await submit();doc.querySelector('.simulation-compare button').click();
+  result={...result,endingEquityP10:3500,endingEquityP90:24000};
+  const inputsBefore=h.calls.length;
+  await submit();
+  const rows=[...doc.querySelectorAll('.simulation-compare tbody tr')].map(row=>[...row.cells].map(cell=>cell.textContent));
+  assert.deepEqual(rows.slice(3),[
+   ['Lower ending equity (P10, account currency)','0','3,500','+3,500'],
+   ['Upper ending equity (P90, account currency)','—','24,000','—']
+  ]);
+  assert.match(doc.querySelector('.simulation-compare').textContent,/middle 80% of simulated ending balances/);
+  assert.deepEqual(h.calls.slice(inputsBefore).map(call=>call.action),['run']);
  }finally{h.close();}
 });
