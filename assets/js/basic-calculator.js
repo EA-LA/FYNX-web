@@ -191,6 +191,9 @@
       button.addEventListener('click', () => press(key)); grid.append(button);
     }
     host.addEventListener('keydown', event => {
+      // Do not consume browser shortcuts, composition events or editable descendants.
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
+          event.target.closest('input, textarea, select, [contenteditable]')) return;
       if (event.target.matches('button') && ['Enter', ' '].includes(event.key)) return;
       const key = ({Enter:'=', Escape:'C', Backspace:'⌫', '*':'×', '/':'÷'})[event.key] || event.key;
       if (keys.includes(key)) { event.preventDefault(); press(key); }
