@@ -23,7 +23,7 @@ function quadrant(rs3, mom) { if (!finite(rs3) || !finite(mom)) return null; ret
 function compute(members, {group = 'industry', minMembers = 1} = {}) {
   const rows = members.filter(m => m && finite(m.price) && m.price > 0 && m.c);
   for (const m of rows) { m.r1w = periodReturn(m.c, m.price, '1W'); m.r1m = periodReturn(m.c, m.price, '1M'); m.r3m = periodReturn(m.c, m.price, '3M'); m.r6m = periodReturn(m.c, m.price, '6M'); m.r1y = periodReturn(m.c, m.price, '1Y');
-    const w = (m.c.w || []).filter(finite); m.ma10w = w.length >= 10 ? w.slice(-10).reduce((a, b) => a + b, 0) / 10 : null; const highWindow = Array.isArray(m.c.w) ? m.c.w.slice(-52) : []; m.hi52 = highWindow.length === 52 && highWindow.every(v => finite(v) && v > 0) ? Math.max(...highWindow, m.price) : null; }
+    const w = Array.isArray(m.c.w) ? m.c.w.slice(-10) : []; m.ma10w = w.length === 10 && w.every(v => finite(v) && v > 0) ? w.reduce((a, b) => a + b, 0) / 10 : null; const highWindow = Array.isArray(m.c.w) ? m.c.w.slice(-52) : []; m.hi52 = highWindow.length === 52 && highWindow.every(v => finite(v) && v > 0) ? Math.max(...highWindow, m.price) : null; }
   const bench = {r1m: weighted(rows, m => m.r1m), r3m: weighted(rows, m => m.r3m), r6m: weighted(rows, m => m.r6m), r1y: weighted(rows, m => m.r1y)};
   const by = new Map(); for (const m of rows) { const k = m[group] || 'Other'; if (!by.has(k)) by.set(k, []); by.get(k).push(m); }
   const out = [];
