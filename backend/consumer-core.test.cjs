@@ -956,3 +956,35 @@ test('paid Portfolio Stress preserves supported symbols and values through the s
  assert.deepEqual(run('portfolio',{...base,positions:reopened}),result);
  assert.deepEqual(result.rows.map(row=>row.symbol),['BRK.B','FX:EURUSD','BTC-USD','GC=F','BTC/USD']);
 });
+
+test('paid Journal excludes nonzero decimal strings that underflow instead of counting them as break-even',()=>{
+ const rows=[{pl:'1e-999'},{pl:'-1e-999'},{pl:'0e-999'},{pl:'-0.00e999'},{pl:10},{pl:-5}];
+ const r=usdAnalytics(rows);
+ assert.equal(r.trades,4);
+ assert.equal(r.excludedTrades,2);
+ assert.equal(r.breakEvenTrades,2);
+ assert.equal(r.winRate,25);
+ assert.equal(r.netPL,5);
+ const exported=run('export',{},rows);
+ assert.equal(exported.rows,6);
+ assert.ok(exported.csv.includes('"\'1e-999"'));
+ assert.ok(exported.csv.includes('"\'-1e-999"'));
+ assert.equal(exported.csv.split('\r\n')[3].split(',')[3],'"0"');
+});
+test('paid models reject underflowing nonzero decimal inputs but retain true zeros and representable subnormals',()=>{
+ const portfolio={balance:10000,shock:0,positions:[{symbol:'A',value:100}]};
+ const simulation={balance:10000,riskPct:1,winRate:0,rewardRisk:2,trades:10};
+ for(const value of ['1e-999','-1e-999','2e-324',' -0.01e-999 ']){
+  assert.throws(()=>run('portfolio',{...portfolio,shock:value}),/Shock percent/);
+  assert.throws(()=>run('portfolio',{...portfolio,positions:[{symbol:'A',value}]}),/Signed position value/);
+  assert.throws(()=>run('simulation',{...simulation,winRate:value}),/Win rate/);
+ }
+ for(const value of ['0e-999','0.000e999','-0.0e-999']){
+  assert.equal(run('portfolio',{...portfolio,shock:value}).scenarioPL,0);
+  assert.equal(run('simulation',{...simulation,winRate:value}).lossFrequency,100);
+ }
+ const tiny=usdAnalytics([{pl:'5e-324'}]);
+ assert.equal(tiny.trades,1);
+ assert.equal(tiny.winningTrades,1);
+ assert.equal(tiny.netPL,Number.MIN_VALUE);
+});
