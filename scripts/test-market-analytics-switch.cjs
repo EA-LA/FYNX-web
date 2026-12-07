@@ -419,7 +419,7 @@ test('both public market research views expose accessible share controls and cur
     assert.match(html, /data-analysis-share>/);
     assert.match(html, /data-analysis-share-status[^>]*role="status"/);
     assert.match(html, /data-analysis-share-fallback[^>]*aria-label=/);
-    const version = name === 'liquidity' ? '20261203-round-trip-spread' : '20261128-correlation-focus-1';
+    const version = name === 'liquidity' ? '20261203-round-trip-spread' : '20261207-correlation-scan-1';
     assert.ok(html.includes('market-analytics.js?v=' + version), 'script version is refreshed on the affected route');
   }
 });
