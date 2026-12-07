@@ -175,7 +175,7 @@
     }
     .panel-grid{
       display:grid;
-      grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+      grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));
       gap:1.25rem;
       margin-top:1.25rem;
     }
@@ -185,20 +185,43 @@
       border-radius:18px;
       padding:1.25rem 1.25rem 1.4rem;
       backdrop-filter:blur(10px);
-      min-height:180px;
+      display:flex;
+      flex-direction:column;
+      align-items:flex-start;
+      min-height:0;
+      gap:.75rem;
       transition:background .25s ease,border-color .25s ease;
     }
     .panel h2{
       font-size:1.2rem;
-      margin-bottom:.5rem;
+      margin-bottom:0;
       color:var(--text-strong);
       transition:color .25s ease;
     }
     .panel .muted{
       color:var(--text-muted);
       font-size:.98rem;
+      line-height:1.6;
+      overflow-wrap:anywhere;
       transition:color .25s ease;
     }
+    .panel .forex-tool-link{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-height:44px;
+      max-width:100%;
+      margin-top:auto;
+      padding:.65rem .9rem;
+      border:1px solid var(--border);
+      font-weight:600;
+      text-decoration:none;
+      text-align:center;
+      white-space:normal;
+      overflow-wrap:anywhere;
+    }
+    .panel .forex-tool-link:hover{text-decoration:underline}
+    .panel .forex-tool-link:focus-visible{outline:2px solid var(--fynx-accent);outline-offset:3px}
     .hint{
       margin-top:1.2rem;
       color:var(--text-soft);
@@ -277,11 +300,13 @@
       <div class="panel-grid">
         <div class="panel">
           <h2>Position size</h2>
-          <div class="muted"><a class="btn" href="position-size">Open position size calculator ↗︎</a></div>
+          <p class="muted">Estimate trade size from your account balance, risk and stop distance.</p>
+          <a class="btn forex-tool-link" href="position-size">Open position size calculator</a>
         </div>
         <div class="panel">
           <h2>Pip value</h2>
-          <div class="muted"><a class="btn" href="pip">Open pip calculator ↗︎</a></div>
+          <p class="muted">Estimate the value of a pip for your currency pair, position size and account currency.</p>
+          <a class="btn forex-tool-link" href="pip">Open pip calculator</a>
         </div>
       </div>
 
