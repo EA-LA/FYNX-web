@@ -596,16 +596,19 @@ test('Professional simulation counts exact 10% drawdown breaches and does not fa
  const one=run('simulation',args);
  assert.equal(one.pathsReachingTenPercentDrawdown,'100%');
  assert.equal(one.firstTenPercentDrawdownRecovery,'0% (0 of 500)');
+ assert.equal(one.medianDrawdownRecoveryTime,null);
  for(const control of [{...args,riskPct:9.9999},{...args,winRate:100}]){
   const result=run('simulation',control);
   assert.equal(result.pathsReachingTenPercentDrawdown,'0%');
   assert.equal(result.firstTenPercentDrawdownRecovery,'Not applicable (no paths reached 10%)');
+  assert.equal(result.medianDrawdownRecoveryTime,null);
  }
 });
 
 test('Professional simulation measures first-crossing recovery before the horizon, even if the path falls again',()=>{
  const args={balance:10000,riskPct:10,winRate:50,rewardRisk:10/9,trades:12};
  let seed=123456789n,crossed=0,recovered=0,recoveredThenFell=0,recoveredAtEquality=0;
+ const elapsed=[];
  for(let n=0;n<500;n++){
   const equity=[args.balance];
   for(let t=0;t<args.trades;t++){
@@ -619,7 +622,7 @@ test('Professional simulation measures first-crossing recovery before the horizo
   const target=peaks[crossing];
   const next=equity.findIndex((v,i)=>i>crossing&&v/target>=1-1e-12);
   if(next===-1)continue;
-  recovered++;
+  recovered++; elapsed.push(next-crossing);
   if(Math.abs(equity[next]/target-1)<=1e-12)recoveredAtEquality++;
   if(equity.at(-1)<target&&equity.some((v,i)=>i>next&&(peaks[i]-v)/peaks[i]*100>=10-1e-9))recoveredThenFell++;
  }
@@ -628,6 +631,12 @@ test('Professional simulation measures first-crossing recovery before the horizo
  assert.deepEqual([recovered,crossed],[374,500]);
  const r=run('simulation',args);
  assert.equal(r.firstTenPercentDrawdownRecovery,'74.8% (374 of 500)');
+ elapsed.sort((a,b)=>a-b);
+ const mid=(elapsed.length-1)/2, median=(elapsed[Math.floor(mid)]+elapsed[Math.ceil(mid)])/2;
+ assert.equal(r.medianDrawdownRecoveryTime,median+' '+(median===1?'trade':'trades'));
+ const immediate=run('simulation',{...args,trades:2});
+ assert.equal(immediate.medianDrawdownRecoveryTime,'1 trade');
+ assert.match(r.notice,/median drawdown recovery time.*after the first 10% crossing.*only paths that recovered/i);
  assert.match(r.notice,/only paths that reached 10% drawdown.*first crossing within the selected trades per path/);
  const partial=run('simulation',{balance:10000,riskPct:1,winRate:45,rewardRisk:2,trades:100});
  assert.equal(partial.pathsReachingTenPercentDrawdown,'19.4%');
@@ -987,4 +996,12 @@ test('paid models reject underflowing nonzero decimal inputs but retain true zer
  assert.equal(tiny.trades,1);
  assert.equal(tiny.winningTrades,1);
  assert.equal(tiny.netPL,Number.MIN_VALUE);
+});
+
+test('Professional simulation averages the middle recovery times without including unrecovered paths',()=>{
+ // Independently replayed fixture: 37 paths crossed; the 12 recovery durations
+ // sort to [9,10,14,14,16,18,19,21,21,23,30,31] trades after the first crossing.
+ const result=run('simulation',{balance:10000,riskPct:1,winRate:50,rewardRisk:1.5,trades:50});
+ assert.equal(result.firstTenPercentDrawdownRecovery,'32.4% (12 of 37)');
+ assert.equal(result.medianDrawdownRecoveryTime,'18.5 trades');
 });
