@@ -123,3 +123,39 @@ test('scheduled coupon and principal cash flows are independent of market yield'
   near(zero.totalCoupons, 0);
   near(zero.totalCashFlows, 1000);
 });
+
+test('near-par bonds retain the actual premium or discount classification', () => {
+  for (const freq of [1, 2, 4, 12]) {
+    for (const [coupon, yieldPct, expected] of [[5, 5.0001, 'discount'], [5.0001, 5, 'premium'], [5, 5, 'par']]) {
+      const r = analyse(bond(1000, coupon, 1, freq, yieldPct));
+      assert.ok(Math.abs(r.diff) < 0.005);
+      assert.equal(r.vsFace, expected);
+    }
+  }
+});
+test('near-par results explain unequal rates without presenting a zero-dollar premium or discount', () => {
+  const { runInNewContext } = require('node:vm');
+  const source = readFileSync(require.resolve('../assets/js/bond-price.js'), 'utf8');
+  const element = (value = '') => ({ value, hidden: false, textContent: '', events: {},
+    addEventListener(name, fn) { this.events[name] = fn; }, querySelectorAll() { return []; }, appendChild() {} });
+  const ids = Object.fromEntries(['bondBox','bondStatus','bondResult','bondBody','bondNote','bondFace','bondCoupon','bondYears','bondFreq','bondYield','bondPrice','bondPctFace','bondVsFace','bondCurrent'].map(id => [id, element()]));
+  for (const [id, value] of Object.entries({ bondFace: '1000', bondCoupon: '5', bondYears: '1', bondFreq: '2', bondYield: '5.0001' })) ids[id].value = value;
+  const document = { readyState: 'complete', getElementById(id) { return ids[id] || null; }, createElement() { return element(); } };
+  runInNewContext(source, { document, self: {} });
+  assert.equal(ids.bondResult.hidden, false);
+  assert.equal(ids.bondPrice.textContent, '$1,000.00');
+  assert.equal(ids.bondVsFace.textContent, 'Discount of less than $0.01');
+  assert.match(ids.bondNote.textContent, /market yield is above the coupon rate/);
+  ids.bondYield.value = '4.9999'; ids.bondBox.events.input();
+  assert.equal(ids.bondVsFace.textContent, 'Premium of less than $0.01');
+  assert.match(ids.bondNote.textContent, /coupon rate is above the market yield/);
+  ids.bondYield.value = '5'; ids.bondBox.events.input();
+  assert.equal(ids.bondVsFace.textContent, 'At par');
+  assert.match(ids.bondNote.textContent, /coupon rate equals the market yield/);
+  ids.bondYield.value = '6'; ids.bondBox.events.input();
+  assert.match(ids.bondVsFace.textContent, /^Discount of \$[1-9]/);
+  ids.bondYield.value = 'bad'; ids.bondBox.events.input();
+  assert.equal(ids.bondResult.hidden, true);
+  ids.bondYield.value = '5'; ids.bondBox.events.input();
+  assert.equal(ids.bondResult.hidden, false);
+});
