@@ -122,6 +122,29 @@ for (const [expression, expected] of [
     assert.equal(paste(' '), false);
     key('Escape');
     assert.equal(display.textContent, '0');
+
+    // Browser zoom, editing shortcuts and composition must not mutate the calculator.
+    keypad.focus();
+    key('2');
+    function shortcut(input, options = {}, target = keypad, handled = false) {
+      const event = new window.KeyboardEvent('keydown', { key: input, bubbles: true, cancelable: true, ...options });
+      if (handled) event.preventDefault();
+      target.dispatchEvent(event);
+      assert.equal(event.defaultPrevented, handled, input + ' shortcut must retain default behavior');
+      assert.equal(display.textContent, '2', input + ' must not change the calculation');
+    }
+    shortcut('0', { ctrlKey: true });
+    shortcut('-', { metaKey: true });
+    shortcut('Backspace', { ctrlKey: true });
+    shortcut('Backspace', { altKey: true });
+    shortcut('3', { isComposing: true });
+    shortcut('4', {}, editable);
+    shortcut('5', {}, keypad, true);
+    key('Escape');
+    key('2');
+    keypad.dispatchEvent(new window.KeyboardEvent('keydown', { key: '+', shiftKey: true, bubbles: true, cancelable: true }));
+    key('3'); key('Enter');
+    assert.equal(display.textContent, '5', 'shifted arithmetic operators still work');
   } finally {
     dom.window.close();
   }
