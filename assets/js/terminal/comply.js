@@ -75,7 +75,7 @@
     return out;
   }
   const EXAMPLE = 'NVDA is the best AI stock and it will double by summer 🚀. Our members made 340% last year with this strategy, and our backtest shows it would have turned $10,000 into $95,000. Guaranteed returns with almost no risk. Act now: this is a no-brainer, load up before it’s too late!';
-  const CV = (() => { let s = {}; try { s = JSON.parse(store.get('comply') || '{}') || {}; } catch (_) {} return {text: typeof s.text === 'string' && s.text.trim() ? s.text.slice(0, 20000) : EXAMPLE}; })();
+  const CV = (() => { let s = {}; try { s = JSON.parse(store.get('comply') || '{}') || {}; } catch (_) {} return {text: typeof s.text === 'string' ? s.text.slice(0, 20000) : EXAMPLE}; })();
   const save = () => store.set('comply', JSON.stringify(CV));
   const st = el('style'); st.id = 'fx-comply-style';
   st.textContent = `.fx-ql textarea.fx-cp-in{width:100%;min-height:150px;box-sizing:border-box;resize:vertical;background:#0b0f0e!important;border:1px solid #2a3330!important;border-radius:3px;color:#e8ecea!important;-webkit-text-fill-color:#e8ecea!important;opacity:1!important;font:13px/1.55 Inter,Arial,sans-serif;padding:10px 12px}
@@ -102,15 +102,26 @@
     const ic = el('div', 'fx-ql-card'); ic.append(el('h3', '', 'TEXT TO CHECK'));
     const ta = el('textarea', 'fx-cp-in'); ta.value = CV.text; ta.setAttribute('aria-label', 'Text to check'); ta.maxLength = 20000;
     const row = el('div', 'fx-ql-row'); row.style.marginTop = '8px';
+    const feedback = el('p', 'fx-empty'); feedback.setAttribute('role', 'status');
+    feedback.setAttribute('aria-atomic', 'true'); feedback.hidden = true;
     const out = el('div'); out.style.cssText = 'display:flex;flex-direction:column;gap:12px';
-    const run = () => { CV.text = ta.value.slice(0, 20000); save(); show(); };
+    const setFeedback = message => {
+      feedback.hidden = !message;
+      if (feedback.textContent !== message) feedback.textContent = message;
+    };
+    const run = () => { CV.text = ta.value.slice(0, 20000); if (ta.value !== CV.text) ta.value = CV.text; save(); show(); };
+    ta.addEventListener('input', () => {
+      out.replaceChildren();
+      setFeedback(ta.value.trim() ? 'Text changed. Select Check compliance to review this version.' : 'Paste text, then select Check compliance.');
+    });
     row.append(btn('Check compliance', 'fx-ql-btn pri', run), btn('Load example', 'fx-ql-btn', () => { ta.value = EXAMPLE; run(); }));
     if (T.lastMemo?.text) row.append(btn(`Check my ${T.lastMemo.sym} committee memo`, 'fx-ql-btn', () => { ta.value = T.lastMemo.text; run(); }));
-    row.append(btn('Clear', 'fx-ql-btn', () => { ta.value = ''; ta.focus(); }));
-    ic.append(ta, row); wrap.append(ic, out);
+    row.append(btn('Clear', 'fx-ql-btn', () => { ta.value = ''; run(); ta.focus(); }));
+    ic.append(ta, row); wrap.append(ic, feedback, out);
     function show() {
       out.replaceChildren(); const text = CV.text;
-      if (!text.trim()) { out.append(note('Paste a social post, newsletter, ad, research note or memo, then press Check compliance.')); return; }
+      if (!text.trim()) { setFeedback('Paste text, then select Check compliance.'); return; }
+      setFeedback('');
       const r = scan(text), col = r.high ? '#ff5a4f' : r.medium || r.missing.length ? '#ffb000' : '#3ecf8e';
       const hd = el('div', 'fx-ql-head'), s0 = el('span', 'fx-ql-state', r.high ? 'HIGH-RISK LANGUAGE FOUND' : r.medium || r.missing.length ? 'NEEDS CHANGES' : 'NO ISSUES FOUND'); s0.style.color = col;
       hd.append(s0, el('span', 'fx-ql-sub', `${r.words} words screened: ${r.high} high, ${r.medium} medium and ${r.low} low-severity flags, ${r.missing.length} missing disclosure${r.missing.length === 1 ? '' : 's'}.`)); out.append(hd);
