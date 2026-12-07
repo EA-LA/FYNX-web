@@ -112,6 +112,15 @@
       down: impact(key, -1), up: impact(key, 1)
     }));
   }
+  // The scenario uses the same net debt and share count as the base case,
+  // so only these two present-value components can change equity per share.
+  function customDcfBridge(base, current, shares) {
+    if (!finite(shares) || shares <= 0 || ![base?.pvForecast, base?.pvTv, current?.pvForecast, current?.pvTv].every(finite)) return null;
+    const forecast = (current.pvForecast - base.pvForecast) / shares;
+    const terminal = (current.pvTv - base.pvTv) / shares;
+    const total = forecast + terminal;
+    return [forecast, terminal, total].every(finite) ? {forecast, terminal, total} : null;
+  }
   // Growth the current price implies (base margin, WACC and terminal rate), by bisection.
   function impliedGrowth(base, price) {
     let lo = -0.3, hi = 0.8; const f = g => dcf({...base, g0: g}).perShare - price;
@@ -226,6 +235,20 @@
     }
     return [note('Each cell changes just one input by 1 percentage point. It shows the change in modeled value per share versus this calculated custom scenario, not a forecast.'), display];
   }
+  function customBridgeOutput(change) {
+    if (!change) return [note('The change from the base case could not be calculated from the available filings.')];
+    const number = new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD', signDisplay: 'exceptZero'});
+    const list = el('ul');
+    list.setAttribute('aria-label', 'Value change per share');
+    for (const [label, value] of [
+      ['Projected cash flows', change.forecast], ['Terminal value', change.terminal], ['Total change from the base case', change.total]
+    ]) {
+      const row = el('li', '', label + ': ');
+      row.append(el('strong', '', number.format(value)));
+      list.append(row);
+    }
+    return [note('Custom scenario minus the base case, in dollars per share. Net debt and share count stay fixed. The total is rounded after adding the unrounded changes.'), list];
+  }
   function customDcfCard(r) {
     const base = r.sc.cases.base;
     const form = el('form', 'fx-an-scenario'), fields = el('div', 'fx-an-scenario-fields');
@@ -240,9 +263,13 @@
     driverSummary.style.cssText = summary.style.cssText;
     drivers.style.minWidth = '0';
     drivers.append(driverSummary, impacts);
+    const bridge = el('details'), bridgeSummary = el('summary', '', 'Explain the change from the base case'), bridgeBody = el('div');
+    bridgeSummary.style.cssText = summary.style.cssText;
+    bridge.style.minWidth = '0';
+    bridge.append(bridgeSummary, bridgeBody);
     const clear = () => {
-      details.hidden = drivers.hidden = true;
-      projection.replaceChildren(); impacts.replaceChildren();
+      details.hidden = drivers.hidden = bridge.hidden = true;
+      projection.replaceChildren(); impacts.replaceChildren(); bridgeBody.replaceChildren();
     };
     result.setAttribute('role', 'status');
     result.setAttribute('aria-atomic', 'true');
@@ -263,6 +290,7 @@
       result.textContent = `Modeled value per share: ${modeled}${compared}.`;
       projection.replaceChildren(...customProjection(calc.result)); details.hidden = false;
       impacts.replaceChildren(...customDriverTable(base, values, calc.result)); drivers.hidden = false;
+      bridgeBody.replaceChildren(...customBridgeOutput(customDcfBridge(base, calc.result, base.shares))); bridge.hidden = false;
     };
     const run = el('button', 'fx-ql-btn pri', 'Calculate scenario'); run.type = 'submit';
     const reset = el('button', 'fx-ql-btn', 'Reset to base case'); reset.type = 'button';
@@ -271,7 +299,7 @@
     });
     form.addEventListener('input', () => { clear(); result.textContent = 'Assumptions changed. Calculate to update the modeled value.'; });
     form.addEventListener('submit', e => { e.preventDefault(); update(); });
-    actions.append(run, reset); form.append(fields, actions, result, details, drivers);
+    actions.append(run, reset); form.append(fields, actions, result, bridge, details, drivers);
     update();
     return card('CUSTOM DCF SCENARIO', note('Starts with this company’s base-case assumptions. Changes apply only here, not to the standard cases, charts or saved data.'), form);
   }
@@ -500,5 +528,5 @@
     T.PAGE_NAMES.push('VALUE', 'DCF', 'COMPS', 'COMMITTEE', 'MEMO', 'AGENTS');
   }
   const grp = T.EXTRA_GROUPS.find(g => g[0] === 'AI lab'); if (grp) grp[1].push('committee'); else T.EXTRA_GROUPS.push(['AI lab', ['committee']]);
-  T.Analyst = {profile, committeeInputs, dcf, customDcf, customDcfDrivers, impliedGrowth, lbo, scenarios, betaOf, headlineTone, technicals, committee, memoText};
+  T.Analyst = {profile, committeeInputs, dcf, customDcf, customDcfDrivers, customDcfBridge, impliedGrowth, lbo, scenarios, betaOf, headlineTone, technicals, committee, memoText};
 });
