@@ -38,7 +38,14 @@
 
   /* --- drawing helpers ------------------------------------------------------------------------- */
   // Colour scale: ±3 % (or ±3σ) is full intensity. Green up, red down, neutral grey for flat.
-  const heat = (v, full = 3) => { if (!finite(v)) return '#1b2420'; const a = Math.min(1, Math.abs(v) / full); return v >= 0 ? `rgb(${Math.round(24 + a * 6)},${Math.round(52 + a * 108)},${Math.round(40 + a * 38)})` : `rgb(${Math.round(56 + a * 158)},${Math.round(36 + a * 22)},${Math.round(36 + a * 16)})`; };
+  const heat = (v, full = 3) => { if (!finite(v)) return '#1b2420'; if (v === 0) return '#4b5353'; const a = Math.min(1, Math.abs(v) / full); return v >= 0 ? `rgb(${Math.round(24 + a * 6)},${Math.round(52 + a * 108)},${Math.round(40 + a * 38)})` : `rgb(${Math.round(56 + a * 158)},${Math.round(36 + a * 22)},${Math.round(36 + a * 16)})`; };
+  const breadth = moves => {
+    const count = {up: 0, flat: 0, down: 0};
+    for (const move of moves) {
+      if (finite(move)) count[move > 0 ? 'up' : move < 0 ? 'down' : 'flat']++;
+    }
+    return count;
+  };
   const pct = v => finite(v) ? signed(v, Math.abs(v) >= 10 ? 1 : 2, '%') : '—';
   // Squarified treemap (Bruls, Huizing, van Wijk). items: [{value, ...}] → [{x, y, w, h, item}]
   function squarify(items, x, y, w, h) {
@@ -126,9 +133,10 @@
     const d = await loadScan(); if (!host.isConnected) return; host.replaceChildren();
     const list = stocks(d).filter(s => s.themes.includes('ai')).slice(0, large ? 60 : 36);
     if (!list.length) return host.append(el('p', 'fx-empty', 'The scanner universe is being published; the AI map appears when it is ready.'));
-    const capSum = list.reduce((a, b) => a + b.cap, 0), wavg = list.reduce((a, b) => a + b.chg * b.cap, 0) / capSum, up = list.filter(s => s.chg > 0).length;
+    const capSum = list.reduce((a, b) => a + b.cap, 0), wavg = list.reduce((a, b) => a + b.chg * b.cap, 0) / capSum;
+    const {up, flat, down} = breadth(list.map(s => s.chg));
     setText('n-aimap', `${big(capSum)} · ${pct(wavg)} wtd`);
-    const head = el('div', 'hm-kpis'); [['AI BASKET', big(capSum)], ['WEIGHTED MOVE', pct(wavg)], ['UP / DOWN', `${up} / ${list.length - up}`], ['LEADER', `${list.slice().sort((a, b) => b.chg - a.chg)[0].sym} ${pct(list.slice().sort((a, b) => b.chg - a.chg)[0].chg)}`]].forEach(([k, v]) => { const x = el('div'); x.append(el('span', '', k), el('b', k === 'WEIGHTED MOVE' ? (wavg >= 0 ? 'fx-up' : 'fx-down') : '', v)); head.append(x); });
+    const head = el('div', 'hm-kpis'); [['AI BASKET', big(capSum)], ['WEIGHTED MOVE', pct(wavg)], ['UP / FLAT / DOWN', `${up} / ${flat} / ${down}`], ['LEADER', `${list.slice().sort((a, b) => b.chg - a.chg)[0].sym} ${pct(list.slice().sort((a, b) => b.chg - a.chg)[0].chg)}`]].forEach(([k, v]) => { const x = el('div'); x.append(el('span', '', k), el('b', k === 'WEIGHTED MOVE' ? (wavg >= 0 ? 'fx-up' : 'fx-down') : '', v)); head.append(x); });
     if (large) host.append(head);
     const box = stage(host, large ? (innerWidth < 700 ? 440 : 560) : 0); box.classList.add('hm-fill');
     onResize(box, ({w, h}) => {
@@ -186,8 +194,8 @@
     const mode = store.get('hm-fut-mode') === 'sigma' ? 'sigma' : 'pct';
     const rows = COMPLEX.map(([g, label]) => ({label, ids: universe([g]).filter(id => finite(quoteFor(id)?.changePercent))})).filter(r => r.ids.length);
     if (!rows.length) return host.append(el('p', 'fx-empty', 'Waiting for futures quotes…'));
-    const all = rows.flatMap(r => r.ids), up = all.filter(id => quoteFor(id).changePercent > 0).length;
-    setText('n-futmap', `${up} up · ${all.length - up} down`);
+    const {up, flat, down} = breadth(rows.flatMap(r => r.ids.map(id => quoteFor(id).changePercent)));
+    setText('n-futmap', `${up} up · ${flat} flat · ${down} down`);
     const tabsRow = el('div', 'hm-tabs'); for (const [k, l] of [['pct', 'Move %'], ['sigma', 'Vs normal (σ)']]) { const b = btn(l, 'fx-chip' + (mode === k ? ' hm-on' : ''), () => { store.set('hm-fut-mode', k); host.replaceChildren(); futMap(host, {big: large}); }); b.setAttribute('aria-pressed', String(mode === k)); tabsRow.append(b); }
     host.append(tabsRow);
     const grid = el('div', 'hm-fut' + (large ? ' hm-fut-lg' : ''));
