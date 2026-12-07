@@ -41,6 +41,9 @@
   }
   function renderStep() {
     const host = $('wlSteps'); host.replaceChildren();
+    host.setAttribute('role', 'tabpanel');
+    host.setAttribute('aria-labelledby', 'wlStepTab' + step);
+    host.tabIndex = 0;
     const [title, text, cta, href, tag] = steps[step];
     const d = document.createElement('div'); d.className = 'wl-step';
     const num = document.createElement('div'); num.className = 'num'; const nb = document.createElement('b'); nb.textContent = String(step + 1).padStart(2, '0'); num.append(nb, '/' + String(steps.length).padStart(2, '0'));
@@ -52,7 +55,7 @@
     body.append(t, h, p, a); d.append(num, body); host.append(d);
     $('wlDots').querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', i === step); b.setAttribute('aria-selected', String(i === step)); b.tabIndex = i === step ? 0 : -1; });
     $('wlPrev').disabled = step === 0;
-    $('wlNext').textContent = step === steps.length - 1 ? 'Open your Terminal →' : 'Next →';
+    $('wlNext').textContent = step === steps.length - 1 ? $('wlStart').textContent : 'Next →';
   }
   function paintMembership(membership) {
     const owner = membership.tier === 'pro' && membership.owner === true;
@@ -73,9 +76,11 @@
     const perks = $('wlPerks'); perks.replaceChildren();
     P.PERKS[tier].forEach((x, i) => { const li = document.createElement('li'); li.textContent = x; li.style.animationDelay = (i * 90) + 'ms'; perks.append(li); });
     $('wlStart').href = tier === 'starter' ? '/pro?tool=analytics#workbench' : tier === 'pro' ? '/terminal?desk=strategy' : '/terminal?desk=quant';
+    $('wlStart').textContent = tier === 'starter' ? 'Open your Pro workspace →' : 'Open your Terminal →';
     steps = TOURS[tier]; step = 0;
     const dots = $('wlDots'); dots.replaceChildren();
-    steps.forEach((_, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-label', 'Tour step ' + (i + 1)); b.addEventListener('click', () => { step = i; renderStep(); }); dots.append(b); });
+    dots.setAttribute('aria-label', 'Membership tour steps');
+    steps.forEach(([title], i) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'wlStepTab' + i; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'wlSteps'); b.setAttribute('aria-label', 'Tour step ' + (i + 1) + ': ' + title); b.addEventListener('click', () => { step = i; renderStep(); }); dots.append(b); });
     renderStep();
     try { localStorage.setItem('fynx.welcome.seen', tier); } catch (_) {}
   }
