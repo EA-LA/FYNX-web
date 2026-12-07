@@ -49,6 +49,10 @@ function setup(kind = 'liquidity', { search = '', clipboard, abortSupported = tr
     '[data-correlation-focus-status]': focusStatus,
     '[data-correlation-focus-list]': focusMarkup === 'partial' ? null : focusList
   }[name] || null);
+  const scanPanel=element('section'), scanThreshold=element('select'), scanDirection=element('select'), scanStatus=element('p'), scanList=element('ol');
+  scanPanel.hidden=true;scanThreshold.value='0.7';scanDirection.value='both';
+  scanThreshold.disabled=scanDirection.disabled=true;
+  scanPanel.querySelector=name=>({'#correlationThreshold':scanThreshold,'#correlationDirection':scanDirection,'[data-correlation-scan-status]':scanStatus,'[data-correlation-scan-list]':scanList}[name]||null);
   link.href = 'https://www.coinbase.com/advanced-trade/spot/BTC-USD';
   const root = {
     dataset: { marketAnalysis: kind },
@@ -59,6 +63,7 @@ function setup(kind = 'liquidity', { search = '', clipboard, abortSupported = tr
         '[data-analysis-share]': shareButton, '[data-analysis-share-status]': shareStatus,
         '[data-analysis-share-fallback]': shareFallback,
         '[data-liquidity-size]': kind === 'liquidity' ? sizeForm : null,
+        '[data-correlation-scan]': kind === 'correlation' && focusMarkup !== 'old' ? scanPanel : null,
         '[data-correlation-focus]': kind === 'correlation' && focusMarkup !== 'old' ? focusPanel : null
       }[name] || null;
     }
@@ -94,7 +99,7 @@ function setup(kind = 'liquidity', { search = '', clipboard, abortSupported = tr
   vm.runInNewContext(source, context, { filename: 'market-analytics.js' });
   return { select, button, status, output, link, shareButton, shareStatus, shareFallback, calls, intervals, reports, timeouts,
     sizeForm, sizeInput, sizeSide, sizeLabel, sizeResult, roundTripNote, checkSize: () => sizeForm.trigger('submit', { preventDefault(){} }),
-    focusPanel, focusSelect, focusStatus, focusList };
+    focusPanel, focusSelect, focusStatus, focusList, scanPanel, scanThreshold, scanDirection, scanStatus, scanList };
 }
 
 function sample(product = 'BTC-USD') {
@@ -751,4 +756,46 @@ test('old liquidity markup and correlation never expose the third mode', async (
   const c=setup('correlation');
   assert.equal(c.sizeSide.children.length,0);
   assert.equal(c.roundTripNote.hidden,true);
+});
+
+function scanFixture(observations=30){
+  return {...correlation(observations),pairs:['EURUSD','GBPUSD','USDJPY','AUDUSD'],
+    matrix:[[1,.85,-.95,null],[.85,1,.7,.6999],[-.95,.7,1,-.2],[null,.6999,-.2,1]]};
+}
+test('global correlation scan filters distinct relationships without another fetch', async()=>{
+  const h=setup('correlation');
+  assert.equal(h.scanPanel.hidden,false);
+  assert.equal(h.scanThreshold.disabled,true);
+  await settle(h.calls[0],scanFixture());
+  assert.equal(h.scanThreshold.disabled,false);
+  assert.match(h.scanStatus.textContent,/3 of 5 measured relationships.*1 unavailable/);
+  assert.deepEqual(h.scanList.children.map(x=>x.textContent),['EURUSD / USDJPY · −0.950','EURUSD / GBPUSD · +0.850','GBPUSD / USDJPY · +0.700']);
+  h.scanDirection.value='positive';await h.scanDirection.trigger('change');
+  assert.equal(h.scanList.children.length,2);
+  h.scanThreshold.value='0.9';await h.scanThreshold.trigger('change');
+  assert.equal(h.scanList.hidden,true);assert.match(h.scanStatus.textContent,/No matches/);
+  h.scanDirection.value='negative';await h.scanDirection.trigger('change');
+  assert.equal(h.scanList.children.length,1);
+  assert.equal(h.calls.length,1);
+});
+test('global scan clears stale results, preserves filters and excludes inconsistent coefficients',async()=>{
+  const h=setup('correlation');await settle(h.calls[0],scanFixture());
+  h.scanDirection.value='negative';await h.scanDirection.trigger('change');
+  h.select.value='60';h.select.trigger('change');
+  assert.equal(h.scanList.hidden,true);assert.equal(h.scanThreshold.disabled,true);
+  const data=scanFixture(60);data.matrix[2][0]=-.8;
+  await settle(h.calls[1],data);
+  assert.equal(h.scanDirection.value,'negative');
+  assert.match(h.scanStatus.textContent,/0 of 4 measured.*2 unavailable/);
+  h.button.trigger('click');await fail(h.calls[2]);
+  assert.equal(h.scanList.hidden,true);assert.equal(h.scanThreshold.disabled,true);
+  assert.match(h.scanStatus.textContent,/No current matrix/);
+  assert.equal(h.output.children.length,1);
+});
+test('global scan rejects duplicate symbols and supports older markup',async()=>{
+  const h=setup('correlation');const data=scanFixture();data.pairs[1]=data.pairs[0];
+  await settle(h.calls[0],data);
+  assert.equal(h.scanList.hidden,true);assert.match(h.scanStatus.textContent,/unique pairs/);
+  const old=setup('correlation',{focusMarkup:'old'});await settle(old.calls[0],scanFixture());
+  assert.equal(old.scanPanel.hidden,true);assert.equal(old.output.children.length,1);
 });
