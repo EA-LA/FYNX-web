@@ -34,6 +34,27 @@ const st = gb.trades.find(t => t.why === 'stop' && t.exitI === k + 2); ok(st && 
 const ls = S.backtest(B, S.parseRules('Buy when roc(10) > 0. Short when roc(10) < 0.'), {feeBps: 0, slipBps: 0, sizing: 'full', allowShort: true, ann: 252});
 ok(ls.trades.some(t => t.side < 0) && ls.trades.some(t => t.side > 0), 'long and short trades both occur');
 const perf = S.perf(bt.eq, bt.start, N - 1, 252); ok(perf && perf.psr > 0.9 && perf.mdd <= 0, 'perf + PSR computed: ' + perf.psr.toFixed(3));
+if (typeof S.backtestSlippageStress !== 'function') ok(false, 'BTEST exposes the local slippage stress comparison');
+else {
+  const R = S.parseRules('Buy when close > 0. Max hold 5 days.');
+  const opt = {feeBps: 1, slipBps: 2, sizing: 'full', allowShort: false, ann: 252};
+  const baseline = S.backtest(B, R, opt), independent = S.backtest(B, R, {...opt, slipBps: 12});
+  const cut = 280, end = B.c.length - 1, snapshot = Array.from(baseline.eq);
+  const result = S.backtestSlippageStress(B, R, opt, baseline.eq, cut, end);
+  ok(Math.abs(result.base - (baseline.eq[end] / baseline.eq[cut] - 1)) < 1e-12 &&
+    Math.abs(result.stressed - (independent.eq[end] / independent.eq[cut] - 1)) < 1e-12,
+    'stress uses the same completed backtest, rules and cut with only 10 added bp of slippage per fill');
+  ok(result.stressed < result.base && opt.slipBps === 2 && baseline.eq.every((v,i)=>Object.is(v,snapshot[i])),
+    'higher simulated friction reduces this active test result without changing settings or original equity');
+  const noTrades = S.parseRules('Buy when close < 0');
+  const flat = S.backtest(B, noTrades, opt);
+  const neutral = S.backtestSlippageStress(B, noTrades, opt, flat.eq, cut, end);
+  ok(neutral.base === 0 && neutral.stressed === 0, 'no trades carry no artificial slippage drag');
+  const invalid = Float64Array.from(baseline.eq); invalid[cut] = 0;
+  ok(S.backtestSlippageStress(B, R, opt, invalid, cut, end) === null &&
+    S.backtestSlippageStress(B, R, {...opt, slipBps:-2}, baseline.eq, cut, end) === null,
+    'unusable or nonphysical comparison yields no invented result');
+}
 // Evidence is confined to the existing out-of-sample split and matches its max drawdown.
 const curve = [20, 200, 50, 100, 120, 120, 90, 95, 120, 150, 121, 152];
 const worst = S.worstDrawdownEpisode(curve, 3, 11).episode;

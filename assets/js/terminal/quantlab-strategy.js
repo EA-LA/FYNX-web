@@ -317,14 +317,46 @@
     const B = await loadBars(BV.sym, BV.tf);
     if (!B?.c?.length || B.c.length < 260) throw new Error(`Not enough ${BV.tf === '1h' ? 'hourly' : 'daily'} history for ${BV.sym}.`);
     if (!B.o) throw new Error('This data source has no open/high/low prices yet. Try again after the update deploys.');
-    const ann = annFor(B, BV.sym), res = backtest(B, R, {feeBps: BV.feeBps, slipBps: BV.slipBps, sizing: BV.sizing, volTarget: 0.15, maxLev: 1.5, ann, allowShort: BV.allowShort});
+    const ann = annFor(B, BV.sym);
+    const options = {feeBps: BV.feeBps, slipBps: BV.slipBps, sizing: BV.sizing, volTarget: 0.15, maxLev: 1.5, ann, allowShort: BV.allowShort};
+    const res = backtest(B, R, options);
     const N = B.c.length, s0 = res.start, cut = Math.floor(s0 + (N - 1 - s0) * BV.split);
     const bh = Float64Array.from(B.c, (v, i) => i < s0 ? NaN : v / B.c[s0]);
     const closed = res.trades.filter(t => !t.open), wins = closed.filter(t => t.ret > 0), losses = closed.filter(t => t.ret <= 0);
     const gp = wins.reduce((a, t) => a + t.ret, 0), gl = -losses.reduce((a, t) => a + t.ret, 0);
     let inMkt = 0; for (let i = s0; i < N; i++) if (res.pos[i]) inMkt++;
-    return {R, B, res, ann, N, s0, cut, bh, sig: significance(res.eq, bh, res.pos, s0, N - 1, ann), all: perf(res.eq, s0, N - 1, ann), is: perf(res.eq, s0, cut, ann), oos: perf(res.eq, cut, N - 1, ann), bhAll: perf(bh, s0, N - 1, ann), bhOos: perf(bh, cut, N - 1, ann),
+    return {R, B, res, options, ann, N, s0, cut, bh, sig: significance(res.eq, bh, res.pos, s0, N - 1, ann), all: perf(res.eq, s0, N - 1, ann), is: perf(res.eq, s0, cut, ann), oos: perf(res.eq, cut, N - 1, ann), bhAll: perf(bh, s0, N - 1, ann), bhOos: perf(bh, cut, N - 1, ann),
       tstats: {n: closed.length, win: closed.length ? wins.length / closed.length : NaN, avgW: wins.length ? mean(wins.map(t => t.ret)) : NaN, avgL: losses.length ? mean(losses.map(t => t.ret)) : NaN, pf: gl > 0 ? gp / gl : NaN, exposure: inMkt / (N - s0), avgBars: closed.length ? mean(closed.map(t => t.bars)) : NaN}};
+  }
+  const STRESS_SLIPPAGE_BP = 10;
+  function backtestSlippageStress(B, R, options, equity, from, to) {
+    const {feeBps, slipBps} = options;
+    if (![feeBps, slipBps].every(x => finite(x) && x >= 0) ||
+        feeBps + slipBps + STRESS_SLIPPAGE_BP >= 10000 || !(to > from)) return null;
+    const total = eq => finite(eq[from]) && eq[from] > 0 && finite(eq[to]) && eq[to] >= 0 ? eq[to] / eq[from] - 1 : NaN;
+    const base = total(equity);
+    if (!finite(base)) return null;
+    const stressed = total(backtest(B, R, {...options, slipBps: slipBps + STRESS_SLIPPAGE_BP}).eq);
+    return finite(stressed) ? {base, stressed} : null;
+  }
+  function slippageStressCard(r) {
+    const details = el('details', 'fx-ql-card fx-sl-cost-stress');
+    const summary = el('summary', '', 'Stress-test higher slippage'); summary.style.cursor = 'pointer';
+    details.append(summary, note('Compare total out-of-sample returns over the same date range. The scenario reruns the same rules on the loaded bars with 10 extra basis points (0.10%) of slippage per fill; fees and sizing settings stay the same. Simulated results, not a broker quote or forecast.'));
+    let ran = false;
+    details.addEventListener('toggle', () => {
+      if (!details.isConnected || !details.open || ran) return;
+      ran = true;
+      const x = backtestSlippageStress(r.B, r.R, r.options, r.res.eq, r.cut, r.N - 1);
+      if (!x) { details.append(note('No comparable returns for these settings.')); return; }
+      const {feeBps, slipBps} = r.options;
+      kpis(details, [
+        ['SELECTED COSTS', spct(x.base, 2), `Fee ${feeBps} bp, slippage ${slipBps} bp per fill`],
+        ['HIGHER SLIPPAGE', spct(x.stressed, 2), `Fee ${feeBps} bp, slippage ${slipBps + STRESS_SLIPPAGE_BP} bp per fill`],
+        ['RETURN DIFFERENCE', spct(x.stressed - x.base, 2).replace('%', ' pp'), 'Higher slippage minus selected costs']
+      ]);
+    });
+    return details;
   }
   function tradeExitBreakdown(trades, from = 0) {
     const groups = new Map([
@@ -579,7 +611,7 @@
       sv.textContent = `Over ${g.years.toFixed(1)} years the strategy earned ${(Math.abs(g.excess) * 100).toFixed(1)}% a year ${g.excess >= 0 ? 'more' : 'less'} than buy & hold (after costs). ${g.excess >= 0 ? `A block bootstrap puts the chance of an edge that large arising by luck at ${g.pExcess < 0.001 ? 'under 0.1%' : (g.pExcess * 100).toFixed(1) + '%'}` : `So there is no return edge over holding (block bootstrap p ${g.pExcess.toFixed(2)})`}, and the Sharpe ratio gap has a 90% range of ${num(g.gapLo)} to ${num(g.gapHi)}. ${luck ? `The same trades placed at random times did as well ${pct(1 - g.randPct, 0)} of the time, so the timing itself is not clearly adding value.` : `Only ${pct(1 - g.randPct, 0)} of randomly timed copies with the same exposure did as well, so the timing looks informative.`} ${sigBeat && !luck ? 'This passes the test most published timing strategies fail.' : 'Like most timing strategies in long tests (the FINSABER finding), this does not convincingly beat simply holding.'}`;
       sc.append(sv); out.append(card('IS IT SIGNIFICANT? · FINSABER-STYLE CHECK AGAINST BUY & HOLD', sc, note('Block bootstrap (20-day blocks, 2,000 resamples) of daily returns over buy & hold; random timing shifts the strategy’s own position series to random start dates, keeping exposure and holding periods. Inspired by FINSABER (Li et al., 2025), which found that many celebrated timing strategies lose their edge against buy & hold once tested over long periods and many assets.')));
     }
-    out.append(drawdownEvidenceCard(r, exportTf), monthlyOutOfSampleCard(r));
+    out.append(drawdownEvidenceCard(r, exportTf), slippageStressCard(r), monthlyOutOfSampleCard(r));
     const eqc = chartBox(300); out.append(card('EQUITY (LOG SCALE) · SHADED = OUT OF SAMPLE', eqc));
     const grid = el('div', 'fx-sl-grid'), pc = chartBox(300), mc = chartBox(Math.max(160, 22 * 11 + 30));
     grid.append(card('LAST 160 BARS · ▲ ENTRY ▼ EXIT', pc), card('MONTHLY RETURNS (%)', mc)); out.append(grid);
@@ -1086,5 +1118,5 @@
       grid: {cols: '1fr 1fr 1fr 1fr 1fr 1fr', areas: ['s1 s1 s1 s2 s2 s2', 's1 s1 s1 s2 s2 s2', 's3 s3 s3 s4 s4 s4']}};
     const qi = T.DESK_ORDER.indexOf('quant'); T.DESK_ORDER.splice(qi >= 0 ? qi + 1 : 1, 0, 'strategy');
   }
-  T.StrategyLab = {optimizerDrawdownTime, optimizerConcentration, optimizerRiskShares, tradeExitBreakdown, tradeCsv, worstDrawdownEpisode, monthlyOutOfSample, significance, parseRules, normalizeText, backtest, perf, covEstimate, hrp, erc, minVarLambda, projCapped, weightsFor, features, forecastAt, fcastAnalogRows, fcastBandOutcomes, smaArr, emaArr, rsiArr, atrArr, candleChart};
+  T.StrategyLab = {backtestSlippageStress, optimizerDrawdownTime, optimizerConcentration, optimizerRiskShares, tradeExitBreakdown, tradeCsv, worstDrawdownEpisode, monthlyOutOfSample, significance, parseRules, normalizeText, backtest, perf, covEstimate, hrp, erc, minVarLambda, projCapped, weightsFor, features, forecastAt, fcastAnalogRows, fcastBandOutcomes, smaArr, emaArr, rsiArr, atrArr, candleChart};
 });
