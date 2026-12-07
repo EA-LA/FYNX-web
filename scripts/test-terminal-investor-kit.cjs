@@ -24,6 +24,27 @@ const iCore = html.indexOf('investor-kit-core.js'), iKit = html.indexOf('investo
 ok(iCore > 0 && iQR < iCore && iCore < iKit && iKit < iApp, 'terminal.html loads quantlab-research → core → plugin → app');
 ok(/Investor kit/.test(fs.readFileSync(path.join(dir, 'pages.js'), 'utf8')), 'HELP lists the investor kit');
 
+// The reference uses only positive numeric observations from the shown rivals.
+const {rivalBenchmark} = T.InvestorKit;
+const peers = [{cap: 12, revenue: 80}, {cap: 4, revenue: null}, {cap: 0, revenue: 20},
+  {cap: '1', revenue: -5}, {cap: 8, revenue: 50}, {cap: 20, revenue: 0}];
+if (typeof rivalBenchmark === 'function') {
+  const bench = rivalBenchmark({cap: 20, revenue: 25}, peers);
+  ok(JSON.stringify(bench) === JSON.stringify([
+    {label: 'Market cap', value: 20, median: 10, ratio: 2, used: 4, total: 6},
+    {label: 'Reported annual revenue', value: 25, median: 50, ratio: 0.5, used: 3, total: 6}
+  ]), 'RIVALS compares the company with separate even and odd peer medians');
+  const sparse = rivalBenchmark({cap: 0, revenue: '25'}, peers.slice(0, 2));
+  ok(sparse[0].value === null && sparse[0].median === 8 && sparse[0].ratio === null &&
+    sparse[1].value === null && sparse[1].used === 1 && sparse[1].median === null &&
+    sparse[1].ratio === null, 'missing subject and insufficient peers are not treated as zero');
+  const empty = rivalBenchmark(null, []);
+  ok(empty.every(row => row.total === 0 && row.used === 0 && row.median === null &&
+    row.ratio === null), 'an empty closest-rival list has no benchmark');
+} else {
+  ok(false, 'RIVALS exposes the closest-peer benchmark calculation');
+}
+
 const c = {dates: ['2025-01-02', '2025-06-02', '2026-01-02'], series: {NVDA: [100, 150, 300], SPY: [500, 550, 600]}};
 const f = T.InvestorKit.prcFigure('NVDA', c, {revenue: [{end: '2024-12-31', value: 1e9}, {end: '2025-03-31', value: 2e9}, {end: '2025-12-31', value: 3e9, derived: true}]});
 ok(f.data[0].y.join() === '100,150,300' && f.data[1].y.join() === '100,110,120', 'price and SPY rebased to 100');
