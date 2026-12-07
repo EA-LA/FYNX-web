@@ -352,3 +352,45 @@ test('moves CSV exports the current modeled table and blocks invalid or cleared 
   await new Promise(resolve => setTimeout(resolve, 1100));
   assert.deepEqual(revoked, ['blob:fixture', 'blob:fixture']);
 });
+
+test('Enter calculates without losing the field, and Clear focuses the rate', () => {
+  const dom = open();
+  try {
+    const doc = dom.window.document, lots = doc.getElementById('lots');
+    lots.value = '0.5';
+    lots.focus();
+    lots.dispatchEvent(new dom.window.KeyboardEvent('keydown', {key:'Enter', bubbles:true, cancelable:true}));
+    assert.equal(read(dom).your, '5.00 USD');
+    assert.equal(doc.activeElement, lots);
+    doc.getElementById('clearBtn').dispatchEvent(new dom.window.MouseEvent('click', {bubbles:true, detail:1}));
+    assert.equal(read(dom).shown, false);
+    assert.equal(doc.activeElement, doc.getElementById('price'));
+  } finally { dom.window.close(); }
+});
+
+test('activating Calculate keeps button focus and visible validation feedback', () => {
+  const dom = open();
+  try {
+    const doc = dom.window.document, calc = doc.getElementById('calcBtn');
+    doc.getElementById('lots').value = '0';
+    calc.focus();
+    calc.click();
+    assert.equal(doc.activeElement, calc);
+    assert.match(read(dom).error, /positive number of lots/);
+  } finally { dom.window.close(); }
+});
+
+test('a background tap can still dismiss an input without blurring controls', () => {
+  const dom = open();
+  try {
+    const doc = dom.window.document, lots = doc.getElementById('lots'), calc = doc.getElementById('calcBtn');
+    const backgroundTap = () => doc.getElementById('tapDismiss').dispatchEvent(
+      new dom.window.MouseEvent('click', {bubbles:true, detail:1}));
+    lots.focus();
+    backgroundTap();
+    assert.equal(doc.activeElement, doc.body);
+    calc.focus();
+    backgroundTap();
+    assert.equal(doc.activeElement, calc);
+  } finally { dom.window.close(); }
+});

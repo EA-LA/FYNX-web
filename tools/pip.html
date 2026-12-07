@@ -954,20 +954,19 @@
     pairEl.addEventListener("change", fillRate); acctEl.addEventListener("change", fillRate);
     [el.price, el.lots, el.pipMove, el.riskAmount].forEach(inp => {
       inp.addEventListener("keydown", (e) => {
-        if (e.key === "Enter"){
+        if (e.key === "Enter" && !e.isComposing){
           e.preventDefault();
-          calculate();
-          document.activeElement.blur();
+          if (!e.repeat) calculate();
         }
       });
     });
 
     el.tapDismiss.addEventListener("click", (e) => {
-      const t = e.target;
-      const isInput = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA");
-      if (!isInput){
-        document.activeElement && document.activeElement.blur && document.activeElement.blur();
-      }
+      // Dismiss the touch keyboard on background taps, not when a control
+      // was activated or moved focus (for example Clear returns to the rate).
+      if (e.detail === 0 || e.target.closest?.("button, a, input, select, textarea, label, summary, [tabindex]")) return;
+      const active = document.activeElement;
+      if (active && el.tapDismiss.contains(active) && active.matches("input, textarea")) active.blur();
     });
 
     el.calcBtn.addEventListener("click", calculate);
