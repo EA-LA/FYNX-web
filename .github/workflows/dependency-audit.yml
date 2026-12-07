@@ -37,3 +37,38 @@ jobs:
           cd "$audit_dir"
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-dev --save-exact playwright@1.56.1
           npm audit --audit-level=high
+      - name: Prepare non-forced lockfile candidates for manual review
+        if: ${{ failure() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/fynx-audit-candidates"
+          mkdir -p "$out"
+          for scope in root backend; do
+            source_dir="$GITHUB_WORKSPACE"
+            if [ "$scope" = backend ]; then source_dir="$source_dir/backend"; fi
+            work="$(mktemp -d)"
+            mkdir -p "$out/$scope"
+            cp "$source_dir/package.json" "$source_dir/package-lock.json" "$work/"
+            (
+              cd "$work"
+              fix_status=0
+              npm audit fix --package-lock-only --ignore-scripts --no-fund --audit-level=high || fix_status=$?
+              audit_status=0
+              npm audit --json --audit-level=high > "$out/$scope/audit.json" || audit_status=$?
+              printf 'npm audit fix exit: %s\nnpm audit exit: %s\n' "$fix_status" "$audit_status" > "$out/$scope/status.txt"
+              if cmp -s package.json "$source_dir/package.json"; then
+                cp package-lock.json "$out/$scope/package-lock.json"
+              else
+                echo 'Manifest changed; lockfile candidate withheld.' >> "$out/$scope/status.txt"
+              fi
+            )
+            rm -rf "$work"
+          done
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: dependency-lockfile-candidates
+          path: ${{ runner.temp }}/fynx-audit-candidates
+          if-no-files-found: error
+          retention-days: 3
