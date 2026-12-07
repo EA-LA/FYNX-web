@@ -171,3 +171,19 @@ test("stop distance identifies direction, handles tiny moves, and clears with th
   clear(doc);
   assert.equal(note(), undefined);
 });
+
+
+test("profit targets have a named keyboard-accessible scroll region", () => {
+  const doc = new JSDOM('<div id="stockPlan" hidden><div id="stockPlanBody"></div></div>').window.document;
+  render({ accountSize: 10000, entryPrice: 50, stopLoss: 48, shares: 100, riskPercent: 2 }, doc);
+  const region = doc.querySelector(".stock-target-scroll");
+  assert.ok(region);
+  assert.equal(region.tabIndex, 0);
+  assert.equal(region.getAttribute("role"), "region");
+  assert.equal(region.getAttribute("aria-label"), "Profit target table");
+  assert.equal(region.querySelectorAll("tbody tr").length, 3);
+  assert.equal(region.querySelectorAll('th[scope="col"]').length, 3);
+  assert.ok(doc.querySelector(".stock-streak-scroll .stock-streak-table"));
+  clear(doc);
+  assert.equal(doc.querySelector(".stock-target-scroll"), null);
+});
