@@ -116,6 +116,17 @@
   <p role="status" aria-atomic="true" data-correlation-focus-status>Waiting for the selected observation window.</p>
   <ol data-correlation-focus-list aria-label="Measured peers, strongest absolute correlation first" hidden></ol>
 </section>
+<section class="correlation-scan" data-correlation-scan aria-labelledby="correlation-scan-title" hidden>
+  <h2 id="correlation-scan-title">Scan all pair relationships</h2>
+  <p>Find relationships across the entire selected matrix without checking each pair individually. Each combination appears once. Historical correlation is not a hedge or position-sizing recommendation.</p>
+  <div class="analysis-controls">
+    <label for="correlationThreshold">Minimum absolute correlation <select id="correlationThreshold" disabled><option value="0.5">0.50</option><option value="0.7" selected>0.70</option><option value="0.9">0.90</option></select></label>
+    <label for="correlationDirection">Direction <select id="correlationDirection" disabled><option value="both">Both directions</option><option value="positive">Positive only</option><option value="negative">Negative only</option></select></label>
+  </div>
+  <p data-correlation-scan-status role="status" aria-atomic="true">Waiting for the selected observation window.</p>
+  <ol data-correlation-scan-list aria-label="Matching relationships, strongest absolute correlation first" hidden></ol>
+  <p>Filters use the unrounded coefficient; results are displayed to three decimals.</p>
+</section>
 <p class="correlation-matrix-hint" id="correlationMatrixHint">On smaller screens, swipe the matrix or focus it and use the Left and Right Arrow keys. Row labels stay visible as you scroll.</p>
 <div data-analysis-output tabindex="0" role="region" aria-label="Currency correlation matrix" aria-describedby="correlationMatrixHint"></div>
 <p>Pearson correlation of daily percentage returns: +1 means the same direction, −1 the opposite direction, and 0 little linear relationship. Dates are aligned across all pairs; cross rates are derived from EUR rates. A dash means the correlation cannot be calculated.</p>
@@ -125,6 +136,11 @@
 
   </div>
 <style>.analysis-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}.analysis-controls select{padding:10px;max-width:100%;background:var(--panel);color:var(--text);border:1px solid var(--border)}[data-analysis-output]{overflow-x:auto;max-width:100%;margin:20px 0}[data-analysis-output] table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}[data-analysis-output] th,[data-analysis-output] td{padding:12px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}[data-analysis-output] th:first-child{text-align:left}[data-analysis-output] caption{text-align:left;padding:12px 0;font-size:14px}[data-market-analysis]{min-width:0}[data-market-analysis] [role=status]{font-size:14px;line-height:1.6}.analysis-share-fallback{display:block;width:min(100%,40rem);min-height:44px;padding:10px 12px;margin-bottom:14px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit}.analysis-share-fallback[hidden]{display:none}
+.correlation-scan{margin-top:24px;padding-top:20px;border-top:1px solid var(--border);min-width:0}
+.correlation-scan .analysis-controls label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:100%}
+.correlation-scan select{min-height:44px}
+.correlation-scan ol{padding-inline-start:1.5rem;font-variant-numeric:tabular-nums}
+.correlation-scan li{padding:6px 0;overflow-wrap:anywhere}
 .correlation-matrix-hint{font-size:13px;margin-top:12px}
 /* The focusable region, not a nested mobile table, owns horizontal scrolling. */
 [data-market-analysis="correlation"] [data-analysis-output] > table{display:table;max-width:none;overflow:visible;border-collapse:separate;border-spacing:0}
@@ -137,7 +153,7 @@
 </style>
 <!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/markets/cot"><strong>CFTC Commitments of Traders: Weekly Positions</strong><span>Explore the latest published CFTC Legacy Futures Only positions, including net commercial and non-commercial positions and open interest.</span></a><a href="/markets/liquidity"><strong>Crypto Liquidity: Coinbase Bid, Ask &amp; Spread</strong><span>View Coinbase BTC/USD and ETH/USD best bid, ask, spread and displayed size, refreshed every 15 seconds while visible.</span></a><a href="/markets/crypto"><strong>Crypto Market Overview: Bitcoin, Ethereum &amp; Altcoins</strong><span>Explore Bitcoin, Ethereum and other cryptocurrency markets with charts and market context for your research.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </main>
-<script src="/assets/js/market-analytics.js?v=20261128-correlation-focus-1" defer></script>
+<script src="/assets/js/market-analytics.js?v=20261207-correlation-scan-1" defer></script>
 
 <footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
