@@ -525,6 +525,7 @@ async function refresh(revision){
  }
  if(revision!==membershipRevision)return false;
  if(!next.plans?.[next.tier]?.products?.includes('simulation'))simulationBaseline=null;
+ if(!next.plans?.[next.tier]?.products?.includes('review'))$('savedItems').querySelector('[data-saved-review-summary]')?.remove();
  const stillEntitled=next.plans?.[next.tier]?.products?.includes(selected);
  if(!stillEntitled&&hasCurrentResult){
   clearExportUrl();hasCurrentResult=false;
@@ -684,6 +685,34 @@ function compareSavedWatchlists(items,labels,isCurrent){
  for(const control of controls)control.addEventListener('change',update);
  return panel;
 }
+function savedReviewSummary(items){
+ const keys=definitions.review.filter(([, , ,type])=>type==='checkbox');
+ const eligible=items.filter(item=>item?.product==='review'&&item.locked!==true&&
+  typeof item.id==='string'&&item.id.trim()&&Number.isFinite(item.createdAt)&&
+  Number.isFinite(new Date(item.createdAt).valueOf())).sort((a,b)=>b.createdAt-a.createdAt);
+ const seen=new Set(),sample=[];
+ for(const item of eligible){
+  if(seen.has(item.id))continue;
+  const {completed,missing}=item.result||{};
+  if(!Array.isArray(completed)||!Array.isArray(missing)||completed.length+missing.length!==keys.length)continue;
+  const done=new Set(completed),unchecked=new Set(missing);
+  if(keys.some(([key])=>done.has(key)===unchecked.has(key)))continue;
+  seen.add(item.id);sample.push(unchecked);
+  if(sample.length===5)break;
+ }
+ if(sample.length<2)return null;
+ const counts=keys.map(([key,label])=>({label,count:sample.filter(missing=>missing.has(key)).length}));
+ const max=Math.max(...counts.map(({count})=>count));
+ const panel=node('details',null,'saved-watchlist-compare');
+ panel.setAttribute('data-saved-review-summary','');
+ const list=node('ul');
+ for(const {label,count} of counts)list.append(node('li',label+': unchecked in '+count+' of '+sample.length));
+ panel.append(node('summary','Review checklist patterns'),
+  node('p','Based on your newest '+sample.length+' complete saved checklists with a date.'),
+  node('p',max?'Most often unchecked: '+counts.filter(x=>x.count===max).map(x=>x.label).join('; ')+'.':'No steps were unchecked in this sample.'),
+  list,node('p','This is a self-assessment of your trading process, not a performance rating.'));
+ return panel;
+}
 async function loadSaved(revision=membershipRevision){
  if(revision!==membershipRevision)return false;
  const listRevision=++savedListRevision;
@@ -706,6 +735,10 @@ async function loadSaved(revision=membershipRevision){
  $('savedSearchControls').hidden=false;$('savedItems').replaceChildren(node('p',`${d.items.length} / ${d.limit} saved`));const actionContexts=savedActionContexts(d.items);
  const comparison=compareSavedWatchlists(d.items,actionContexts,()=>current()&&accountIsCurrent(uid,epoch));
  if(comparison)$('savedItems').append(comparison);
+ if(accountIsCurrent(uid,epoch)&&state.plans[state.tier]?.products?.includes('review')){
+  const summary=savedReviewSummary(d.items);
+  if(summary)$('savedItems').append(summary);
+ }
  const rows=[],symbolsByRow=new WeakMap();
  for(const [index,item] of d.items.entries()){const el=node('article');el.dataset.product=String(item.product||'');el.dataset.search=(String(item.name||'')+' '+(catalog[item.product]?.[0]||item.product||'')).toLocaleLowerCase();el.append(node('strong',item.name),node('p',catalog[item.product]?.[0]||item.product));
  const savedDate=node('p',undefined,'saved-workspace-date');savedDate.append(journalSnapshotDate(item.createdAt));el.append(savedDate);
