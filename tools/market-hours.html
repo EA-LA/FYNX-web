@@ -147,6 +147,12 @@
       flex-wrap:wrap;
       justify-content:flex-end;
     }
+    .refresh-control{
+      display:flex; align-items:center; gap:8px;
+      flex-wrap:wrap; min-width:0;
+    }
+    .refresh-status{ color:var(--text); font-size:12px; overflow-wrap:anywhere; }
+    .refresh-status:empty{ flex-basis:0; margin-inline-start:-8px; }
     .pill{
       display:inline-flex; align-items:center; gap:10px;
       padding: 10px 12px;
@@ -698,7 +704,10 @@
           <label>Now</label>
           <div id="clock" class="clock">—</div>
         </div>
-        <button class="btn" id="refreshBtn" type="button" title="Refresh market hours">Refresh</button>
+        <div class="refresh-control">
+          <button class="btn" id="refreshBtn" type="button" title="Refresh market hours">Refresh</button>
+          <span class="refresh-status" id="refreshStatus" role="status" aria-atomic="true"></span>
+        </div>
 
       </div>
     </div>
@@ -1082,6 +1091,7 @@ const insightHintEl = document.getElementById('insightHint');
 const notesEl = document.getElementById('notes');
 const insightSubEl = document.getElementById('insightSub');
 const refreshBtn = document.getElementById('refreshBtn');
+const refreshStatus = document.getElementById('refreshStatus');
 
 const DEVICE_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 const TZ_STORAGE_KEY = 'fynx.marketHours.timezone';
@@ -1676,6 +1686,7 @@ tzSelect.addEventListener('change', ()=>{
 refreshBtn.addEventListener('click', ()=>{
   tickClock();
   renderAll();
+  refreshStatus.textContent = `Schedule refreshed at ${fmtTime(new Date(), STATE.tz)} (${STATE.tz}).`;
 });
 
 // Timers may be throttled while this tab is hidden. Refresh immediately on return.
