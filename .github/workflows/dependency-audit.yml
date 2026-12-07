@@ -1,0 +1,33 @@
+name: Dependency security audit
+on:
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/dependency-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Audit locked production dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Audit all locked dependencies
+        if: ${{ always() }}
+        run: npm audit --audit-level=high
+      - name: Audit browser test harness dependency tree
+        if: ${{ always() }}
+        run: |
+          audit_dir="$(mktemp -d)"
+          trap 'rm -rf "$audit_dir"' EXIT
+          cp package.json package-lock.json "$audit_dir/"
+          cd "$audit_dir"
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-dev --save-exact playwright@1.56.1
+          npm audit --audit-level=high
