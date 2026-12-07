@@ -43,7 +43,13 @@
       if (!current()) return;
       const before = latest;
       let r;
-      try { r = await P.refresh(); } catch (_) { return; }
+      try { r = await P.refresh(); } catch (_) {
+        // A transient rejection is not a membership decision. Retry within the
+        // same account and existing polling budget, never redirect on failure.
+        if (!current() || i === 7) return;
+        await new Promise(res => setTimeout(res, 2500));
+        continue;
+      }
       if (!current() || identity(r) !== uid) return;
       // A newer same-account event may revoke access or report a different tier.
       const confirmed = latest !== before ? latest : r;
