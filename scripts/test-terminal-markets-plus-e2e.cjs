@@ -1504,7 +1504,7 @@ test('WORLD search: initial ArrowUp selects the last option and arrows wrap', as
     await page.fill('.fx-wsearch-in', 'a'); // local-only query, so geocoder responses cannot reset selection
     await page.clock.runFor(400);
     await page.waitForSelector('.fx-wsearch-r');
-    const ids = await page.$eval('.fx-wsearch-r', opts => opts.map(o => o.id));
+    const ids = await page.$$eval('.fx-wsearch-r', opts => opts.map(o => o.id));
     assert.ok(ids.length > 2, 'fixture must offer multiple search results');
     const selected = () => page.$eval('.fx-wsearch-in', n => n.getAttribute('aria-activedescendant'));
     await page.press('.fx-wsearch-in', 'ArrowUp');
