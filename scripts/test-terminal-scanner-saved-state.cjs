@@ -16,7 +16,7 @@ const snapshot = {
   etfs: {rows: []}, crypto: {rows: []}, themes: [{id: 'ai', label: 'AI'}]
 };
 
-function fixture(savedState, savedScans = [], scannerFeed = snapshot, clock = Date) {
+function fixture(savedState, savedScans = [], scannerFeed = snapshot, clock = Date, askName = () => null) {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', {url: 'https://www.fynxfinanceworld.com/terminal.html'});
   const doc = dom.window.document, raw = new Map();
   if (savedState !== undefined) raw.set('scan-state', JSON.stringify(savedState));
@@ -64,7 +64,7 @@ function fixture(savedState, savedScans = [], scannerFeed = snapshot, clock = Da
   const context = {
     window: dom.window, document: doc,
     matchMedia: () => ({matches: false}), setTimeout, setInterval: () => 0,
-    clearTimeout, prompt: () => null, Blob, URL, Date:clock, console
+    clearTimeout, prompt: askName, Blob, URL, Date:clock, console
   };
   vm.runInNewContext(script, context, {filename: 'scanner.js'});
   assert.equal(dom.window.FynxTerminalPlugins.length, 1);
@@ -332,4 +332,30 @@ test('a cold partial snapshot keeps asset tabs navigable and distinguishes unava
   assert.match(host.textContent,/Scanner data for this asset group is not available/);
   assert.ok([...host.querySelectorAll('button')].some(b=>b.textContent==='ETFs'));
   assert.doesNotMatch(host.textContent,/No market matches/);
+});
+
+test('blank or canceled save names leave the current scan and saved collection unchanged', async () => {
+  for (const response of [null, '', '   ']) {
+    const state = {asset:'stocks', preset:'custom', f:{q:'FYNX'}, sort:['chg',-1], limit:100};
+    const {renderPage, raw} = fixture(state, [], snapshot, Date, () => response);
+    const host = await renderPage(), before = [...raw.entries()];
+    [...host.querySelectorAll('button')].find(b => b.textContent === 'Save scan').click();
+    assert.deepEqual([...raw.entries()], before);
+  }
+});
+
+test('a long saved scan name updates its stored name only once and only in the current asset tab', async () => {
+  const prefix = '1234567890'.repeat(4);
+  const old = {asset:'stocks', name:prefix, f:{q:'OLD'}, sort:['chg',-1]};
+  const other = {...old, asset:'etfs'};
+  const state = {asset:'stocks', preset:'custom', f:{q:'FYNX'}, sort:['chg',-1], limit:100};
+  const {renderPage,raw} = fixture(state, [old, other], snapshot, Date, () => '  ' + prefix + 'suffix ');
+  const view = {}, start = await renderPage(null, view);
+  [...start.querySelectorAll('button')].find(b => b.textContent === 'Save scan').click();
+  const rows = JSON.parse(raw.get('scan-saved'));
+  assert.deepEqual(rows, [{...old,f:{q:'FYNX'}},other]);
+  const end = await renderPage(null, view);
+  assert.equal(end.querySelectorAll('.sc-saved').length, 1);
+  assert.equal(end.querySelector('.sc-saved').getAttribute('aria-label'),'Saved scan '+prefix);
+  assert.equal(end.querySelector('.sc-saved').classList.contains('on'), true);
 });
