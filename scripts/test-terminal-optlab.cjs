@@ -91,6 +91,35 @@ for (const [date, row] of evaluation.filter(([, row]) => row)) {
 }
 const shifted = [0, 1, 2, 3, 4, 5].map(j => ({...expiries[6], date: '2027-01-0' + (j + 1), chain: expiries[6].chain.slice(8, 13)}));
 const sparse = O.analyse({symbol: 'SPARSE', price: spot, expiries: shifted});
+const high = O.black(100, 100, 1, 0.3, 1, true);
+const pairs = O.score({...modelsAtBoundary, term: () => 0.3}, [
+  {...exact, bid: high, ask: high}, exact, {...exact, bid: c, ask: high},
+  {...exact, bid: high + 1, ask: high + 2}, {...exact, F: Infinity}
+], true).term.paired;
+ok(pairs && pairs.modelOnly === 1 && pairs.flatOnly === 1 && pairs.bothInside === 1 && pairs.bothOutside === 1 && pairs.unavailable === 1,
+  'paired comparison separates changed outcomes, unchanged outcomes and unusable prices');
+ok(O.score(modelsAtBoundary, [nearExact], true).quad.paired?.bothInside === 1,
+  'paired comparison keeps an equal or near-boundary price inside');
+const trainingFit = O.fitModels(a.train, a.exps);
+const priceFrom = (key, q) => O.black(q.F, q.K, q.Tm, trainingFit[key](q), q.D, q.call);
+for (const [date, bucket] of evaluation.filter(([, row]) => row)) {
+  for (const [side, row] of [['all', bucket], ...Object.entries(bucket.sides)]) {
+    if (!row) continue;
+    const selected = a.test.filter(q => q.exp === date && (side === 'all' || q.call === (side === 'calls')));
+    for (const key of ['term', 'quad', 'nn']) {
+      const expected = {modelOnly: 0, flatOnly: 0, bothInside: 0, bothOutside: 0, unavailable: 0};
+      for (const q of selected) {
+        const f = priceFrom('flat', q), m = priceFrom(key, q);
+        const inBand = p => p >= q.bid - 1e-9 && p <= q.ask + 1e-9;
+        const category = !Number.isFinite(f) || !Number.isFinite(m) ? 'unavailable' :
+          inBand(m) ? (inBand(f) ? 'bothInside' : 'modelOnly') : (inBand(f) ? 'flatOnly' : 'bothOutside');
+        expected[category]++;
+      }
+      const actual = row.scores[key].paired;
+      ok(actual && Object.keys(expected).every(k => actual[k] === expected[k]), date + ' ' + side + ' ' + key + ' matches paired training-fit prices');
+    }
+  }
+}
 ok([...sparse.evaluation.values()].some(row => row && Object.values(row.sides).includes(null)), 'one-sided held-out group remains unavailable');
 ok(sparse.exps.some(e => !sparse.test.some(q => q.exp === e.date) && sparse.evaluation.get(e.date) === null), 'no evaluation quotes is unavailable, not zero model error');
 console.log(fail ? `${fail} options lab check(s) failed` : 'Options lab: Black-76, implied volatility, parity forwards and model ranking checks passed');
