@@ -328,3 +328,35 @@ test('payoff exactly at the calculation limit is valid; just beyond it is not', 
   assert.equal(el('monthsValue').textContent, '—');
   assert.match(el('upfrontResult').textContent, /1200 months/);
 });
+
+test('milestones use the first monthly balance crossing and show interest paid through that payment', () => {
+  const {el,fire}=boot();
+  for(const [id,value] of Object.entries({loanAmount:'12000',interestRate:'12',monthlyPayment:'1000'}))el(id).value=value;
+  fire('calculateBtn','click');
+  assert.equal(el('principalMilestones').hidden,false);
+  const list=el('principalMilestoneList').innerHTML;
+  const rows=[...list.matchAll(/<strong>([^<]+)<\/strong><span>([^<]+)<\/span>/g)].map(m=>m.slice(1));
+  assert.deepEqual(rows,[
+    ['25% of principal repaid','Month 4 · $8,426.85 balance left · $426.85 interest paid so far'],
+    ['50% of principal repaid','Month 7 · $5,652.09 balance left · $652.09 interest paid so far'],
+    ['75% of principal repaid','Month 10 · $2,793.25 balance left · $793.25 interest paid so far']
+  ]);
+});
+
+test('milestones can share a payment, ignore the separate lump sum, and clear on stale or invalid input', () => {
+  const {el,fire}=boot();
+  for(const [id,value] of Object.entries({loanAmount:'12000',interestRate:'0',monthlyPayment:'10000',upfrontPayment:'5000'}))el(id).value=value;
+  fire('calculateBtn','click');
+  assert.equal(el('principalMilestones').hidden,false);
+  assert.equal((el('principalMilestoneList').innerHTML.match(/Month 1 · \$2,000\.00 balance left · \$0\.00 interest paid so far/g)||[]).length,3);
+  const shown=el('principalMilestoneList').innerHTML;
+  el('upfrontPayment').value='1000';fire('upfrontPayment','input');
+  assert.equal(el('principalMilestoneList').innerHTML,shown);
+  el('monthlyPayment').value='0';fire('monthlyPayment','input');
+  assert.equal(el('principalMilestones').hidden,true);
+  assert.equal(el('principalMilestoneList').innerHTML,'');
+  fire('calculateBtn','click');
+  assert.equal(el('principalMilestones').hidden,true);
+  fire('resetBtn','click');
+  assert.equal(el('principalMilestones').hidden,true);
+});
