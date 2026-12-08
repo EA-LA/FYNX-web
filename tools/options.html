@@ -308,11 +308,12 @@
     }
     .pnl-boxes{
       display:grid;
-      grid-template-columns:1fr 1fr;
+      grid-template-columns:repeat(2,minmax(0,1fr));
       gap:.7rem;
       margin-top:.9rem;
     }
     .mini-box{
+      min-width:0;
       border:1px solid var(--border);
       border-radius:14px;
       padding:.8rem .9rem;
@@ -331,6 +332,9 @@
       font-weight:900;
       color:var(--text-strong);
     }
+    /* Keep large formatted results readable without widening the results panel. */
+    .big-result,.result-line,.mini-value,.mini-label{overflow-wrap:anywhere}
+    .big-result,.mini-value{font-variant-numeric:tabular-nums}
     .footnote{
       margin-top:1rem;
       color:var(--text-soft);
