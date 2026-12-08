@@ -276,7 +276,7 @@
     render(recent,recentURLs,'Your recently opened resources will appear here.');
   }
   // Store resource paths only. Never record account pages, queries, inputs or trade data.
-  const pathname=location.pathname;
+  const pathname=normalizeResource(location.pathname);
   if(/^\/(tools|learn\/lessons|markets)\//.test(pathname))index().then(rows=>{if(rows.some(r=>r.url===pathname))write(recentKey,[pathname,...read(recentKey).filter(x=>x!==pathname)].slice(0,8));});
   window.addEventListener('storage',event=>{
     // clear() reports a null key; another tab can also update the recent list.
