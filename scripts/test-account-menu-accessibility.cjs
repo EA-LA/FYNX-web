@@ -89,7 +89,8 @@ test('visible focus indication, compact touch targets and versioned asset', () =
   assert.match(source, /a\.fx-acct-item:focus-visible\{[^}]*outline:2px solid/);
   assert.match(source, /a\.fx-acct-item\{[^}]*min-height:44px/);
   assert.match(source, /\.fx-acct-out\{min-height:44px/);
-  assert.match(navSource, /account-menu\.js\?v=20261114-consistency-1/);
+  const release = require('./build-release-assets.cjs');
+  assert.ok(navSource.includes('account-menu.js?v=' + (release.ASSET_VERSIONS['assets/js/account-menu.js'] || release.VERSION)));
 });
 
 
@@ -135,7 +136,7 @@ test('notification bell remains usable without account scripts or authentication
     const bell = dom.window.document.querySelector('.top-bar-right .icon-btn[title="Notifications"]');
     assert.ok(bell, 'the FYNX navigation renders the bell');
     assert.equal(bell.tagName, 'A', 'without notification scripts it must remain a native link');
-    assert.equal(bell.getAttribute('href'), '/notifications.html');
+    assert.equal(bell.getAttribute('href'), '/notifications');
     assert.equal(bell.getAttribute('aria-label'), 'Notifications');
     assert.ok(bell.querySelector('svg'), 'preserve the existing icon');
   } finally {

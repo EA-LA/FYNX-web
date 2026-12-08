@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261011-discovery"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
@@ -184,6 +184,7 @@
       color:rgba(0, 0, 0, .82);
     }
     select:focus,button:focus{border-color:rgba(255, 255, 255, .22)}
+    .controls button[aria-pressed]:focus-visible{outline:2px solid currentColor;outline-offset:3px}
     body:not(.dark-mode) select:focus,
     body:not(.dark-mode) button:focus{border-color:rgba(0, 0, 0, .22)}
     button{cursor:pointer;transition:all .2s ease}
@@ -195,6 +196,10 @@
       border-color:#0b0b0b!important;
       color:#f3f3f3!important;
     }
+    .holiday-filter-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+    #clearHolidayFilters{min-height:44px;max-width:100%;white-space:normal}
+    #clearHolidayFilters:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+    #clearHolidayFilters[aria-disabled="true"]{opacity:.55;cursor:default}
     #downloadHolidays{min-height:44px}
     #downloadHolidays:focus-visible{outline:2px solid currentColor;outline-offset:3px}
     #downloadHolidays:disabled{opacity:.42;cursor:not-allowed}
@@ -209,8 +214,12 @@
     .timelineHead{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:.8rem}
     .timelineTitle{font-size:1.5rem;font-weight:300}
     .iconBtn{padding:.55rem .7rem;border-radius:12px}
-    .iconBtn[disabled]{opacity:.35;cursor:not-allowed}
-    .grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:.5rem}
+    .iconBtn[aria-disabled="true"]{cursor:not-allowed}
+    .iconBtn[aria-disabled="true"] i{opacity:.35}
+    .iconBtn:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+    @media (pointer:coarse){.iconBtn{min-width:44px;min-height:44px}}
+    #timelineGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.5rem}
+    @media(max-width:540px){#timelineGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
     .dayCell{
       aspect-ratio:1/1;
       border:1px solid rgba(255, 255, 255, .10);
@@ -220,6 +229,7 @@
       transition:all .15s ease;
       overflow:hidden;
     }
+    .dayCell.has-events{aspect-ratio:auto}
     .dayCell:hover{background:rgba(255, 255, 255, .05);border-color:rgba(255, 255, 255, .14)}
     body:not(.dark-mode) .dayCell{
       border:1px solid rgba(0, 0, 0, .10);
@@ -244,16 +254,23 @@
       font-size:.68rem;
       color:rgba(255, 255, 255, .55);
       line-height:1.25;
-      display:-webkit-box;
-      -webkit-line-clamp:3;
-      -webkit-box-orient:vertical;
-      overflow:hidden;
+      overflow-wrap:anywhere;
     }
     body:not(.dark-mode) .dayName{color:rgba(0, 0, 0, .58)}
+    .dayMarketStatus{font-size:.68rem;line-height:1.25;font-weight:700;overflow-wrap:anywhere;color:#eee}
+    body:not(.dark-mode) .dayMarketStatus{color:#222}
     /* Heatmap table */
     .tableWrap{overflow:auto;border:1px solid rgba(255, 255, 255, .10);border-radius:18px}
     body:not(.dark-mode) .tableWrap{border:1px solid rgba(0, 0, 0, .10)}
-    table{width:100%;min-width:900px;border-collapse:collapse}
+    .tableWrap:focus-visible{outline:2px solid #fff;outline-offset:3px}
+    body:not(.dark-mode) .tableWrap:focus-visible{outline-color:#161616}
+    table{width:100%;min-width:900px;border-collapse:separate;border-spacing:0}
+    .tableWrap th:first-child{
+      position:sticky;inset-inline-start:0;z-index:1;background:#121212;color:#e2e2e2;
+      border-inline-end:1px solid #494949;
+    }
+    body:not(.dark-mode) .tableWrap th:first-child{background:#f3f3f3;color:#242424;border-inline-end-color:#c3c3c3}
+    #holidayHeatmapTitle{font-size:1.6rem;font-weight:300;margin-bottom:.8rem}
     thead{background:rgba(255, 255, 255, .04)}
     body:not(.dark-mode) thead{background:rgba(0, 0, 0, .03)}
     th,td{padding:.9rem .7rem;border-bottom:1px solid rgba(255, 255, 255, .10)}
@@ -291,6 +308,11 @@
     }
     body:not(.dark-mode) .card:hover{border-color:rgba(0, 0, 0, .16)}
     .rowTop{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:.8rem}
+    .holiday-card-summary{flex:1 1 16rem;min-width:0;max-width:100%;overflow-wrap:anywhere}
+    .holiday-card-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;border-top:1px solid rgba(255, 255, 255, .10);padding-top:1rem}
+    .holiday-card-details>div,.holiday-card-details .chip,.cards .impactText{min-width:0;max-width:100%;overflow-wrap:anywhere}
+    .holiday-card-summary .badge{max-width:100%;overflow-wrap:anywhere}
+    body:not(.dark-mode) .holiday-card-details{border-top-color:rgba(0, 0, 0, .10)}
     .hName{font-size:1.25rem;font-weight:300;color:#fff}
     .dateLine{color:rgba(255, 255, 255, .55);font-size:.9rem;margin-top:.25rem}
     .mini{color:rgba(255, 255, 255, .45);font-size:.8rem;margin-top:.5rem}
@@ -374,25 +396,28 @@
     body:not(.dark-mode) .rightNote{color:rgba(0, 0, 0, .50)}
     /* Simple hide/show */
     .hidden{display:none!important}
+    .holiday-date-check{margin:1rem 0;padding:1rem;border:1px solid rgba(255,255,255,.16);border-radius:16px;background:rgba(255,255,255,.04)}
+    .holiday-date-check h2{font-size:1.15rem;margin:0 0 .3rem}
+    .holiday-date-check p{line-height:1.5;margin:0 0 .45rem}
+    .holiday-date-check label{display:block;margin:.6rem 0 .25rem;font-weight:700}
+    .holiday-date-check input{min-width:0;max-width:100%;min-height:44px;margin-bottom:.55rem;padding:.5rem .65rem;font:inherit;color:inherit;background:#151515;border:1px solid currentColor;border-radius:8px;color-scheme:dark}
+    body:not(.dark-mode) .holiday-date-check{background:#fff;border-color:rgba(0,0,0,.14)}
+    body:not(.dark-mode) .holiday-date-check input{background:#fff;color-scheme:light}
+    .holiday-date-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-bottom:.55rem}
+    .holiday-date-actions input{margin-bottom:0}
+    .holiday-date-actions button{min-height:44px;max-width:100%;font:inherit;font-weight:700;overflow-wrap:anywhere}
+    .holiday-date-actions :focus-visible{outline:2px solid currentColor;outline-offset:2px}
+    .holiday-date-check ul{padding-inline-start:1.2rem}
+    .holiday-date-check li{margin:.35rem 0;overflow-wrap:anywhere}
   </style>
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-<title>Market Holiday Planning Reference | FYNX</title>
-<meta name="description" content="Review a partial market holiday planning reference for 2025–2028. Confirm closures and early closing times with the relevant exchange.">
-<meta name="robots" content="index, follow, max-image-preview:large">
-<link rel="canonical" href="https://www.fynxfinanceworld.com/tools/market-holidays.html">
-<meta property="og:title" content="Market Holiday Planning Reference | FYNX">
-<meta property="og:description" content="Review a partial market holiday planning reference for 2025–2028. Confirm closures and early closing times with the relevant exchange.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/tools/market-holidays.html">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-resources.png">
-<meta property="og:image:alt" content="FYNX trading calculators, finance lessons and market research">
-<meta name="twitter:card" content="summary_large_image">
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script><!-- discovery-assets:end -->
-<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore.html?category=Tools"},{"@type":"ListItem","position":3,"name":"Market Holiday Planning Reference","item":"https://www.fynxfinanceworld.com/tools/market-holidays.html"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/market-holidays.html#webpage","url":"https://www.fynxfinanceworld.com/tools/market-holidays.html","name":"Market Holiday Planning Reference | FYNX","description":"Review a partial market holiday planning reference for 2025–2028. Confirm closures and early closing times with the relevant exchange.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/market-holidays.html#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/market-holidays.html#tool","url":"https://www.fynxfinanceworld.com/tools/market-holidays.html","name":"Market Holiday Planning Reference","description":"Review a partial market holiday planning reference for 2025–2028. Confirm closures and early closing times with the relevant exchange.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
+
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore?category=Tools"},{"@type":"ListItem","position":3,"name":"Market Holiday Planning Reference","item":"https://www.fynxfinanceworld.com/tools/market-holidays"}]}</script><!-- discovery-schema:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/market-holidays#webpage","url":"https://www.fynxfinanceworld.com/tools/market-holidays","name":"FYNX Finance World | Market Holiday Planning Reference","description":"Review a partial market holiday planning reference for 2025–2028. Confirm closures and early closing times with the relevant exchange.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/market-holidays#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/market-holidays#tool","url":"https://www.fynxfinanceworld.com/tools/market-holidays","name":"Market Holiday Planning Reference","description":"Review a partial market holiday planning reference for 2025–2028. Confirm closures and early closing times with the relevant exchange.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
 <!-- FYNX ADSENSE VERIFICATION START -->
 <script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
@@ -402,10 +427,39 @@
 <link rel="stylesheet" href="/assets/css/terminal-shell.css?v=20261028">
 <link rel="stylesheet" href="/assets/css/terminal-workspace.css?v=20261028">
 <!-- terminal-design:end -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Market Holiday Planning Reference</title>
+<meta name="description" content="Review a partial market holiday planning reference for 2025–2028. Confirm closures and early closing times with the relevant exchange.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/tools/market-holidays">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Market Holiday Planning Reference">
+<meta property="og:description" content="Review a partial market holiday planning reference for 2025–2028. Confirm closures and early closing times with the relevant exchange.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/tools/market-holidays">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-calendar.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-calendar.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Market Holiday Planning Reference">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Market Holiday Planning Reference">
+<meta name="twitter:description" content="Review a partial market holiday planning reference for 2025–2028. Confirm closures and early closing times with the relevant exchange.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/tools/market-holidays">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-calendar.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Market Holiday Planning Reference">
+<!-- site-metadata:end -->
 </head>
 <body data-fynx-layout="standalone" data-fynx-section="TOOLS" data-fynx-terminal>
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <div class="animated-bg">
     <div class="grid-overlay"></div>
     <div class="orb orb1"></div>
@@ -416,14 +470,14 @@
     <div class="nav">
       <div class="brand"><i class="fas fa-calendar-days"></i> Market Holidays</div>
       <div class="right">
-        <a class="pill" href="../home/hub.html"><i class="fas fa-house"></i> Macro Research</a>
-        <a class="pill" href="../index.html"><i class="fas fa-arrow-left"></i> Back</a>
+        <a class="pill" href="../home/hub"><i class="fas fa-house"></i> Macro Research</a>
+        <a class="pill" href="../"><i class="fas fa-arrow-left"></i> Back</a>
       </div>
     </div>
   </header>
 
   <main>
-<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore.html?category=Tools">Tools</a></nav><div><a href="/explore.html">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
+<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Tools">Tools</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <div class="hero">
       <h1>Market Holidays</h1><p class="site-data-notice">Planning reference · Published exchange schedules and US holiday rules for 2025–2029 (partial). Coverage is partial; confirm closures and early closes with your exchange.</p>
       <div class="sub">2025–2029 (partial) · Market closures, early closes, and liquidity-impact days</div>
@@ -437,7 +491,7 @@
         <div class="left">
           <div style="margin-top:.1rem;color:inherit;opacity:.75"><i class="fa-regular fa-clock"></i></div>
           <div>
-            <div class="label">Next Market Event</div>
+            <div class="label">Next matching market event</div>
             <div class="name" id="nextName">—</div>
             <div class="meta" id="nextMeta">—</div>
           </div>
@@ -487,7 +541,10 @@
 
         <div class="group">
           <label>Filter</label>
-          <button id="impactBtn" type="button">High Impact Only</button>
+          <div class="holiday-filter-actions">
+            <button id="impactBtn" type="button" aria-pressed="false">High Impact Only</button>
+            <button id="clearHolidayFilters" type="button" aria-disabled="true" title="Keep the selected year and view">Clear market filters</button>
+          </div>
         </div>
 
 
@@ -499,18 +556,18 @@
 
         <div class="views">
           <div class="group">
-            <label>View</label>
-            <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-              <button id="viewList" type="button" class="toggleOn">List</button>
-              <button id="viewTimeline" type="button">Timeline</button>
-              <button id="viewHeatmap" type="button">Heatmap</button>
+            <label id="holidayViewLabel">View</label>
+            <div role="group" aria-labelledby="holidayViewLabel" style="display:flex;gap:.5rem;flex-wrap:wrap">
+              <button id="viewList" type="button" class="toggleOn" aria-controls="secList" aria-pressed="true">List</button>
+              <button id="viewTimeline" type="button" aria-controls="secTimeline" aria-pressed="false">Timeline</button>
+              <button id="viewHeatmap" type="button" aria-controls="secHeatmap" aria-pressed="false">Heatmap</button>
             </div>
           </div>
         </div>
       </div>
 
       <div class="statline">
-        <span>Showing <span id="count" style="opacity:.92">0</span> events for <span id="yearTxt" style="opacity:.92">2026</span></span>
+        <span role="status">Showing <span id="count" style="opacity:.92">0</span> events for <span id="yearTxt" style="opacity:.92">2026</span></span>
         <span class="dotSep">•</span>
         <span>Dates use the exchange calendar; closing times use the named exchange timezone.</span>
       </div>
@@ -519,6 +576,18 @@
       </p>
       <p id="calendarExportStatus" role="status" aria-live="polite" style="font-size:.82rem;padding-bottom:12px"></p>
     </div>
+    <section class="holiday-date-check" aria-labelledby="holiday-date-title">
+      <h2 id="holiday-date-title">Check a specific date</h2>
+      <p id="holidayDateHelp">Look up an exchange calendar date using the Region, Market Type and High Impact filters above. The date has its own year and does not change the other views or the calendar download.</p>
+      <label for="holidayDateLookup">Exchange calendar date</label>
+      <div class="holiday-date-actions">
+        <input type="date" id="holidayDateLookup" aria-describedby="holidayDateHelp holidayDateCoverage" disabled>
+        <button type="button" id="holidayDateToday" aria-controls="holidayDateLookup holidayDateStatus" disabled>Use today (device date)</button>
+      </div>
+      <p id="holidayDateStatus" role="status" aria-atomic="true">Choose a date to check the published holiday entries.</p>
+      <ul id="holidayDateMatches" aria-label="Holiday entries on this date" hidden></ul>
+      <p id="holidayDateCoverage">Coverage varies by exchange and year. No matching entry does not mean normal trading hours.</p>
+    </section>
 
     <!-- List -->
     <div class="section" id="secList">
@@ -528,10 +597,10 @@
     <!-- Timeline -->
     <div class="section hidden" id="secTimeline">
       <div class="timelineHead">
-        <div class="timelineTitle" id="timelineTitle">—</div>
+        <div class="timelineTitle" id="timelineTitle" role="status">—</div>
         <div style="display:flex;gap:.5rem">
-          <button class="iconBtn" id="prevMonth" type="button" title="Previous month"><i class="fa-solid fa-chevron-left"></i></button>
-          <button class="iconBtn" id="nextMonth" type="button" title="Next month"><i class="fa-solid fa-chevron-right"></i></button>
+          <button class="iconBtn" id="prevMonth" type="button" title="Previous month" aria-label="Previous month" aria-controls="timelineGrid"><i aria-hidden="true" class="fa-solid fa-chevron-left"></i></button>
+          <button class="iconBtn" id="nextMonth" type="button" title="Next month" aria-label="Next month" aria-controls="timelineGrid"><i aria-hidden="true" class="fa-solid fa-chevron-right"></i></button>
         </div>
       </div>
       <div class="grid7" id="timelineGrid"></div>
@@ -542,24 +611,22 @@
 
     <!-- Heatmap -->
     <div class="section hidden" id="secHeatmap">
-      <div style="font-size:1.6rem;font-weight:300;margin-bottom:.8rem">
-        Annual Holiday Distribution (<span id="heatYear">2026</span>)
-      </div>
-      <div class="tableWrap">
-        <table>
+      <h2 id="holidayHeatmapTitle">Annual Holiday Distribution (<span id="heatYear">2026</span>)</h2>
+      <div class="tableWrap" role="region" aria-label="Scrollable holiday counts by month" aria-describedby="holidayHeatmapHelp" tabindex="0">
+        <table aria-labelledby="holidayHeatmapTitle">
           <thead>
             <tr>
-              <th>Region</th>
-              <th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>May</th><th>Jun</th>
-              <th>Jul</th><th>Aug</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th>
+              <th scope="col">Region</th>
+              <th scope="col">Jan</th><th scope="col">Feb</th><th scope="col">Mar</th><th scope="col">Apr</th><th scope="col">May</th><th scope="col">Jun</th>
+              <th scope="col">Jul</th><th scope="col">Aug</th><th scope="col">Sep</th><th scope="col">Oct</th><th scope="col">Nov</th><th scope="col">Dec</th>
             </tr>
           </thead>
           <tbody id="heatBody"></tbody>
         </table>
       </div>
-      <div style="margin-top:.8rem;opacity:.60;font-size:.8rem">
-        Heatmap counts events matching your Region, Market Type and High Impact filters for the selected year. Each cell shows the number of events.
-      </div>
+      <p id="holidayHeatmapHelp" style="margin-top:.8rem;opacity:.72;font-size:.8rem">
+        Heatmap counts events matching your Region, Market Type and High Impact filters for the selected year. Each cell shows the number of events. On narrow screens, swipe across the table or focus it and use the left and right arrow keys. Region names stay in view.
+      </p>
     </div>
 
     <!-- Trading Notes -->
@@ -610,11 +677,11 @@
 <a href="https://www.hkex.com.hk/Services/Circulars-and-Notices?sc_lang=en" target="_blank" rel="noopener">HKEX circulars ↗︎</a>
 <a href="https://www.jpx.co.jp/english/corporate/about-jpx/calendar/" target="_blank" rel="noopener">JPX calendar ↗︎</a>
 </div></section><!-- tool-guide:start --><section class="tool-explainer" aria-labelledby="tool-guide-title"><div class="discovery-kicker">HOW TO USE THIS TOOL</div><h2 id="tool-guide-title">Check exchange-specific holiday exceptions</h2><div class="tool-explainer-grid"><div><h3>Start with your inputs</h3><p>Select the relevant exchange and read the date, local time and source. Recheck the official calendar before placing time-sensitive orders.</p><h3>The calculation or concept</h3><p>A holiday applies to a particular venue and calendar year; an early close is different from a full closure.</p></div><div class="tool-example"><h3>Worked example</h3><p>A stock exchange can close while a currency market remains active. That does not imply normal liquidity in the affected instruments.</p><small>Hypothetical example, not a current quote.</small></div></div><details><summary>Assumptions and limitations</summary><p>Extraordinary closures and product-specific schedules may differ from the general calendar.</p></details></section><!-- tool-guide:end -->
-<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/market-hours.html"><strong>Forex Trading Sessions &amp; Market Hours</strong><span>Review market session timing and trading hours to plan when to research and monitor financial markets.</span></a><a href="/tools/economic-calendar.html"><strong>Economic Calendar: Releases &amp; Central Bank Events</strong><span>Review scheduled economic releases, inflation data and central bank events with the embedded economic calendar.</span></a><a href="/tools/calendar-alerts.html"><strong>Economic Event Reminder Planner</strong><span>Plan reminders for economic events such as inflation releases, employment reports and central bank decisions.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/market-hours"><strong>Forex Trading Sessions &amp; Market Hours</strong><span>Review market session timing and trading hours to plan when to research and monitor financial markets.</span></a><a href="/tools/economic-calendar"><strong>Economic Calendar: Releases &amp; Central Bank Events</strong><span>Review scheduled economic releases, inflation data and central bank events with the embedded economic calendar.</span></a><a href="/tools/calendar-alerts"><strong>Economic Event Reminder Planner</strong><span>Plan reminders for economic events such as inflation releases, employment reports and central bank decisions.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </main>
 
   <script src="/assets/js/exchange-holidays.js?v=20260928-audit"></script>
-  <script src="/assets/js/holiday-calendar-export.js?v=20261114-consistency-2"></script>
+  <script src="/assets/js/holiday-calendar-export.js?v=20261206-clean-urls-1"></script>
   <script>
     /* ----------------------------- Theme sync ----------------------------- */
     const THEME_KEY = "fynx_theme";
@@ -896,8 +963,7 @@
       year: defaultYear,
       highImpactOnly: false,
       view: "list",
-      month: 0,
-      now: new Date()
+      month: 0
     };
 
     /* ------------------------------ DOM refs ------------------------------ */
@@ -905,8 +971,14 @@
     const marketSel = document.getElementById("marketSel");
     const yearSel = document.getElementById("yearSel");
     const impactBtn = document.getElementById("impactBtn");
+    const clearFilters = document.getElementById("clearHolidayFilters");
     const downloadHolidays = document.getElementById("downloadHolidays");
     const calendarExportStatus = document.getElementById("calendarExportStatus");
+    const lookupDate = document.getElementById("holidayDateLookup");
+    const lookupToday = document.getElementById("holidayDateToday");
+    const lookupStatus = document.getElementById("holidayDateStatus");
+    const lookupMatches = document.getElementById("holidayDateMatches");
+    const lookupYears = Array.from(yearSel.options, option => Number(option.value));
 
     const viewList = document.getElementById("viewList");
     const viewTimeline = document.getElementById("viewTimeline");
@@ -935,26 +1007,62 @@
     const heatBody = document.getElementById("heatBody");
 
     /* ------------------------------ Filtering ------------------------------ */
-    function filtered() {
+    function filtered(year = state.year) {
       return ALL
-        .filter(h => h.date.getFullYear() === state.year)
+        .filter(h => h.date.getFullYear() === year)
         .filter(h => state.region === "all" ? true : h.regions.includes(state.region))
         .filter(h => state.market === "all" ? true : h.markets.includes(state.market))
         .filter(h => state.highImpactOnly ? h.impact === "high" : true)
         .sort((a,b) => a.date - b.date);
     }
 
-    function nextEventForYear() {
-      const start = startOfDay(state.now);
-      return ALL
-        .filter(h => h.date.getFullYear() === state.year)
-        .filter(h => h.date.getTime() >= start.getTime())
-        .sort((a,b) => a.date - b.date)[0] || null;
+    function useTodayForLookup() {
+      const now = new Date();
+      const pad = value => String(value).padStart(2, "0");
+      lookupDate.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      renderDateLookup();
+    }
+
+    function renderDateLookup() {
+      if (!lookupDate || !lookupStatus || !lookupMatches) return;
+      const explain = message => { if (lookupStatus.textContent !== message) lookupStatus.textContent = message; };
+      lookupMatches.replaceChildren();
+      lookupMatches.hidden = true;
+      lookupDate.removeAttribute("aria-invalid");
+      const value = lookupDate.value;
+      if (!value && !lookupDate.validity.badInput) {
+        explain("Choose a date to check the published holiday entries.");
+        return;
+      }
+      const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      const [year, month, day] = parts ? parts.slice(1).map(Number) : [];
+      const civil = new Date(year, month - 1, day);
+      if (!lookupYears.includes(year) || civil.getFullYear() !== year || civil.getMonth() !== month - 1 || civil.getDate() !== day) {
+        lookupDate.setAttribute("aria-invalid", "true");
+        explain(`Enter a valid date from ${lookupYears[0]} through ${lookupYears[lookupYears.length - 1]}.`);
+        return;
+      }
+      const label = formatExchangeDate(civil, { year:"numeric", month:"short", day:"numeric" });
+      const matches = filtered(year).filter(h => h.date.getMonth() === month - 1 && h.date.getDate() === day);
+      if (!matches.length) {
+        explain(`No matching entries for ${label} under these filters.`);
+        return;
+      }
+      explain(`${matches.length} matching ${matches.length === 1 ? "entry" : "entries"} for ${label}.`);
+      for (const holiday of matches) {
+        const row = document.createElement("li");
+        const earlyNote = holiday.status === "early" && holiday.notes ? ` — ${holiday.notes}` : "";
+        row.textContent = `${holiday.name} · ${statusLabel(holiday.status)} · ${holiday.exchanges.join(", ")}${earlyNote}`;
+        lookupMatches.appendChild(row);
+      }
+      lookupMatches.hidden = false;
     }
 
     /* ------------------------------ Render: header next ------------------------------ */
-    function renderNext() {
-      const n = nextEventForYear();
+    function renderNext(items = filtered()) {
+      // Read the clock at render time: background tabs can delay the refresh timer.
+      const today = startOfDay(new Date());
+      const n = items.find(h => h.date >= today);
       if (!n) { nextWrap.style.display = "none"; return; }
 
       nextWrap.style.display = "flex";
@@ -991,7 +1099,7 @@
         el.className = "card";
         el.innerHTML = `
           <div class="rowTop">
-            <div style="min-width:260px;flex:1">
+            <div class="holiday-card-summary">
               <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
                 <div class="hName">${escapeHtml(h.name)}</div>
                 <span class="badge">${statusLabel(h.status)}</span>
@@ -1005,7 +1113,7 @@
             </div>
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;flex-wrap:wrap;border-top:1px solid rgba(255, 255, 255, .10);padding-top:1rem">
+          <div class="holiday-card-details">
             <div>
               <div style="opacity:.55;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.5rem">Affected Exchanges</div>
               <div class="chips">${chipsEx}</div>
@@ -1036,28 +1144,36 @@
 
     /* ------------------------------ Render: timeline ------------------------------ */
     function renderTimeline(items) {
-      timelineTitle.textContent = `${monthNames[state.month]} ${state.year}`;
-      prevMonth.disabled = (state.month === 0);
-      nextMonth.disabled = (state.month === 11);
+      const label = `${monthNames[state.month]} ${state.year}`;
+      if (timelineTitle.textContent !== label) timelineTitle.textContent = label;
+      // Keep the month control focused at year boundaries rather than dropping focus.
+      prevMonth.setAttribute("aria-disabled", String(state.month === 0));
+      nextMonth.setAttribute("aria-disabled", String(state.month === 11));
 
       const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
-      const monthItems = items.filter(h => h.date.getMonth() === state.month);
+      const eventsByDay = new Map();
+      for (const event of items) {
+        if (event.date.getMonth() !== state.month) continue;
+        const day = event.date.getDate();
+        if (!eventsByDay.has(day)) eventsByDay.set(day, []);
+        eventsByDay.get(day).push(event);
+      }
 
       timelineGrid.innerHTML = "";
       for (let d=1; d<=daysInMonth; d++) {
-        const holiday = monthItems.find(h => h.date.getDate() === d) || null;
+        const events = eventsByDay.get(d) || [];
+        events.sort((a,b) => impactRank(b.impact) - impactRank(a.impact));
         const cell = document.createElement("div");
-        cell.className = "dayCell";
-        if (holiday) {
-          cell.title = `${holiday.name} · ${statusLabel(holiday.status)}`;
+        cell.className = events.length ? "dayCell has-events" : "dayCell";
+        if (events.length) {
+          cell.title = events.map(event => `${event.name} · ${statusLabel(event.status)}`).join("\n");
         }
-        const dotClass = holiday ? impactClass(holiday.impact) : "";
         cell.innerHTML = `
           <div class="dayTop">
             <div class="dayNum">${d}</div>
-            ${holiday ? `<div class="impactDot ${dotClass}"></div>` : ``}
+            ${events.length ? `<div class="impactDot ${impactClass(events[0].impact)}" aria-hidden="true"></div>` : ``}
           </div>
-          ${holiday ? `<div class="dayName">${escapeHtml(holiday.name)}</div>` : ``}
+          ${events.map(event => `<div class="dayEvent"><div class="dayName">${escapeHtml(event.name)}</div><div class="dayMarketStatus">${statusLabel(event.status)}</div></div>`).join("")}
         `;
         timelineGrid.appendChild(cell);
       }
@@ -1095,11 +1211,16 @@
     }
 
     /* ------------------------------ View switching ------------------------------ */
+    function setPressed(button, pressed) {
+      button.classList.toggle("toggleOn", pressed);
+      button.setAttribute("aria-pressed", String(pressed));
+    }
+
     function setView(v) {
       state.view = v;
-      viewList.classList.toggle("toggleOn", v==="list");
-      viewTimeline.classList.toggle("toggleOn", v==="timeline");
-      viewHeatmap.classList.toggle("toggleOn", v==="heatmap");
+      setPressed(viewList, v==="list");
+      setPressed(viewTimeline, v==="timeline");
+      setPressed(viewHeatmap, v==="heatmap");
 
       secList.classList.toggle("hidden", v!=="list");
       secTimeline.classList.toggle("hidden", v!=="timeline");
@@ -1107,8 +1228,13 @@
     }
 
     /* ------------------------------ Render all ------------------------------ */
+    function hasMarketFilters() {
+      return state.region !== "all" || state.market !== "all" || state.highImpactOnly;
+    }
+
     function render() {
       const items = filtered();
+      clearFilters.setAttribute("aria-disabled", String(!hasMarketFilters()));
       countEl.textContent = String(items.length);
       calendarExportStatus.textContent = '';
       downloadHolidays.disabled = items.length === 0;
@@ -1121,7 +1247,8 @@
         return exchange+' — partial ('+(range.start>start?range.start:start)+' to '+(range.end<end?range.end:end)+')';
       }).join('; ')+'. Missing entries do not mean open. Future emergency changes require exchange notices.';
 
-      renderNext();
+      renderNext(items);
+      renderDateLookup();
       if (state.view === "list") renderList(items);
       if (state.view === "timeline") renderTimeline(items);
       if (state.view === "heatmap") renderHeatmap(items);
@@ -1133,10 +1260,19 @@
     yearSel.addEventListener("change", () => { state.year = Number(yearSel.value); state.month = 0; render(); });
     impactBtn.addEventListener("click", () => {
       state.highImpactOnly = !state.highImpactOnly;
-      impactBtn.classList.toggle("toggleOn", state.highImpactOnly);
+      setPressed(impactBtn, state.highImpactOnly);
       render();
     });
 
+
+    clearFilters.addEventListener("click", () => {
+      if (!hasMarketFilters()) return;
+      state.region = regionSel.value = "all";
+      state.market = marketSel.value = "all";
+      state.highImpactOnly = false;
+      setPressed(impactBtn, false);
+      render();
+    });
 
     viewList.addEventListener("click", () => { setView("list"); render(); });
     viewTimeline.addEventListener("click", () => { setView("timeline"); render(); });
@@ -1150,8 +1286,14 @@
         calendarExportStatus.textContent = 'Calendar download could not start. Please try another browser or save the dates manually.';
       }
     });
-    prevMonth.addEventListener("click", () => { state.month = Math.max(0, state.month - 1); render(); });
-    nextMonth.addEventListener("click", () => { state.month = Math.min(11, state.month + 1); render(); });
+    function moveMonth(offset) {
+      const next = state.month + offset;
+      if (next < 0 || next > 11) return;
+      state.month = next;
+      render();
+    }
+    prevMonth.addEventListener("click", () => moveMonth(-1));
+    nextMonth.addEventListener("click", () => moveMonth(1));
 
     /* ------------------------------ Utilities ------------------------------ */
     function escapeHtml(str) {
@@ -1168,16 +1310,27 @@
       regionSel.value = state.region;
       marketSel.value = state.market;
       yearSel.value = String(state.year);
-      impactBtn.classList.toggle("toggleOn", state.highImpactOnly);
+      setPressed(impactBtn, state.highImpactOnly);
 
+      if (lookupDate && lookupStatus && lookupMatches) {
+        lookupDate.min = `${lookupYears[0]}-01-01`;
+        lookupDate.max = `${lookupYears[lookupYears.length - 1]}-12-31`;
+        lookupDate.disabled = false;
+        lookupDate.addEventListener("input", renderDateLookup);
+        lookupDate.addEventListener("change", renderDateLookup);
+        if (lookupToday) {
+          lookupToday.disabled = false;
+          lookupToday.addEventListener("click", useTodayForLookup);
+        }
+      }
       setView("list");
       render();
 
-      setInterval(() => { state.now = new Date(); renderNext(); }, 15000);
+      setInterval(renderNext, 15000);
     }
     init();
   </script>
 
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

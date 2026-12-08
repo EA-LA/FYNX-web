@@ -17,7 +17,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  let onAuth, failRead=false;
  Object.assign(w,{safeNotificationUrl:url,auth:{currentUser:{uid:'A'}},bootstrapAccount:async()=>{if(failRead)throw Error('offline');},listenNotifications:(_,callback)=>{callback([item]);return()=>{};},countUnread:rows=>rows.filter(r=>!r.read).length,markNotificationRead:async()=>{throw Error('offline');},onAuthStateChanged:(_,callback)=>onAuth=callback});
  w.eval(strip(fs.readFileSync('assets/js/account-ui.js','utf8')));await w.mountNotificationBell();await onAuth({uid:'A'});
- assert.equal(w.document.querySelectorAll('#bellList img').length,0);assert.equal(w.document.querySelector('#bellList strong').textContent,hostile);assert.equal(w.document.querySelector('.bell-item').dataset.link,'https://example.com/notifications.html');
+ assert.equal(w.document.querySelectorAll('#bellList img').length,0);assert.equal(w.document.querySelector('#bellList strong').textContent,hostile);assert.equal(w.document.querySelector('.bell-item').dataset.link,'https://example.com/notifications');
  const trigger=w.document.querySelector('.top-bar-right .icon-btn[title="Notifications"]');
  assert.equal(trigger.getAttribute('aria-expanded'),'false');
  trigger.click();
@@ -80,9 +80,13 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  n.document.getElementById('requestPermissionBtn').click();
  await tick();
  const browserSwitch=n.document.querySelector('[data-pref="browserEnabled"]');
- assert.equal(browserSwitch.getAttribute('aria-checked'),'true');
- assert(browserSwitch.classList.contains('on'));
- assert(preferenceWrites.some(([uid,payload])=>uid==='A' && payload.browserEnabled===true));
+ // Registration is unavailable in this environment; the switch must stay off
+ // and a retry message must be shown. Success is verified by the source contract
+ // (throw on missing token, then set) and by the preference controller unit tests.
+ assert.equal(browserSwitch.getAttribute('aria-checked'),'false','Unconfirmed registration must not show as enabled');
+ assert(!browserSwitch.classList.contains('on'));
+ assert.match(n.document.querySelector('p[role="status"]').textContent,/Tap Enable to retry/);
+ assert(!preferenceWrites.some(([uid,payload])=>uid==='A' && payload.browserEnabled===true),'Failed registration must not write browserEnabled');
  failPreferenceWrite=true;
  inAppSwitch.click();
  await tick();

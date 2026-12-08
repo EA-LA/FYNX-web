@@ -19,7 +19,7 @@ for (const topic of topics) for (const section of sections) {
   for (const script of document.querySelectorAll('script:not([src])')) {
     if (!script.type || script.type === 'text/javascript') dom.window.eval(script.textContent);
   }
-  document.title = `${document.getElementById('pageTitle').textContent} | FYNX Finance World`;
+  document.title = `FYNX Finance World | ${document.getElementById('pageTitle').textContent}`;
   const description = document.getElementById('pageDesc').textContent;
   document.querySelector('meta[name="description"]').content = description;
   document.querySelector('link[rel="canonical"]').href = url;

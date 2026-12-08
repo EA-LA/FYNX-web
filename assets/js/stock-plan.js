@@ -1,4 +1,4 @@
-/* Stock calculators (tools/stock.html, tools/profit-loss.html):
+/* Stock calculators (../../tools/stock, ../../tools/profit-loss):
    "Targets and cash check" card under the result.
    - 1R/2R/3R target prices (entry +/- k x risk per share) and the profit at the sized share count
    - cash check: when the shares cost more than the account, how many shares the cash covers
@@ -20,6 +20,9 @@
     if (!(account > 0) || !(entry > 0) || !(stop > 0) || entry === stop || !(shares >= 0)) return null;
     var risk = Math.abs(entry - stop);
     var long = entry > stop;
+    // Price movement is relative to entry, not to the account or position size.
+    var stopDistancePct = risk / entry * 100;
+    if (!Number.isFinite(stopDistancePct) || !(stopDistancePct > 0)) stopDistancePct = null;
     var dp = Math.min(4, Math.max(2, decimalsOf(entry), decimalsOf(stop)));
     var targets = [1, 2, 3].map(function (k) {
       var price = long ? entry + k * risk : entry - k * risk;
@@ -31,7 +34,12 @@
       var fit = Math.floor(account / entry);
       cash = { shares: fit, cost: fit * entry, loss: fit * risk, lossPct: (fit * risk) / account * 100 };
     }
-    return { long: long, shares: shares, dp: dp, targets: targets, cash: cash, streak: streak(account, input.riskPercent) };
+    // Percentage at the calculated whole-share size, not the requested budget or cash-limited size.
+    var lossAtStop = shares * risk;
+    var actualRiskPct = lossAtStop / account * 100;
+    if (!Number.isFinite(account) || !Number.isFinite(lossAtStop) || !Number.isFinite(actualRiskPct) ||
+        (shares > 0 && !(actualRiskPct > 0))) actualRiskPct = null;
+    return { long: long, shares: shares, dp: dp, targets: targets, cash: cash, actualRiskPct: actualRiskPct, stopDistancePct: stopDistancePct, streak: streak(account, input.riskPercent) };
   }
 
   // Losing streak when every trade is re-sized to risk the same % of the current balance:
@@ -40,9 +48,14 @@
     var r = Number(riskPercent) / 100;
     if (!(account > 0) || !(r > 0) || !(r < 1)) return null;
     return [3, 5, 10, 20].map(function (k) {
-      var balance = account * Math.pow(1 - r, k);
-      var dd = 1 - balance / account;
-      return { losses: k, balance: balance, drawdown: dd * 100, recover: dd / (1 - dd) * 100 };
+      // Work with the remaining fraction in log space: subtracting drawdown
+      // from 1 loses the remaining balance when drawdown rounds to 100%.
+      var logRemaining = k * Math.log1p(-r);
+      var remaining = Math.exp(logRemaining);
+      var balance = remaining > 0 ? account * remaining : Math.exp(Math.log(account) + logRemaining);
+      var drawdown = -Math.expm1(logRemaining) * 100;
+      var recover = Math.expm1(-logRemaining) * 100;
+      return { losses: k, balance: balance, drawdown: drawdown, recover: Number.isFinite(recover) ? recover : null };
     });
   }
 
@@ -51,6 +64,24 @@
   }
   function money0(n) {
     return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+  }
+  function streakBalance(n) {
+    // The model risks less than 100% each time, so a rounded zero is not a wipeout.
+    return n < 0.01 ? "<$0.01" : n < 1 ? money(n) : money0(n);
+  }
+  function streakDrawdown(n) {
+    if (n >= 99.95) return ">99.9%";
+    if (n > 0 && n < 0.05) return "<0.1%";
+    return n.toFixed(1) + "%";
+  }
+  function streakRecovery(n) {
+    if (n == null) return "Beyond numeric range";
+    if (n > 0 && n < 0.05) return "<0.1%";
+    return "+" + (n >= 1e9 ? n.toExponential(2) : n.toFixed(1)) + "%";
+  }
+  function sizedRiskLabel(n) {
+    if (n > 0 && n < 0.01) return "<0.01%";
+    return (n >= 1e9 ? n.toExponential(2) : n.toFixed(2)) + "%";
   }
   function price(n, dp) {
     return n.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
@@ -71,6 +102,16 @@
     var body = doc.getElementById("stockPlanBody");
     body.textContent = "";
     if (!p) { box.hidden = true; return null; }
+
+    if (p.stopDistancePct != null) {
+      body.appendChild(el(doc, "div", "Calculated stop distance: " + sizedRiskLabel(p.stopDistancePct) +
+        (p.long ? " below" : " above") + " entry price (price movement, not account risk).", "stock-plan-note stock-plan-stop-distance"));
+    }
+
+    if (p.actualRiskPct != null) {
+      body.appendChild(el(doc, "div", "Risk at calculated share count: " + sizedRiskLabel(p.actualRiskPct) +
+        " of the account if filled at the stop, before costs and price gaps.", "stock-plan-note stock-plan-sized-risk"));
+    }
 
     if (p.shares > 0) {
       var table = el(doc, "table", null, "stock-plan-table");
@@ -112,9 +153,9 @@
       p.streak.forEach(function (row) {
         var tr = el(doc, "tr");
         tr.appendChild(el(doc, "td", String(row.losses)));
-        tr.appendChild(el(doc, "td", money0(row.balance)));
-        tr.appendChild(el(doc, "td", row.drawdown.toFixed(1) + "%"));
-        tr.appendChild(el(doc, "td", "+" + row.recover.toFixed(1) + "%"));
+        tr.appendChild(el(doc, "td", streakBalance(row.balance)));
+        tr.appendChild(el(doc, "td", streakDrawdown(row.drawdown)));
+        tr.appendChild(el(doc, "td", streakRecovery(row.recover)));
         stb.appendChild(tr);
       });
       st.appendChild(stb);
@@ -123,7 +164,7 @@
       wrap.tabIndex = 0; wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", "Losing streak table");
       wrap.appendChild(st);
       body.appendChild(wrap);
-      body.appendChild(el(doc, "div", "Losses in a row, re-sizing each trade to risk " + Number(Number(input.riskPercent).toFixed(2)) +
+      body.appendChild(el(doc, "div", "Losses in a row, re-sizing each trade to risk " + Number(input.riskPercent) +
         "% of the balance left. \"To recover\" is the gain needed to get back to the starting balance. Before costs; an example, not a forecast.", "stock-plan-note"));
     }
     box.hidden = !body.firstChild;

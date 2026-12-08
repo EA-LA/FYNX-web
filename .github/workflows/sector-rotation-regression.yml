@@ -1,0 +1,25 @@
+name: Public sector rotation regression
+
+on:
+  pull_request:
+    paths:
+      - "assets/js/sector-rotation.js"
+      - "scripts/test-sector-rotation.cjs"
+      - "content/lesson-tools.cjs"
+      - "learn/lessons/stocks/sector-rotation-playbook.html"
+      - ".github/workflows/sector-rotation-regression.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sector-rotation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test scripts/test-sector-rotation.cjs

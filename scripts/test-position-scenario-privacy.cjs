@@ -68,7 +68,8 @@ function setup({search = '', clipboard = 'success', manual = false, initial = {}
     currentPrice: 0,
     manualMode: false
   };
-  vm.runInNewContext(match[0], context, {filename:'position-size-scenario-controller.js'});
+  const numberSource = fs.readFileSync(path.join(__dirname, '../assets/js/calculator-decimal-input.js'), 'utf8');
+  vm.runInNewContext(numberSource + '\nconst normalizeNum = globalThis.FynxDecimalInput.normalize;\n' + match[0], context, {filename:'position-size-scenario-controller.js'});
   assert.equal(typeof click, 'function');
   return {
     click, copies, status, els, quoteRate, context,
@@ -166,4 +167,13 @@ test('copying after opening a scenario still does not write to history again', a
   b.click(); await settle();
   assert.equal(b.historyChanges(), before);
   assert.match(b.copies[0], /balance=9000/);
+});
+test('localized scenarios retain the right values as canonical decimal parameters', async () => {
+  const s=setup({manual:true, initial:{balance:'1.000,25', riskPercent:'0,10', stopPips:'2,5', price:'1,20'}});
+  s.click(); await new Promise(resolve=>setImmediate(resolve));
+  const params=new URL(s.copies[0]).searchParams;
+  assert.equal(params.get('balance'),'1000.25');
+  assert.equal(params.get('riskPercent'),'0.10');
+  assert.equal(params.get('price'),'1.20');
+  assert.equal(s.historyChanges(),0);
 });

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261011-discovery"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
@@ -175,7 +175,7 @@
     }
     .panel-grid{
       display:grid;
-      grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+      grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));
       gap:1.25rem;
       margin-top:1.25rem;
     }
@@ -185,20 +185,43 @@
       border-radius:18px;
       padding:1.25rem 1.25rem 1.4rem;
       backdrop-filter:blur(10px);
-      min-height:180px;
+      display:flex;
+      flex-direction:column;
+      align-items:flex-start;
+      min-height:0;
+      gap:.75rem;
       transition:background .25s ease,border-color .25s ease;
     }
     .panel h2{
       font-size:1.2rem;
-      margin-bottom:.5rem;
+      margin-bottom:0;
       color:var(--text-strong);
       transition:color .25s ease;
     }
     .panel .muted{
       color:var(--text-muted);
       font-size:.98rem;
+      line-height:1.6;
+      overflow-wrap:anywhere;
       transition:color .25s ease;
     }
+    .panel .forex-tool-link{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-height:44px;
+      max-width:100%;
+      margin-top:auto;
+      padding:.65rem .9rem;
+      border:1px solid var(--border);
+      font-weight:600;
+      text-decoration:none;
+      text-align:center;
+      white-space:normal;
+      overflow-wrap:anywhere;
+    }
+    .panel .forex-tool-link:hover{text-decoration:underline}
+    .panel .forex-tool-link:focus-visible{outline:2px solid var(--fynx-accent);outline-offset:3px}
     .hint{
       margin-top:1.2rem;
       color:var(--text-soft);
@@ -209,30 +232,49 @@
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-<title>Forex Trade Planning Calculators | FYNX</title>
-<meta name="description" content="Plan a forex trade with links to position sizing and pip value calculators using your account and risk inputs.">
-<meta name="robots" content="index, follow, max-image-preview:large">
-<link rel="canonical" href="https://www.fynxfinanceworld.com/tools/forex.html">
-<meta property="og:title" content="Forex Trade Planning Calculators | FYNX">
-<meta property="og:description" content="Plan a forex trade with links to position sizing and pip value calculators using your account and risk inputs.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/tools/forex.html">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-resources.png">
-<meta property="og:image:alt" content="FYNX trading calculators, finance lessons and market research">
-<meta name="twitter:card" content="summary_large_image">
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script><!-- discovery-assets:end -->
-<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore.html?category=Tools"},{"@type":"ListItem","position":3,"name":"Forex Trade Planning Calculators","item":"https://www.fynxfinanceworld.com/tools/forex.html"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/forex.html#webpage","url":"https://www.fynxfinanceworld.com/tools/forex.html","name":"Forex Trade Planning Calculators | FYNX","description":"Plan a forex trade with links to position sizing and pip value calculators using your account and risk inputs.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/forex.html#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/forex.html#tool","url":"https://www.fynxfinanceworld.com/tools/forex.html","name":"Forex Trade Planning Calculators","description":"Plan a forex trade with links to position sizing and pip value calculators using your account and risk inputs.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
+
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore?category=Tools"},{"@type":"ListItem","position":3,"name":"Forex Trade Planning Calculators","item":"https://www.fynxfinanceworld.com/tools/forex"}]}</script><!-- discovery-schema:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/forex#webpage","url":"https://www.fynxfinanceworld.com/tools/forex","name":"FYNX Finance World | Forex Trade Planning Calculators","description":"Plan a forex trade with links to position sizing and pip value calculators using your account and risk inputs.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/forex#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/forex#tool","url":"https://www.fynxfinanceworld.com/tools/forex","name":"Forex Trade Planning Calculators","description":"Plan a forex trade with links to position sizing and pip value calculators using your account and risk inputs.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
 <!-- FYNX ADSENSE VERIFICATION START -->
 <script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
      crossorigin="anonymous"></script>
 <!-- FYNX ADSENSE VERIFICATION END -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Forex Trade Planning Calculators</title>
+<meta name="description" content="Plan a forex trade with links to position sizing and pip value calculators using your account and risk inputs.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/tools/forex">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Forex Trade Planning Calculators">
+<meta property="og:description" content="Plan a forex trade with links to position sizing and pip value calculators using your account and risk inputs.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/tools/forex">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Forex Trade Planning Calculators">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Forex Trade Planning Calculators">
+<meta name="twitter:description" content="Plan a forex trade with links to position sizing and pip value calculators using your account and risk inputs.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/tools/forex">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Forex Trade Planning Calculators">
+<!-- site-metadata:end -->
 </head>
 <body data-fynx-layout="standalone" data-fynx-section="TOOLS">
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <div class="animated-bg">
     <div class="grid-overlay"></div>
     <div class="gradient-orb orb-1"></div>
@@ -243,14 +285,14 @@
     <div class="nav">
       <div class="brand"><i class="fas fa-chart-line"></i> FYNX Tools</div>
       <div style="display:flex;gap:.6rem;flex-wrap:wrap;justify-content:flex-end">
-        <a href="../index.html#tools"><i class="fas fa-arrow-left"></i> Back</a>
-        <a href="../index.html"><i class="fas fa-house"></i> Home</a>
+        <a href="../#tools"><i class="fas fa-arrow-left"></i> Back</a>
+        <a href="../"><i class="fas fa-house"></i> Home</a>
       </div>
     </div>
   </header>
 
   <main>
-<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore.html?category=Tools">Tools</a></nav><div><a href="/explore.html">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
+<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Tools">Tools</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <section class="hero">
       <h1>Forex Calculator</h1>
       <p>Plan your forex trade with the position size and pip calculators.</p>
@@ -258,18 +300,20 @@
       <div class="panel-grid">
         <div class="panel">
           <h2>Position size</h2>
-          <div class="muted"><a class="btn" href="position-size.html">Open position size calculator ↗︎</a></div>
+          <p class="muted">Estimate trade size from your account balance, risk and stop distance.</p>
+          <a class="btn forex-tool-link" href="position-size">Open position size calculator</a>
         </div>
         <div class="panel">
           <h2>Pip value</h2>
-          <div class="muted"><a class="btn" href="pip.html">Open pip calculator ↗︎</a></div>
+          <p class="muted">Estimate the value of a pip for your currency pair, position size and account currency.</p>
+          <a class="btn forex-tool-link" href="pip">Open pip calculator</a>
         </div>
       </div>
 
       <div class="hint">Use the contract specifications and account currency provided by your broker.</div>
     </section>
   <!-- tool-guide:start --><section class="tool-explainer" aria-labelledby="tool-guide-title"><div class="discovery-kicker">HOW TO USE THIS TOOL</div><h2 id="tool-guide-title">Build a forex plan in a useful order</h2><div class="tool-explainer-grid"><div><h3>Start with your inputs</h3><p>Begin with the pair and account currency. Calculate pip value, choose a stop from your plan, size the position, and then verify margin.</p><h3>The calculation or concept</h3><p>A complete forex plan separates pip value, stop distance, position size and margin collateral.</p></div><div class="tool-example"><h3>Worked example</h3><p>If a position has a $1 pip value and a 30-pip stop, the planned price risk is $30 before costs. Its margin requirement is a separate calculation.</p><small>Hypothetical example, not a current quote.</small></div></div><details><summary>Assumptions and limitations</summary><p>Available leverage is not a target position size. Spreads can widen around announcements and rollover.</p></details></section><!-- tool-guide:end -->
-<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/pip.html"><strong>Forex Pip Value Calculator</strong><span>Estimate forex pip value using the currency pair, position size and account currency inputs for trade planning.</span></a><a href="/tools/position-size.html"><strong>Forex Position Size &amp; Risk Calculator</strong><span>Calculate forex position size using account balance, risk percentage and stop distance to plan risk before entering a trade.</span></a><a href="/tools/margin.html"><strong>Forex Margin &amp; Leverage Calculator</strong><span>Estimate required margin, notional position size, free margin and margin level for a leveraged forex trade.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/pip"><strong>Forex Pip Value Calculator</strong><span>Estimate forex pip value using the currency pair, position size and account currency inputs for trade planning.</span></a><a href="/tools/position-size"><strong>Forex Position Size &amp; Risk Calculator</strong><span>Calculate forex position size using account balance, risk percentage and stop distance to plan risk before entering a trade.</span></a><a href="/tools/margin"><strong>Forex Margin &amp; Leverage Calculator</strong><span>Estimate required margin, notional position size, free margin and margin level for a leveraged forex trade.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </main>
 
   <script>
@@ -289,6 +333,6 @@
     });
   </script>
 
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

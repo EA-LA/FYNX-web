@@ -1,18 +1,18 @@
 // Shared authenticated app shell (sidebar + top header) with route-based active state.
 (function () {
   const VIEW_PAGES = {
-    home: 'home.html',
-    journal: 'journal.html',
-    calculator: 'calculator.html',
-    news: 'news.html',
-    calendar: 'calendar.html',
-    learn: 'learn.html',
-    explore: 'explore.html',
-    research: '/tools/research-desk.html',
-    quant: '/quant-analyst.html',
+    home: '/home',
+    journal: '/journal',
+    calculator: '/calculator',
+    news: '/news',
+    calendar: '/calendar',
+    learn: '/learn',
+    explore: '/explore',
+    research: '/tools/research-desk',
+    quant: '/quant-analyst',
     edge: '/edge-radar/',
-    macro: '/macro-desk.html',
-    profile: '/profile.html',
+    macro: '/macro-desk',
+    profile: '/profile',
   };
 
   const VIEW_LABELS = {
@@ -31,23 +31,21 @@
   };
 
   const FILE_TO_VIEW = {
-    'account-settings.html': 'profile',
-    'security.html': 'profile',
-    'notifications.html': 'profile',
-    'preferences.html': 'profile',
-    'home.html': 'home',
-    'index.html': 'home',
-    'dashboard.html': 'home',
-    'journal.html': 'journal',
-    'trader-journal.html': 'journal',
-    'calculator.html': 'calculator',
-    'news.html': 'news',
-    'calendar.html': 'calendar',
-    'learn.html': 'learn',
-    'profile.html': 'profile',
-    'quant-analyst.html': 'quant',
+    'account-settings': 'profile',
+    'security': 'profile',
+    'notifications': 'profile',
+    'preferences': 'profile',
+    'home': 'home',
+    'index': 'home',
+    'dashboard': 'home',
+    'journal': 'journal',
+    'trader-journal': 'journal',
+    'calculator': 'calculator',
+    'news': 'news',
+    'calendar': 'calendar',
+    'learn': 'learn',
+    'profile': 'profile',
     'quant-analyst': 'quant',
-    'macro-desk.html': 'macro',
     'macro-desk': 'macro',
   };
 
@@ -138,9 +136,8 @@ function ensureNavConsistencyStyles() {
 
 function detectCurrentView() {
   if(window.location.pathname.startsWith('/edge-radar'))return 'edge';
-  let file = window.location.pathname.split('/').pop() || 'home.html';
-  if (!file.includes('.html') && !['quant-analyst','macro-desk'].includes(file)) file = 'home.html';
-  return FILE_TO_VIEW[file] || 'home';
+  const file = (window.location.pathname.split('/').pop() || 'home').replace(/\.html$/, '');
+  return FILE_TO_VIEW[file] || FILE_TO_VIEW[file + '.html'] || 'home';
 }
 
   function navMarkup(currentView) {
@@ -180,7 +177,7 @@ topBar.innerHTML = `
   <div class="top-bar-right">
     <a class="chip" href="/api/" aria-label="FYNX API developer workspace">API</a>
     <span class="chip" id="dateChip">Loading...</span>
-    <a class="icon-btn" href="/notifications.html" title="Notifications" aria-label="Notifications">
+    <a class="icon-btn" href="/notifications" title="Notifications" aria-label="Notifications">
       <svg viewBox="0 0 24 24">
         <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
         <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
@@ -199,7 +196,7 @@ topBar.innerHTML = `
   function initNav() {
     renderShell();
     const actions = document.querySelector('.top-bar') || document.querySelector('.topbar');
-    if(actions && !document.getElementById('publicAccountLinks')) { const links=document.createElement('div');links.id='publicAccountLinks';links.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px';links.innerHTML='<a href="/pro.html">Pro tools &amp; plans</a><a href="/auth/login.html?returnTo=%2Fhome.html">Sign in</a>';links.querySelectorAll('a').forEach(a=>a.style.cssText='color:inherit;text-decoration:none;font-weight:600;padding:7px 3px;white-space:nowrap'); actions.append(links); window.addEventListener('fynx:session', event => { if(event.detail.type !== 'ready') return; const account=links.lastElementChild;account.textContent=event.detail.user?'Profile':'Sign in';account.href=event.detail.user?'/profile.html':'/auth/login.html?returnTo=%2Fhome.html'; }); }
+    if(actions && !document.getElementById('publicAccountLinks')) { const links=document.createElement('div');links.id='publicAccountLinks';links.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px';links.innerHTML='<a href="/pro">Pro tools &amp; plans</a><a href="/auth/login?returnTo=%2Fhome.html">Sign in</a>';links.querySelectorAll('a').forEach(a=>a.style.cssText='color:inherit;text-decoration:none;font-weight:600;padding:7px 3px;white-space:nowrap'); actions.append(links); window.addEventListener('fynx:session', event => { if(event.detail.type !== 'ready') return; const account=links.lastElementChild;account.textContent=event.detail.user?'Profile':'Sign in';account.href=event.detail.user?'/profile':'/auth/login?returnTo=%2Fhome.html'; }); }
     const sidebarKey = 'fynx_sidebar_collapsed';
     const toggleBtn = document.getElementById('sidebarToggle');
     const disableSidebarToggle = true;
@@ -231,20 +228,48 @@ topBar.innerHTML = `
         const account = document.querySelector('#publicAccountLinks a:last-child');
         if (account) {
           account.textContent = window.FynxIdentity?.uid ? 'Profile' : 'Sign in';
-          account.href = window.FynxIdentity?.uid ? '/profile.html' : '/auth/login.html?returnTo=' + encodeURIComponent(location.pathname);
+          account.href = window.FynxIdentity?.uid ? '/profile' : '/auth/login?returnTo=' + encodeURIComponent(location.pathname);
         }
       }
       updateIdentity();
       window.addEventListener('fynx:identity', updateIdentity);
-      import('/assets/js/account-identity.js?v=20261112-identity-1').catch(() => {});
-      if (!document.querySelector('script[data-fx-account-menu]')) { const m = document.createElement('script'); m.src = '/assets/js/account-menu.js?v=20261119-signout-1'; m.defer = true; m.dataset.fxAccountMenu = '1'; document.head.append(m); }
+      import('/assets/js/account-identity.js?v=20261206-clean-urls-1').catch(() => {});
+      if (!document.querySelector('script[data-fx-account-menu]')) { const m = document.createElement('script'); m.src = '/assets/js/account-menu.js?v=20261206-clean-urls-1'; m.defer = true; m.dataset.fxAccountMenu = '1'; document.head.append(m); }
       initialsEl.title = 'Open profile';
       initialsEl.style.cursor = 'pointer';
       initialsEl.setAttribute('role', 'link');
       initialsEl.tabIndex = 0;
-      initialsEl.addEventListener('click', () => { location.href = 'profile.html'; });
-      initialsEl.addEventListener('keydown', event => { if(event.key === 'Enter') location.href = 'profile.html'; });
+      initialsEl.addEventListener('click', () => { location.href = '/profile'; });
+      initialsEl.addEventListener('keydown', event => { if(event.key === 'Enter') location.href = '/profile'; });
 
+    }
+
+    // Shared notification dropdown for workspace pages (account-ui.js).
+    // On Profile / notifications settings pages: direct navigation, no dropdown.
+    // Guard prevents duplicate mounting if both header scripts run.
+    const isSettingsPage = location.pathname === '/profile' || location.pathname === '/notifications';
+    const bellBtn = document.querySelector('.top-bar-right .icon-btn[title="Notifications"], .top-bar .icon-btn[title="Notifications"]');
+    if (isSettingsPage && bellBtn && !bellBtn.dataset.fynxSettingsNav) {
+      bellBtn.dataset.fynxSettingsNav = '1';
+      bellBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        location.href = '/notifications';
+      });
+    } else if (!isSettingsPage && !document.body.dataset.fynxBellMounted) {
+      document.body.dataset.fynxBellMounted = '1';
+      import('/assets/js/account-ui.js?v=20261206-clean-urls-1').then(function (m) {
+        if (m.mountNotificationBell) m.mountNotificationBell();
+      }).catch(function (err) {
+        console.warn('[FYNX] notification dropdown unavailable', err && err.message);
+      });
+    }
+    // Auto news ingestion helper.
+    if (!document.querySelector('script[data-fynx-auto-news]')) {
+      const s = document.createElement('script');
+      s.src = '/assets/js/auto-news-ingest.js?v=20261206-clean-urls-1';
+      s.defer = true;
+      s.dataset.fynxAutoNews = '1';
+      document.head.append(s);
     }
 
   }

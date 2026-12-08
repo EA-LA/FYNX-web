@@ -40,9 +40,9 @@ test('expired records are rejected and removed; forged canonical URLs and expiry
  db.records.set(key,{...saved,scope:{edition:'uk',category:'technology',symbol:''}});assert.equal(await Store.read(row.articleId,scope),null);
  }finally{reset();}
 });
-test('a failed durable write prevents the public feed from exposing unstable article links',async()=>{
+test('a failed reader-store write preserves the public feed and explicitly reports degraded storage',async()=>{
  const db=fakeDatabase(),previous=global.fetch;db.rejectWrites=true;Store._test.setDatabaseForTests(db);api.cache.clear();
- try{const row=makeItem();global.fetch=async()=>({ok:true,text:async()=>'<rss><channel><item><title>'+row.title+'</title><link>'+row.link+'</link><pubDate>'+row.pubDate+'</pubDate></item></channel></rss>'});const res=response();await api.handler({method:'GET',query:{category:'technology'}},res);assert.equal(res.code,503);assert.equal(res.headers['Cache-Control'],'no-store');assert(!res.body.items);assert.equal(Store._test.persisted.size,0);
+ try{const row=makeItem();global.fetch=async()=>({ok:true,text:async()=>'<rss><channel><item><title>'+row.title+'</title><link>'+row.link+'</link><pubDate>'+row.pubDate+'</pubDate></item></channel></rss>'});const res=response();await api.handler({method:'GET',query:{category:'technology'}},res);assert.equal(res.code,200);assert(res.body.items.length>0);assert.equal(res.body.readerStorageStatus,'unavailable');assert.equal(Store._test.persisted.size,0);
  }finally{global.fetch=previous;reset();}
 });
 test('cleanup is bounded to 25 expired records and preserves unexpired records',async()=>{

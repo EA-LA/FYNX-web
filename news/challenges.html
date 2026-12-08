@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261011-discovery"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
@@ -216,7 +216,7 @@
     }
     .tabs {
       position: sticky;
-      top: 71px;
+      top: 0;
       z-index: 999;
       background: rgba(0, 0, 0, .75);
       backdrop-filter: blur(16px);
@@ -232,16 +232,8 @@
       padding: .75rem 1.25rem;
       display: flex;
       gap: .75rem;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .tabs-inner::-webkit-scrollbar { height: 6px; }
-    .tabs-inner::-webkit-scrollbar-thumb {
-      background: var(--border-strong, rgba(255, 255, 255, .18));
-      border-radius: 999px;
-    }
-    body:not(.dark-mode) .tabs-inner::-webkit-scrollbar-thumb{
-      background: rgba(0, 0, 0, .18);
+      flex-wrap: wrap;
+      overflow: visible;
     }
     .tab {
       display: inline-flex;
@@ -251,8 +243,17 @@
       font-weight: 700;
       padding: .62rem .95rem;
       border-radius: 999px;
-      white-space: nowrap;
-      flex-shrink: 0;
+      min-height: 44px;
+      min-width: 0;
+      max-width: 100%;
+      white-space: normal;
+      flex-shrink: 1;
+    }
+    .tab i { flex: none; }
+    .tab span { min-width: 0; overflow-wrap: anywhere; }
+    .tab:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -3px;
     }
     .tab.active {
       background: var(--surface-2, rgba(255, 255, 255, .08));
@@ -480,6 +481,15 @@
       grid-template-columns: minmax(0, 1.75fr) 340px;
       gap: 1.25rem;
       align-items: start;
+    }
+    .challenge-filter-status {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
     .cards-grid {
       display: grid;
@@ -783,8 +793,18 @@
       .nav {
         padding: .85rem 1rem;
       }
-      .tabs {
-        top: 67px;
+      /* Keep all four destinations visible without a horizontal swipe,
+         and avoid a tall sticky strip when text is enlarged. */
+      .tabs { position: static; }
+      .tabs-inner {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .5rem;
+        padding: .75rem 1rem;
+      }
+      .tab {
+        justify-content: center;
+        padding: .62rem .5rem;
       }
       main {
         padding: 1.15rem 1rem 3rem;
@@ -821,30 +841,49 @@
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-<title>Trading Practice Challenges &amp; Progress | FYNX</title>
-<meta name="description" content="Explore trading practice challenges across forex, crypto, stocks, futures and options to build a consistent learning routine.">
-<meta name="robots" content="index, follow, max-image-preview:large">
-<link rel="canonical" href="https://www.fynxfinanceworld.com/news/challenges.html">
-<meta property="og:title" content="Trading Practice Challenges &amp; Progress | FYNX">
-<meta property="og:description" content="Explore trading practice challenges across forex, crypto, stocks, futures and options to build a consistent learning routine.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/news/challenges.html">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-resources.png">
-<meta property="og:image:alt" content="FYNX trading calculators, finance lessons and market research">
-<meta name="twitter:card" content="summary_large_image">
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script><!-- discovery-assets:end -->
-<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"News & events","item":"https://www.fynxfinanceworld.com/explore.html?category=News%20%26%20events"},{"@type":"ListItem","position":3,"name":"Trading Practice Challenges & Progress","item":"https://www.fynxfinanceworld.com/news/challenges.html"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/news/challenges.html#webpage","url":"https://www.fynxfinanceworld.com/news/challenges.html","name":"Trading Practice Challenges & Progress | FYNX","description":"Explore trading practice challenges across forex, crypto, stocks, futures and options to build a consistent learning routine.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
+
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"News & events","item":"https://www.fynxfinanceworld.com/explore?category=News%20%26%20events"},{"@type":"ListItem","position":3,"name":"Trading Practice Challenges & Progress","item":"https://www.fynxfinanceworld.com/news/challenges"}]}</script><!-- discovery-schema:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/news/challenges#webpage","url":"https://www.fynxfinanceworld.com/news/challenges","name":"FYNX Finance World | Trading Practice Challenges & Progress","description":"Explore trading practice challenges across forex, crypto, stocks, futures and options to build a consistent learning routine.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
 <!-- FYNX ADSENSE VERIFICATION START -->
 <script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
      crossorigin="anonymous"></script>
 <!-- FYNX ADSENSE VERIFICATION END -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Trading Practice Challenges &amp; Progress</title>
+<meta name="description" content="Explore trading practice challenges across forex, crypto, stocks, futures and options to build a consistent learning routine.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/news/challenges">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Trading Practice Challenges &amp; Progress">
+<meta property="og:description" content="Explore trading practice challenges across forex, crypto, stocks, futures and options to build a consistent learning routine.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/news/challenges">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-news.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-news.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Trading Practice Challenges &amp; Progress">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Trading Practice Challenges &amp; Progress">
+<meta name="twitter:description" content="Explore trading practice challenges across forex, crypto, stocks, futures and options to build a consistent learning routine.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/news/challenges">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-news.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Trading Practice Challenges &amp; Progress">
+<!-- site-metadata:end -->
 </head>
 <body data-fynx-layout="standalone" data-fynx-section="NEWS">
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <div class="animated-bg">
     <div class="grid-overlay"></div>
     <div class="gradient-orb orb-1"></div>
@@ -859,7 +898,7 @@
       </div>
 
       <div class="nav-right">
-        <a class="nav-btn" href="../index.html">
+        <a class="nav-btn" href="../">
           <i class="fas fa-house"></i>
           <span>Home</span>
         </a>
@@ -868,16 +907,16 @@
   </header>
 
   <div class="tabs">
-    <div class="tabs-inner">
-      <a class="tab" href="news.html"><i class="fas fa-newspaper"></i> News</a>
-      <a class="tab" href="heatmap.html"><i class="fas fa-fire"></i> Heat Map</a>
-      <a class="tab" href="sentiment.html"><i class="fas fa-face-smile"></i> Sentiment</a>
-      <a class="tab active" href="challenges.html"><i class="fas fa-trophy"></i> Challenges</a>
+    <div class="tabs-inner" role="navigation" aria-label="Market news sections">
+      <a class="tab" href="news"><i class="fas fa-newspaper" aria-hidden="true"></i><span>News</span></a>
+      <a class="tab" href="heatmap"><i class="fas fa-fire" aria-hidden="true"></i><span>Heat Map</span></a>
+      <a class="tab" href="sentiment"><i class="fas fa-face-smile" aria-hidden="true"></i><span>Sentiment</span></a>
+      <a class="tab active" href="challenges" aria-current="page"><i class="fas fa-trophy" aria-hidden="true"></i><span>Challenges</span></a>
     </div>
   </div>
 
   <main>
-<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore.html?category=News%20%26%20events">News &amp; events</a></nav><div><a href="/explore.html">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
+<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=News%20%26%20events">News &amp; events</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <section class="hero-card">
       <div>
         <div class="eyebrow">
@@ -953,25 +992,26 @@
     </section>
 
     <div class="controls">
-      <div class="segment" id="statusFilters">
-        <button class="segment-btn active" data-status="all">All</button>
-        <button class="segment-btn" data-status="active">Active</button>
-        <button class="segment-btn" data-status="completed">Completed</button>
+      <div class="segment" id="statusFilters" role="group" aria-label="Completion status">
+        <button type="button" class="segment-btn active" data-status="all" aria-controls="challengeGrid" aria-pressed="true">All</button>
+        <button type="button" class="segment-btn" data-status="active" aria-controls="challengeGrid" aria-pressed="false">Active</button>
+        <button type="button" class="segment-btn" data-status="completed" aria-controls="challengeGrid" aria-pressed="false">Completed</button>
       </div>
 
-      <div class="categories" id="categoryFilters">
-        <button class="category-pill active" data-category="all">All Markets</button>
-        <button class="category-pill" data-category="forex">Forex</button>
-        <button class="category-pill" data-category="crypto">Crypto</button>
-        <button class="category-pill" data-category="stocks">Stocks</button>
-        <button class="category-pill" data-category="futures">Futures</button>
-        <button class="category-pill" data-category="options">Options</button>
+      <div class="categories" id="categoryFilters" role="group" aria-label="Trading market">
+        <button type="button" class="category-pill active" data-category="all" aria-controls="challengeGrid" aria-pressed="true">All Markets</button>
+        <button type="button" class="category-pill" data-category="forex" aria-controls="challengeGrid" aria-pressed="false">Forex</button>
+        <button type="button" class="category-pill" data-category="crypto" aria-controls="challengeGrid" aria-pressed="false">Crypto</button>
+        <button type="button" class="category-pill" data-category="stocks" aria-controls="challengeGrid" aria-pressed="false">Stocks</button>
+        <button type="button" class="category-pill" data-category="futures" aria-controls="challengeGrid" aria-pressed="false">Futures</button>
+        <button type="button" class="category-pill" data-category="options" aria-controls="challengeGrid" aria-pressed="false">Options</button>
       </div>
     </div>
 
     <div class="layout">
       <div>
         <h2 class="section-title">Challenge Board</h2>
+        <p class="challenge-filter-status" id="challengeFilterStatus" role="status" aria-atomic="true"></p>
 
         <div class="cards-grid" id="challengeGrid">
           <!-- Cards injected by JS -->
@@ -1067,7 +1107,7 @@
         </div>
       </aside>
     </div>
-  <!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/news/sentiment.html"><strong>Bitcoin Fear &amp; Greed and Market Sentiment</strong><span>Track the dated daily Bitcoin Fear &amp; Greed index from Alternative.me and explore weekly CFTC positioning and market volatility.</span></a><a href="/calendar.html"><strong>Economic Calendar &amp; Market Event Tools</strong><span>Browse economic calendar tools, event reminders, market hours and holiday references to prepare for scheduled market events.</span></a><a href="/news/economics.html"><strong>Economics News &amp; Research</strong><span>Growth, inflation, jobs and central banks. Read the release, check the revision and keep the timeline in view.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+  <!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/news/sentiment"><strong>Bitcoin Fear &amp; Greed and Market Sentiment</strong><span>Track the dated daily Bitcoin Fear &amp; Greed index from Alternative.me and explore weekly CFTC positioning and market volatility.</span></a><a href="/calendar"><strong>Economic Calendar &amp; Market Event Tools</strong><span>Browse economic calendar tools, event reminders, market hours and holiday references to prepare for scheduled market events.</span></a><a href="/news/economics"><strong>Economics News &amp; Research</strong><span>Growth, inflation, jobs and central banks. Read the release, check the revision and keep the timeline in view.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </main>
 
   <script>
@@ -1182,30 +1222,61 @@
     let currentStatus = 'all';
     let currentCategory = 'all';
 
+    // A denied or full browser store must not prevent the free practice page
+    // from rendering. Keep unsaved guest edits in this page only, never in
+    // the signed-in account's state.
+    let guestDraft = null;
+    let guestStorageUnavailable = false;
+    const copyChallenges = rows => rows.map(row => ({ ...row }));
+    function guestStatus() {
+      return guestStorageUnavailable
+        ? 'Browser storage is unavailable. Guest progress will be lost when you reload or close this page.'
+        : 'Guest progress stays in this browser.';
+    }
+
     function loadState() {
       if(sharedChallenges?.sync.uid)return challengeData.map(base=>({...base,...(sharedChallenges.accountData('challenges',base.id)||{})}));
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (!saved) return challengeData;
-
+      if (guestStorageUnavailable && guestDraft) return copyChallenges(guestDraft);
+      let saved;
       try {
-        const parsed = JSON.parse(saved);
-        return challengeData.map(base => {
-          const savedItem = parsed.find(x => x.id === base.id);
-          return savedItem ? { ...base, ...savedItem } : base;
-        });
+        saved = localStorage.getItem(STORAGE_KEY);
       } catch {
-        return challengeData;
+        guestStorageUnavailable = true;
+        guestDraft = guestDraft || copyChallenges(challengeData);
+        return copyChallenges(guestDraft);
       }
+      let rows = challengeData;
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          rows = challengeData.map(base => {
+            const savedItem = parsed.find(x => x.id === base.id);
+            return savedItem ? { ...base, ...savedItem } : base;
+          });
+        } catch {
+          // Preserve the existing fallback for malformed stored data.
+        }
+      }
+      guestDraft = copyChallenges(rows);
+      return copyChallenges(guestDraft);
     }
 
     let challenges = loadState();
 
     function saveState() {
       if(sharedChallenges?.sync.uid){const changes=challenges.filter(row=>JSON.stringify(sharedChallenges.accountData('challenges',row.id))!==JSON.stringify(row)).map(row=>({domain:'challenges',id:row.id,data:{...row,target:100}}));if(changes.length)sharedChallenges.saveMany(changes).catch(error=>{const status=document.getElementById('challengeSyncStatus');status.textContent=error.message;});return;}
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(challenges));
+      guestDraft = copyChallenges(challenges);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(challenges));
+        guestStorageUnavailable = false;
+      } catch {
+        guestStorageUnavailable = true;
+      }
+      challengeSyncStatus.textContent = guestStatus();
     }
     const challengeSyncStatus=document.createElement('p');challengeSyncStatus.id='challengeSyncStatus';challengeSyncStatus.setAttribute('role','status');document.getElementById('challengeGrid').before(challengeSyncStatus);
-    import('/assets/js/account-sync.js?v=20261115-intelligence-1').then(api=>{sharedChallenges=api;api.offerImport('challenges-local','Import earlier practice challenges',()=>{try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]').map(row=>({domain:'challenges',id:row.id,data:{...row,target:100}}));}catch{return [];}});api.subscribe(sync=>{challenges=loadState();renderChallenges();challengeSyncStatus.textContent=sync.uid?(sync.status==='synced'?'Practice progress shared with your iPhone.':sync.error||'Loading shared progress…'):'Guest progress stays in this browser.';});}).catch(()=>{});
+    challengeSyncStatus.textContent = guestStatus();
+    import('/assets/js/account-sync.js?v=20261206-clean-urls-1').then(api=>{sharedChallenges=api;api.offerImport('challenges-local','Import earlier practice challenges',()=>{try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]').map(row=>({domain:'challenges',id:row.id,data:{...row,target:100}}));}catch{return [];}});api.subscribe(sync=>{challenges=loadState();renderChallenges();challengeSyncStatus.textContent=sync.uid?(sync.status==='synced'?'Practice progress shared with your iPhone.':sync.error||'Loading shared progress…'):guestStatus();});}).catch(()=>{});
 
 
     function getCategoryLabel(category) {
@@ -1248,6 +1319,9 @@
       const grid = document.getElementById('challengeGrid');
       const emptyState = document.getElementById('emptyState');
       const filtered = getFilteredChallenges();
+      const active = document.activeElement;
+      const focusedAction = active && grid.contains(active) && active.matches('.mini-btn')
+        ? { id: active.dataset.id, action: active.dataset.action } : null;
 
       grid.innerHTML = '';
 
@@ -1309,6 +1383,19 @@
       });
 
       updateStats();
+      const status = document.getElementById('challengeFilterStatus');
+      const count = filtered.length;
+      const message = count === 0 ? 'No matching challenges.'
+        : count === 1 ? '1 matching challenge.' : `${count} matching challenges.`;
+      if (status.textContent !== message) status.textContent = message;
+
+      // Rebuilding the cards removes their buttons, including keyboard focus.
+      if (focusedAction) {
+        const replacement = Array.from(grid.querySelectorAll('.mini-btn')).find(btn =>
+          btn.dataset.id === focusedAction.id && btn.dataset.action === focusedAction.action);
+        if (replacement) replacement.focus({ preventScroll: true });
+        else document.querySelector('#statusFilters .segment-btn[aria-pressed="true"]')?.focus();
+      }
     }
 
     function updateStats() {
@@ -1334,7 +1421,9 @@
     function setStatusFilter(status) {
       currentStatus = status;
       document.querySelectorAll('#statusFilters .segment-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.status === status);
+        const selected = btn.dataset.status === status;
+        btn.classList.toggle('active', selected);
+        btn.setAttribute('aria-pressed', String(selected));
       });
       renderChallenges();
     }
@@ -1342,7 +1431,9 @@
     function setCategoryFilter(category) {
       currentCategory = category;
       document.querySelectorAll('#categoryFilters .category-pill').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.category === category);
+        const selected = btn.dataset.category === category;
+        btn.classList.toggle('active', selected);
+        btn.setAttribute('aria-pressed', String(selected));
       });
       renderChallenges();
     }
@@ -1405,6 +1496,6 @@
     renderChallenges();
   </script>
 
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

@@ -5,12 +5,30 @@
   if (!PG) return;
   const {S, el, btn, svg, signed, tone, fmt, day, finite, rowButton, kv, store, shortOf, nameOf, quoteFor, digitsOf} = T;
   let shared=null;
-  const read = (k, d) => { if(shared?.sync.uid){if(k==='portfolio')return (shared.accountData('portfolios','terminal-default')?.holdings||[]).map(h=>({symbol:h.symbol,qty:h.units}));return shared.accountData('preferences')?.terminalDrawings?.[k]??d;}try { return JSON.parse(store.get(k) || 'null') ?? d; } catch { return d; } };
+  // Browser storage and older synced records can contain non-array values. Do not let one damaged
+  // saved preference take down the chart or Portfolio desk; keep the original stored value intact.
+  const read = (k, d) => {
+    if (shared?.sync.uid) {
+      if (k === 'portfolio') {
+        const rows = shared.accountData('portfolios', 'terminal-default')?.holdings;
+        return Array.isArray(rows) ? rows.filter(h => h && typeof h === 'object').map(h => ({symbol: h.symbol, qty: h.units})) : d;
+      }
+      const rows = shared.accountData('preferences')?.terminalDrawings?.[k];
+      return Array.isArray(rows) ? rows : d;
+    }
+    try { const rows = JSON.parse(store.get(k) || 'null'); return Array.isArray(rows) ? rows : d; }
+    catch { return d; }
+  };
+  const validDrawing = d => d && typeof d === 'object' &&
+    ((d.type === 'h' && Number.isFinite(d.price)) ||
+      (d.type === 'trend' && typeof d.a?.date === 'string' && typeof d.b?.date === 'string' &&
+        Number.isFinite(d.a?.price) && Number.isFinite(d.b?.price)));
+  const drawingList = key => read(key, []).filter(validDrawing);
   const write = (k,v) => {
     if(shared?.sync.uid){if(!shared.sync.ready){T.say('Load your account before saving.');return;}const previous=shared.accountData('portfolios','terminal-default')||{};const work=k==='portfolio'?shared.save('portfolios','terminal-default',{kind:'manual',id:'terminal-default',name:previous.name||'Terminal portfolio',cash:previous.cash||0,currency:'USD',holdings:v.map(h=>{const old=(previous.holdings||[]).find(p=>p.symbol===h.symbol);return {...old,id:old?.id||crypto.randomUUID(),symbol:h.symbol,units:h.qty,averageCost:old?.averageCost??null,currency:old?.currency||'USD'};})}):shared.save('preferences','default',{terminalDrawings:{[k]:v}});work.then(()=>T.say('Saved to your account.')).catch(e=>T.say(e.message));return;}
     store.set(k,JSON.stringify(v));
   };
-  import('/assets/js/account-sync.js?v=20261115-intelligence-1').then(api=>{shared=api;api.subscribe(()=>{PG.rerender();});}).catch(()=>{});
+  import('/assets/js/account-sync.js?v=20261206-clean-urls-1').then(api=>{shared=api;api.subscribe(()=>{PG.rerender();});}).catch(()=>{});
 
   /* ===== CHART: candles, volume, compare, drawings ====================================== */
   const RANGES = [[21, '1M'], [63, '3M'], [126, '6M'], [252, '1Y'], [504, '2Y'], [1260, '5Y']];
@@ -37,7 +55,7 @@
     const idxOf = date => { const d = date.slice(0, 10); let j = rows.findIndex(r => r.date.slice(0, 10) >= d); return j < 0 ? n - 1 : j; };
     const draw = () => {
       layer.replaceChildren();
-      for (const [k, d] of read(drawKey, []).entries()) {
+      for (const [k, d] of drawingList(drawKey).entries()) {
         if (d.type === 'h') { if (d.price < lo - pad || d.price > hi + pad) continue; layer.append(svg('line', {x1: L, x2: W - R, y1: y(d.price), y2: y(d.price), stroke: '#ffb000', 'stroke-width': 1.3, 'stroke-dasharray': '6 4'})); const t = svg('text', {x: W - R + 6, y: y(d.price) - 3, fill: '#ffb000', 'font-size': 10, 'font-family': 'IBM Plex Mono, monospace'}); t.textContent = fmt(d.price, dg); layer.append(t); }
         if (d.type === 'trend') { const i1 = idxOf(d.a.date), i2 = idxOf(d.b.date); if (i1 === i2) continue; const slope = (d.b.price - d.a.price) / (i2 - i1), ext = n - 1; layer.append(svg('line', {x1: x(i1), y1: y(d.a.price), x2: x(ext), y2: y(d.a.price + slope * (ext - i1)), stroke: '#5b8def', 'stroke-width': 1.6})); layer.append(svg('circle', {cx: x(i1), cy: y(d.a.price), r: 3, fill: '#5b8def'}), svg('circle', {cx: x(i2), cy: y(d.b.price), r: 3, fill: '#5b8def'})); }
         void k;
@@ -49,10 +67,19 @@
     const touch = matchMedia('(pointer:coarse)').matches;
     const read0 = el('p', 'fx-readout', touch ? 'Tap or drag on the chart for values · pick a tool above to draw' : 'Hover for values · pick a tool above to draw');
     let start = null;
-    const pt = e => { const b = c.getBoundingClientRect(); return {px: (e.clientX - b.left) / b.width * W, py: (e.clientY - b.top) / b.height * H}; };
+    const pt = e => {
+      // The SVG can letterbox inside its CSS box at wide sizes; map through the actual viewBox transform.
+      const matrix = c.getScreenCTM();
+      if (!matrix) return null;
+      const point = c.createSVGPoint();
+      point.x = e.clientX; point.y = e.clientY;
+      const {x: px, y: py} = point.matrixTransform(matrix.inverse());
+      return Number.isFinite(px) && Number.isFinite(py) ? {px, py} : null;
+    };
     const reset = () => { start = null; ['x1', 'x2', 'y1', 'y2'].forEach(a => temp.setAttribute(a, -10)); };
     c.addEventListener('pointermove', e => {
-      const {px, py} = pt(e), i = ix(px), r = rows[i];
+      const p = pt(e); if (!p) return;
+      const {px, py} = p, i = ix(px), r = rows[i];
       cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); hl.setAttribute('y1', py); hl.setAttribute('y2', py);
       read0.textContent = `${r.date.slice(0, 10)} · ${hasOHLC ? `O ${fmt(r.open, dg)} H ${fmt(r.high, dg)} L ${fmt(r.low, dg)} ` : ''}C ${fmt(r.close, dg)}${r.volume ? ` · Vol ${r.volume.toLocaleString()}` : ''} · cursor ${fmt(inv(py), dg)}`;
       if (start) { temp.setAttribute('x2', px); temp.setAttribute('y2', py); if (tool() === 'measure') { const p0 = start.price, p1 = inv(py); onMeasure(`${fmt(p0, dg)} → ${fmt(p1, dg)}: ${signed((p1 / p0 - 1) * 100, 2, '%')} over ${Math.abs(i - start.i)} sessions`); } }
@@ -61,13 +88,16 @@
       const t = tool();
       // Pointer mode: a tap on a phone has no hover, so show that bar's values on press (and while dragging).
       if (t === 'none') { if (e.pointerType !== 'mouse') { c.dispatchEvent(new PointerEvent('pointermove', {clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType})); c.setPointerCapture?.(e.pointerId); } return; }
-      const {px, py} = pt(e), i = ix(px), price = inv(py);
-      if (t === 'h') { const list = read(drawKey, []); list.push({type: 'h', price}); write(drawKey, list); draw(); return; }
+      const p = pt(e); if (!p) return;
+      const {px, py} = p, i = ix(px), price = inv(py);
+      if (t === 'h') { const list = drawingList(drawKey); list.push({type: 'h', price}); write(drawKey, list); draw(); return; }
       start = {i, price, date: rows[i].date}; temp.setAttribute('x1', x(i)); temp.setAttribute('y1', y(price)); temp.setAttribute('x2', x(i)); temp.setAttribute('y2', y(price)); c.setPointerCapture?.(e.pointerId);
     });
     c.addEventListener('pointerup', e => {
-      if (!start) return; const {px, py} = pt(e), i = ix(px), price = inv(py), t = tool();
-      if (t === 'trend' && i !== start.i) { const list = read(drawKey, []); list.push({type: 'trend', a: {date: start.date, price: start.price}, b: {date: rows[i].date, price}}); write(drawKey, list); draw(); }
+      if (!start) return;
+      const p = pt(e); if (!p) { reset(); return; }
+      const {px, py} = p, i = ix(px), price = inv(py), t = tool();
+      if (t === 'trend' && i !== start.i) { const list = drawingList(drawKey); list.push({type: 'trend', a: {date: start.date, price: start.price}, b: {date: rows[i].date, price}}); write(drawKey, list); draw(); }
       reset();
     });
     // iOS can cancel a touch (incoming call, system gesture); drop the half-drawn line instead of leaving it stuck.
@@ -81,16 +111,44 @@
     const cmpKey = 'cmp-list', drawKey = 'draw-' + sym;
     PG.setHead('GP', `${shortOf(sym)} · ${nameOf(sym)}`, 'Candles, volume, comparison and drawing tools · daily bars');
     const bar = el('div', 'pg-toolbar'), box = el('div', 'pg-chart'), info = el('p', 'pg-note'), msg = el('p', 'pg-measure', '');
-    host.append(PG.chips([btn(`Load every box for ${shortOf(sym)} ▸`, 'fx-chip fx-chip-link pg-primary', () => T.setSymbol({symbol: sym})), PG.go('Security page', 'des', sym), btn('Change market ▸', 'fx-chip fx-chip-link', () => T.openFinder({title: 'Chart a market', onPick: m => { PG.closeAll(); T.openPage('chart', m.symbol); }}))]), bar, msg, box, info);
+    // Keep the current chart in the history stack. Closing it first queues a Back that would close the new chart.
+    host.append(PG.chips([btn(`Load every box for ${shortOf(sym)} ▸`, 'fx-chip fx-chip-link pg-primary', () => T.setSymbol({symbol: sym})), PG.go('Security page', 'des', sym), btn('Change market ▸', 'fx-chip fx-chip-link', () => T.openFinder({title: 'Chart a market', onPick: m => T.openPage('chart', m.symbol)}))]), bar, msg, box, info);
     const data = await T.symHistory(sym, '5y'); if (!alive()) return;
     if (!data?.rows?.length) { box.append(el('p', 'fx-empty', 'Daily history is not available for this market.')); return; }
-    const cmpList = () => read(cmpKey, ['SPY']).filter(s => s !== sym).slice(0, 5);
-    const drawBar = () => {
-      bar.replaceChildren(PG.pageTabs(RANGES.filter(([k], i) => i === 0 || data.rows.length > RANGES[i - 1][0]), range, v => { range = v; drawBar(); render(); }), PG.pageTabs([['price', 'Price'], ['compare', 'Compare %']], mode, v => { mode = v; drawBar(); render(); }));
-      if (mode === 'price') bar.append(PG.pageTabs([['none', 'Pointer'], ['trend', 'Trend line'], ['h', 'Level'], ['measure', 'Measure']], tool, v => { tool = v; drawBar(); }), btn('Undo last', 'fx-chip', () => { const l = read(drawKey, []); if (!l.length) { msg.textContent = 'No drawings to undo.'; return; } l.pop(); write(drawKey, l); render(); msg.textContent = 'Removed the last drawing.'; }), btn('Clear drawings', 'fx-chip', () => { write(drawKey, []); render(); }));
-      else { const c = el('div', 'fx-chips'); cmpList().forEach(s => c.append(btn(`${shortOf(s)} ✕`, 'fx-chip', () => { write(cmpKey, read(cmpKey, ['SPY']).filter(x => x !== s)); drawBar(); render(); }, `Remove ${s}`))); c.append(btn('+ Add market', 'fx-chip fx-chip-link', () => T.openFinder({title: 'Compare with…', onPick: m => { const l = read(cmpKey, ['SPY']); if (!l.includes(m.symbol)) l.push(m.symbol); write(cmpKey, l.slice(-5)); drawBar(); render(); }}))); bar.append(c); }
+    const compareList = () => read(cmpKey, ['SPY']).filter(s => typeof s === 'string' && /^[A-Za-z0-9.\-=^&]{1,24}$/.test(s));
+    const cmpList = () => compareList().filter(s => s !== sym).slice(0, 5);
+    const chartControl = (control, key) => { control.dataset.chartControl = key; return control; };
+    const chartTabs = (group, items, current, onPick) => {
+      const tabs = PG.pageTabs(items, current, onPick);
+      items.forEach(([key], i) => chartControl(tabs.children[i], group + ':' + key));
+      return tabs;
     };
+    const drawBar = () => {
+      const active = bar.ownerDocument?.activeElement, key = active && bar.contains(active) ? active.dataset.chartControl : null;
+      bar.replaceChildren(
+        chartTabs('range', RANGES.filter(([k], i) => i === 0 || data.rows.length > RANGES[i - 1][0]), range, v => { range = v; drawBar(); render(); }),
+        chartTabs('mode', [['price', 'Price'], ['compare', 'Compare %']], mode, v => { mode = v; drawBar(); render(); })
+      );
+      if (mode === 'price') {
+        bar.append(chartTabs('tool', [['none', 'Pointer'], ['trend', 'Trend line'], ['h', 'Level'], ['measure', 'Measure']], tool, v => { tool = v; drawBar(); }),
+          btn('Undo last', 'fx-chip', () => { const l = drawingList(drawKey); if (!l.length) { msg.textContent = 'No drawings to undo.'; return; } l.pop(); write(drawKey, l); render(); msg.textContent = 'Removed the last drawing.'; }),
+          btn('Clear drawings', 'fx-chip', () => { write(drawKey, []); render(); }));
+      } else {
+        const c = el('div', 'fx-chips');
+        cmpList().forEach(s => c.append(chartControl(btn(`${shortOf(s)} ✕`, 'fx-chip', () => { write(cmpKey, compareList().filter(x => x !== s)); drawBar(); render(); }, `Remove ${s}`), 'remove:' + s)));
+        c.append(chartControl(btn('+ Add market', 'fx-chip fx-chip-link', () => T.openFinder({title: 'Compare with…', onPick: m => { const l = compareList(); if (!l.includes(m.symbol)) l.push(m.symbol); write(cmpKey, l.slice(-5)); drawBar(); render(); }})), 'add'));
+        bar.append(c);
+      }
+      if (key) {
+        const controls = [...bar.querySelectorAll('[data-chart-control]')];
+        const next = controls.find(b => b.dataset.chartControl === key)
+          || (key.startsWith('remove:') ? controls.find(b => b.dataset.chartControl === 'add') : null);
+        next?.focus({preventScroll: true});
+      }
+    };
+    let renderVersion = 0;
     const render = async () => {
+      const version = ++renderVersion;
       box.replaceChildren(); msg.textContent = '';
       if (mode === 'price') {
         const rows = data.rows.slice(-range);
@@ -98,7 +156,10 @@
         const first = rows[0].close, last = rows.at(-1).close, hi = Math.max(...rows.map(r => r.high ?? r.close)), lo = Math.min(...rows.map(r => r.low ?? r.close));
         info.textContent = `${data.source || 'Yahoo Finance'} · ${rows.length} sessions · change ${signed((last / first - 1) * 100, 2, '%')} · high ${fmt(hi, digitsOf(sym))} · low ${fmt(lo, digitsOf(sym))} · drawings follow your signed-in account`;
       } else {
-        const others = cmpList(), series = await Promise.all(others.map(s => T.symHistory(s, '5y'))); if (!alive()) return;
+        info.textContent = 'Loading comparison history…';
+        const others = cmpList(), series = await Promise.all(others.map(s => T.symHistory(s, '5y')));
+        // A newer mode, range or comparison list owns this chart now.
+        if (!alive() || version !== renderVersion) return;
         box.append(T.compareChart([{label: shortOf(sym), rows: data.rows}, ...series.map((d, i) => ({label: shortOf(others[i]), rows: d?.rows || []}))], (box.clientWidth || innerWidth) < 700 ? {W: 640, H: 440, sessions: range, scale: 2} : {W: 1100, H: 420, sessions: range}));
         info.textContent = 'Each line starts at 0% on the first common day of the range; price change only.';
       }
@@ -108,9 +169,12 @@
 
   /* ===== PORTFOLIO ANALYTICS ================================================================ */
   const PKEY = 'portfolio';
-  const holdings = () => read(PKEY, []).filter(h => h && /^[A-Za-z0-9.\-=^&]{1,24}$/.test(h.symbol) && finite(h.qty) && h.qty > 0);
+  const holdings = () => read(PKEY, []).filter(h => h && typeof h === 'object' && typeof h.symbol === 'string' &&/^[A-Za-z0-9.\-=^&]{1,24}$/.test(h.symbol) && finite(h.qty) && h.qty > 0);
   // Edits go by symbol on the cleaned list, so a hidden (zero or invalid) entry can never shift rows.
   const editHoldings = fn => { const l = holdings(); fn(l); write(PKEY, l); };
+  T.portfolioHoldings = holdings;
+  // Replace every holding at once (Investor kit broker import). Same storage path as manual edits, so account sync applies.
+  T.portfolioReplace = list => write(PKEY, list.filter(h => h && /^[A-Za-z0-9.\-=^&]{1,24}$/.test(h.symbol) && finite(h.qty) && h.qty > 0).map(h => ({symbol: h.symbol, qty: h.qty})));
   async function analyze() {
     const list = holdings(); if (!list.length) return null;
     const hist = await Promise.all(list.map(h => T.symHistory(h.symbol, '2y'))), bench = await T.symHistory('SPY', '2y');
@@ -138,9 +202,56 @@
     const corr = hr.map(a => hr.map(b => cov(a, b) / Math.sqrt(cov(a, a) * cov(b, b))));
     const currencies = [...new Set(series.map(h => h.currency))];
     return {series, weights, last, total, dayPL, vol: sdp * Math.sqrt(252) * 100, beta, mdd: mdd * 100, var95: var95 * 100, varUsd: var95 * total, divRatio, effN: 1 / weights.reduce((s, w) => s + w * w, 0), contrib, corr, vols: vols.map(v => v * Math.sqrt(252) * 100),
-      ret: (value.at(-1) / value[0] - 1) * 100, curve: idx.map((j, k) => ({date: dates[j], close: value[k]})), bench: bench?.rows || [], currencies, days: pr.length};
+      ret: (value.at(-1) / value[0] - 1) * 100, curve: idx.map((j, k) => ({date: dates[j], close: value[k]})), bench: bench?.rows || [], currencies, days: pr.length,
+      // Each holding's profit or loss as % of the portfolio's starting value (one shared deposit, so they add up).
+      pl: {dates: idx.map(j => dates[j]), lines: series.map((h, i) => idx.map(j => h.qty * (priceAt[i][j] - priceAt[i][idx[0]]) / value[0] * 100))}};
   }
-  const portCards = a => [['VALUE', '$' + Math.round(a.total).toLocaleString()], ['TODAY', signed(a.dayPL, 0), tone(a.dayPL)], ['1Y RETURN', signed(a.ret, 1, '%'), tone(a.ret)], ['VOLATILITY', a.vol.toFixed(1) + '% / yr'], ['BETA vs SPY', finite(a.beta) ? a.beta.toFixed(2) : '—'], ['MAX DRAWDOWN', a.mdd.toFixed(1) + '%', 'fx-down'], ['1-DAY VaR 95%', `$${Math.round(a.varUsd).toLocaleString()} (${a.var95.toFixed(2)}%)`], ['DIVERSIFICATION', `${a.divRatio.toFixed(2)}× · ${a.effN.toFixed(1)} effective`]];
+  /* Tick highlighting: portfolio value and today's P/L are recomputed from live prices, so they are observed when
+     drawn (FynxTick.observe flashes them only right after a real price batch, never on a plain redraw). */
+  const TK = window.FynxTick || null;
+  const portTicks = a => { if (TK) { TK.observe('port:value', Math.round(a.total), {digits: 0}); TK.observe('port:day', Math.round(a.dayPL), {digits: 0}); } };
+  const tickCard = (b, t) => TK && t ? TK.mark(b, t.key, t.value) : b;
+  const portCards = a => [['VALUE', '$' + Math.round(a.total).toLocaleString(), '', '', {key: 'port:value', value: Math.round(a.total)}], ['TODAY', signed(a.dayPL, 0), tone(a.dayPL), '', {key: 'port:day', value: Math.round(a.dayPL)}], ['1Y RETURN', signed(a.ret, 1, '%'), tone(a.ret)], ['VOLATILITY', a.vol.toFixed(1) + '% / yr'], ['BETA vs SPY', finite(a.beta) ? a.beta.toFixed(2) : '—'], ['MAX DRAWDOWN', a.mdd.toFixed(1) + '%', 'fx-down'], ['1-DAY VaR 95%', `$${Math.round(a.varUsd).toLocaleString()} (${a.var95.toFixed(2)}%)`], ['DIVERSIFICATION', `${a.divRatio.toFixed(2)}× · ${a.effN.toFixed(1)} effective`]];
+  /* --- Portfolio drawdown: holdings on one shared deposit ---------------------------------------------------------
+   * Top: each holding's P/L as % of the starting portfolio value. Middle: the portfolio total (the sum). Bottom:
+   * underwater — percentage points of the deposit each line sits below its own running peak. From real daily
+   * closes over the last year at today's quantities; nothing is simulated. */
+  const PAL = ['#7ee2a8', '#8fb5ff', '#ff8fab', '#ffd166', '#c4a1ff', '#5ce1e6', '#ff9f68', '#a3e635', '#f472b6', '#60a5fa', '#fca5a5', '#fde68a'];
+  const underwater = line => { let peak = -Infinity; return line.map(v => { peak = Math.max(peak, v); return v - peak; }); };
+  function ddChart(lines, dates, {W = 1200, H = 260, unit = '% of deposit', fill = false, zero = true, aria = ''} = {}) {
+    const L = 8, R = 92, Tp = 10, B = 24, all = lines.flatMap(l => l.v).filter(finite), lo0 = Math.min(0, ...all), hi0 = Math.max(0, ...all), span = hi0 - lo0 || 1;
+    const step = [0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 500].find(x => span / x <= 5) || 1000, lo = Math.floor(lo0 / step) * step, hi = Math.ceil(hi0 / step) * step;
+    const x = i => L + i * (W - L - R) / Math.max(1, dates.length - 1), y = v => Tp + (hi - v) / (hi - lo || 1) * (H - Tp - B);
+    const c = svg('svg', {viewBox: `0 0 ${W} ${H}`, class: 'fx-chart pf-dd', role: 'img', 'aria-label': aria});
+    for (let v = lo; v <= hi + 1e-9; v += step) { c.append(svg('line', {x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'g'})); const t = svg('text', {x: W - R + 8, y: y(v) + 4, class: 'a'}); t.textContent = v.toFixed(2) + '%'; c.append(t); }
+    const ut = svg('text', {x: W - 10, y: H / 2, class: 'a', transform: `rotate(90 ${W - 10} ${H / 2})`, 'text-anchor': 'middle'}); ut.textContent = unit; c.append(ut);
+    if (zero) c.append(svg('line', {x1: L, x2: W - R, y1: y(0), y2: y(0), stroke: '#55605b', 'stroke-dasharray': '4 4'}));
+    let lastM = ''; dates.forEach((d, i) => { const m = d.slice(0, 7); if (m !== lastM) { lastM = m; if (i > 3 && i < dates.length - 8 && Number(d.slice(5, 7)) % 2 === 1) { const t = svg('text', {x: x(i), y: H - 6, class: 'a', 'text-anchor': 'middle'}); t.textContent = new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', {month: 'short', year: '2-digit', timeZone: 'UTC'}); c.append(t); } } });
+    for (const l of lines) {
+      const pts = l.v.map((v, i) => finite(v) ? `${x(i).toFixed(1)},${y(v).toFixed(1)}` : null).filter(Boolean).join(' ');
+      if (fill) c.append(svg('polygon', {points: `${x(0)},${y(0)} ${pts} ${x(l.v.length - 1)},${y(0)}`, fill: 'rgba(255,255,255,.05)'}));
+      c.append(svg('polyline', {points: pts, fill: 'none', stroke: l.color, 'stroke-width': l.width || 1.2, 'stroke-linejoin': 'round', opacity: l.width ? 1 : 0.9}));
+    }
+    return c;
+  }
+  function drawdownSection(a) {
+    const sec = PG.section('Portfolio drawdown'), dates = a.pl.dates, n = a.series.length;
+    const lines = a.series.map((h, i) => ({label: shortOf(h.symbol), color: PAL[i % PAL.length], v: a.pl.lines[i]}));
+    const total = dates.map((_, k) => lines.reduce((s, l) => s + (finite(l.v[k]) ? l.v[k] : 0), 0)), uwTotal = underwater(total);
+    const uw = lines.map(l => ({...l, v: underwater(l.v), worst: Math.min(...underwater(l.v))}));
+    const worstLine = uw.reduce((w, l) => l.worst < w.worst ? l : w, uw[0]), worstTotal = Math.min(...uwTotal);
+    const legend = el('div', 'pf-legend');
+    lines.forEach((l, i) => { const s = el('span'), sw = el('i'); sw.style.background = l.color; s.append(sw, el('b', '', l.label), el('small', tone(l.v.at(-1)), `${signed(l.v.at(-1), 2, ' pp')} · worst ${uw[i].worst.toFixed(2)} pp`)); legend.append(s); });
+    sec.append(el('p', 'pg-note', `${n} holding${n === 1 ? '' : 's'} on one shared deposit (the portfolio's value ${dates[0]}) · each line is that holding's profit or loss as % of the deposit · today's quantities held through the year.`), legend);
+    sec.append(ddChart(lines, dates, {aria: 'Each holding: profit or loss as percent of the starting portfolio value'}));
+    const t1 = el('div', 'pf-ddhead'); t1.append(el('b', '', 'Portfolio total'), el('span', tone(total.at(-1)), `${signed(total.at(-1), 2, '%')} of deposit`)); sec.append(t1, el('p', 'pg-note', 'additive on one shared deposit · own scale'));
+    sec.append(ddChart([{label: 'Total', color: '#ffffff', width: 2, v: total}], dates, {H: 230, fill: true, aria: 'Portfolio total as percent of the starting value'}));
+    const t2 = el('div', 'pf-ddhead'); t2.append(el('b', '', 'Underwater'), el('span', 'fx-down', `worst ${worstTotal.toFixed(1)} pp of deposit`)); sec.append(t2);
+    sec.append(el('p', 'pg-note', `points of the deposit below the running peak · portfolio total in white · worst single holding ${worstLine.label} ${worstLine.worst.toFixed(1)} pp`));
+    sec.append(ddChart([...uw, {label: 'Total', color: '#ffffff', width: 1.6, v: uwTotal}], dates, {H: 240, unit: 'pp below peak', aria: 'Underwater: percentage points below the running peak'}));
+    return sec;
+  }
+
   T.PANELS.port = ['PORT', 'Portfolio risk', 'port'];
   T.PANEL_DESC.port = 'Your holdings: value, P/L, volatility, beta, VaR';
   T.RENDER.port = async () => {
@@ -148,11 +259,22 @@
     host.append(el('p', 'fx-empty', 'Analyzing…'));
     const a = await analyze(); if (!host.isConnected) return; host.replaceChildren();
     if (!a || a.empty) return host.append(el('p', 'fx-empty', 'Price history is not available for these holdings.'));
-    const out = el('div', 'fx-calcout'); portCards(a).slice(0, 6).forEach(([k, v, cls]) => { const d = el('div'); d.append(el('span', '', k), el('b', cls || '', v)); out.append(d); }); host.append(out);
+    portTicks(a);
+    const out = el('div', 'fx-calcout'); portCards(a).slice(0, 6).forEach(([k, v, cls, , t]) => { const d = el('div'); d.append(el('span', '', k), tickCard(el('b', cls || '', v), t)); out.append(d); }); host.append(out);
     a.series.map((h, i) => ({h, w: a.weights[i], c: a.contrib[i]})).sort((x, y) => y.w - x.w).slice(0, 6).forEach(({h, w, c}) => { const r = el('div', 'fx-row fx-c3'); r.append(el('b', '', shortOf(h.symbol)), el('span', 'fx-num', (w * 100).toFixed(1) + '% wt'), el('span', 'fx-num fx-dim', c.toFixed(0) + '% risk')); host.append(r); });
     host.append(btn('Full analysis ▸', 'fx-chip fx-chip-link', () => T.openPage('port')));
   };
   T.EXTRA_GROUPS.push(['Portfolio & charts', ['port', 'cmp']]);
+  // New prices arrived: update the value and today's P/L where they are shown, in place (no redraw, no layout
+  // change), and flash them by their own direction. Runs only while one of them is on screen.
+  if (TK && typeof window.addEventListener === 'function') window.addEventListener('fynx:ticks', async () => {
+    if (!holdings().length || !document.querySelector('[data-tick="port:value"],[data-tick="port:day"]')) return;
+    const a = await analyze(); if (!a || a.empty) return;
+    for (const [key, value, text, cls] of [['port:value', Math.round(a.total), '$' + Math.round(a.total).toLocaleString(), ''], ['port:day', Math.round(a.dayPL), signed(a.dayPL, 0), tone(a.dayPL)]]) {
+      const dir = TK.ingest(key, value, {digits: 0});
+      document.querySelectorAll(`[data-tick="${key}"]`).forEach(b => { b.textContent = text; b.classList.remove('fx-up', 'fx-down', 'fx-flat'); if (cls) b.classList.add(cls); b.dataset.tickV = String(value); if (dir) TK.flash(b, dir); });
+    }
+  });
   PG.add('port', 'Portfolio', async (host, arg, alive) => {
     PG.setHead('PORT', 'Portfolio analytics', 'Your holdings, priced live, with risk measured from a year of real daily prices · shared with your signed-in devices');
     const ed = PG.section('Holdings'), tb = el('table', 'fx-table pg-table'), h = el('tr'); ['SYMBOL', 'NAME', 'QUANTITY', 'PRICE', 'VALUE', 'DAY', ''].forEach(x => h.append(el('th', '', x))); tb.append(h);
@@ -160,7 +282,7 @@
       const q = quoteFor(x.symbol), tr = el('tr'), qty = el('input'); qty.type = 'number'; qty.min = '0'; qty.step = 'any'; qty.value = x.qty; qty.className = 'pg-qty'; qty.setAttribute('aria-label', `Quantity of ${x.symbol}`);
       qty.addEventListener('change', () => { const n = Number(qty.value); if (!(qty.value !== '' && finite(n) && n > 0)) { qty.value = x.qty; T.say('Quantity must be above 0. Use ✕ to remove a holding.'); return; } editHoldings(l => { const h = l.find(y => y.symbol === x.symbol); if (h) h.qty = n; }); PG.rerender(); });
       const td = el('td'); td.append(qty);
-      tr.append(el('th', '', x.symbol), el('td', 'pg-name', nameOf(x.symbol)), td, el('td', 'fx-num', q ? fmt(q.price, digitsOf(x.symbol)) : '…'), el('td', 'fx-num', q ? '$' + Math.round(q.price * x.qty).toLocaleString() : '…'), el('td', 'fx-num ' + tone(q?.changePercent), q ? signed(q.changePercent, 2, '%') : ''));
+      tr.append(el('th', '', x.symbol), el('td', 'pg-name', nameOf(x.symbol)), td, tickCard(el('td', 'fx-num', q ? fmt(q.price, digitsOf(x.symbol)) : '…'), q && {key: 'px:' + x.symbol, value: q.price}), tickCard(el('td', 'fx-num', q ? '$' + Math.round(q.price * x.qty).toLocaleString() : '…'), q && {key: 'px:' + x.symbol}), tickCard(el('td', 'fx-num ' + tone(q?.changePercent), q ? signed(q.changePercent, 2, '%') : ''), q && {key: 'chg:' + x.symbol, value: q.changePercent}));
       const rm = el('td'); rm.append(btn('✕', 'fx-chip', () => { editHoldings(l => { const k = l.findIndex(y => y.symbol === x.symbol); if (k >= 0) l.splice(k, 1); }); PG.rerender(); }, `Remove ${x.symbol}`)); tr.append(rm); tb.append(tr);
     }
     const w = el('div', 'pg-scroll'); w.append(tb); ed.append(w);
@@ -173,11 +295,18 @@
     const res = el('div'); res.append(el('p', 'fx-empty', 'Loading a year of prices…')); host.append(res);
     const a = await analyze(); if (!alive()) return; res.replaceChildren();
     if (!a || a.empty) return res.append(el('p', 'fx-empty', 'Price history is not available for these holdings.'));
-    res.append(PG.cards(portCards(a)));
+    portTicks(a); res.append(PG.cards(portCards(a)));
     if (a.currencies.length > 1) res.append(PG.sourceNote(`Holdings trade in ${a.currencies.join(', ')}; values add them without currency conversion.`));
+    if (a.pl?.dates?.length > 5) res.append(drawdownSection(a));
     const g = PG.grid('pg-g2'), c1 = PG.section('Portfolio vs S&P 500 (SPY) · 1 year'); c1.append(T.compareChart([{label: 'Portfolio', rows: a.curve}, {label: 'SPY', rows: a.bench}], (host.clientWidth || innerWidth) < 700 ? {W: 640, H: 440, scale: 2} : {W: 620, H: 260})); g.append(c1);
     const c2 = PG.section('Where the risk comes from'), t2 = el('table', 'fx-table pg-table'), h2 = el('tr'); ['HOLDING', 'WEIGHT', 'VOL / YR', 'SHARE OF RISK'].forEach(x => h2.append(el('th', '', x))); t2.append(h2);
-    a.series.map((h, i) => ({h, i})).sort((x, y) => a.contrib[y.i] - a.contrib[x.i]).forEach(({h, i}) => { const tr = el('tr', 'pg-click'); tr.addEventListener('click', () => T.setSymbol({symbol: h.symbol})); tr.append(el('th', '', shortOf(h.symbol)), el('td', 'fx-num', (a.weights[i] * 100).toFixed(1) + '%'), el('td', 'fx-num', a.vols[i].toFixed(1) + '%'), el('td', 'fx-num', a.contrib[i].toFixed(1) + '%')); t2.append(tr); });
+    a.series.map((h, i) => ({h, i})).sort((x, y) => a.contrib[y.i] - a.contrib[x.i]).forEach(({h, i}) => {
+      const tr = el('tr', 'pg-click'), select = () => T.setSymbol({symbol: h.symbol});
+      tr.addEventListener('click', select);
+      const symbol = el('th'); symbol.scope = 'row';
+      symbol.append(btn(shortOf(h.symbol), 'fx-chip fx-chip-link', e => { e.stopPropagation(); select(); }, `Select ${h.symbol} in Terminal`));
+      tr.append(symbol, el('td', 'fx-num', (a.weights[i] * 100).toFixed(1) + '%'), el('td', 'fx-num', a.vols[i].toFixed(1) + '%'), el('td', 'fx-num', a.contrib[i].toFixed(1) + '%')); t2.append(tr);
+    });
     c2.append(t2, PG.sourceNote('Share of risk = each holding’s contribution to portfolio variance. It can exceed its weight when a holding is volatile or moves with the rest.')); g.append(c2); res.append(g);
     if (a.series.length >= 2 && a.series.length <= 14) {
       const c3 = PG.section('Correlation of daily returns · 1 year'), grid = el('div', 'fx-corr pg-corr'); grid.style.gridTemplateColumns = `64px repeat(${a.series.length}, minmax(0,1fr))`;
@@ -199,7 +328,16 @@
     host.append(PG.cards([['DIRECTORY', d.count.toLocaleString() + ' markets'], ['NEW IN 30 DAYS', String(d.newListings.length)], ['LAST SCAN', new Date(d.generatedAt).toLocaleString()]]));
     const tb = el('table', 'fx-table pg-table'), h = el('tr'); ['FIRST SEEN', 'SYMBOL', 'NAME', 'TYPE', 'EXCHANGE'].forEach(x => h.append(el('th', '', x))); tb.append(h);
     if (!d.newListings.length) host.append(el('p', 'pg-lead', 'No new listings yet: the daily scan compares each day with the last, so new names appear here from the day after the first scan.'));
-    for (const r of d.newListings) { const tr = el('tr', 'pg-click'); tr.addEventListener('click', () => T.setSymbol({symbol: r.symbol, name: r.name, type: r.type, exchange: r.exchange})); tr.append(el('td', '', r.firstSeen), el('th', '', r.symbol), el('td', 'pg-name', r.name), el('td', '', r.type), el('td', 'fx-dim', r.exchange)); tb.append(tr); }
+    for (const r of d.newListings) {
+      const tr = el('tr', 'pg-click'), select = () => T.setSymbol({symbol: r.symbol, name: r.name, type: r.type, exchange: r.exchange});
+      // Keep the native table row; the generic clickable-row fallback skips rows with tabindex.
+      tr.tabIndex = -1;
+      tr.addEventListener('click', select);
+      const symbol = el('th'); symbol.scope = 'row';
+      symbol.append(btn(r.symbol, 'fx-chip fx-chip-link', e => { e.stopPropagation(); select(); }, `Select ${r.symbol} in Terminal`));
+      tr.append(el('td', '', r.firstSeen), symbol, el('td', 'pg-name', r.name), el('td', '', r.type), el('td', 'fx-dim', r.exchange));
+      tb.append(tr);
+    }
     const w = el('div', 'pg-scroll'); w.append(tb); host.append(w, PG.sourceNote(d.source + '. Exchanges outside the US are searchable with Find any market.'));
   });
   T.PAGE_NAMES.push('CHART', 'PORT', 'LISTINGS');

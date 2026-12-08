@@ -55,6 +55,28 @@
     newsmap: 'Which market topics dominate the headlines, and which are heating up.',
     cfx: 'Top coins and FX majors, crosses and emerging currencies in one map.',
     scan: 'Screen thousands of markets by your own filters.',
+    oflow: 'Live order flow from Kraken\u2019s public crypto order book: a liquidity heatmap of resting orders, trades as buy/sell bubbles, the depth ladder, order book imbalance and volume delta. The full page tests live whether the imbalance predicts the next move.',
+    panic: 'Market panic detector: 60-day correlations across 50 large US stocks. When everything starts moving together (high average correlation and a dominant top eigenvalue), diversification is failing. Open it to watch the network clump in sell-offs.',
+    mcvar: 'Portfolio risk simulator: 10,000 Monte Carlo futures for a portfolio, Value at Risk and Expected Shortfall, plus a backtest showing how often reality was worse than the model said.',
+    vclust: 'Volatility clustering detector: big moves tend to follow big moves. GARCH(1,1) volatility now vs normal across 11 markets; open it for autocorrelation, Ljung\u2013Box tests and a volatility forecast for any symbol.',
+    iseas: 'Intraday seasonality map: how volatile each weekday and hour is for a market, from two years of hourly bars. The full page adds the 5-minute U-shape and the Andersen\u2013Bollerslev periodicity filter.',
+    factor: 'Factor neutrality check: regresses a portfolio on market, size, value, rates and credit factors to show hidden bets, and suggests hedges to neutralize them.',
+    rmom: 'Regime-dependent momentum: 12-1 month winners minus losers, split by bull/bear market and volatility, with today\u2019s momentum crash risk and vol-scaled and regime-aware versions.',
+    btest: 'Strategy backtester: write rules in plain English (buy when RSI(2) is below 10 and close is above the 200-day average…) and test them bar by bar on real prices, with next-bar fills, stops, costs and an out-of-sample check.',
+    optim: 'Portfolio optimizer: minimum variance, maximum Sharpe, risk parity, hierarchical risk parity and more, compared walk-forward out of sample with costs, plus the efficient frontier.',
+    mlpred: 'Predict tomorrow: a random forest, a small neural net and logistic regression trained walk-forward on price, moving averages, RSI and MACD, scored against always guessing up with a binomial test.',
+    volml: 'Volatility forecast: GARCH, the HAR model and gradient boosting against the naive recent-volatility forecast, tested walk-forward with Diebold\u2013Mariano tests.',
+    regime: 'Market regimes: a Gaussian mixture sorts days by trend and volatility into calm, normal and stressed regimes, with how sticky each one is.',
+    pca: 'Hidden factors: principal components of 50 large US stocks compared with the random-matrix noise edge, so you see which factors are real.',
+    pairs: 'Pairs trading test: cointegration on every pair, how many chance alone would produce, and whether the survivors still work later.',
+    anomaly: 'Anomaly detection: an isolation forest flags the most unusual trading days from returns, gaps, ranges and volume.',
+    rltrade: 'Reinforcement learning: a Q-learning agent picks long, short or cash, then trades years it never saw, against buy and hold and random policies.',
+    factorloop: 'Factor research loop: like RD-Agent, it proposes factor ideas, tests them, keeps and mutates the winners over several rounds, then tests the final pick once on years it never saw.',
+    committee: 'AI investment committee: fundamentals, valuation, technical, news and market analysts score a stock with evidence, bull and bear researchers argue, and the risk team sizes the trade in a memo you can copy.',
+    optlab: 'Options pricing lab: fits flat Black\u2013Scholes, the term structure, a smile curve and a neural net to a real option chain, scores each on quotes it never saw and draws the implied-volatility surface in 3-D.',
+    earnprev: 'Earnings preview: the next report and consensus, the move options are pricing against the stock\u2019s real past moves, beats and misses, the tone of each press release and an event study of how the stock reacted.',
+    kronos: 'Kronos AI forecast: the open-source Kronos foundation model for candlesticks runs on your device and samples many possible futures, shown as a forecast range with a check on past data.',
+    fcast: 'K-line pattern forecaster: finds the past candle patterns most like today and shows what happened next as a forecast fan, with an honest out-of-sample track record.',
     globe: 'The live world. Drag to spin and scroll to zoom. The Intelligence layers panel switches on conflict events, protests, cyber threats, earthquakes, disaster alerts, bases, pipelines, ports and more, and its Events tab lists what matters now. Click any marker for its Event intelligence card.',
     cwatch: 'Every country ranked red, yellow or green, with the reason. Click one to fly the globe there.',
     ships: 'Live tankers and cargo ships from AIS, with counts at each chokepoint.',
@@ -63,6 +85,7 @@
   };
   const HEADER = [
     ['#fx-command', 'Command bar', 'Type any market (EURUSD, AAPL, gold), a desk (FOREX) or a command such as NEWS, CAL, STR or HELP, then press Enter. Press / from anywhere to jump here.'],
+    ['#fx-mmenu', 'Menu', 'On a phone, your plan, the data feeds, this tour, Build your own, Edit layout and Exit are in this menu.'],
     ['#fx-clocks', 'Market sessions', 'The world’s trading sessions at a glance — which are open now and which open next.'],
     ['#fx-live', 'Live status', 'Shows whether live data is connected. Click it to see every data source and how fresh it is.'],
     ['#fx-deskbar-list', 'Desks: ready-made layouts', 'Each desk is a ready-made layout for a style of trading — ALL, STOCKS, FOREX, BONDS, CRYPTO and more. Pick one and every panel reloads for it.'],
@@ -99,14 +122,14 @@
 .fx-tour-block{position:fixed;inset:0;background:transparent}
 .fx-tour-spot{position:fixed;border:2px solid var(--or,#f4a261);border-radius:4px;box-shadow:0 0 0 9999px rgba(2,4,3,.72),0 0 0 5px rgba(244,162,97,.22),0 0 28px rgba(244,162,97,.35);pointer-events:none;transition:left .28s ease,top .28s ease,width .28s ease,height .28s ease}
 .fx-tour-spot.center{left:50%!important;top:50%!important;width:0!important;height:0!important;border:0}
-.fx-tour-card{position:fixed;width:min(400px,calc(100vw - 24px));background:#0f1412;color:var(--tx,#e7ece9);border:2px solid var(--or,#f4a261);border-radius:6px;box-shadow:0 24px 60px rgba(0,0,0,.6);font-family:Inter,Arial,sans-serif;transition:left .28s ease,top .28s ease;outline:none}
+.fx-tour-card{position:fixed;width:min(400px,calc(100vw - 24px));box-sizing:border-box;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;background:#0f1412;color:var(--tx,#e7ece9);border:2px solid var(--or,#f4a261);border-radius:6px;box-shadow:0 24px 60px rgba(0,0,0,.6);font-family:Inter,Arial,sans-serif;transition:left .28s ease,top .28s ease;outline:none}
 .fx-tour-head{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;padding:16px 18px 12px;border-bottom:1px solid #222b27}
 .fx-tour-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(244,162,97,.14)}
 .fx-tour-ic svg{width:14px;height:14px;fill:none;stroke:var(--or,#f4a261);stroke-width:2;stroke-linejoin:round}
 .fx-tour-n{display:block;color:var(--mu,#8e9b94);font-size:12.5px;font-weight:500}
 .fx-tour-card h2{margin:2px 0 0;font-size:16px;font-weight:700;line-height:1.3;color:var(--tx,#e7ece9)}
 .fx-tour-body{margin:0;padding:14px 18px 16px;font-size:14px;line-height:1.65;color:#d5ddd8}
-.fx-tour-foot{display:flex;align-items:center;gap:8px;padding:12px 18px 14px;border-top:1px solid #222b27}
+.fx-tour-foot{display:flex;align-items:center;gap:8px;padding:12px 18px 14px;border-top:1px solid #222b27;position:sticky;bottom:0;background:#0f1412;z-index:1}
 .fx-tour-bar{flex:1;min-width:50px;height:3px;border-radius:2px;background:#26302c;overflow:hidden;margin-right:6px}
 .fx-tour-bar i{display:block;height:100%;background:var(--or,#f4a261);transition:width .25s ease}
 .fx-tour-foot button{min-height:34px;padding:6px 12px;border-radius:4px;font:600 13px Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap}
@@ -191,8 +214,8 @@
       else if (fits.right) { x = box.r + m; y = box.t; }
       else if (fits.left) { x = box.l - m - cw; y = box.t; }
       else { x = box.l + 16; y = box.t + 16; }
-      card.style.left = Math.round(Math.min(Math.max(m, x), vw - cw - m)) + 'px';
-      card.style.top = Math.round(Math.min(Math.max(m, y), vh - ch - m)) + 'px';
+      card.style.left = Math.round(Math.max(m, Math.min(x, vw - cw - m))) + 'px';
+      card.style.top = Math.round(Math.max(m, Math.min(y, vh - ch - m))) + 'px';
     });
   }
   function finish() {
@@ -224,7 +247,7 @@
   let firstVisit = false; try { firstVisit = !localStorage.getItem(VISITED); } catch (_) {}
   (async () => {
     try {
-      const [{auth}, {onAuthStateChanged}] = await Promise.all([import('/auth/firebase.js'), import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);
+      const [{auth}, {onAuthStateChanged}] = await Promise.all([import('/auth/firebase.js?v=20261206-clean-urls-1'), import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);
       await auth.authStateReady?.();
       const user = auth.currentUser || await new Promise(resolve => { const off = onAuthStateChanged(auth, u => { if (u) { off?.(); resolve(u); } }); });
       uid = user.uid; try { localStorage.setItem(VISITED, new Date().toISOString()); } catch (_) {}

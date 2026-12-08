@@ -1,6 +1,6 @@
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-(async()=>{const dom=new JSDOM('<table><tbody id="cotRows"></tbody></table><p id="cotStatus"></p><input id="cotSearch"><button id="cotRefresh"></button><button id="cotExport" disabled></button><p id="cotExportStatus"></p>',{runScripts:'outside-only'}),w=dom.window;
+(async()=>{const dom=new JSDOM('<table><tbody id="cotRows"></tbody></table><p id="cotStatus"></p><input id="cotSearch"><button id="cotRefresh"></button><button id="cotExport" disabled></button><p id="cotExportStatus"></p><input type="checkbox" id="cotSavedOnly"><p id="cotSavedStatus"></p>',{runScripts:'outside-only',url:'https://www.fynxfinanceworld.com/markets/cot.html'}),w=dom.window;
 w.AbortSignal=AbortSignal;let mode='ok',calls=0;const date=new Date(Date.now()-15*86400000).toISOString().slice(0,10)+'T00:00:00.000';
 const row={market_and_exchange_names:'EURO FX',cftc_contract_market_code:'099741',report_date_as_yyyy_mm_dd:date,noncomm_positions_long_all:'100',noncomm_positions_short_all:'30',comm_positions_long_all:'20',comm_positions_short_all:'60',open_interest_all:'200'};
 const csvBlobs=[];const downloads=[];
@@ -8,19 +8,55 @@ w.Blob=class {constructor(parts,options){this.data=parts.join('');this.type=opti
 w.URL.createObjectURL=blob=>{csvBlobs.push(blob);return 'blob:verified-cftc-csv';};
 w.URL.revokeObjectURL=()=>{};
 w.HTMLAnchorElement.prototype.click=function(){downloads.push({href:this.href,filename:this.download});};
-w.fetch=async url=>{calls++;const params=new URL(url).searchParams;if(mode==='fail')throw Error('offline');if(params.get('$limit')==='1')return{ok:true,json:async()=>[{report_date_as_yyyy_mm_dd:date}]};return{ok:true,json:async()=>[mode==='invalid'?{...row,open_interest_all:''}:mode==='formula'?{...row,market_and_exchange_names:' =HYPERLINK("https://example.test","click")'}:row, ...(mode==='multi'?[{...row,market_and_exchange_names:'GOLD - COMEX'}]:[])]};};
+w.fetch=async url=>{calls++;const params=new URL(url).searchParams;if(mode==='fail')throw Error('offline');if(params.get('$limit')==='1')return{ok:true,json:async()=>[{report_date_as_yyyy_mm_dd:date}]};return{ok:true,json:async()=>[mode==='invalid'?{...row,open_interest_all:''}:mode==='formula'?{...row,market_and_exchange_names:' =HYPERLINK("https://example.test","click")'}:row, ...(mode==='multi'?[{...row,cftc_contract_market_code:'088691',market_and_exchange_names:'GOLD - COMEX'}]:[])]};};
 w.eval(fs.readFileSync('assets/js/cot-feed.js','utf8'));
 assert.equal(w.document.querySelector('#cotExport').disabled,true,'CSV unavailable before verified report');
 await tick();await tick();
 assert.equal(w.document.querySelector('#cotExport').disabled,false,'CSV enabled after verification');
+// Saved-contract shortlist is browser-only, keyed by a stable CFTC contract code.
+const savedKey='fynx:cot:saved-contract-codes:v1';
+assert.equal(w.localStorage.getItem(savedKey),null);
+const saveButton=w.document.querySelector('#cotRows .cot-save');
+assert.ok(saveButton,'verified contracts expose native save controls');
+assert.equal(saveButton.getAttribute('aria-pressed'),'false');
+assert.match(saveButton.getAttribute('aria-label'),/Save EURO FX to saved contracts/);
+saveButton.click();
+assert.deepEqual(JSON.parse(w.localStorage.getItem(savedKey)),['099741']);
+assert.equal(saveButton.getAttribute('aria-pressed'),'true');
+assert.match(w.document.querySelector('#cotSavedStatus').textContent,/browser only/);
 w.document.querySelector('#cotExport').click();
 assert.equal(downloads.length,1);
 assert.match(downloads[0].filename,/^fynx-cftc-legacy-futures-\d{4}-\d{2}-\d{2}\.csv$/);
 assert.match(csvBlobs[0].data,/^\uFEFF"Source","Report date","Retrieved UTC"/);
-assert.ok(csvBlobs[0].data.includes('"EURO FX","100","30","70","20","60","-40","200"'));
+assert.ok(csvBlobs[0].data.includes('"Contract / exchange","CFTC contract code","Non-commercial long"'),'download includes the stable CFTC identifier for cross-referencing');
+assert.ok(fs.readFileSync('markets/cot.html','utf8').includes('import the CFTC contract code column as Text'),'spreadsheet import guidance preserves leading zeros');
+assert.ok(csvBlobs[0].data.includes('"EURO FX","099741","100","30","70","20","60","-40","200"'));
 assert.match(w.document.querySelector('#cotExportStatus').textContent,/1 verified contract/);assert.match(w.document.querySelector('#cotRows').textContent,/\+70-40/);
 mode='multi';w.document.querySelector('#cotRefresh').click();await tick();await tick();
 assert.match(w.document.querySelector('#cotStatus').textContent,/2 contracts/);
+assert.equal(w.document.querySelectorAll('#cotRows .cot-save').length,2);
+const savedOnly=w.document.querySelector('#cotSavedOnly');
+savedOnly.checked=true;savedOnly.dispatchEvent(new w.Event('change'));
+assert.equal(w.document.querySelectorAll('#cotRows tr').length,1,'saved-only view filters out unsaved CFTC markets');
+assert.match(w.document.querySelector('#cotRows').textContent,/EURO FX/);
+assert.ok(!w.document.querySelector('#cotRows').textContent.includes('GOLD - COMEX'));
+w.document.querySelector('#cotExport').click();
+assert.ok(!csvBlobs.at(-1).data.includes('GOLD - COMEX'),'saved-only filter also scopes export');
+savedOnly.checked=false;savedOnly.dispatchEvent(new w.Event('change'));
+assert.equal(w.document.querySelectorAll('#cotRows tr').length,2,'show all restores the verified snapshot');
+assert.equal(w.document.querySelector('#cotRows .cot-save').getAttribute('aria-pressed'),'true','saved state survives refresh');
+
+// Contract codes are stable identifiers used in CFTC publications; searching by code must also scope CSV export.
+w.document.querySelector('#cotSearch').value='088691';
+w.document.querySelector('#cotSearch').dispatchEvent(new w.Event('input'));
+assert.equal(w.document.querySelectorAll('#cotRows .cot-save').length,1,'CFTC contract-code search matches one contract');
+assert.match(w.document.querySelector('#cotRows').textContent,/GOLD - COMEX/);
+w.document.querySelector('#cotExport').click();
+assert.ok(csvBlobs.at(-1).data.includes('GOLD - COMEX'),'contract-code filtered CSV includes selected contract');
+assert.ok(!csvBlobs.at(-1).data.includes('EURO FX'),'contract-code filtered CSV excludes other markets');
+w.document.querySelector('#cotSearch').value='not-a-code';
+w.document.querySelector('#cotSearch').dispatchEvent(new w.Event('input'));
+assert.equal(w.document.querySelector('#cotExport').disabled,true,'unknown code cannot export unrelated markets');
 w.document.querySelector('#cotSearch').value='euro';
 w.document.querySelector('#cotSearch').dispatchEvent(new w.Event('input'));
 w.document.querySelector('#cotExport').click();
@@ -36,7 +72,7 @@ for(const next of ['fail','invalid']){mode=next;w.document.querySelector('#cotRe
 // Data preserved from the last verified refresh remains exportable, with the original report date.
 assert.equal(w.document.querySelector('#cotExport').disabled,false);
 w.document.querySelector('#cotExport').click();
-assert.ok(csvBlobs.at(-1).data.includes('"EURO FX","100"'));
+assert.ok(csvBlobs.at(-1).data.includes('"EURO FX","099741","100"'));
 mode='formula';w.document.querySelector('#cotRefresh').click();await tick();await tick();
 w.document.querySelector('#cotExport').click();
 assert.ok(csvBlobs.at(-1).data.includes('"\' =HYPERLINK(""https://example.test"",""click"")"'),'remote contract name cannot run spreadsheet formula');
@@ -45,10 +81,127 @@ w.document.querySelector('#cotSearch').value='not a contract';w.document.querySe
 assert.equal(w.document.querySelector('#cotExport').disabled,true,'no matching rows means no export');
 w.document.querySelector('#cotSearch').value='';
 w.document.querySelector('#cotSearch').dispatchEvent(new w.Event('input'));
+savedOnly.checked=true;savedOnly.dispatchEvent(new w.Event('change'));
+const removeSaved=w.document.querySelector('#cotRows .cot-save');
+assert.equal(removeSaved.getAttribute('aria-pressed'),'true');
+removeSaved.click();
+assert.deepEqual(JSON.parse(w.localStorage.getItem(savedKey)),[],'removing a saved market persists');
+assert.match(w.document.querySelector('#cotRows').textContent,/No saved contracts yet/);
+assert.equal(w.document.querySelector('#cotExport').disabled,true,'empty shortlist is not exportable');
+assert.equal(w.document.activeElement,savedOnly,'focus recovers after removing the final visible row');
+savedOnly.checked=false;savedOnly.dispatchEvent(new w.Event('change'));
+assert.equal(w.document.querySelector('#cotExport').disabled,false);
+
+w.document.querySelector('#cotSearch').value='';
+w.document.querySelector('#cotSearch').dispatchEvent(new w.Event('input'));
 const prior=w.URL.createObjectURL;
 w.URL.createObjectURL=()=>{throw Error('downloads blocked');};
 w.document.querySelector('#cotExport').click();
 assert.match(w.document.querySelector('#cotExportStatus').textContent,/could not start/);
 w.URL.createObjectURL=prior;
 assert.match(w.document.querySelector('#cotRows').textContent,/HYPERLINK/,'failed download leaves verified table intact');
-dom.window.close();console.log('COT actual position arithmetic, report age, retrieval time, invalid/failed refresh retention and search passed.');})().catch(e=>{console.error(e);process.exitCode=1});
+// Malformed browser storage must not erase the original shortlist or allow overwrites.
+w.localStorage.setItem(savedKey,'{corrupted');
+w.dispatchEvent(new w.StorageEvent('storage',{key:savedKey,newValue:'{corrupted'}));
+assert.match(w.document.querySelector('#cotSavedStatus').textContent,/could not be read/);
+assert.equal(w.document.querySelector('#cotRows .cot-save').disabled,true);
+assert.equal(w.localStorage.getItem(savedKey),'{corrupted');
+w.localStorage.setItem(savedKey,'["099741"]');
+w.dispatchEvent(new w.StorageEvent('storage',{key:savedKey,newValue:'["099741"]'}));
+assert.equal(w.document.querySelector('#cotRows .cot-save').disabled,false);
+assert.equal(w.document.querySelector('#cotRows .cot-save').getAttribute('aria-pressed'),'true','external storage recovery restores saved selection');
+const maxed=Array.from({length:100},(_,i)=>'SAVED'+i);
+w.localStorage.setItem(savedKey,JSON.stringify(maxed));
+w.dispatchEvent(new w.StorageEvent('storage',{key:savedKey,newValue:JSON.stringify(maxed)}));
+w.document.querySelector('#cotRows .cot-save').click();
+assert.deepEqual(JSON.parse(w.localStorage.getItem(savedKey)),maxed,'max-size shortlist is not silently truncated');
+assert.match(w.document.querySelector('#cotSavedStatus').textContent,/up to 100 contracts/);
+// A second page visit must read an earlier browser shortlist before the report arrives.
+const dom2=new JSDOM('<table><tbody id="cotRows"></tbody></table><p id="cotStatus"></p><input id="cotSearch"><button id="cotRefresh"></button><button id="cotExport" disabled></button><p id="cotExportStatus"></p><input id="cotSavedOnly" type="checkbox"><p id="cotSavedStatus"></p>',{runScripts:'outside-only',url:'https://www.fynxfinanceworld.com/markets/cot.html'}),w2=dom2.window;
+// Older Safari/WebViews support AbortController but not AbortSignal.timeout.
+w2.AbortSignal=undefined;
+const timeouts=new Map();let timerId=0;
+const realSetTimeout=w2.setTimeout.bind(w2),realClearTimeout=w2.clearTimeout.bind(w2);
+w2.setTimeout=(fn,ms,...args)=>{if(ms!==15000)return realSetTimeout(fn,ms,...args);const id=++timerId;timeouts.set(id,fn);return id;};
+w2.clearTimeout=id=>{if(!timeouts.delete(id))realClearTimeout(id);};
+w2.localStorage.setItem(savedKey,'["099741"]');
+w2.fetch=async url=>new URL(url).searchParams.get('$limit')==='1'?{ok:true,json:async()=>[{report_date_as_yyyy_mm_dd:date}]}:{ok:true,json:async()=>[row]};
+w2.eval(fs.readFileSync('assets/js/cot-feed.js','utf8'));
+await tick();await tick();
+assert.equal(w2.document.querySelector('#cotRows .cot-save').getAttribute('aria-pressed'),'true','saved contracts survive a new browser visit');
+assert.match(w2.document.querySelector('#cotSavedStatus').textContent,/1 saved contract/);
+assert.equal(timerId,2,'each CFTC request gets a bounded deadline without AbortSignal.timeout');
+assert.equal(timeouts.size,0,'successful requests clear their timers');
+let pendingSignal;
+// Stall the response body, not just the initial HTTP response.
+w2.fetch=async (url,{signal})=>{pendingSignal=signal;return {ok:true,json:()=>new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('timed out')),{once:true}))};};
+w2.document.querySelector('#cotRefresh').click();
+await tick();
+assert.equal(timeouts.size,1);
+assert.equal(pendingSignal.aborted,false);
+[...timeouts.values()][0]();
+await tick();await tick();
+assert.equal(pendingSignal.aborted,true,'deadline cancels stalled response body');
+assert.equal(timeouts.size,0,'aborted requests clear their timers');
+assert.match(w2.document.querySelector('#cotStatus').textContent,/Refresh failed/);
+assert.equal(w2.document.querySelector('#cotRefresh').disabled,false);
+assert.equal(w2.document.querySelector('#cotExport').disabled,false,'previous verified report remains exportable');
+// A transport that ignores abort must still release the refresh button and keep the verified report.
+for(const supportsAbort of [true,false]){
+ const originalController=w2.AbortController;
+ if(!supportsAbort)w2.AbortController=undefined;
+ let resolveLate;
+ w2.fetch=async()=>({ok:true,json:()=>new Promise(resolve=>{resolveLate=resolve;})});
+ w2.document.querySelector('#cotRefresh').click();
+ await tick();
+ assert.equal(timeouts.size,1,'deadline is scheduled even without AbortController');
+ [...timeouts.values()][0]();
+ await tick();await tick();
+ assert.equal(timeouts.size,0,'deadline is cleared after failure');
+ assert.match(w2.document.querySelector('#cotStatus').textContent,/Refresh failed/);
+ assert.equal(w2.document.querySelector('#cotRefresh').disabled,false,'retry is available even when transport ignores abort');
+ assert.equal(w2.document.querySelector('#cotExport').disabled,false,'verified snapshot remains exportable');
+ w2.AbortController=originalController;
+ w2.fetch=async url=>new URL(url).searchParams.get('$limit')==='1'?{ok:true,json:async()=>[{report_date_as_yyyy_mm_dd:date}]}:{ok:true,json:async()=>[row]};
+ w2.document.querySelector('#cotRefresh').click();
+ await tick();await tick();
+ assert.doesNotMatch(w2.document.querySelector('#cotStatus').textContent,/Refresh failed/);
+ const recovered=w2.document.querySelector('#cotStatus').textContent;
+ resolveLate([]);
+ await tick();await tick();
+ assert.equal(w2.document.querySelector('#cotStatus').textContent,recovered,'late body cannot overwrite a recovered report');
+}
+dom2.window.close();
+
+const dom3=new JSDOM('<table><tbody id="cotRows"></tbody></table><p id="cotStatus"></p><input id="cotSearch"><button id="cotRefresh"></button><button id="cotExport" disabled></button><p id="cotExportStatus"></p><input type="checkbox" id="cotSavedOnly"><p id="cotSavedStatus"></p>',{runScripts:'outside-only',url:'https://www.fynxfinanceworld.com/markets/cot.html'}),w3=dom3.window;
+w3.AbortSignal=AbortSignal;
+const fallbackBlobs=[];
+w3.Blob=class {constructor(parts){this.data=parts.join('');}};
+w3.URL.createObjectURL=blob=>{fallbackBlobs.push(blob);return 'blob:cftc-code-fallback';};
+w3.URL.revokeObjectURL=()=>{};
+w3.HTMLAnchorElement.prototype.click=function(){};
+w3.fetch=async url=>new URL(url).searchParams.get('$limit')==='1'
+ ?{ok:true,json:async()=>[{report_date_as_yyyy_mm_dd:date}]}
+ :{ok:true,json:async()=>[
+  {...row,cftc_contract_market_code:null,market_and_exchange_names:'EURO FX NO CODE'},
+  {...row,cftc_contract_market_code:'=HYPERLINK("https://example.test","x")',market_and_exchange_names:'GOLD WITH BAD CODE'}
+ ]};
+w3.eval(fs.readFileSync('assets/js/cot-feed.js','utf8'));
+await tick();await tick();
+assert.match(w3.document.querySelector('#cotStatus').textContent,/2 contracts/,'valid numeric CFTC observations survive missing/invalid identifiers');
+assert.ok(!w3.document.querySelector('#cotStatus').textContent.includes('Refresh failed'));
+assert.equal(w3.document.querySelectorAll('#cotRows .cot-save').length,2);
+assert.ok([...w3.document.querySelectorAll('#cotRows .cot-save')].every(button=>button.disabled),'cannot save a contract without a valid stable identifier');
+assert.match(w3.document.querySelector('#cotRows .cot-save').getAttribute('aria-label'),/Save unavailable/);
+w3.document.querySelector('#cotSearch').value='EURO';
+w3.document.querySelector('#cotSearch').dispatchEvent(new w3.Event('input'));
+assert.equal(w3.document.querySelectorAll('#cotRows .cot-save').length,1,'name search still works without a CFTC code');
+w3.document.querySelector('#cotExport').click();
+assert.ok(fallbackBlobs.at(-1).data.includes('"EURO FX NO CODE","","100"'),'missing code is exported as an empty field, not a fake identifier');
+w3.document.querySelector('#cotSearch').value='';
+w3.document.querySelector('#cotSearch').dispatchEvent(new w3.Event('input'));
+w3.document.querySelector('#cotExport').click();
+assert.ok(fallbackBlobs.at(-1).data.includes("'=HYPERLINK("),'untrusted contract codes are escaped against spreadsheet formulas');
+assert.ok(!fallbackBlobs.at(-1).data.includes(',"=HYPERLINK('),'an untrusted code cannot start a spreadsheet formula');
+dom3.window.close();
+dom.window.close();console.log('COT verified data, official contract-code CSV, missing-code recovery, safe CSV, saved shortlist and refresh passed.');})().catch(e=>{console.error(e);process.exitCode=1});

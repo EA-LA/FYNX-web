@@ -43,3 +43,41 @@ html[data-theme=dark] .fn-cb-monitor .cb-card,body.dark-mode .fn-cb-monitor .cb-
 /* site-qa run 79: monitor fits phones as 2 compact columns; institution list keeps its natural row height beside the taller monitor */
 .fn-official-layout>.fn-institutions{align-self:start}
 @media (max-width:520px){.fn-cb-monitor .cb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fn-cb-monitor .cb-card{padding:11px 10px 10px}.fn-cb-monitor .cb-code{font-size:10px}.fn-cb-monitor .cb-name{font-size:11px;line-height:1.3}.fn-cb-monitor .cb-rate{font-size:23px}.fn-cb-monitor .cb-rate small{font-size:12px}.fn-cb-monitor .cb-move{font-size:10.5px;line-height:1.4}.fn-cb-monitor .cb-spark{height:28px}.fn-cb-monitor .cb-meta{font-size:10px;line-height:1.4}.fn-cb-monitor .cb-next{grid-column:1/-1;font-size:11px}.fn-cb-monitor .cb-skel{height:120px}.fn-cb-monitor .cb-card:first-child:has(.cb-next){grid-column:1/-1}}
+
+.fn-release-sources .fn-release-source{font-weight:700;color:inherit}
+/* FYNX TV: video cards like the FYNX app (thumbnail, play button, source, date, title) and an in-page player. */
+.fn-media-grid:has(.fn-tv-grid),.fn-media-grid:has(.ftv-grid),.fn-media-grid:has(.ftv-subhead),.fn-media-grid:has(.fn-media-libraries){display:block}
+.fn-media-libraries{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.fn-tv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:0 0 28px}
+.fn-tv-card{all:unset;box-sizing:border-box;display:flex;flex-direction:column;min-width:0;border-radius:20px;overflow:hidden;background:var(--fynx-panel,#fff);border:1px solid var(--fynx-line,rgba(0,0,0,.08));box-shadow:0 1px 2px rgba(16,24,20,.04),0 8px 24px rgba(16,24,20,.06);cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
+.fn-tv-card:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(16,24,20,.06),0 14px 32px rgba(16,24,20,.10)}
+.fn-tv-card:focus-visible{outline:3px solid #1f6b4f;outline-offset:3px}
+.fn-tv-thumb{position:relative;display:block;aspect-ratio:16/9;background:#0d1210;overflow:hidden}
+.fn-tv-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
+.fn-tv-card:hover .fn-tv-thumb img{transform:scale(1.04)}
+.fn-tv-play{position:absolute;left:16px;bottom:16px;width:52px;height:52px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.fn-tv-play svg{width:24px;height:24px;margin-left:3px}
+.fn-tv-meta{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:18px 20px 6px}
+.fn-tv-source{font:700 12px/1.2 Inter,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--fynx-ink,#111)}
+.fn-tv-meta time{font:500 13px/1.2 Inter,Arial,sans-serif;color:var(--fynx-muted,#6b746f);white-space:nowrap}
+.fn-tv-title{padding:0 20px;font:700 18px/1.32 Manrope,Inter,Arial,sans-serif;color:var(--fynx-ink,#111);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fn-tv-action{margin-top:auto;padding:14px 20px 20px;font:600 14px/1.2 Inter,Arial,sans-serif;color:var(--fynx-ink,#111)}
+.fn-tv-subhead{margin:6px 0 14px;font:700 13px/1.2 Inter,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--fynx-muted,#6b746f)}
+.fn-tv-skeleton{cursor:default;pointer-events:none}
+.fn-tv-skeleton .fn-tv-thumb,.fn-tv-line{background:linear-gradient(100deg,rgba(127,127,127,.10) 30%,rgba(127,127,127,.22) 50%,rgba(127,127,127,.10) 70%);background-size:300% 100%;animation:fynx-photo-wait 1.4s ease-in-out infinite}
+.fn-tv-line{display:block;height:14px;margin:18px 20px 0;border-radius:6px}.fn-tv-line.short{width:55%;margin-bottom:22px}
+@keyframes fynx-photo-wait{0%{background-position:100% 0}100%{background-position:0 0}}
+.fn-tv-dialog{width:min(960px,calc(100vw - 32px));max-height:calc(100vh - 32px);padding:0;border:0;border-radius:18px;overflow:hidden;background:#0b0f0e;color:#fff}
+.fn-tv-dialog::backdrop{background:rgba(4,8,6,.78)}
+.fn-tv-frame{aspect-ratio:16/9;background:#000}.fn-tv-frame iframe{width:100%;height:100%;border:0;display:block}
+.fn-tv-dialog-body{padding:18px 22px 20px}
+.fn-tv-dialog-meta{margin:0 0 6px;font:600 12px/1.3 Inter,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#9fb0a8}
+.fn-tv-dialog h3{margin:0 0 14px;font:700 19px/1.35 Manrope,Inter,Arial,sans-serif;color:#fff}
+.fn-tv-dialog-actions{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.fn-tv-dialog-actions a{color:#7fd3a6;font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.fn-tv-dialog-actions button{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font:600 14px Inter,Arial,sans-serif;cursor:pointer}
+html[data-theme=dark] .fn-tv-card,body.dark-mode .fn-tv-card{background:#121816;border-color:rgba(255,255,255,.08)}
+html[data-theme=dark] .fn-tv-source,html[data-theme=dark] .fn-tv-title,html[data-theme=dark] .fn-tv-action,body.dark-mode .fn-tv-title{color:#eef3f0}
+@media(max-width:1150px){.fn-tv-grid,.fn-media-libraries{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.fn-tv-grid,.fn-media-libraries{grid-template-columns:1fr}.fn-tv-grid{gap:16px}.fn-tv-title{font-size:19px}.fn-tv-dialog{width:100vw;max-width:100vw;border-radius:14px}}
+@media(prefers-reduced-motion:reduce){.fn-tv-card,.fn-tv-thumb img{transition:none}.fn-tv-skeleton .fn-tv-thumb,.fn-tv-line{animation:none}}

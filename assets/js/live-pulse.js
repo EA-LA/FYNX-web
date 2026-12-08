@@ -75,14 +75,26 @@
     // A newly generated feed is not proof that each underlying market price is current.
     // Reject unverifiable or future-dated observations, preserving other sourced quotes.
     const quoteTime = i => typeof i?.asOf === 'string' ? Date.parse(i.asOf) : NaN;
-    const items = rawItems.filter(i => i && num(i.price) &&
+    // One canonical quote per instrument: when the page's market ticker (FynxTerminalData, refreshed every minute)
+    // has a newer quote for the same symbol, the strip shows that one instead of its 15-minute snapshot, so the
+    // same page never shows two different EUR/USD prices.
+    const canon = canonical?.quotes || {};
+    const merged = rawItems.map(i => {
+      const c = i && canon[i.symbol];
+      if (!c || !num(c.price) || !(Date.parse(c.asOf) > quoteTime(i))) return i;
+      return {...i, price: c.price, changePercent: num(c.changePercent) ? c.changePercent : i.changePercent, asOf: c.asOf, stale: false, canonical: true};
+    });
+    const items = merged.filter(i => i && num(i.price) &&
       typeof i.symbol === 'string' && !!i.symbol.trim() &&
       typeof i.label === 'string' && !!i.label.trim() &&
       Number.isFinite(quoteTime(i)) &&
-      quoteTime(i) <= Math.min(Date.now(), snapshotAt) + FUTURE_SKEW_ALLOWANCE);
+      quoteTime(i) <= Math.max(Math.min(Date.now(), snapshotAt), i.canonical ? Date.now() : 0) + FUTURE_SKEW_ALLOWANCE);
     if (!items.length) throw new Error('No verified market quote times');
     const partial = items.length !== rawItems.length;
-    const olderQuote = i => data.stale === true || i.stale === true || Date.now() - quoteTime(i) > MAX_SNAPSHOT_AGE;
+    // A stale batch flag applies to the batch's original observation, not to a
+    // newer separately sourced canonical quote from the Terminal ticker.
+    const olderQuote = i => i.stale === true || (!i.canonical && data.stale === true) ||
+      Date.now() - quoteTime(i) > MAX_SNAPSHOT_AGE;
     const olderCount = items.filter(olderQuote).length;
     const html = items.map(i => {
       const ch = i.changePercent, cls = num(ch) ? (ch >= 0 ? 'lp-pos' : 'lp-neg') : '';
@@ -90,14 +102,27 @@
       const up = s.length > 1 ? s[s.length - 1] >= s[0] : (ch || 0) >= 0;
       const trendLabel = s.length > 1 ? ' · 30-day trend' : '';
       const asOf = new Date(quoteTime(i)).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-      const ageNote = olderQuote(i) ? 'Older sourced quote' : 'Delayed sourced quote';
-      return '<a class="lp-item" href="/terminal.html?sym=' + encodeURIComponent(i.symbol) + '" title="' + esc(i.label) + trendLabel + ' · ' + ageNote + ' as of ' + esc(asOf) + ' · open in FYNX Terminal">'
+      const ageNote = i.canonical ? 'Same quote as the market ticker' : olderQuote(i) ? 'Older sourced quote' : 'Delayed sourced quote';
+      return '<a class="lp-item" href="/terminal?sym=' + encodeURIComponent(i.symbol) + '" title="' + esc(i.label) + trendLabel + ' · ' + ageNote + ' as of ' + esc(asOf) + ' · open in FYNX Terminal">'
         + '<span class="lp-name">' + esc(i.label) + '</span><span class="lp-px">' + fmt(i.symbol, i.price) + '</span>'
         + '<span class="lp-ch ' + cls + '">' + (num(ch) ? (ch > 0 ? '+' : '') + ch.toFixed(2) + '%' : '') + '</span>'
         + (olderQuote(i) ? '<span class="lp-age">Older</span>' : '') + spark(s, up) + '</a>';
     }).join('');
     const track = strip.querySelector('.lp-track');
+    // A quote refresh replaces the links. Keep keyboard users on the same
+    // instrument rather than dropping focus back to the document body.
+    const active = document.activeElement;
+    const focusedHref = active && track.contains(active) && active.matches('.lp-item:not([aria-hidden="true"])')
+      ? active.getAttribute('href') : null;
     track.innerHTML = html + html.replace(/<a /g, '<a tabindex="-1" aria-hidden="true" ');
+    if (focusedHref !== null) {
+      const next = Array.from(track.querySelectorAll('.lp-item:not([aria-hidden="true"])'))
+        .find(link => link.getAttribute('href') === focusedHref);
+      // If the instrument disappeared, retain a meaningful position in the
+      // document without silently focusing a different market.
+      if (!next) strip.setAttribute('tabindex', '-1');
+      (next || strip).focus({preventScroll: true});
+    }
     track.style.setProperty('--lp-dur', Math.max(40, items.length * 5) + 's');
     lastSourceAt = data.generatedAt;
     const state = snapshotStatus(data.generatedAt, data.stale === true || items.some(i => i.stale === true));
@@ -113,21 +138,42 @@
     strip.querySelector('.lp-feedback').hidden = true;
     strip.hidden = false;
   }
-  let pending = null, lastSourceAt = null;
+  let pending = null, lastSourceAt = null, lastData = null, lastStrip = null, canonical = null;
+  document.addEventListener('fynx:terminal-quotes', e => {
+    canonical = e.detail && e.detail.status !== 'unavailable' ? e.detail : null;
+    // A ticker event is not a successful refresh of this snapshot. Keep the
+    // failure notice and Retry available until this strip's own request succeeds.
+    if (lastData && lastStrip?.isConnected && lastStrip.querySelector('.lp-feedback').hidden) {
+      try { render(lastStrip, lastData); } catch (_) {}
+    }
+  });
   async function load(strip) {
     // An initial offline request must not permanently remove the pulse.
     if (pending || !strip.isConnected) return;
-    const controller = new AbortController();
-    pending = controller;
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    pending = true;
     const retry = strip.querySelector('.lp-retry');
     retry.disabled = true;
-    const timeout = setTimeout(() => controller.abort(), 12000);
+    let timeout;
     try {
-      const res = await fetch(SRC + '?t=' + Math.floor(Date.now() / 300000), {
-        cache: 'no-store', signal: controller.signal
-      });
-      if (!res.ok) throw new Error('Market source unavailable');
-      render(strip, await res.json());
+      // Bound the complete response, including a stalled JSON body or a
+      // WebView where abort is unavailable or not honored by the transport.
+      const data = await Promise.race([
+        new Promise((_, reject) => {
+          timeout = setTimeout(() => {
+            reject(new Error('Market source timed out'));
+            if (controller) controller.abort();
+          }, 12000);
+        }),
+        (async () => {
+          const res = await fetch(SRC + '?t=' + Math.floor(Date.now() / 300000), {
+            cache: 'no-store', ...(controller ? {signal: controller.signal} : {})
+          });
+          if (!res.ok) throw new Error('Market source unavailable');
+          return res.json();
+        })()
+      ]);
+      render(strip, data); lastData = data; lastStrip = strip;
     } catch (_) {
       const previous = !!strip.querySelector('.lp-item');
       strip.classList.toggle('is-error', !previous);

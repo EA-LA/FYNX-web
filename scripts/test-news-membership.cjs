@@ -100,3 +100,321 @@ test('an older server cannot enable new research-save promises',async()=>{
  const h=harness({user:true,tier:'starter',call:data=>data.action==='status'?{mode:'live',tier:'starter',plans:PLANS}:undefined});
  await h.open();assert.equal(h.doc.querySelector('button[form]'),null);assert.match(h.doc.querySelector('[role="status"]').textContent,/being updated/);h.close();
 });
+
+test('paid note budget matches the existing citation limit and preserves the draft on overflow', async () => {
+  const h = harness({ user: true, tier: 'starter' });
+  const long = { title: 'T'.repeat(300), source: 'S'.repeat(100), publishedAt: article.publishedAt, url: 'https://example.invalid/' + 'a'.repeat(1176) };
+  const normalized = normalizeArticle(long);
+  const citation = [normalized.title, 'Source: ' + normalized.source, 'Published: ' + normalized.publishedAt, normalized.url].join('\n');
+  const limit = 2000 - citation.length - 9;
+  try {
+    assert.ok(limit > 0 && limit < 1000);
+    await h.api.saveResearch(long);
+    const field = h.doc.querySelector('[name="notes"]');
+    const budget = h.doc.getElementById('newsMembershipNoteBudget');
+    const type = value => { field.value = value; field.dispatchEvent(new h.win.Event('input', { bubbles: true })); };
+    assert.equal(field.getAttribute('aria-describedby'), budget.id);
+    assert.match(budget.textContent, new RegExp('With the source: ' + limit + ' characters left when saving'));
+    const units = '🙂'.repeat(Math.floor(limit / 2)) + 'x'.repeat(limit % 2);
+    const draft = '  ' + units + 'x  ';
+    type(draft);
+    assert.match(budget.textContent, /Saving with the source: shorten by 1 character/);
+    h.submit(); await tick();
+    assert.equal(h.calls.filter(c => c.action === 'save').length, 0);
+    assert.equal(field.value, draft, 'do not cut a pasted or restored note');
+    assert.match(h.doc.querySelector('[role="status"]').textContent, new RegExp('Shorten your note to ' + limit));
+    type('  ' + units + '  ');
+    assert.match(budget.textContent, /With the source: 0 characters left when saving/);
+    h.submit(); await tick();
+    const save = h.calls.find(c => c.action === 'save');
+    assert.deepEqual(save, { action: 'save', accountUid: 'owner', requestId: save.requestId, product: 'watchlist',
+      name: normalized.title.slice(0, 100), input: { symbols: ['MARKET NEWS'], notes: citation + '\n\nNote: ' + units } });
+    assert.match(h.doc.querySelector('[role="status"]').textContent, /Saved to your account/);
+    assert.equal(h.doc.getElementById('newsMembershipNoteBudget'), null, 'save completion no longer offers editing guidance');
+  } finally { h.close(); }
+});
+
+test('paid note budget respects the existing short-source editor cap and disappears on account change', async () => {
+  const h = harness({ user: true, tier: 'starter' });
+  try {
+    await h.open();
+    assert.match(h.doc.getElementById('newsMembershipNoteBudget').textContent, /^Editor: 1000 characters left/);
+    assert.equal(h.doc.querySelector('[name="notes"]').maxLength, 1000);
+    h.changeUser({ uid: 'another' });
+    assert.equal(h.doc.getElementById('newsMembershipNoteBudget'), null);
+    assert.equal(h.doc.querySelector('[name="notes"]').hasAttribute('aria-describedby'), false);
+    assert.equal(h.calls.filter(c => c.action === 'save').length, 0);
+  } finally { h.close(); }
+});
+
+test('restored notes get the current citation budget only after paid verification', async () => {
+  const draft = { article, notes: '  recovered  ', labels: 'AAPL', ownerUid: 'owner', createdAt: Date.now(), returnPath: '/news.html' };
+  for (const options of [{}, {user: true}, {user: true, tier: 'starter'}]) {
+    const paid = options.tier === 'starter';
+    const h = harness({ ...options, ...(paid ? { query: '?resumeResearch=1', draft } : {}) });
+    try {
+      if (paid) { await tick(); await tick(); } else await h.open();
+      const budget = h.doc.getElementById('newsMembershipNoteBudget');
+      if (paid) {
+        assert.equal(h.doc.querySelector('[name="notes"]').value, draft.notes);
+        assert.match(budget.textContent, /^Editor: 987 characters left/);
+      } else {
+        assert.equal(budget, null);
+        assert.equal(h.doc.querySelector('[name="notes"]').hasAttribute('aria-describedby'), false);
+        assert.equal(h.doc.querySelector('.news-member-free').href, article.url);
+      }
+      assert.equal(h.calls.filter(c => c.action === 'save').length, 0);
+    } finally { h.close(); }
+  }
+});
+
+test('paid note guidance counts raw spaces but preserves a longer restored draft that still fits with its source', async () => {
+  const typed = harness({ user: true, tier: 'starter' });
+  try {
+    await typed.open();
+    const field = typed.doc.querySelector('[name="notes"]');
+    field.value = 'a'.repeat(999) + ' ';
+    field.dispatchEvent(new typed.win.Event('input', { bubbles: true }));
+    const budget = typed.doc.getElementById('newsMembershipNoteBudget');
+    assert.match(budget.textContent, /^Editor: 0 characters left/);
+    assert.match(budget.textContent, /With the source: \d+ characters left when saving/);
+    assert.equal(field.value.length, 1000);
+  } finally { typed.close(); }
+
+  const notes = 'r'.repeat(1001);
+  const draft = { article, notes, labels: 'AAPL', ownerUid: 'owner', createdAt: Date.now(), returnPath: '/news.html' };
+  const recovered = harness({ user: true, tier: 'starter', query: '?resumeResearch=1', draft });
+  try {
+    await tick(); await tick();
+    assert.equal(recovered.doc.querySelector('[name="notes"]').value, notes);
+    const budget = recovered.doc.getElementById('newsMembershipNoteBudget');
+    assert.match(budget.textContent, /^Editor: 1 character over the typing limit\. Existing text is kept\./);
+    assert.match(budget.textContent, /With the source: \d+ characters left when saving/);
+    assert.doesNotMatch(budget.textContent, /shorten/);
+    recovered.submit(); await tick();
+    const saves = recovered.calls.filter(c => c.action === 'save');
+    assert.equal(saves.length, 1);
+    assert.ok(saves[0].input.notes.endsWith('\n\nNote: ' + notes));
+  } finally { recovered.close(); }
+});
+
+test('paid note save keeps keyboard focus and blocks duplicates while pending', async () => {
+  for (const moveFocus of [false, true]) {
+    let failSave;
+    const h = harness({ user: true, tier: 'starter', call: data => {
+      if (data.action === 'save' && !failSave) return new Promise((_, reject) => { failSave = reject; });
+    } });
+    try {
+      await h.open();
+      const note = h.doc.querySelector('[name="notes"]');
+      note.value = 'Synthetic thesis';
+      const save = h.doc.querySelector('button[form="newsMembershipForm"]');
+      save.focus();
+      h.submit(); await tick();
+      assert.equal(h.doc.activeElement, save);
+      assert.equal(save.getAttribute('aria-disabled'), 'true');
+      h.submit(); await tick();
+      assert.equal(h.calls.filter(x => x.action === 'save').length, 1);
+      if (moveFocus) note.focus();
+      failSave(Error('Temporary interruption')); await tick();
+      assert.equal(h.doc.querySelector('button[form="newsMembershipForm"]'), save);
+      assert.equal(h.doc.activeElement, moveFocus ? note : save);
+      assert.equal(save.hasAttribute('aria-disabled'), false);
+      assert.equal(note.value, 'Synthetic thesis');
+      assert.match(h.doc.querySelector('[role="status"]').textContent, /Temporary interruption/);
+      h.submit(); await tick();
+      const saves = h.calls.filter(x => x.action === 'save');
+      assert.equal(saves.length, 2);
+      assert.equal(saves[0].requestId, saves[1].requestId);
+      assert.deepEqual(saves[0].input, saves[1].input);
+    } finally { h.close(); }
+  }
+});
+
+test('paid research save does not mistake edits during a pending request for the saved version', async () => {
+  let confirmFirst;
+  const h = harness({ user: true, tier: 'starter', call: data => {
+    if (data.action === 'save' && !confirmFirst) return new Promise(resolve => { confirmFirst = resolve; });
+  } });
+  try {
+    await h.open();
+    const note = h.doc.querySelector('[name="notes"]'), labels = h.doc.querySelector('[name="labels"]');
+    const save = h.doc.querySelector('button[form="newsMembershipForm"]');
+    const input = (field, value) => { field.value = value; field.dispatchEvent(new h.win.Event('input', { bubbles: true })); };
+    const draft = () => JSON.parse(h.win.sessionStorage.getItem(DRAFT_KEY));
+    const saves = () => h.calls.filter(x => x.action === 'save');
+    input(note, 'Submitted note');
+    h.submit(); await tick();
+    input(note, 'A later edit');
+    input(labels, 'EURUSD');
+    note.focus();
+    assert.equal(draft().notes, 'A later edit');
+    assert.equal(draft().labels, 'EURUSD');
+    confirmFirst({ saved: true, id: 'first' }); await tick();
+    assert.equal(h.doc.querySelector('button[form="newsMembershipForm"]'), save);
+    assert.equal(save.hasAttribute('aria-disabled'), false);
+    assert.equal(h.doc.activeElement, note);
+    assert.match(h.doc.querySelector('[role="status"]').textContent, /submitted version was saved.*newer edits are still unsaved.*separate research entry/);
+    assert.equal(draft().notes, 'A later edit');
+    assert.equal(saves().length, 1);
+    assert.match(saves()[0].input.notes, /Submitted note$/);
+    h.submit(); await tick();
+    assert.equal(saves().length, 2);
+    assert.notEqual(saves()[0].requestId, saves()[1].requestId);
+    assert.match(saves()[1].input.notes, /A later edit$/);
+    assert.deepEqual(saves()[1].input.symbols, ['EURUSD']);
+    assert.equal(draft(), null);
+  } finally { h.close(); }
+});
+
+const bookmarkDraft = (overrides = {}) => ({ article, ownerUid: 'owner', requestId: 'original-request', notes: 'Verify the source before London.',
+  labels: 'EURUSD, rates', createdAt: Date.now(), returnPath: '/news.html', ...overrides });
+const bookmarkPaid = { mode: 'live', tier: 'starter', plans: PLANS, features: { researchNotesVersion: 1 } };
+test('paid bookmark reopen restores only after verification and retries with the original citation and request ID', async () => {
+  let verify;
+  const draft = bookmarkDraft();
+  const h = harness({ user: true, draft, call: data => data.action === 'status' ? new Promise(resolve => { verify = resolve; }) : undefined });
+  try {
+    h.doc.getElementById('start').focus();
+    const opened = h.api.saveResearch({ ...article, title: 'Updated story title', source: 'New attribution' });
+    await tick();
+    const note = h.doc.querySelector('[name="notes"]');
+    assert.equal(note.value, '');
+    assert.equal(h.doc.querySelector('button[form]'), null);
+    verify(bookmarkPaid); await opened;
+    assert.equal(note.value, draft.notes);
+    assert.equal(h.doc.querySelector('[name="labels"]').value, draft.labels);
+    assert.equal(h.doc.querySelector('#newsMembershipSource strong').textContent, article.title);
+    assert.match(h.doc.querySelector('[role="status"]').textContent, /Restored the unsaved research draft/);
+    assert.equal(h.doc.activeElement, h.doc.querySelector('.news-member-close'));
+    assert.deepEqual(h.calls.map(c => c.action), ['status']);
+    assert.deepEqual(JSON.parse(h.win.sessionStorage.getItem(DRAFT_KEY)), draft, 'passive restore does not extend expiry');
+    h.doc.querySelector('.news-member-close').click();
+    assert.equal(h.doc.activeElement.id, 'start');
+    const reopened = h.open(); await tick(); verify(bookmarkPaid); await reopened;
+    h.submit(); await tick();
+    assert.deepEqual(h.calls.at(-1), saveRequest(normalizeArticle(article), draft.labels, draft.notes, 'owner', draft.requestId));
+  } finally { h.close(); }
+});
+
+for (const scenario of ['retry', 'input before retry', 'input during retry', 'anonymous claim', 'expiry during retry', 'account changes', 'story changes', 'denied', 'guest']) {
+  test('bookmark draft restore respects ' + scenario, async () => {
+    let resolve, attempts = 0;
+    const draft = bookmarkDraft(scenario === 'anonymous claim' ? { ownerUid: null, claimOnSignIn: true } :
+      scenario === 'expiry during retry' ? { createdAt: Date.now() - (2 * 60 * 60 * 1000 - 30000) } :
+      scenario === 'retry' ? { labels: '' } : {});
+    const h = harness({ user: scenario !== 'guest', draft, call: data => {
+      if (data.action !== 'status') return;
+      if (!attempts++ && /retry|anonymous claim/.test(scenario)) throw Error('Temporary error');
+      return new Promise(r => { resolve = r; });
+    } });
+    const realNow = Date.now;
+    try {
+      const opened = scenario === 'story changes' ? h.api.saveResearch({ ...article, url: 'https://example.invalid/another-story' }) : h.open();
+      await tick();
+      const notes = h.doc.querySelector('[name="notes"]');
+      const type = () => { notes.focus(); notes.value = 'Newer text'; notes.dispatchEvent(new h.win.Event('input', { bubbles: true })); };
+      if (scenario === 'input before retry') type();
+      if (/retry|anonymous claim/.test(scenario)) {
+        await opened;
+        assert.equal(notes.value, scenario === 'input before retry' ? 'Newer text' : '');
+        h.doc.querySelector('button.news-member-secondary').click();
+        await tick();
+      }
+      if (scenario === 'guest') {
+        await opened;
+        assert.equal(notes.value, '');
+        assert.equal(h.calls.length, 0);
+        assert.equal(h.doc.querySelector('button[form]'), null);
+        return;
+      }
+      if (scenario === 'input during retry') type();
+      if (scenario === 'expiry during retry') Date.now = () => realNow() + 60000;
+      if (scenario === 'account changes') h.changeUser({ uid: 'different' });
+      resolve(scenario === 'denied' ? { ...bookmarkPaid, tier: null } : bookmarkPaid);
+      await opened; await tick();
+      assert.equal(notes.value, scenario === 'retry' ? draft.notes : scenario.startsWith('input') ? 'Newer text' : '');
+      if (scenario === 'retry') assert.equal(h.doc.querySelector('[name="labels"]').value, '', 'intentionally removed labels stay removed');
+      if (scenario.startsWith('input')) assert.equal(h.doc.activeElement, notes);
+      assert.equal(h.calls.length, /retry|anonymous claim/.test(scenario) ? 2 : 1);
+      assert.ok(h.calls.every(c => c.action === 'status'));
+      if (scenario === 'denied' || scenario === 'account changes') assert.equal(h.doc.querySelector('button[form]'), null);
+    } finally { Date.now = realNow; h.close(); }
+  });
+}
+
+for (const moveFocus of [false, true]) {
+  test('confirmed paid News save ' + (moveFocus ? 'keeps intentionally moved focus' : 'moves focus from removed Save to View saved research'), async () => {
+    let confirm;
+    const h = harness({ user: true, tier: 'starter', call: data => {
+      if (data.action === 'save') return new Promise(resolve => { confirm = resolve; });
+    } });
+    try {
+      const starter = h.doc.getElementById('start');
+      starter.focus(); await h.open();
+      const save = h.doc.querySelector('button[form]'), note = h.doc.querySelector('[name="notes"]');
+      save.focus(); h.submit(); await tick();
+      assert.equal(h.doc.activeElement, save);
+      if (moveFocus) note.focus();
+      confirm({ saved: true, id: 'synthetic' }); await tick();
+      const link = h.doc.querySelector('#newsMembershipActions .news-member-primary');
+      assert.equal(link.textContent, 'View saved research');
+      assert.equal(h.doc.activeElement, moveFocus ? note : link);
+      assert.equal(link.getAttribute('href'), '/pro.html?tool=watchlist#workbench');
+      assert.deepEqual(h.calls.map(c => c.action), ['status', 'save']);
+      h.doc.querySelector('.news-member-close').click();
+      assert.equal(h.doc.activeElement, starter);
+    } finally { h.close(); }
+  });
+}
+
+test('confirmed paid News save ignores form submission after the Save action is removed', async () => {
+  const h = harness({ user: true, tier: 'pro' });
+  try {
+    await h.open();
+    h.submit(); await tick();
+    assert.equal(h.doc.querySelector('button[form]'), null);
+    assert.match(h.doc.querySelector('[role="status"]').textContent, /Saved to your account/);
+    const labels = h.doc.querySelector('[name="labels"]');
+    labels.value = 'EURUSD';
+    labels.dispatchEvent(new h.win.Event('input', { bubbles: true }));
+    h.submit(); await tick();
+    assert.equal(h.calls.filter(call => call.action === 'save').length, 1);
+    assert.equal(h.win.sessionStorage.getItem(DRAFT_KEY), null);
+    assert.equal(h.doc.querySelector('.news-member-primary').textContent, 'View saved research');
+    await h.open();
+    assert.ok(h.doc.querySelector('button[form]'));
+    h.submit(); await tick();
+    assert.equal(h.calls.filter(call => call.action === 'save').length, 2);
+  } finally { h.close(); }
+});
+
+test('confirmed paid research stays readable but cannot appear editable', async () => {
+  let finish;
+  const h = harness({ user: true, tier: 'pro', call: data => {
+    if (data.action === 'save') return new Promise(resolve => { finish = resolve; });
+  } });
+  try {
+    await h.open();
+    const note = h.doc.querySelector('[name="notes"]');
+    const labels = h.doc.querySelector('[name="labels"]');
+    note.value = 'The saved note stays selectable.';
+    h.submit(); await tick();
+    assert.equal(note.readOnly, false, 'do not lock newer edits while the save is pending');
+    finish({ saved: true }); await tick();
+    assert.equal(note.readOnly, true, 'saved copy cannot silently accept unsaved edits');
+    assert.equal(labels.readOnly, true);
+    assert.equal(note.value, 'The saved note stays selectable.');
+    assert.match(h.doc.querySelector('[role="status"]').textContent, /read-only/);
+    await h.api.refreshStatus();
+    assert.equal(h.doc.querySelector('button[form]'), null);
+    assert.deepEqual(h.calls.map(call => call.action), ['status', 'save']);
+    h.changeUser({ uid: 'next-synthetic-user' });
+    assert.equal(note.value, '');
+    assert.equal(note.readOnly, false);
+    assert.equal(labels.readOnly, false);
+    await h.open();
+    assert.equal(note.readOnly, false);
+    assert.ok(h.doc.querySelector('button[form]'));
+  } finally { h.close(); }
+});

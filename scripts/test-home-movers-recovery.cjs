@@ -13,11 +13,12 @@ const snapshot = Object.freeze({
   gainers: [{ symbol: 'AAPL', name: 'Apple<img src=x onerror=alert(1)>', price: 245.12, changePct: 1.5, marketCap: 2500000000000 }],
   losers: [], active: [], crypto: [], aiUnder3: []
 });
-function setup(initialMode = 'ok', initialSnapshot = snapshot) {
+function setup(initialMode = 'ok', initialSnapshot = snapshot, withoutAbortController = false) {
   const dom = new JSDOM('<div id="homeSecondaryStories"></div>', {
     url: 'https://www.fynxfinanceworld.com/', runScripts: 'outside-only', pretendToBeVisual: true
   });
   const w = dom.window;
+  if (withoutAbortController) w.AbortController = undefined;
   let mode = initialMode, requests = 0, pending = null, payload = initialSnapshot;
   const intervals = [], timeouts = new Map();
   let nextTimer = 0;
@@ -27,12 +28,14 @@ function setup(initialMode = 'ok', initialSnapshot = snapshot) {
   w.fetch = (_url, opts) => {
     requests++;
     assert.equal(opts.cache, 'no-store');
-    assert.ok(opts.signal, 'requests must be abortable');
+    if (withoutAbortController) assert.equal(opts.signal, undefined, 'legacy webviews omit signal');
+    else assert.ok(opts.signal, 'modern requests must be abortable');
     if (mode === 'fail') return Promise.reject(Error('offline'));
     if (mode === 'invalid') return Promise.resolve({ ok: true, json: async () => ({ gainers: null }) });
+    if (mode === 'json-stall') return Promise.resolve({ ok: true, json: () => new Promise(() => {}) });
     if (mode === 'stall') return new Promise((_, reject) => {
       pending = { signal: opts.signal };
-      opts.signal.addEventListener('abort', () => reject(Error('aborted')), { once: true });
+      opts.signal?.addEventListener('abort', () => reject(Error('aborted')), { once: true });
     });
     return Promise.resolve({ ok: true, json: async () => payload });
   };
@@ -280,5 +283,240 @@ test('partial refresh retains earlier verified crypto but never displays unverif
     assert.match(app.host().textContent, /ETH/);
     assert.doesNotMatch(app.host().textContent, /Update failed/);
     assert.equal(app.host().querySelector('.fx-live').classList.contains('is-stale'), false);
+  } finally { app.close(); }
+});
+
+test('webviews without AbortController still load, refresh and retry verified movers', async () => {
+  const app = setup('ok', snapshot, true);
+  try {
+    await flush(); await flush();
+    assert.equal(app.host().querySelectorAll('.fx-mv').length, 1);
+    app.mode('fail'); app.intervals[0]();
+    await flush(); await flush();
+    assert.match(app.host().textContent, /Update failed. Showing the previous snapshot/);
+    app.mode('ok'); app.host().querySelector('[data-movers-retry]').click();
+    await flush(); await flush();
+    assert.match(app.host().textContent, /AAPL/);
+    assert.doesNotMatch(app.host().textContent, /Update failed/);
+  } finally { app.close(); }
+});
+
+test('webviews without AbortController time out stalled requests and allow retry', async () => {
+  const app = setup('stall', snapshot, true);
+  try {
+    assert.equal(app.requests, 1);
+    assert.equal(app.timeouts.size, 1);
+    assert.equal(app.pending.signal, undefined);
+    [...app.timeouts.values()][0]();
+    await flush(); await flush();
+    assert.match(app.host().textContent, /temporarily unavailable/);
+    assert.ok(app.host().querySelector('[data-movers-retry]'));
+    assert.equal(app.timeouts.size, 0);
+    app.mode('ok'); app.host().querySelector('[data-movers-retry]').click();
+    await flush(); await flush();
+    assert.match(app.host().textContent, /AAPL/);
+  } finally { app.close(); }
+});
+
+test('stalled JSON parsing cannot leave Market Movers loading indefinitely', async () => {
+  const app = setup('json-stall');
+  try {
+    assert.equal(app.requests, 1);
+    assert.equal(app.timeouts.size, 1);
+    [...app.timeouts.values()][0]();
+    await flush(); await flush();
+    assert.match(app.host().textContent, /temporarily unavailable/);
+    assert.ok(app.host().querySelector('[data-movers-retry]'));
+    app.mode('ok'); app.host().querySelector('[data-movers-retry]').click();
+    await flush(); await flush();
+    assert.match(app.host().textContent, /AAPL/);
+  } finally { app.close(); }
+});
+
+test('an older valid snapshot cannot replace newer stock prices while crypto advances', async () => {
+  const app = setup();
+  try {
+    await flush(); await flush();
+    const older = new Date(Date.parse(snapshot.stocksAsOf) - 60000).toISOString();
+    app.snapshot({...snapshot, stocksAsOf: older,
+      gainers:[{symbol:'OLD',name:'Old stock',price:1,changePct:3}],
+      cryptoAsOf:new Date(Date.parse(snapshot.cryptoAsOf) + 1000).toISOString(),
+      crypto:[{symbol:'ETH',price:3000,changePct:2}]});
+    app.intervals[0](); await flush(); await flush();
+    assert.match(app.host().textContent, /AAPL/);
+    assert.doesNotMatch(app.host().textContent, /OLD/);
+    assert.match(app.host().textContent, /Update failed. Showing the previous snapshot/);
+    app.host().querySelector('[data-tab="crypto"]').click();
+    assert.match(app.host().textContent, /ETH/);
+    assert.match(app.host().textContent, /Update failed for stock movers/);
+    app.snapshot({...snapshot, stocksAsOf:new Date(Date.parse(snapshot.stocksAsOf) + 2000).toISOString(),
+      gainers:[{symbol:'MSFT',price:400,changePct:2}],
+      cryptoAsOf:new Date(Date.parse(snapshot.cryptoAsOf) + 2000).toISOString(),
+      crypto:[{symbol:'ETH',price:3001,changePct:2}]});
+    app.host().querySelector('[data-movers-retry]').click(); await flush(); await flush();
+    app.host().querySelector('[data-tab="gainers"]').click();
+    assert.match(app.host().textContent, /MSFT/);
+    assert.doesNotMatch(app.host().textContent, /Update failed/);
+  } finally { app.close(); }
+});
+test('when both sources regress the previous verified snapshots are preserved', async () => {
+  const app = setup('ok', {...snapshot,crypto:[{symbol:'BTC',price:90000,changePct:1}]});
+  try {
+    await flush(); await flush();
+    const older = new Date(Date.parse(snapshot.stocksAsOf) - 60000).toISOString();
+    app.snapshot({...snapshot, stocksAsOf:older, cryptoAsOf:older,
+      gainers:[{symbol:'OLD',price:1,changePct:1}], crypto:[{symbol:'OLD',price:1,changePct:1}]});
+    app.intervals[0](); await flush(); await flush();
+    assert.match(app.host().textContent, /AAPL/);
+    assert.match(app.host().textContent, /Update failed/);
+    app.host().querySelector('[data-tab="crypto"]').click();
+    assert.match(app.host().textContent, /BTC/);
+    assert.doesNotMatch(app.host().textContent, /OLD/);
+  } finally { app.close(); }
+});
+
+test('scheduled refresh preserves the focused instrument across row reordering', async () => {
+  const app = setup();
+  try {
+    await flush(); await flush();
+    const row = app.host().querySelector('.fx-mv');
+    row.focus();
+    app.snapshot({...snapshot, gainers:[{symbol:'MSFT',price:400,changePct:3}, ...snapshot.gainers]});
+    app.intervals[0](); await flush(); await flush();
+    assert.notEqual(app.w.document.activeElement, row);
+    assert.equal(app.w.document.activeElement.getAttribute('href'), '/terminal?sym=AAPL');
+    assert.equal(app.host().querySelectorAll('.fx-mv').length, 2);
+    app.snapshot({...snapshot, gainers:[]});
+    app.intervals[0](); await flush(); await flush();
+    assert.equal(app.w.document.activeElement, app.host().querySelector('[role="tabpanel"]'));
+  } finally { app.close(); }
+});
+
+test('retry keeps keyboard focus through failure and moves it to the panel after recovery', async () => {
+  const app = setup('fail');
+  try {
+    await flush(); await flush();
+    const retry = app.host().querySelector('[data-movers-retry]');
+    retry.focus(); retry.click();
+    assert.equal(retry.getAttribute('aria-disabled'), 'true');
+    retry.click();
+    assert.equal(app.requests, 2);
+    await flush(); await flush();
+    const replacement = app.host().querySelector('[data-movers-retry]');
+    assert.equal(app.w.document.activeElement, replacement);
+    assert.equal(replacement.getAttribute('aria-disabled'), null);
+    app.mode('ok'); replacement.click();
+    await flush(); await flush();
+    assert.equal(app.w.document.activeElement, app.host().querySelector('[role="tabpanel"]'));
+  } finally { app.close(); }
+});
+
+test('background refresh does not steal focus outside the market movers panel', async () => {
+  const app = setup();
+  try {
+    await flush(); await flush();
+    const external = app.w.document.createElement('button');
+    app.w.document.body.append(external); external.focus();
+    app.intervals[0](); await flush(); await flush();
+    assert.equal(app.w.document.activeElement, external);
+  } finally { app.close(); }
+});
+
+test('pending Market Movers retry remains truthful across category changes and timeout', async () => {
+  const app = setup('fail');
+  try {
+    await flush(); await flush();
+    app.mode('stall');
+    app.host().querySelector('[data-movers-retry]').click();
+    assert.equal(app.requests, 2);
+    app.host().querySelector('[data-tab="crypto"]').click();
+    const retry = app.host().querySelector('[data-movers-retry]');
+    assert.equal(retry.getAttribute('aria-disabled'), 'true');
+    assert.equal(retry.textContent, 'Retrying…');
+    retry.focus(); retry.click();
+    assert.equal(app.requests, 2);
+    [...app.timeouts.values()][0]();
+    await flush(); await flush();
+    const restored = app.host().querySelector('[data-movers-retry]');
+    assert.notEqual(restored.getAttribute('aria-disabled'), 'true');
+    assert.equal(restored.textContent, 'Retry');
+    assert.equal(app.w.document.activeElement, restored);
+  } finally { app.close(); }
+});
+
+test('a scheduled recovery marks the existing retry busy without starting duplicate requests', async () => {
+  const app = setup('fail');
+  try {
+    await flush(); await flush();
+    app.mode('stall');
+    app.intervals[0]();
+    const retry = app.host().querySelector('[data-movers-retry]');
+    assert.equal(retry.getAttribute('aria-disabled'), 'true');
+    assert.equal(retry.textContent, 'Retrying…');
+    retry.click();
+    assert.equal(app.requests, 2);
+    [...app.timeouts.values()][0]();
+    await flush(); await flush();
+    assert.equal(app.host().querySelector('[data-movers-retry]').textContent, 'Retry');
+  } finally { app.close(); }
+});
+
+
+test('initial movers loading is announced and decorative skeletons are hidden from assistive technology', async () => {
+  const app = setup('stall');
+  try {
+    const host = app.host();
+    const panel = host.querySelector('[role="tabpanel"]');
+    assert.equal(panel.querySelector('[role="status"]').textContent, 'Loading market movers…');
+    assert.equal(panel.querySelectorAll('.fx-mv-skel[aria-hidden="true"]').length, 5);
+    host.querySelector('[data-tab="crypto"]').click();
+    assert.equal(panel.querySelector('[role="status"]').textContent, 'Loading market movers…');
+    [...app.timeouts.values()][0]();
+    await flush(); await flush();
+    assert.equal(panel.querySelectorAll('.fx-mv-skel').length, 0);
+    assert.match(panel.textContent, /temporarily unavailable/);
+    const styles = host.ownerDocument.getElementById('fx-movers-style').textContent;
+    assert.match(styles, /\.fx-movers-retry\{[^}]*min-height:44px/);
+    app.mode('ok'); panel.querySelector('[data-movers-retry]').click();
+    await flush(); await flush();
+    assert.doesNotMatch(panel.textContent, /Loading market movers/);
+    assert.equal(panel.querySelector('[data-movers-retry]'), null);
+  } finally { app.close(); }
+});
+
+test('manual snapshot refresh works on healthy data, keeps selection and focus, and prevents duplicate requests', async () => {
+  const app = setup();
+  try {
+    await flush(); await flush();
+    const host = app.host();
+    host.querySelector('[data-tab="crypto"]').click();
+    const refresh = host.querySelector('[data-movers-refresh]');
+    assert.equal(refresh.textContent, 'Refresh snapshot');
+    assert.equal(refresh.getAttribute('aria-controls'), 'fx-movers-panel');
+    assert.equal(refresh.getAttribute('aria-disabled'), 'false');
+    refresh.focus();
+    app.mode('stall');
+    refresh.click();
+    assert.equal(refresh.getAttribute('aria-disabled'), 'true');
+    assert.equal(refresh.textContent, 'Refreshing…');
+    refresh.click(); app.intervals[0]();
+    assert.equal(app.requests, 2);
+    [...app.timeouts.values()][0]();
+    await flush(); await flush();
+    assert.equal(refresh.getAttribute('aria-disabled'), 'false');
+    assert.equal(refresh.textContent, 'Refresh snapshot');
+    assert.match(host.textContent, /Update failed/);
+    assert.equal(app.w.document.activeElement, refresh);
+    app.mode('ok');
+    app.snapshot({...snapshot, cryptoAsOf:new Date(Date.parse(snapshot.cryptoAsOf)+1000).toISOString(),
+      crypto:[{symbol:'BTC',price:90000,changePct:1}]});
+    refresh.click();
+    await flush(); await flush();
+    assert.equal(app.requests, 3);
+    assert.match(host.querySelector('.fx-movers-body').textContent, /BTC/);
+    assert.doesNotMatch(host.textContent, /Update failed/);
+    assert.equal(host.querySelector('[data-tab="crypto"]').getAttribute('aria-selected'), 'true');
+    assert.equal(app.w.document.activeElement, refresh);
+    assert.equal(host.querySelector('[data-movers-refresh]'), refresh);
   } finally { app.close(); }
 });

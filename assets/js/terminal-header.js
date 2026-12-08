@@ -24,7 +24,7 @@
 
   function searchForm() {
     const form = element('form', 'terminal-header-search');
-    form.action = '/explore.html';
+    form.action = '/explore';
     form.method = 'get';
     form.setAttribute('role', 'search');
     form.setAttribute('aria-label', 'Search Finance World');
@@ -42,34 +42,46 @@
   }
 
   function quickAdd() {
-    const action = link('+ Quick Add', '/journal.html#quick-add', 'terminal-quick-add');
+    const action = link('+ Quick Add', '/journal#quick-add', 'terminal-quick-add');
     action.setAttribute('aria-label', 'Quick Add: add a trade in your journal');
     action.addEventListener('click', function (event) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const nativeAction = document.getElementById('quickAddBtn');
       if (!nativeAction) return;
       event.preventDefault();
-      requestQuickAdd();
+      beginQuickAdd();
     });
     return action;
   }
 
   function yourNews() {
-    const action = link('Your News', '/news/your-news.html', 'terminal-your-news');
+    const action = link('Your News', '/news/your-news', 'terminal-your-news');
     action.setAttribute('aria-label', 'Your News: followed topics and reading history');
-    if (location.pathname === '/news/your-news.html') action.setAttribute('aria-current', 'page');
+    if (location.pathname === '/news/your-news') action.setAttribute('aria-current', 'page');
     return action;
   }
 
   /* Utility-row entry (Bloomberg "Anywhere" style): same type as API / Pro tools, highlighted amber. */
   function terminalUtility() {
-    const action = link('', '/terminal.html', 'terminal-utility-terminal');
+    const action = link('', '/terminal', 'terminal-utility-terminal');
     action.setAttribute('aria-label', 'FYNX Terminal: every market, headline and tool on one live screen');
     const icon = element('span', 'terminal-utility-terminal-icon'); icon.setAttribute('aria-hidden', 'true');
     icon.innerHTML = '<svg width="13" height="11" viewBox="0 0 13 11" fill="none" stroke="currentColor" stroke-width="1.4"><rect x=".7" y=".7" width="11.6" height="7.2" rx="1"/><path d="M4.5 10.3h4M6.5 7.9v2.4"/></svg>';
     const dot = element('span', 'terminal-utility-terminal-dot'); dot.setAttribute('aria-hidden', 'true');
     action.append(icon, document.createTextNode('FYNX Terminal'), dot);
-    if (location.pathname === '/terminal.html') action.setAttribute('aria-current', 'page');
+    if (location.pathname === '/terminal') action.setAttribute('aria-current', 'page');
     return action;
+  }
+
+  function cancelQuickAdd() {
+    window.clearTimeout(quickAddTimer);
+    quickAddTimer = undefined;
+    quickAddAttempts = 0;
+  }
+
+  function beginQuickAdd() {
+    cancelQuickAdd();
+    requestQuickAdd();
   }
 
   function requestQuickAdd() {
@@ -79,7 +91,7 @@
     window.clearTimeout(quickAddTimer);
     button.click();
     if (entry.classList.contains('active')) {
-      quickAddAttempts = 0;
+      cancelQuickAdd();
       if (typeof entry.scrollIntoView === 'function') entry.scrollIntoView({ block: 'start' });
       return;
     }
@@ -111,7 +123,7 @@
     const sessions = element('div', 'terminal-header-sessions');
     sessions.dataset.terminalSessions = '';
     const actions = element('div', 'terminal-utility-actions');
-    actions.append(terminalUtility(), link('API', '/api/'), link('Pro tools & plans', '/pro.html'));
+    actions.append(terminalUtility(), link('API', '/api/'), link('Pro tools & plans', '/pro'));
     if (window.FynxEdition) {
       const label = element('label','terminal-edition');
       const select = element('select'); select.dataset.editionSelect = '';
@@ -134,18 +146,27 @@
     const original=body.querySelector('.dashboard-container .nav-menu, :scope > .terminal-navigation');
     if (!original) return;
     const nav=element('nav','terminal-topic-nav'), inner=element('div','terminal-topic-inner');nav.setAttribute('aria-label','News sections');
-    inner.append(link('Newsroom','/news.html','terminal-topic-home'));
+    inner.append(link('Newsroom','/news','terminal-topic-home'));
     inner.append(link('Intelligence','/intelligence/','terminal-topic-intel'));
     const personal = yourNews(); personal.classList.add('terminal-topic-personal'); inner.append(personal);
     window.FynxEdition.sections.slice(0,6).forEach(function(section){const a=link(section.label,section.href);if(location.pathname===section.href)a.setAttribute('aria-current','page');inner.append(a);});
     const more=element('details','terminal-topic-more');more.append(element('summary','','More'));
     const menu=element('div','terminal-topic-menu');
     window.FynxEdition.sections.slice(6).forEach(section=>menu.append(link(section.label,section.href)));
-    menu.append(link('Watch & listen','/news.html#watch-listen'),link('Official sources','/news.html#official-sources'));more.append(menu);inner.append(more);nav.append(inner);original.before(nav);
+    menu.append(link('Watch & listen','/news#watch-listen'),link('Official sources','/news#official-sources'));more.append(menu);inner.append(more);nav.append(inner);original.before(nav);
     // Phones: the section row scrolls sideways, so the More menu is placed under its button in the viewport.
     more.addEventListener('toggle',function(){if(!more.open||!window.matchMedia('(max-width:600px)').matches){menu.style.top='';return;}const r=more.querySelector('summary').getBoundingClientRect();menu.style.top=Math.round(r.bottom)+'px';});
     window.addEventListener('scroll',function(){if(more.open&&window.matchMedia('(max-width:600px)').matches)more.open=false;},{passive:true});
     document.addEventListener('click',function(e){if(more.open&&!more.contains(e.target))more.open=false;});
+    // Escape dismisses the expanded news sections without leaving focus inside
+    // a hidden disclosure. Keep the handler scoped to this menu.
+    more.addEventListener('keydown', function (event) {
+      if (event.defaultPrevented || event.key !== 'Escape' || !more.open) return;
+      event.preventDefault();
+      event.stopPropagation();
+      more.open = false;
+      more.querySelector('summary').focus();
+    });
   }
 
   function updateClock() {
@@ -165,6 +186,20 @@
     if (!clockInterval) clockInterval = window.setInterval(updateClock, 30000);
   }
 
+  
+  function standardizeHeaderOrder(right) {
+    if (!right) return;
+    // Desired authenticated order: Your News, Notification bell, Quick Add, Avatar, Profile
+    const yourNews = right.querySelector('.terminal-your-news, a[href*="/news/your-news"]');
+    const bell = right.querySelector('.icon-btn[title="Notifications"], .terminal-account-bell, button[aria-label="Notifications"]');
+    const quick = right.querySelector('.terminal-quick-add, a[href*="quick-add"]');
+    const avatar = right.querySelector('#avatarInitials, .user-avatar, .fx-acct');
+    const profile = right.querySelector('.terminal-account-profile, a[href*="/profile"], a[href*="/auth/login"]');
+    const nodes = [yourNews, bell, quick, avatar, profile].filter(Boolean);
+    // Move them to the end in the required order (preserves other chips/links that precede them)
+    nodes.forEach(function (node) { if (node.parentElement === right) right.appendChild(node); });
+  }
+
   function enhanceWorkspace(body, topBar) {
     const logo = body.querySelector('.nav-logo');
     const left = topBar.querySelector('.top-bar-left') || element('div', 'top-bar-left');
@@ -177,8 +212,8 @@
     if (api) utility.actions.querySelector('a[href="/api/"]').replaceWith(api);
     const accountLinks = topBar.querySelector('#publicAccountLinks');
     if (accountLinks) {
-      const pro = accountLinks.querySelector('a[href="/pro.html"]');
-      if (pro) utility.actions.querySelector('a[href="/pro.html"]').replaceWith(pro);
+      const pro = accountLinks.querySelector('a[href="/pro"]');
+      if (pro) utility.actions.querySelector('a[href="/pro"]').replaceWith(pro);
       right.append(accountLinks);
     }
 
@@ -198,6 +233,7 @@
     right.insertBefore(quickAdd(), right.querySelector('#avatarInitials') || accountLinks || null);
     topBar.classList.add('terminal-masthead');
     body.querySelectorAll('.nav-item.active').forEach(function (item) { item.setAttribute('aria-current', 'page'); });
+    standardizeHeaderOrder(right);
     return true;
   }
 
@@ -206,25 +242,30 @@
   function accountActions() {
     if (document.getElementById('avatarInitials')) return null;
     const box = element('div', 'terminal-account');
-    const bell = link('', '/notifications.html', 'icon-btn terminal-account-bell');
+    const bell = link('', '/notifications', 'icon-btn terminal-account-bell');
     bell.title = 'Notifications';
     bell.setAttribute('aria-label', 'Notifications');
     bell.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>';
+    // Profile and notifications settings page: direct navigation to management UI.
+    if (location.pathname === '/profile' || location.pathname === '/notifications') {
+      bell.addEventListener('click', function () { location.href = '/notifications'; });
+    }
     const avatar = element('div', 'user-avatar');
     avatar.id = 'avatarInitials';
-    const account = link('Sign in', '/auth/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search), 'terminal-account-profile');
+    const account = link('Sign in', '/auth/login?returnTo=' + encodeURIComponent(location.pathname + location.search), 'terminal-account-profile');
     const paint = function () {
       const signedIn = !!(window.FynxIdentity && window.FynxIdentity.uid);
       account.textContent = signedIn ? 'Profile' : 'Sign in';
-      account.href = signedIn ? '/profile.html' : '/auth/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search);
+      account.href = signedIn ? '/profile' : '/auth/login?returnTo=' + encodeURIComponent(location.pathname + location.search);
     };
     paint();
     window.addEventListener('fynx:identity', paint);
-    box.append(bell, avatar, account);
-    import('/assets/js/account-identity.js?v=20261112-identity-1').catch(function () {});
+    // Same order as the workspace pages' header: Profile, then the bell, then the photo.
+    box.append(account, bell, avatar);
+    import('/assets/js/account-identity.js?v=20261206-clean-urls-1').catch(function () {});
     if (!document.querySelector('script[data-fx-account-menu]')) {
       const menu = document.createElement('script');
-      menu.src = '/assets/js/account-menu.js?v=20261119-signout-1';
+      menu.src = '/assets/js/account-menu.js?v=20261206-clean-urls-1';
       menu.defer = true;
       menu.dataset.fxAccountMenu = '1';
       document.head.append(menu);
@@ -270,13 +311,13 @@
         utility.actions.prepend(categories);
         const term = utility.actions.querySelector('.terminal-utility-terminal'); if (term) utility.actions.prepend(term);
         // The utility row already provides API; keep one visible destination.
-        categories.querySelectorAll('a[href="/api/"], a[href="api/"], a[href="api/index.html"]').forEach(action => { const item = action.closest('li'); if (item) item.remove(); else action.remove(); });
+        categories.querySelectorAll('a[href="/api/"], a[href="api/"], a[href="../../api/"]').forEach(action => { const item = action.closest('li'); if (item) item.remove(); else action.remove(); });
       }
       const quickActions = container.querySelector('.fynx-top-actions');
       if (quickActions) {
         quickActions.querySelectorAll('a.fynx-network-btn').forEach(function (action) {
           const path = new URL(action.href, location.href).pathname;
-          if (path === '/home.html' || path === '/pro.html') {
+          if (path === '/home' || path === '/pro') {
             action.classList.add('terminal-utility-native-link');
             utility.actions.append(action);
           }
@@ -296,6 +337,7 @@
         if (account) actions.append(account);
       }
     }
+    standardizeHeaderOrder(container.querySelector(':scope > nav') || container);
     return true;
   }
 
@@ -308,29 +350,52 @@
     if (!ready) return;
     body.classList.add('terminal-masthead-ready');
     const workspaceNav = body.querySelector('.dashboard-container .nav-menu, :scope > .terminal-navigation');
-    if (workspaceNav && !workspaceNav.querySelector('a[href="/quant-analyst.html"]')) {
-      const research = workspaceNav.querySelector('a[href="/tools/research-desk.html"]');
-      if (research) { const quant = link('Quant Analyst', '/quant-analyst.html', research.className.replace(/active/g, '').trim()); quant.append(element('span', 'quant-new-badge', 'NEW')); if (/^\/quant-analyst(?:\.html)?\/?$/.test(location.pathname)) quant.setAttribute('aria-current','page'); research.after(quant); }
+    if (workspaceNav && !workspaceNav.querySelector('a[href="/quant-analyst"]')) {
+      const research = workspaceNav.querySelector('a[href="/tools/research-desk"]');
+      if (research) { const quant = link('Quant Analyst', '/quant-analyst', research.className.replace(/active/g, '').trim()); quant.append(element('span', 'quant-new-badge', 'NEW')); if (/^\/quant-analyst(?:\.html)?\/?$/.test(location.pathname)) quant.setAttribute('aria-current','page'); research.after(quant); }
     }
     if (workspaceNav && !workspaceNav.querySelector('a[href="/edge-radar/"]')) {
-      const quant=workspaceNav.querySelector('a[href="/quant-analyst.html"]');
+      const quant=workspaceNav.querySelector('a[href="/quant-analyst"]');
       if(quant){const edge=link('Edge Radar','/edge-radar/',quant.className.replace(/active/g,'').trim());edge.append(element('span','quant-new-badge','NEW'));if(location.pathname.startsWith('/edge-radar'))edge.setAttribute('aria-current','page');quant.after(edge);}
     }
-    if (workspaceNav && !workspaceNav.querySelector('a[href="/macro-desk.html"]')) {
+    if (workspaceNav && !workspaceNav.querySelector('a[href="/macro-desk"]')) {
       const edge=workspaceNav.querySelector('a[href="/edge-radar/"]');
-      if(edge){const macro=link('Macro Desk','/macro-desk.html',edge.className.replace(/active/g,'').trim());macro.append(element('span','quant-new-badge','NEW'));if(/^\/macro-desk(?:\.html)?\/?$/.test(location.pathname))macro.setAttribute('aria-current','page');edge.after(macro);}
+      if(edge){const macro=link('Macro Desk','/macro-desk',edge.className.replace(/active/g,'').trim());macro.append(element('span','quant-new-badge','NEW'));if(/^\/macro-desk(?:\.html)?\/?$/.test(location.pathname))macro.setAttribute('aria-current','page');edge.after(macro);}
     }
     mountTopics(body);
     mountTicker(body);
     if(body.classList.contains('edge-page')&&window.matchMedia('(max-width:639px)').matches){const current=workspaceNav?.querySelector('[aria-current="page"]');if(current)workspaceNav.scrollLeft=current.offsetLeft-workspaceNav.offsetLeft-workspaceNav.clientWidth/2+current.clientWidth/2;}
     startClock();
     document.addEventListener('visibilitychange', updateClock);
-    window.addEventListener('pagehide', function () { window.clearInterval(clockInterval); clockInterval = null; window.clearTimeout(quickAddTimer); });
+    window.addEventListener('pagehide', function () { window.clearInterval(clockInterval); clockInterval = null; cancelQuickAdd(); });
     window.addEventListener('pageshow', startClock);
-    if (location.hash === '#quick-add') requestQuickAdd();
+    if (location.hash === '#quick-add') beginQuickAdd();
     window.addEventListener('hashchange', function () {
-      if (location.hash === '#quick-add') { quickAddAttempts = 0; requestQuickAdd(); }
+      if (location.hash === '#quick-add') beginQuickAdd();
+      else cancelQuickAdd();
     });
+    
+    // Mount shared notification dropdown only on regular pages.
+    // Profile and notifications keep direct navigation (button click handler above).
+    // mountNotificationBell itself guards against duplicate mounting via dataset.
+    const isSettingsPage = location.pathname === '/profile' || location.pathname === '/notifications';
+    if (!isSettingsPage && !document.body.dataset.fynxBellMounted) {
+      document.body.dataset.fynxBellMounted = '1';
+      import('/assets/js/account-ui.js?v=20261206-clean-urls-1').then(function (m) {
+        if (m.mountNotificationBell) m.mountNotificationBell();
+      }).catch(function (err) {
+        console.warn('[FYNX] notification dropdown unavailable', err && err.message);
+      });
+    }
+    // Auto news ingestion (uses existing ingestNewsNotifications).
+    if (!document.querySelector('script[data-fynx-auto-news]')) {
+      const s = document.createElement('script');
+      s.src = '/assets/js/auto-news-ingest.js?v=20261206-clean-urls-1';
+      s.defer = true;
+      s.dataset.fynxAutoNews = '1';
+      document.head.append(s);
+    }
+
     document.dispatchEvent(new CustomEvent('fynx:terminal-header', { bubbles: true }));
   }
 

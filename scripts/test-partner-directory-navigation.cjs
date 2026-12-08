@@ -17,18 +17,27 @@ function node(id = '') {
     getAttribute(name) { return attributes[name] ?? null; },
     removeAttribute(name) { delete attributes[name]; },
     addEventListener(type, listener) { (events[type] ||= []).push(listener); },
-    dispatch(type) { const event = { prevented: false, preventDefault() { this.prevented = true; } }; (events[type] || []).forEach(fn => fn(event)); return event; },
+    dispatch(type, { detail = 1, button = 0, ...modifiers } = {}) { const event = { detail, button, prevented: false, ...modifiers, preventDefault() { this.prevented = true; } }; (events[type] || []).forEach(fn => fn(event)); return event; },
     scrollIntoView(options) { scrolls.push(options); },
-    focus() { this.focused = true; },
+    focus(options) { this.focused = true; this.focusOptions = options; },
+    hasAttribute(name) { return Object.prototype.hasOwnProperty.call(attributes, name); },
+    querySelector(selector) { return selector === 'h2' ? (this.heading || null) : null; },
     querySelectorAll() { return []; }
   };
   return element;
 }
 function setup({ reducedMotion = false, hash = '' } = {}) {
   const sections = ['funded', 'brokers', 'trading-tools'].map(id => node(id));
+  sections.forEach(section => { section.heading = node(); });
   const cards = sections.map((section, i) => {
     const card = node();
-    card.textContent = ['FTMO Funded Platform', 'IC Markets Broker', 'Tradezella Trading Tool'][i];
+    const values = [
+      ['FTMO', 'Funded Platform', 'Evaluation and funded account pathways.'],
+      ['IC Markets', 'Broker', 'Forex, indices, and CFD market access.'],
+      ['Tradezella', 'Trading Tool', 'Trading journal and analytics.']
+    ][i];
+    card.textContent = [...values, 'FYNX may earn a commission from some partner links.'].join(' ');
+    card.querySelectorAll = selector => selector === 'h3, .partner-category, p' ? values.map(textContent => ({ textContent })) : [];
     section.querySelectorAll = selector => selector === '.partner-card' ? [card] : [];
     return card;
   });
@@ -40,6 +49,8 @@ function setup({ reducedMotion = false, hash = '' } = {}) {
     partnerEmpty: node(), resetPartnerFilters: node(), all: node('all')
   };
   for (const section of sections) elements[section.id] = section;
+  elements.all.heading = sections[0].heading;
+  elements.partnerEmpty.heading = node();
   const location = { hash, pathname: '/partners.html', search: '' };
   const history = {
     paths: [],
@@ -60,7 +71,7 @@ function setup({ reducedMotion = false, hash = '' } = {}) {
     }
   };
   vm.runInNewContext(source, { document, window, history, location }, { filename: 'partners-directory.js' });
-  function click(category) { return links.find(link => link.dataset.partnerCategory === category).dispatch('click'); }
+  function click(category, detail = 1, modifiers = {}) { return links.find(link => link.dataset.partnerCategory === category).dispatch('click', { detail, ...modifiers }); }
   function totalScrolls() { return [...sections, elements.all, elements.partnerEmpty].reduce((n, el) => n + el.scrolls.length, 0); }
   return { sections, cards, links, elements, location, history, window, events, click, totalScrolls };
 }
@@ -111,4 +122,126 @@ test('typing, hash changes, and browser history do not unexpectedly move the vie
   for (const fn of app.events.popstate) fn();
   for (const fn of app.events.hashchange) fn();
   assert.equal(app.totalScrolls(), 0);
+});
+
+test('keyboard category activation focuses the visible results heading without a second scroll', () => {
+  const app = setup();
+  app.click('brokers', 0);
+  const heading = app.sections[1].heading;
+  assert.equal(heading.focused, true);
+  assert.equal(heading.getAttribute('tabindex'), '-1');
+  assert.equal(heading.focusOptions.preventScroll, true);
+  assert.equal(app.sections[1].scrolls.length, 1);
+});
+
+test('pointer navigation never steals keyboard focus', () => {
+  const app = setup();
+  app.click('funded', 1);
+  assert.equal(app.sections[0].heading.focused, undefined);
+  assert.equal(app.sections[0].scrolls.length, 1);
+});
+
+test('keyboard navigation to empty results focuses the recovery heading', () => {
+  const app = setup();
+  app.elements.partnerSearch.value = 'not listed';
+  app.elements.partnerSearch.dispatch('input');
+  app.click('trading-tools', 0);
+  assert.equal(app.elements.partnerEmpty.heading.focused, true);
+  assert.equal(app.elements.partnerEmpty.scrolls.length, 1);
+});
+
+test('keyboard navigation to all platforms focuses the first visible section heading', () => {
+  const app = setup({ hash: '#brokers' });
+  app.click('all', 0);
+  assert.equal(app.sections[0].heading.focused, true);
+  assert.equal(app.elements.all.scrolls.length, 1);
+});
+
+test('modified or non-primary category clicks retain native link behavior', () => {
+  for (const modifiers of [{metaKey:true},{ctrlKey:true},{shiftKey:true},{altKey:true},{button:1},{defaultPrevented:true}]) {
+    const app = setup({ hash: '#funded' });
+    const event = app.click('brokers', 1, modifiers);
+    assert.equal(event.prevented, false);
+    assert.equal(app.location.hash, '#funded');
+    assert.equal(app.history.paths.length, 0);
+    assert.equal(app.totalScrolls(), 0);
+  }
+});
+
+test('all-platforms keyboard navigation focuses the first matching visible heading', () => {
+  const app = setup({ hash: '#funded' });
+  app.elements.partnerSearch.value = 'IC Markets';
+  app.elements.partnerSearch.dispatch('input');
+  app.click('all', 0);
+  assert.equal(app.sections[0].hidden, true);
+  assert.equal(app.sections[1].hidden, false);
+  assert.equal(app.sections[0].heading.focused, undefined);
+  assert.equal(app.sections[1].heading.focused, true);
+  assert.equal(app.elements.all.scrolls.length, 1);
+});
+
+test('search ignores recurring disclosure text but keeps useful metadata searchable', () => {
+  const app = setup();
+  const { partnerSearch, partnerResultCount, partnerEmpty } = app.elements;
+  for (const [term, expected] of [['commission', -1], ['forex', 1], ['broker', 1], ['FTMO', 0]]) {
+    partnerSearch.value = term;
+    partnerSearch.dispatch('input');
+    assert.deepEqual(app.cards.map(card => !card.hidden), app.cards.map((_, i) => i === expected));
+    assert.equal(partnerResultCount.textContent, expected < 0 ? '0 platforms found' : '1 platform found');
+    assert.equal(partnerEmpty.hidden, expected >= 0);
+  }
+});
+
+test('search accepts mixed case and extra spaces within a platform name', () => {
+  const app = setup({ hash: '#brokers' });
+  app.elements.partnerSearch.value = '  iC   MARKETS  ';
+  app.elements.partnerSearch.dispatch('input');
+  assert.deepEqual(app.cards.map(card => card.hidden), [true, false, true]);
+  app.elements.clearPartnerSearch.dispatch('click');
+  assert.equal(app.elements.partnerSearch.value, '');
+  assert.equal(app.location.hash, '#brokers');
+  assert.equal(app.elements.partnerResultCount.textContent, '1 platform');
+});
+
+test('multiword searches match across platform name, category and description in any order', () => {
+  const app = setup();
+  for (const query of ['forex broker', 'broker forex', 'IC Markets CFD', 'journal Tradezella', 'FTMO evaluation']) {
+    app.elements.partnerSearch.value = query;
+    app.elements.partnerSearch.dispatch('input');
+    const expected = query.includes('Tradezella') ? 2 : query.includes('FTMO') ? 0 : 1;
+    assert.deepEqual(app.cards.map(card => !card.hidden), app.cards.map((_, i) => i === expected));
+  }
+});
+test('multiword search still requires every word, respects category and excludes disclosures', () => {
+  const app = setup({ hash: '#funded' });
+  for (const query of ['forex broker', 'FTMO commission', 'FTMO nonexistent']) {
+    app.elements.partnerSearch.value = query;
+    app.elements.partnerSearch.dispatch('input');
+    assert.equal(app.elements.partnerEmpty.hidden, false);
+    assert.equal(app.elements.partnerResultCount.textContent, '0 platforms found');
+  }
+});
+
+test('reselecting a category reveals results without adding duplicate history entries', () => {
+  const app = setup({ hash: '#funded' });
+  app.click('funded');
+  app.click('funded', 0);
+  assert.deepEqual(app.history.paths, []);
+  assert.equal(app.sections[0].scrolls.length, 2);
+  assert.equal(app.sections[0].heading.focused, true);
+  app.click('brokers');
+  app.click('brokers');
+  assert.deepEqual(app.history.paths, ['#brokers']);
+  assert.equal(app.location.hash, '#brokers');
+  assert.equal(app.sections[1].scrolls.length, 2);
+});
+
+test('reselecting a category with no matches still reveals and focuses recovery', () => {
+  const app = setup({ hash: '#funded' });
+  app.elements.partnerSearch.value = 'not listed';
+  app.elements.partnerSearch.dispatch('input');
+  app.click('funded', 0);
+  assert.deepEqual(app.history.paths, []);
+  assert.equal(app.elements.partnerEmpty.scrolls.length, 1);
+  assert.equal(app.elements.partnerEmpty.heading.focused, true);
 });

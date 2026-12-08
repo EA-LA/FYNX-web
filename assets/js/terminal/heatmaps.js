@@ -81,17 +81,39 @@
   const sizeOf = box => ({w: Math.max(120, box.clientWidth || box.parentElement?.clientWidth || 300), h: Math.max(110, box.clientHeight || 200)});
   // Redraw when the panel resizes (only while it is on screen).
   function onResize(box, draw) { let last = ''; const ro = new ResizeObserver(() => { if (!box.isConnected) return ro.disconnect(); const s = sizeOf(box), k = s.w + 'x' + s.h; if (k !== last) { last = k; draw(s); } }); ro.observe(box); }
+  // Labels never spill out of their tile: after the SVG is on screen, each text marked data-fit shrinks to its
+  // width (down to 7 px) and is then shortened with an ellipsis; a label that still cannot fit is hidden.
+  function fitText(sv) {
+    for (const t of sv.querySelectorAll('text[data-fit]')) {
+      const max = Number(t.dataset.fit); if (!(max > 0)) continue;
+      let len = t.getComputedTextLength(); if (len <= max) continue;
+      const fs = Number(t.getAttribute('font-size')) || 10, nfs = Math.max(7, fs * max / len);
+      t.setAttribute('font-size', nfs.toFixed(1)); len = t.getComputedTextLength(); if (len <= max) continue;
+      const full = t.textContent; let lo = 0, hi = full.length;
+      while (lo < hi) { const mid = (lo + hi + 1) >> 1; t.textContent = full.slice(0, mid) + '…'; if (t.getComputedTextLength() <= max) lo = mid; else hi = mid - 1; }
+      if (lo < 2) t.style.display = 'none'; else t.textContent = full.slice(0, lo) + '…';
+      if (!t.querySelector('title')) { const tt = svg('title'); tt.textContent = full; t.append(tt); }
+    }
+  }
   function tileSVG(w, h) { const sv = svg('svg', {viewBox: `0 0 ${w} ${h}`, width: '100%', height: '100%', class: 'hm-svg', role: 'img'}); return sv; }
+  function bindTileAction(node, activate) {
+    node.addEventListener('click', activate);
+    node.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      if (!event.repeat) activate();
+    });
+  }
   function tile(sv, r, {label, sub, fill, title, onClick, labelMin = 26}) {
     const g = svg('g', {class: 'hm-tile', tabindex: '0', role: 'button', 'aria-label': title});
     g.append(svg('rect', {x: r.x + 0.5, y: r.y + 0.5, width: Math.max(0, r.w - 1), height: Math.max(0, r.h - 1), fill}));
     if (r.w > labelMin && r.h > 14) {
       const fs = Math.max(9, Math.min(22, Math.min(r.w / Math.max(3, label.length) * 1.5, r.h / 2.6)));
-      const t = svg('text', {x: r.x + r.w / 2, y: r.y + r.h / 2 + (sub && r.h > fs * 2.4 ? -fs * 0.2 : fs * 0.35), 'text-anchor': 'middle', 'font-size': fs.toFixed(1), class: 'hm-l'}); t.textContent = label; g.append(t);
-      if (sub && r.h > fs * 2.4 && r.w > 34) { const s2 = svg('text', {x: r.x + r.w / 2, y: r.y + r.h / 2 + fs * 0.95, 'text-anchor': 'middle', 'font-size': (fs * 0.72).toFixed(1), class: 'hm-s'}); s2.textContent = sub; g.append(s2); }
+      const t = svg('text', {x: r.x + r.w / 2, y: r.y + r.h / 2 + (sub && r.h > fs * 2.4 ? -fs * 0.2 : fs * 0.35), 'text-anchor': 'middle', 'font-size': fs.toFixed(1), class: 'hm-l', 'data-fit': Math.max(0, r.w - 6).toFixed(0)}); t.textContent = label; g.append(t);
+      if (sub && r.h > fs * 2.4 && r.w > 34) { const s2 = svg('text', {x: r.x + r.w / 2, y: r.y + r.h / 2 + fs * 0.95, 'text-anchor': 'middle', 'font-size': (fs * 0.72).toFixed(1), class: 'hm-s', 'data-fit': Math.max(0, r.w - 6).toFixed(0)}); s2.textContent = sub; g.append(s2); }
     }
     const tt = svg('title'); tt.textContent = title; g.append(tt);
-    g.addEventListener('click', onClick); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } });
+    bindTileAction(g, onClick);
     sv.append(g); return g;
   }
   const openSym = (sym, name) => T.setSymbol ? T.setSymbol({symbol: sym, name}) : focusOn(sym);
@@ -120,13 +142,13 @@
         const cx = p.x * k + ox, cy = p.y * k + oy, r = p.r * k;
         const g = svg('g', {class: 'hm-tile hm-bubble', tabindex: '0', role: 'button', 'aria-label': `${p.sym} ${p.name}: ${pct(p.chg)}, market value ${big(p.cap)}`});
         g.append(svg('circle', {cx, cy, r: Math.max(1, r - 0.8), fill: heat(p.chg)}));
-        if (r > 11) { const fs = Math.max(8, Math.min(20, r / 2.2)); const t = svg('text', {x: cx, y: cy + (r > 22 ? -fs * 0.15 : fs * 0.35), 'text-anchor': 'middle', 'font-size': fs.toFixed(1), class: 'hm-l'}); t.textContent = p.sym; g.append(t);
+        if (r > 11) { const fs = Math.max(8, Math.min(20, r / 2.2)); const t = svg('text', {x: cx, y: cy + (r > 22 ? -fs * 0.15 : fs * 0.35), 'text-anchor': 'middle', 'font-size': fs.toFixed(1), class: 'hm-l', 'data-fit': (r * 1.7).toFixed(0)}); t.textContent = p.sym; g.append(t);
           if (r > 22) { const s2 = svg('text', {x: cx, y: cy + fs * 0.95, 'text-anchor': 'middle', 'font-size': (fs * 0.72).toFixed(1), class: 'hm-s'}); s2.textContent = pct(p.chg); g.append(s2); } }
         const tt = svg('title'); tt.textContent = `${p.name} (${p.sym}) · ${pct(p.chg)} · ${big(p.cap)} · ${p.industry}`; g.append(tt);
-        const go = () => openSym(p.sym, p.name); g.addEventListener('click', go); g.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+        bindTileAction(g, () => openSym(p.sym, p.name));
         sv.append(g);
       }
-      box.append(sv);
+      box.append(sv); fitText(sv);
     });
     host.append(scaleBar(3, '%'), legend(!large ? `Size = market value · colour = today · ${ago(d.stocks?.asOf || d.generatedAt)}` : `Bubble size = market value, colour = today’s move. ${list.length} largest stocks in FYNX’s rule-based AI theme (exchange industry, company name or a short curated list). ${d.sources?.stocks || 'Nasdaq screener'}, ${ago(d.stocks?.asOf || d.generatedAt)}. Click a bubble to open it.`));
   }
@@ -149,11 +171,11 @@
       for (const sec of squarify(secs, 0, 0, w, h)) {
         const s = sec.item, headH = sec.h > 40 && sec.w > 50 ? 13 : 0;
         sv.append(svg('rect', {x: sec.x, y: sec.y, width: sec.w, height: sec.h, class: 'hm-secbox'}));
-        if (headH) { const t = svg('text', {x: sec.x + 4, y: sec.y + 10, class: 'hm-sech', 'font-size': '9.5'}); t.textContent = `${s.name.toUpperCase()} ${pct(s.wchg)}`; sv.append(t); }
+        if (headH) { const t = svg('text', {x: sec.x + 4, y: sec.y + 10, class: 'hm-sech', 'font-size': '9.5', 'data-fit': Math.max(0, sec.w - 8).toFixed(0)}); t.textContent = `${s.name.toUpperCase()} ${pct(s.wchg)}`; sv.append(t); }
         for (const r of squarify(s.list.map(x => ({...x, value: x.cap})), sec.x + 1, sec.y + headH + 1, sec.w - 2, sec.h - headH - 2))
           tile(sv, r, {label: r.item.sym, sub: pct(r.item.chg), fill: heat(r.item.chg), title: `${r.item.name} (${r.item.sym}) · ${pct(r.item.chg)} · ${big(r.item.cap)} · ${r.item.industry}`, onClick: () => openSym(r.item.sym, r.item.name)});
       }
-      box.append(sv);
+      box.append(sv); fitText(sv);
     });
     host.append(scaleBar(3, '%'), legend(!large ? `Size = market value · ${ago(d.stocks?.asOf || d.generatedAt)}` : `US-listed companies over $10B by exchange-reported sector. Tile size = market value, colour = today’s move; chips show each sector’s cap-weighted move. ${d.sources?.stocks || 'Nasdaq screener'}, ${ago(d.stocks?.asOf || d.generatedAt)}.`));
   }
@@ -175,7 +197,7 @@
       const tiles = el('div', 'hm-futtiles');
       for (const id of r.ids.sort((a, b) => Math.abs(quoteFor(b).changePercent) - Math.abs(quoteFor(a).changePercent))) {
         const q = quoteFor(id), z = finite(q.vol20) && q.vol20 > 0 ? q.changePercent / q.vol20 : null, v = mode === 'sigma' ? z : q.changePercent;
-        const t = btn('', 'hm-ftile', () => focusOn(id), `${nameOf(id)}: ${pct(q.changePercent)}${finite(z) ? `, ${signed(z, 1, 'σ')} vs its normal day` : ''}`);
+        const t = btn('', 'hm-ftile', () => openSym(id, nameOf(id)), `${nameOf(id)}: ${pct(q.changePercent)}${finite(z) ? `, ${signed(z, 1, 'σ')} vs its normal day` : ''}`);
         t.style.background = heat(v, mode === 'sigma' ? 3 : 2.5);
         t.append(el('b', '', shortOf(id)), el('span', '', pct(q.changePercent)), el('small', '', finite(z) ? signed(z, 1, 'σ') : nameOf(id).slice(0, 14)));
         if (finite(z) && Math.abs(z) >= 2) t.classList.add('hm-hot');
@@ -214,9 +236,19 @@
     await Promise.allSettled(NEWS_FEEDS.map(c => loadNews(c)));
     if (!host.isConnected) return; host.replaceChildren();
     const seen = new Set(), items = [];
-    for (const c of NEWS_FEEDS) for (const h of (c === 'all' ? S.briefing : S.desks[c]?.items) || []) { const k = (h.url || h.title || '').toLowerCase(); if (!h?.title || seen.has(k)) continue; seen.add(k); items.push(h); }
-    const now = Date.now(), recent = items.filter(h => { const t = Date.parse(h.publishedAt); return !finite(t) || now - t < 86400000; });
-    if (!recent.length) return host.append(el('p', 'fx-empty', 'No live headlines yet. They refresh every two minutes.'));
+    for (const c of NEWS_FEEDS) for (const h of (c === 'all' ? S.briefing : S.desks[c]?.items) || []) {
+      // Feeds may contain null or partially populated entries during an upstream refresh.
+      if (typeof h?.title !== 'string' || !h.title.trim()) continue;
+      const k = String(h.url || h.title).toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k); items.push(h);
+    }
+    // A 24-hour heat map must not count undated, stale or future-dated headlines as fresh.
+    const now = Date.now(), recent = items.filter(h => {
+      const t = Date.parse(h.publishedAt);
+      return Number.isFinite(t) && t <= now && now - t < 86400000;
+    });
+    if (!recent.length) return host.append(el('p', 'fx-empty', 'No headlines with verified publication times in the last 24 hours. Try again shortly.'));
     const tiles = TOPICS.map(([name, re]) => { const hits = recent.filter(h => re.test(h.title)), fresh = hits.filter(h => now - Date.parse(h.publishedAt) < 3 * 3600000).length; return {name, hits, value: hits.length, fresh, heat: hits.length ? fresh / hits.length : 0}; }).filter(t => t.value).sort((a, b) => b.value - a.value);
     if (!tiles.length) return host.append(el('p', 'fx-empty', 'No headline matched the tracked topics yet.'));
     setText('n-newsmap', `${recent.length} headlines · hottest ${tiles.slice().sort((a, b) => b.heat * Math.sqrt(b.value) - a.heat * Math.sqrt(a.value))[0].name}`);
@@ -228,7 +260,7 @@
       for (const r of squarify(tiles, 0, 0, w, h)) tile(sv, r, {label: r.item.name, sub: `${r.item.value} · ${Math.round(r.item.heat * 100)}% last 3h`, fill: hot(r.item.heat), labelMin: 40,
         title: `${r.item.name}: ${r.item.value} headlines in 24 h, ${r.item.fresh} in the last 3 h`,
         onClick: () => inspect(`${r.item.name} · ${r.item.value} headlines`, body => { for (const hd of r.item.hits.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, 25)) body.append(headlineRow(hd)); })});
-      box.append(sv);
+      box.append(sv); fitText(sv);
     });
     const sc = el('div', 'hm-scale'); for (const [v, l] of [[0, 'older'], [0.33, ''], [0.66, ''], [1, 'all last 3h']]) { const s = el('span', '', l); s.style.background = hot(v); sc.append(s); }
     host.append(sc, legend(!large ? `${recent.length} headlines · 24 h · click a topic` : `${recent.length} unique headlines from FYNX’s live news feeds in the last 24 hours, matched to market topics by keywords (one headline can count for several topics). Tile size = headline count, colour = share published in the last 3 hours. Click a topic for its headlines.`));
@@ -245,12 +277,19 @@
       setText('n-cfx', `${groups.reduce((a, g) => a + g.ids.length, 0)} pairs`);
       const grid = el('div', 'hm-fut' + (large ? ' hm-fut-lg' : ''));
       for (const g of groups) { const sec = el('div', 'hm-futrow'), lab = el('div', 'hm-futlab'); lab.append(el('b', '', g.l)); sec.append(lab); const tiles = el('div', 'hm-futtiles');
-        for (const id of g.ids) { const q = quoteFor(id), z = finite(q.vol20) && q.vol20 > 0 ? q.changePercent / q.vol20 : null; const t = btn('', 'hm-ftile', () => focusOn(id), `${nameOf(id)} ${pct(q.changePercent)}`); t.style.background = heat(q.changePercent, 1); t.append(el('b', '', shortOf(id)), el('span', '', pct(q.changePercent)), el('small', '', finite(z) ? signed(z, 1, 'σ') : '')); if (finite(z) && Math.abs(z) >= 2) t.classList.add('hm-hot'); tiles.append(t); }
+        for (const id of g.ids) { const q = quoteFor(id), z = finite(q.vol20) && q.vol20 > 0 ? q.changePercent / q.vol20 : null; const t = btn('', 'hm-ftile', () => openSym(id, nameOf(id)), `${nameOf(id)} ${pct(q.changePercent)}`); t.style.background = heat(q.changePercent, 1); t.append(el('b', '', shortOf(id)), el('span', '', pct(q.changePercent)), el('small', '', finite(z) ? signed(z, 1, 'σ') : '')); if (finite(z) && Math.abs(z) >= 2) t.classList.add('hm-hot'); tiles.append(t); }
         sec.append(tiles); grid.append(sec); }
       return host.append(grid, scaleBar(1, '%'), legend('Spot FX, quoted as listed (e.g. EURUSD up = euro stronger; USDJPY up = dollar stronger). Colour = today’s move, ±1% is full colour. σ = move vs its 20-day normal.'));
     }
-    host.append(el('p', 'fx-empty', 'Loading crypto…'));
-    const d = await loadScan(); if (!host.isConnected) return; host.lastChild.remove();
+    const loading = el('p', 'fx-empty', 'Loading crypto…');
+    host.append(loading);
+    let d;
+    try { d = await loadScan(); }
+    catch (error) { if (!loading.isConnected) return; throw error; }
+    // Switching the tabs reuses the connected host, but removes this render's
+    // loading marker. Do not let the earlier request modify the new view.
+    if (!loading.isConnected) return;
+    loading.remove();
     const list = coins(d).slice(0, large ? 80 : 40);
     if (!list.length) return host.append(el('p', 'fx-empty', 'The crypto universe is being published.'));
     const capSum = list.reduce((a, b) => a + b.cap, 0), wavg = list.reduce((a, b) => a + b.chg * b.cap, 0) / capSum;
@@ -259,7 +298,7 @@
     onResize(box, ({w, h}) => {
       box.replaceChildren(); const sv = tileSVG(w, h); sv.setAttribute('aria-label', 'Crypto treemap by market value');
       for (const r of squarify(list.map(c => ({...c, value: c.cap})), 0, 0, w, h)) tile(sv, r, {label: r.item.sym, sub: pct(r.item.chg), fill: heat(r.item.chg, 6), title: `${r.item.name} (${r.item.sym}) · 24h ${pct(r.item.chg)} · 7d ${pct(r.item.chg7)} · ${big(r.item.cap)}`, onClick: () => openSym(r.item.open, r.item.name)});
-      box.append(sv);
+      box.append(sv); fitText(sv);
     });
     host.append(scaleBar(6, '%'), legend(!large ? `Size = market value · 24 h · ${ago(d.crypto?.asOf || d.generatedAt)}` : `Top ${list.length} coins by market value (stablecoins and wrapped tokens left out). Tile size = market value, colour = 24-hour move (±6% full colour). ${d.sources?.crypto || 'CoinGecko'}, ${ago(d.crypto?.asOf || d.generatedAt)}.`));
   }
@@ -275,16 +314,34 @@
     T.PANELS[id] = [code, title, 'heatmaps'];
     T.PANEL_DESC[id] = desc;
     T.LINK_LABEL[id] = 'All heat maps';
-    T.RENDER[id] = async () => { const host = panel(id); try { await fn(host); } catch (e) { T.report('heat-' + id, e); } };
+    T.RENDER[id] = async () => {
+      const host = panel(id);
+      try { await fn(host); }
+      catch (e) {
+        T.report('heat-' + id, e);
+        const message = el('p', 'fx-empty', 'Heat map unavailable right now. Check your connection and retry.');
+        message.setAttribute('role', 'alert');
+        host.replaceChildren(message, btn('Retry heat map', 'fx-chip', () => T.R(id)));
+      }
+    };
   }
   T.EXTRA_GROUPS.push(['Heat maps', MAPS.map(m => m[0])]);
   if (PG) {
     PG.add('heatmaps', 'Heat maps', async (host, arg) => {
-      const key = MAPS.find(m => m[0] === String(arg || '').toLowerCase() || m[1] === String(arg || '').toUpperCase())?.[0] || store.get('hm-page') || 'aimap';
+      const requested = MAPS.find(m => m[0] === String(arg || '').toLowerCase() || m[1] === String(arg || '').toUpperCase());
+      const selected = requested || MAPS.find(m => m[0] === store.get('hm-page')) || MAPS[0];
+      const key = selected[0];
       PG.setHead('HEAT', 'Heat maps', 'AI bubbles, sectors, futures, news and crypto & currencies — live, colour-coded, click anything to open it');
       host.append(PG.pageTabs(MAPS.map(m => [m[0], m[2]]), key, k => { store.set('hm-page', k); PG.rerender(); }));
       const body = el('div', 'hm-page'); host.append(body);
-      await MAPS.find(m => m[0] === key)[4](body, {big: true});
+      try { await selected[4](body, {big: true}); }
+      catch (e) {
+        T.report('heat-' + key, e);
+        if (!body.isConnected) return;
+        const message = el('p', 'fx-empty', 'Heat map unavailable right now. Check your connection and retry.');
+        message.setAttribute('role', 'alert');
+        body.replaceChildren(message, btn('Retry heat map', 'fx-chip', () => PG.rerender()));
+      }
     });
     T.PAGE_NAMES.push('HEATMAPS');
   }

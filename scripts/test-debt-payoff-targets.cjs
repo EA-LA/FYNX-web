@@ -9,7 +9,7 @@ const { JSDOM } = require("jsdom");
 const html = fs.readFileSync(path.resolve(__dirname, "../tools/debt-payoff.html"), "utf8");
 const pick = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return html.slice(i, j); };
 const src = pick("    function formatCurrency(value){", "    function resetOutput(){")
-  + pick("    function simulatePayoff(loan, monthlyRate, payment){", "    function renderFasterOptions(")
+  + pick("    const MAX_PAYOFF_MONTHS =", "    function renderFasterOptions(")
   + pick("    function paymentForMonths(loan, monthlyRate, n){", "    function calculatePayoff(){");
 assert.ok(html.includes('id="targetList"'), "target list must be on the page");
 
@@ -57,4 +57,91 @@ test("target field accepts blank or 1-600 whole months only", () => {
   for (const bad of ["0", "-3", "6.5", "601", "abc"]) assert.ok(Number.isNaN(ctx.r(bad)), bad);
   assert.equal(ctx.l(6), "6 months");
   assert.equal(ctx.l(13), "13 months (1 year 1 month)");
+});
+
+
+// Exercise the actual inline controller, including stale results and browser badInput.
+function debtValidationFixture(html, execute) {
+  const start = html.indexOf("    function formatCurrency(value){");
+  const end = html.indexOf("</script>", start);
+  assert.ok(start >= 0 && end > start);
+  const elements = {};
+  const defaults = {loanAmount: "10000", interestRate: "10", monthlyPayment: "300", extraPayment: "", targetMonths: "", upfrontPayment: ""};
+  const document = { getElementById(id) {
+    if (!elements[id]) elements[id] = {
+      value: defaults[id] ?? "", validity: {badInput: false},
+      textContent: "", innerHTML: "", className: "", disabled: false,
+      events: {}, addEventListener(name, fn) { this.events[name] = fn; },
+      setAttribute() {}, removeAttribute() {}
+    };
+    return elements[id];
+  }};
+  execute(html.slice(start, end), document);
+  return { elements, calculate: () => elements.calculateBtn.events.click() };
+}
+function checkDebtInput(html, execute, id, value, badInput = false, extra = {}) {
+  const {elements: el, calculate} = debtValidationFixture(html, execute);
+  assert.equal(el.resultStatus.className, "result-status success");
+  assert.equal(el.scheduleExportBtn.disabled, false);
+  const old = el[id].value;
+  el[id].value = value;
+  el[id].validity.badInput = badInput;
+  for (const [key, v] of Object.entries(extra)) el[key].value = v;
+  calculate();
+  assert.equal(el.resultStatus.className, "result-status error", id);
+  assert.equal(el.scheduleExportBtn.disabled, true);
+  assert.match(el.scheduleBody.innerHTML, /No payoff schedule yet/);
+  assert.equal(el.monthsValue.textContent, "—");
+  assert.match(el.targetList.innerHTML, /Calculate to see/);
+  el[id].value = old;
+  el[id].validity.badInput = false;
+  for (const key of Object.keys(extra)) el[key].value = key === "extraPayment" ? "" : "10";
+  calculate();
+  assert.equal(el.resultStatus.className, "result-status success");
+  assert.equal(el.scheduleExportBtn.disabled, false);
+}
+const debtInputCases = [
+  ["interestRate", ""], ["interestRate", "abc"], ["interestRate", "Infinity"],
+  ["interestRate", "", true], ["extraPayment", "", true], ["targetMonths", "", true],
+  ["loanAmount", "Infinity"], ["monthlyPayment", "Infinity"],
+  ["monthlyPayment", "1e308", false, {extraPayment: "1e308"}],
+  ["loanAmount", "1e308", false, {interestRate: "1e308"}]
+];
+const executeDebt = (source, document) => vm.runInNewContext(source, {document, Intl, Math});
+for (const args of debtInputCases) {
+  test("payoff rejects invalid " + args[0] + " " + JSON.stringify(args.slice(1)), () => {
+    checkDebtInput(html, executeDebt, ...args);
+  });
+}
+test("explicit zero interest and blank optional fields remain supported", () => {
+  const {elements: el, calculate} = debtValidationFixture(html, executeDebt);
+  el.interestRate.value = "0";
+  calculate();
+  assert.equal(el.resultStatus.className, "result-status success");
+  assert.equal(el.interestValue.textContent, "$0.00");
+  assert.equal(el.monthsValue.textContent, "34 months");
+  assert.equal(el.scheduleExportBtn.disabled, false);
+});
+
+test("near-zero positive APR produces finite debt-free targets", () => {
+  const {elements: el, calculate} = debtValidationFixture(html, executeDebt);
+  el.interestRate.value = "0.0000000000001";
+  el.targetMonths.value = "12";
+  calculate();
+  assert.equal(el.resultStatus.className, "result-status success");
+  assert.match(el.targetList.innerHTML, /12 months \(1 year\), your target: \$833\.34\/month/);
+  assert.doesNotMatch(el.targetList.innerHTML, /Infinity|NaN|∞/);
+  assert.match(el.summaryText.textContent, /pay \$833\.34 a month/);
+});
+
+test("small positive APR does not round a large balance's target payment down", () => {
+  const {elements: el, calculate} = debtValidationFixture(html, executeDebt);
+  el.loanAmount.value = "1000000";
+  el.monthlyPayment.value = "50000";
+  el.interestRate.value = "0.000001";
+  el.targetMonths.value = "12";
+  calculate();
+  assert.equal(el.resultStatus.className, "result-status success");
+  assert.match(el.targetList.innerHTML, /12 months \(1 year\), your target: \$83,333\.34\/month/);
+  assert.match(el.summaryText.textContent, /pay \$83,333\.34 a month/);
 });

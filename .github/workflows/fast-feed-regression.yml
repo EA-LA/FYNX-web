@@ -1,0 +1,25 @@
+name: FYNX TV feed regression
+on:
+  pull_request:
+    paths:
+      - 'fn/feed.js'
+      - 'scripts/test-fast-feed.cjs'
+      - '.github/workflows/fast-feed-regression.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'fn/feed.js'
+      - 'scripts/test-fast-feed.cjs'
+      - '.github/workflows/fast-feed-regression.yml'
+permissions:
+  contents: read
+jobs:
+  fast-feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/test-fast-feed.cjs

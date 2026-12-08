@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),vm=require('node:vm');
-const {build,VERSION,ASSET_VERSIONS,rewriteReferences,ASSETS}=require('./build-release-assets.cjs');
+const {build,VERSION,SHARED_NEWS_VERSION,ASSET_VERSIONS,rewriteReferences,ASSETS}=require('./build-release-assets.cjs');
 const {publicSiteFiles,isPublicSitePath,PUBLIC_DIRECTORIES}=require('./public-site-files.cjs');
 
 test('public traversal includes published routes and excludes test, private, hidden and unrecognized source directories',()=>{
@@ -38,7 +38,7 @@ test('cache versioning reaches module importers without touching runtime express
     write('index.html','<script src="assets/js/entry.js?v=old"></script><script src="fynx-nav.js?mode=reader&amp;v=old#anchor"></script><script src="https://cdn.example/fynx-nav.js?v=old"></script><script src="vendor/fynx-nav.js?v=old"></script>');
     write('assets/js/entry.js',"import './session-bootstrap.js?v=old';");
     write('assets/js/session-bootstrap.js','import {bootstrapSession} from "./session-manager.js?v=old";');
-    const runtime="const selector='#dateChip';const other='#file.js';const color='#24332b';const fragment='#';const query='?';const lookalike='?file.js';const kind='a';const conditional=kind==='a'?'b':'c';";
+    const runtime="const selector='#dateChip';const other='#file.js';const color='#24332b';const fragment='#';const query='?';const lookalike='?file.js';const kind='a';const conditional=kind==='a'?'b':'c'; const nodeOnly=typeof module==='object'?require('./session-manager.js'):null;";
     write('assets/js/terminal-home.js',runtime);
     write('auth/login.html','<script src="./auth-form.js?v=old"></script>');
     write('tools/nested.html','<script src="../fynx-nav.js"></script>');
@@ -46,10 +46,10 @@ test('cache versioning reaches module importers without touching runtime express
     write('output/preview.html','<script src="/fynx-nav.js?v=old"></script>');
     const first=build(root);
     assert(first.assets.includes('assets/js/session-bootstrap.js'));assert(first.assets.includes('assets/js/entry.js'));
-    assert(read('assets/js/entry.js').includes('?v='+VERSION));assert(read('assets/js/session-bootstrap.js').includes('?v='+VERSION));
-    assert(read('index.html').includes('assets/js/entry.js?v='+VERSION));assert(read('index.html').includes('mode=reader&amp;v='+VERSION+'#anchor'));
+    assert(read('assets/js/entry.js').includes('./session-bootstrap.js?v='+ASSET_VERSIONS['assets/js/session-bootstrap.js']));assert(read('assets/js/session-bootstrap.js').includes('./session-manager.js?v='+ASSET_VERSIONS['assets/js/session-manager.js']));
+    assert(read('index.html').includes('assets/js/entry.js?v='+VERSION));assert(read('index.html').includes('mode=reader&amp;v='+ASSET_VERSIONS['fynx-nav.js']+'#anchor'));
     assert(read('index.html').includes('https://cdn.example/fynx-nav.js?v=old'));assert(read('index.html').includes('vendor/fynx-nav.js?v=old'));
-    assert(read('auth/login.html').includes('./auth-form.js?v='+VERSION));assert(read('tools/nested.html').includes('../fynx-nav.js?v='+VERSION));
+    assert(read('auth/login.html').includes('./auth-form.js?v='+ASSET_VERSIONS['auth/auth-form.js']));assert(read('tools/nested.html').includes('../fynx-nav.js?v='+ASSET_VERSIONS['fynx-nav.js']));
     assert(read('scripts/example.html').includes('?v=old'));assert(read('output/preview.html').includes('?v=old'));
     assert.equal(read('assets/js/terminal-home.js'),runtime);assert.doesNotThrow(()=>new vm.Script(read('assets/js/terminal-home.js')));
     assert.equal(build(root).changed.length,0);
@@ -67,12 +67,29 @@ test('workspace validation release changes only its asset cache identity',()=>{
 });
 
 
-test('urgent reader version changes only its two assets and matches the published reader page',()=>{
+test('reader uses the shared news script version and its independent stylesheet version',()=>{
  const targets=new Set(['assets/js/news-reader.js','assets/css/news-reader.css']);
  const source='<script src="/assets/js/news-reader.js?v=old"></script><link href="/assets/css/news-reader.css?v=old"><script src="/assets/js/news-reader-links.js?v=preserved"></script>';
  const rewritten=rewriteReferences(source,'news/article.html',targets);
- for(const asset of targets){assert.equal(ASSET_VERSIONS[asset],'20261115-urgent-reader-1');assert(rewritten.includes(asset+'?v='+ASSET_VERSIONS[asset]));}
+ assert.equal(ASSET_VERSIONS['assets/js/news-reader.js'],SHARED_NEWS_VERSION);
+ assert.equal(ASSET_VERSIONS['assets/css/news-reader.css'],'20261120-news-in-site-1');
+ for(const asset of targets){assert(rewritten.includes(asset+'?v='+ASSET_VERSIONS[asset]));}
  assert(rewritten.includes('news-reader-links.js?v=preserved'));assert.equal(rewriteReferences(rewritten,'news/article.html',targets),rewritten);
  const page=fs.readFileSync(path.join(__dirname,'../news/article.html'),'utf8');
  assert.equal(rewriteReferences(page,'news/article.html',targets),page,'The checked-in reader page uses the release manifest versions');
+});
+
+test('clean URL cache migration refreshes dependency importers with the same release identity',()=>{
+ const root=path.join(__dirname,'..');
+ const routingAssets=new Set(require('./routing-assets.json'));
+ for(const asset of routingAssets)assert.equal(ASSET_VERSIONS[asset],VERSION,asset);
+ for(const file of publicSiteFiles(root,{extensions:['.js'],exclude:['assets/vendor']})){
+  const source=fs.readFileSync(path.join(root,file),'utf8');
+  for(const match of source.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)(["'])([^"']+)\1/g)){
+   const reference=match[2];
+   if(!reference.startsWith('.'))continue;
+   const dependency=new URL(reference,'https://cache-check.invalid/'+file).pathname.slice(1);
+   if(routingAssets.has(dependency))assert(routingAssets.has(file),'Importer must refresh with its migrated dependency: '+file+' → '+dependency);
+  }
+ }
 });

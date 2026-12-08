@@ -24,11 +24,23 @@
   const day = iso => new Date(String(iso).length === 10 ? iso + 'T12:00:00Z' : iso).toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: 'UTC'});
   // Bound remote reads so a stalled feed cannot strand the page in a skeleton state.
   async function getJSON(url) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    let timer;
     try {
-      const response = await fetch(url, {cache: 'no-cache', credentials: 'omit', signal: controller.signal});
-      return response.ok ? await response.json() : null;
+      const deadline = new Promise(resolve => {
+        timer = setTimeout(() => {
+          resolve(null);
+          controller?.abort();
+        }, 12000);
+      });
+      const request = (async () => {
+        const options = {cache: 'no-cache', credentials: 'omit'};
+        if (controller) options.signal = controller.signal;
+        const response = await fetch(url, options);
+        return response.ok ? await response.json() : null;
+      })();
+      // Include body decoding in the deadline even if fetch ignores abort.
+      return await Promise.race([request, deadline]);
     } catch (_) {
       return null;
     } finally {
@@ -37,11 +49,18 @@
   }
   // Bad records must not hide valid bank cards or render fabricated rate values.
   function validHistory(history) {
+    // A future-effective observation must not be displayed as today's policy rate.
+    const currentMonth = new Date().toISOString().slice(0, 7);
     return Array.isArray(history) && history.length > 0 && history.every((point, index) =>
       Array.isArray(point) && typeof point[0] === 'string' &&
-      /^\d{4}-(0[1-9]|1[0-2])$/.test(point[0]) &&
+      /^\d{4}-(0[1-9]|1[0-2])$/.test(point[0]) && point[0] <= currentMonth &&
       typeof point[1] === 'number' && Number.isFinite(point[1]) &&
       (index === 0 || point[0] > history[index - 1][0]));
+  }
+  // The feed is a monthly series. Missing recent months must be visible, not presented as current.
+  function monthsOld(ym) {
+    const now = new Date(), year = Number(ym.slice(0, 4)), month = Number(ym.slice(5, 7));
+    return (now.getUTCFullYear() - year) * 12 + now.getUTCMonth() + 1 - month;
   }
   let region = 'all', cards = [], loading = false;
   function unavailable() {
@@ -49,7 +68,7 @@
     host.querySelector('[data-cb-source]').textContent = 'The latest published policy-rate feed could not be verified. Retry or consult each central bank’s official calendar.';
   }
 
-  function lastMove(h) { const v = h.at(-1)[1]; for (let i = h.length - 2; i >= 0; i--) if (h[i][1] !== v) return {bp: Math.round((v - h[i][1]) * 100), at: h[i + 1][0]}; return null; }
+  function lastMove(h) { const v = h[h.length - 1][1]; for (let i = h.length - 2; i >= 0; i--) if (h[i][1] !== v) return {bp: Math.round((v - h[i][1]) * 100), at: h[i + 1][0]}; return null; }
   function spark(h) {
     const pts = h.filter(p => p[0] >= '2022-01'); if (pts.length < 2) return '';
     const W = 160, H = 40, vs = pts.map(p => p[1]), lo = Math.min(...vs), hi = Math.max(...vs), x = i => i / (pts.length - 1) * W, y = v => H - 3 - (v - lo) / ((hi - lo) || 1) * (H - 6);
@@ -75,9 +94,13 @@
         ['hike', 'hold', 'cut'].every(key => typeof odds[key] === 'number' &&
           Number.isFinite(odds[key]) && odds[key] >= 0 && odds[key] <= 100);
       cards = available.map(([a, name, code, reg, url]) => {
-      const h = policy.areas[a].history, v = h.at(-1)[1], mv = lastMove(h), yr = h.at(-13)?.[1];
+      const h = policy.areas[a].history, [asOf, v] = h[h.length - 1], mv = lastMove(h);
+      // A valid monthly series can skip observations. Compare the same calendar month last year.
+      const referenceMonth = String(Number(asOf.slice(0, 4)) - 1).padStart(4, '0') + asOf.slice(4);
+      const yr = h.find(([ym]) => ym === referenceMonth)?.[1];
       const ch12 = Number.isFinite(yr) ? Math.round((v - yr) * 100) : null;
       const trend = mv ? (mv.bp > 0 ? 'up' : 'down') : 'flat';
+      const olderCoverage = monthsOld(asOf) >= 3;
       let next = '';
       if (a === 'US' && validOdds) {
         const lead = [['hike', odds.hike], ['hold', odds.hold], ['cut', odds.cut]].sort((x, y) => (y[1] || 0) - (x[1] || 0))[0];
@@ -89,10 +112,12 @@
         <span class="cb-rate">${v.toFixed(2)}<small>%</small></span>
         <span class="cb-move">${mv ? `${mv.bp > 0 ? '▲' : '▼'} ${mv.bp > 0 ? '+' : ''}${mv.bp} bp · ${esc(month(mv.at))}` : 'No change in available history'}${effr}</span>
         ${spark(h)}
-        <span class="cb-meta">12 months: ${ch12 == null ? '—' : (ch12 > 0 ? '+' : '') + ch12 + ' bp'} · as of ${esc(month(h.at(-1)[0]))}</span>${next}</a>`};
+        <span class="cb-meta">12 months: ${ch12 == null ? 'Unavailable' : (ch12 > 0 ? '+' : '') + ch12 + ' bp'} · as of ${esc(month(asOf))}${olderCoverage ? ' · Older published coverage — verify current rate' : ''}</span>${next}</a>`};
     });
       const partial = available.length < BANKS.length ? ` ${BANKS.length - available.length} banks omitted because their records could not be verified.` : '';
-      host.querySelector('[data-cb-source]').textContent = `Policy rates: ${policy.source || 'BIS monthly policy-rate series'}. ${validOdds ? 'Fed odds: ' + (fed?.source || 'fed funds futures') + '. ' : ''}Cards open each bank's official meeting calendar.${partial}`;
+      const olderCount = available.filter(([area]) => monthsOld(policy.areas[area].history[policy.areas[area].history.length - 1][0]) >= 3).length;
+      const ageNote = olderCount ? ` ${olderCount} bank${olderCount === 1 ? '' : 's'} ha${olderCount === 1 ? 's' : 've'} older published coverage; verify its current rate with the institution.` : '';
+      host.querySelector('[data-cb-source]').textContent = `Policy rates: ${policy.source || 'BIS monthly policy-rate series'}. ${validOdds ? 'Fed odds: ' + (fed?.source || 'fed funds futures') + '. ' : ''}Cards open each bank's official meeting calendar.${partial}${ageNote}`;
       render();
     } catch (_) {
       unavailable();

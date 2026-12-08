@@ -1,6 +1,6 @@
 /* FYNX guest gate for personal tools.
    The website and dashboard are open to everyone. Personal tools ask for an account:
-     <script src="/assets/js/guest-gate.js" data-mode="required" data-tool="journal" defer></script>
+     <script src="/assets/js/guest-gate.js?v=20261206-clean-urls-1" data-mode="required" data-tool="journal" defer></script>
        required: the tool stays covered until the visitor signs in (Journal).
      data-mode="ask": a dismissable invitation, shown once per browser session (Your News).
    The panel disappears by itself as soon as a session appears (for example, sign-in in another tab). */
@@ -36,7 +36,7 @@
     const st = el('style'); st.id = 'fx-gg-style';
     st.textContent = `
 .fx-gg{position:fixed;inset:0;z-index:6000;display:grid;place-items:center;padding:20px;background:rgba(9,14,12,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fxggIn .2s ease-out}
-.fx-gg-card{position:relative;width:min(460px,100%);max-height:calc(100vh - 40px);overflow:auto;background:#fff;color:#111815;border:1px solid #d9dddb;border-radius:14px;box-shadow:0 30px 80px rgba(8,14,11,.35);padding:30px 28px 24px;font-family:Inter,Arial,Helvetica,sans-serif;text-align:left}
+.fx-gg-card{position:relative;width:min(460px,100%);max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow:auto;background:#fff;color:#111815;border:1px solid #d9dddb;border-radius:14px;box-shadow:0 30px 80px rgba(8,14,11,.35);padding:30px 28px 24px;font-family:Inter,Arial,Helvetica,sans-serif;text-align:left}
 .fx-gg-kicker{margin:0 0 10px;font:700 11px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.14em;color:#1f5a3f}
 .fx-gg-card h2{margin:0 0 10px;font:800 25px/1.2 Manrope,Inter,Arial,sans-serif;letter-spacing:-.02em}
 .fx-gg-card p{margin:0 0 16px;font-size:14.5px;line-height:1.6;color:#4d5953}
@@ -63,7 +63,8 @@ html[data-theme=dark] .fx-gg-secondary,body.dark-mode .fx-gg-secondary{backgroun
 html[data-theme=dark] .fx-gg-x,body.dark-mode .fx-gg-x{color:#a6b4ab}
 @keyframes fxggIn{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.fx-gg{animation:none}.fx-gg-primary:hover{transform:none}}
-@media (max-width:480px){.fx-gg-card{padding:26px 20px 20px}.fx-gg-card h2{font-size:22px}}`;
+@media (max-width:480px){.fx-gg-card{padding:26px 20px 20px}.fx-gg-card h2{font-size:22px}}
+@media (pointer:coarse){.fx-gg-actions .fx-gg-quiet{min-height:44px!important}.fx-gg-x{width:44px;height:44px;top:8px;right:8px}}`;
     document.head.append(st);
   }
   function dismiss() {
@@ -89,8 +90,8 @@ html[data-theme=dark] .fx-gg-x,body.dark-mode .fx-gg-x{color:#a6b4ab}
     card.append(el('p', 'fx-gg-kicker', c.kicker), h, p);
     if (c.points.length) { const ul = el('ul'); c.points.forEach(t => ul.append(el('li', '', t))); card.append(ul); }
     const actions = el('div', 'fx-gg-actions');
-    const signIn = el('a', 'fx-gg-primary', 'Sign in'); signIn.href = '/auth/login.html?returnTo=' + returnTo;
-    const signUp = el('a', 'fx-gg-secondary', 'Create a free account'); signUp.href = '/auth/signup.html?returnTo=' + returnTo;
+    const signIn = el('a', 'fx-gg-primary', 'Sign in'); signIn.href = '/auth/login?returnTo=' + returnTo;
+    const signUp = el('a', 'fx-gg-secondary', 'Create a free account'); signUp.href = '/auth/signup?returnTo=' + returnTo;
     actions.append(signIn, signUp);
     if (mode === 'ask') {
       const later = el('button', 'fx-gg-quiet', 'Not now, keep browsing'); later.type = 'button'; later.addEventListener('click', dismiss);
@@ -98,7 +99,7 @@ html[data-theme=dark] .fx-gg-x,body.dark-mode .fx-gg-x{color:#a6b4ab}
       actions.append(later); card.append(x);
       root.addEventListener('click', e => { if (e.target === root) dismiss(); });
     } else {
-      const back = el('a', 'fx-gg-quiet', '← Back to the dashboard'); back.href = '/home.html';
+      const back = el('a', 'fx-gg-quiet', '← Back to the dashboard'); back.href = '/home';
       actions.append(back);
     }
     card.append(actions); root.append(card);
@@ -116,7 +117,7 @@ html[data-theme=dark] .fx-gg-x,body.dark-mode .fx-gg-x{color:#a6b4ab}
   }
   async function start() {
     try {
-      const [{auth}, {onAuthStateChanged}] = await Promise.all([import('/auth/firebase.js'), import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);
+      const [{auth}, {onAuthStateChanged}] = await Promise.all([import('/auth/firebase.js?v=20261206-clean-urls-1'), import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);
       await auth.authStateReady?.();
       onAuthStateChanged(auth, user => { if (user) close(); else show(); });
     } catch (_) {

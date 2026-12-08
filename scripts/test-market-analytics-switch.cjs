@@ -10,16 +10,19 @@ function element(tag = 'div') {
   const listeners = {};
   return {
     tag, children: [], textContent: '', disabled: false, value: '', href: '', hidden: false,
+    attributes: new Map(),
+    setAttribute(name, value) { this.attributes.set(name, value); },
+    removeAttribute(name) { this.attributes.delete(name); },
     focus() { this.focused = true; }, select() { this.selected = true; },
     listeners,
     append(...nodes) { this.children.push(...nodes); },
     replaceChildren(...nodes) { this.children = [...nodes]; },
     addEventListener(type, listener) { (listeners[type] ||= []).push(listener); },
-    trigger(type) { return Promise.all((listeners[type] || []).map(listener => listener({}))); }
+    trigger(type, event = {}) { return Promise.all((listeners[type] || []).map(listener => listener(event))); }
   };
 }
 
-function setup(kind = 'liquidity', { search = '', clipboard } = {}) {
+function setup(kind = 'liquidity', { search = '', clipboard, abortSupported = true, focusMarkup = 'full', roundTripMarkup = true } = {}) {
   const select = element('select');
   select.value = kind === 'liquidity' ? 'BTC-USD' : '30';
   select.options = (kind === 'liquidity' ? ['BTC-USD', 'ETH-USD'] : ['30', '60', '90']).map(value => ({value}));
@@ -27,6 +30,25 @@ function setup(kind = 'liquidity', { search = '', clipboard } = {}) {
   const shareButton = element('button'), shareStatus = element('p'), shareFallback = element('input');
   shareFallback.hidden = true;
   const output = element('div'), link = element('a');
+  const sizeForm = element('form'), sizeInput = element('input'), sizeSide = element('select');
+  const sizeLabel = element('span'), sizeResult = element('p'), roundTripNote = element('p');
+  roundTripNote.hidden = true;
+  sizeForm.hidden = true;
+  sizeSide.value = 'buy';
+  sizeForm.querySelector = name => ({
+    '#liquidityOrderSize': sizeInput, '#liquiditySizeSide': sizeSide,
+    '[data-size-label]': sizeLabel, '[data-size-result]': sizeResult,
+    '[data-round-trip-note]': roundTripMarkup ? roundTripNote : null
+  }[name] || null);
+  const focusPanel = element('section'), focusSelect = element('select');
+  const focusStatus = element('p'), focusList = element('ol');
+  focusPanel.hidden = true;
+  focusSelect.disabled = true;
+  focusPanel.querySelector = name => ({
+    '#correlationPair': focusSelect,
+    '[data-correlation-focus-status]': focusStatus,
+    '[data-correlation-focus-list]': focusMarkup === 'partial' ? null : focusList
+  }[name] || null);
   link.href = 'https://www.coinbase.com/advanced-trade/spot/BTC-USD';
   const root = {
     dataset: { marketAnalysis: kind },
@@ -35,11 +57,14 @@ function setup(kind = 'liquidity', { search = '', clipboard } = {}) {
         select, button, '[data-analysis-feed-status]': status, '[role=status]': status,
         '[data-analysis-output]': output, '[data-market-source]': link,
         '[data-analysis-share]': shareButton, '[data-analysis-share-status]': shareStatus,
-        '[data-analysis-share-fallback]': shareFallback
+        '[data-analysis-share-fallback]': shareFallback,
+        '[data-liquidity-size]': kind === 'liquidity' ? sizeForm : null,
+        '[data-correlation-focus]': kind === 'correlation' && focusMarkup !== 'old' ? focusPanel : null
       }[name] || null;
     }
   };
-  const calls = [], intervals = [], reports = [];
+  const calls = [], intervals = [], reports = [], timeouts = new Map();
+  let timerId = 0;
   const document = {
     hidden: false,
     querySelector(name) { return name === '[data-market-analysis]' ? root : null; },
@@ -57,9 +82,9 @@ function setup(kind = 'liquidity', { search = '', clipboard } = {}) {
     FynxMonitor: { report(...args) { reports.push(args); } }
   };
   const context = {
-    document, window, AbortController, URL, URLSearchParams, Date, Number,
+    document, window, AbortController: abortSupported ? AbortController : undefined, URL, URLSearchParams, Date, Number,
     setInterval(callback) { intervals.push(callback); return intervals.length; },
-    clearInterval() {}, setTimeout() { return 1; }, clearTimeout() {},
+    clearInterval() {}, setTimeout(callback, ms) { const id=++timerId; timeouts.set(id,{callback,ms}); return id; }, clearTimeout(id) { timeouts.delete(id); },
     fetch(url, options) {
       return new Promise((resolve, reject) => {
         calls.push({ url: String(url), signal: options.signal, resolve, reject });
@@ -67,7 +92,9 @@ function setup(kind = 'liquidity', { search = '', clipboard } = {}) {
     }
   };
   vm.runInNewContext(source, context, { filename: 'market-analytics.js' });
-  return { select, button, status, output, link, shareButton, shareStatus, shareFallback, calls, intervals, reports };
+  return { select, button, status, output, link, shareButton, shareStatus, shareFallback, calls, intervals, reports, timeouts,
+    sizeForm, sizeInput, sizeSide, sizeLabel, sizeResult, roundTripNote, checkSize: () => sizeForm.trigger('submit', { preventDefault(){} }),
+    focusPanel, focusSelect, focusStatus, focusList };
 }
 
 function sample(product = 'BTC-USD') {
@@ -387,6 +414,341 @@ test('both public market research views expose accessible share controls and cur
     assert.match(html, /data-analysis-share>/);
     assert.match(html, /data-analysis-share-status[^>]*role="status"/);
     assert.match(html, /data-analysis-share-fallback[^>]*aria-label=/);
-    assert.ok(html.includes('market-analytics.js?v=20261118-share-view-1'), 'script version is refreshed');
+    const version = name === 'liquidity' ? '20261203-round-trip-spread' : '20261128-correlation-focus-1';
+    assert.ok(html.includes('market-analytics.js?v=' + version), 'script version is refreshed on the affected route');
   }
+});
+
+test('late clipboard denial cannot expose a link for an abandoned market', async () => {
+  let rejectCopy;
+  const h = setup('liquidity', {
+    clipboard: { writeText: () => new Promise((_, reject) => { rejectCopy = reject; }) }
+  });
+  const pending = h.shareButton.trigger('click');
+  assert.equal(h.shareButton.disabled, true);
+  h.select.value = 'ETH-USD';
+  await h.select.trigger('change');
+  rejectCopy(new Error('denied'));
+  await pending;
+  assert.equal(h.shareFallback.hidden, true);
+  assert.equal(h.shareFallback.value, '');
+  assert.equal(h.shareStatus.textContent, '');
+  assert.notEqual(h.shareFallback.focused, true);
+  assert.equal(h.shareButton.disabled, false);
+});
+
+test('late clipboard success does not claim the new correlation window was copied', async () => {
+  let resolveCopy;
+  const h = setup('correlation', {
+    clipboard: { writeText: () => new Promise(resolve => { resolveCopy = resolve; }) }
+  });
+  const pending = h.shareButton.trigger('click');
+  h.select.value = '90';
+  await h.select.trigger('change');
+  resolveCopy();
+  await pending;
+  assert.equal(h.shareStatus.textContent, '');
+  assert.equal(h.shareButton.disabled, false);
+});
+
+test('clipboard writes do not overlap and the next copy uses the current market', async () => {
+  const writes = [];
+  const h = setup('liquidity', {
+    clipboard: { writeText: url => new Promise(resolve => { writes.push({ url, resolve }); }) }
+  });
+  const first = h.shareButton.trigger('click');
+  h.select.value = 'ETH-USD';
+  await h.select.trigger('change');
+  await h.shareButton.trigger('click');
+  assert.equal(writes.length, 1);
+  writes[0].resolve();
+  await first;
+  const next = h.shareButton.trigger('click');
+  assert.equal(writes.length, 2);
+  assert.match(writes[1].url, /product=ETH-USD$/);
+  writes[1].resolve();
+  await next;
+  assert.match(h.shareStatus.textContent, /copied/);
+  assert.equal(h.shareButton.disabled, false);
+});
+
+async function expire(h) {
+  assert.equal(h.timeouts.size, 1);
+  const [id, timer] = [...h.timeouts][0];
+  assert.equal(timer.ms, 20000);
+  h.timeouts.delete(id);
+  timer.callback();
+  await new Promise(resolve => setImmediate(resolve));
+}
+
+test('deadline recovers from a fetch that ignores abort and ignores its late response', async () => {
+  const h=setup(), stalled=h.calls[0];
+  await expire(h);
+  assert.equal(stalled.signal.aborted,true);
+  assert.equal(h.button.disabled,false);
+  assert.match(h.status.textContent,/unavailable/);
+  assert.equal(h.reports[0][2].name,'TimeoutError');
+  h.button.trigger('click');
+  await settle(h.calls[1],sample());
+  const table=h.output.children[0];
+  await settle(stalled,sample());
+  assert.equal(h.output.children[0],table);
+  assert.equal(h.timeouts.size,0);
+});
+
+test('deadline covers a response with stalled JSON and preserves verified data', async () => {
+  const h=setup();
+  await settle(h.calls[0],sample());
+  const table=h.output.children[0];
+  h.button.trigger('click');
+  let finish;
+  h.calls[1].resolve({ok:true,json:()=>new Promise(resolve=>{finish=resolve;})});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(typeof finish,'function');
+  await expire(h);
+  assert.equal(h.output.children[0],table);
+  assert.match(h.status.textContent,/Stale data.*Refresh failed/);
+  assert.equal(h.button.disabled,false);
+  finish(sample());
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(h.output.children[0],table);
+});
+
+test('browsers without AbortController can switch markets and recover from a timeout', async () => {
+  const h=setup('liquidity',{abortSupported:false}), old=h.calls[0];
+  assert.equal(old.signal,undefined);
+  h.select.value='ETH-USD';
+  await h.select.trigger('change');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(h.timeouts.size,1);
+  await expire(h);
+  assert.equal(h.button.disabled,false);
+  await settle(old,sample());
+  assert.equal(h.output.children.length,0);
+  h.button.trigger('click');
+  await settle(h.calls[2],sample('ETH-USD'));
+  assert.match(h.output.children[0].children[0].textContent,/ETH-USD/);
+  assert.equal(h.timeouts.size,0);
+});
+
+
+test('only the free liquidity view enables the hypothetical size check', () => {
+  assert.equal(setup('liquidity').sizeForm.hidden, false);
+  assert.equal(setup('correlation').sizeForm.hidden, true);
+  const html = fs.readFileSync(path.join(__dirname, '../markets/liquidity.html'), 'utf8');
+  assert.match(html, /<form[^>]*data-liquidity-size[^>]*aria-labelledby="liquidity-size-title"/);
+  assert.match(html, /role="status"[^>]*data-size-result/);
+});
+
+test('buy uses best ask size, sell uses best bid size, and neither requests data', async () => {
+  const h = setup();
+  await settle(h.calls[0], sample());
+  h.sizeInput.value = '3.5';
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent, /3.5 BTC fits within the 4 BTC displayed at the best ask.*not a fill estimate/);
+  h.sizeSide.value = 'sell';
+  await h.sizeSide.trigger('change');
+  assert.doesNotMatch(h.sizeResult.textContent, /fits within/);
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent, /3.5 BTC exceeds the 3 BTC displayed at the best bid/);
+  h.sizeInput.value = '3';
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent, /3 BTC fits within the 3 BTC/);
+  assert.equal(h.calls.length, 1);
+});
+
+test('inputs recover from malformed quantities; asset switches clear the previous quantity and result', async () => {
+  const h = setup('liquidity', {search:'?product=ETH-USD'});
+  assert.match(h.sizeLabel.textContent, /ETH/);
+  await settle(h.calls[0], sample('ETH-USD'));
+  for (const bad of ['', '-1', '0', '1e-8', '0.000000001']) {
+    h.sizeInput.value = bad;
+    await h.checkSize();
+    assert.equal(h.sizeInput.attributes.get('aria-invalid'), 'true');
+  }
+  h.sizeInput.value = '.00000001';
+  await h.sizeInput.trigger('input');
+  assert.equal(h.sizeInput.attributes.has('aria-invalid'), false);
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent, /0.00000001 ETH/);
+  h.select.value = 'BTC-USD';
+  await h.select.trigger('change');
+  assert.equal(h.sizeInput.value, '');
+  assert.match(h.sizeLabel.textContent, /BTC/);
+  assert.doesNotMatch(h.sizeResult.textContent, /ETH/);
+});
+
+test('does not compare unavailable or stale snapshots, including after a failed refresh', async () => {
+  const h = setup();
+  h.sizeInput.value = '1';
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent, /No fresh snapshot/);
+  await settle(h.calls[0], {...sample(), observationTime:new Date(Date.now() - 61000).toISOString()});
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent, /No fresh snapshot/);
+  h.button.trigger('click');
+  await settle(h.calls[1], sample());
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent, /fits within/);
+  h.button.trigger('click');
+  await fail(h.calls[2]);
+  assert.match(h.status.textContent, /Refresh failed/);
+  assert.match(h.sizeResult.textContent, /No fresh snapshot/);
+  assert.equal(h.output.children.length, 1);
+});
+
+test('a new snapshot invalidates a prior check without silently reusing the old sizes', async () => {
+  const h = setup();
+  const first = sample();
+  await settle(h.calls[0], first);
+  h.sizeInput.value = '2';
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent, /fits within/);
+  h.button.trigger('click');
+  await settle(h.calls[1], first);
+  assert.match(h.sizeResult.textContent, /fits within/);
+  h.button.trigger('click');
+  await settle(h.calls[2], {...first, askSize:1});
+  assert.match(h.sizeResult.textContent, /snapshot changed/);
+  assert.equal(h.sizeInput.value, '2');
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent, /exceeds the 1 BTC/);
+});
+
+
+function focusFixture(window = 60) {
+  return {
+    ...correlation(window),
+    pairs: ['EURUSD', 'USDCAD', 'GBPUSD', 'AUDUSD', 'EURJPY', 'USDJPY'],
+    matrix: [
+      [1, -0.85, 0.72, 0.0002, 0, null],
+      [-0.85, 1, 0.1, 0.3, 0.4, null],
+      [0.72, 0.1, 1, 0.21, -0.11, null],
+      [0.0002, 0.3, 0.21, 1, 0.2, null],
+      [0, 0.4, -0.11, 0.2, 1, null],
+      [null, null, null, null, null, 1]
+    ]
+  };
+}
+
+test('focus shortlist ranks absolute magnitude, labels signs, and omits self and unavailable peers', async () => {
+  const h = setup('correlation', {search: '?window=60'});
+  assert.equal(h.focusPanel.hidden, false);
+  assert.equal(h.focusSelect.disabled, true);
+  await settle(h.calls[0], focusFixture());
+  assert.equal(h.focusSelect.disabled, false);
+  assert.deepEqual(h.focusSelect.children.map(x => x.value), ['', ...focusFixture().pairs]);
+  h.focusSelect.value = 'EURUSD';
+  await h.focusSelect.trigger('change');
+  assert.deepEqual(h.focusList.children.map(x => x.textContent), ['USDCAD · −0.850', 'GBPUSD · +0.720', 'AUDUSD · +<0.001', 'EURJPY · 0.000']);
+  assert.match(h.focusStatus.textContent, /60 daily returns: 4 measured peers, 1 without a coefficient/);
+  assert.equal(h.output.children.length, 1);
+  assert.equal(h.calls.length, 1);
+  h.focusSelect.value = 'USDJPY';
+  await h.focusSelect.trigger('change');
+  assert.match(h.focusStatus.textContent, /No measured peers for USDJPY/);
+  assert.equal(h.focusList.hidden, true);
+});
+
+test('window changes and outages hide old rankings, but preserve a still-available selected pair', async () => {
+  const h = setup('correlation', {search: '?window=60'});
+  await settle(h.calls[0], focusFixture());
+  h.focusSelect.value = 'EURUSD';
+  await h.focusSelect.trigger('change');
+  assert.equal(h.focusList.hidden, false);
+  h.select.value = '30';
+  h.select.trigger('change');
+  assert.equal(h.focusList.hidden, true);
+  assert.match(h.focusStatus.textContent, /Waiting/);
+  await fail(h.calls[1]);
+  assert.match(h.focusStatus.textContent, /No current matrix/);
+  await h.focusSelect.trigger('change');
+  assert.match(h.focusStatus.textContent, /No current matrix/);
+  h.button.trigger('click');
+  await settle(h.calls[2], focusFixture(30));
+  assert.equal(h.focusSelect.value, 'EURUSD');
+  assert.match(h.focusStatus.textContent, /30 daily returns/);
+  assert.equal(h.focusList.hidden, false);
+  h.button.trigger('click');
+  await fail(h.calls[3]);
+  assert.equal(h.focusList.hidden, true);
+  assert.equal(h.output.children.length, 1, 'existing matrix falls back independently');
+});
+
+test('stale or non-unique pair feeds cannot be ranked', async () => {
+  const h=setup('correlation', {search: '?window=60'});
+  await settle(h.calls[0], {...focusFixture(), stale:true});
+  assert.equal(h.focusSelect.disabled, true);
+  assert.match(h.focusStatus.textContent, /No current matrix/);
+  h.button.trigger('click');
+  const payload=focusFixture();
+  payload.pairs[1]='EURUSD';
+  await settle(h.calls[1], payload);
+  assert.equal(h.focusSelect.disabled, true);
+  assert.match(h.focusStatus.textContent, /does not identify unique pairs/);
+});
+
+test('the current script still renders the original matrix with old or partial panel markup', async () => {
+  for(const focusMarkup of ['old','partial']){
+    const h=setup('correlation',{search:'?window=60',focusMarkup});
+    await settle(h.calls[0], focusFixture());
+    assert.equal(h.output.children.length, 1);
+    assert.match(h.status.textContent, /ECB/);
+    assert.equal(h.focusPanel.hidden, true);
+  }
+});
+
+test('round-trip mode uses both displayed sizes and multiplies top-of-book spread without another request', async () => {
+  const h=setup();
+  assert.equal(h.roundTripNote.hidden,false);
+  assert.deepEqual(h.sizeSide.children.map(o=>o.value),['round-trip']);
+  await settle(h.calls[0],sample());
+  h.sizeSide.value='round-trip';
+  h.sizeInput.value='2.5';
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent,/Spread-only round trip: \$2.50 USD for 2.5 BTC/);
+  h.sizeInput.value='3';
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent,/\$3.00 USD/);
+  h.sizeInput.value='3.00000001';
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent,/exceeds the 3 BTC covered by both quotes/);
+  assert.doesNotMatch(h.sizeResult.textContent,/\$|USD/);
+  assert.equal(h.calls.length,1);
+});
+
+test('round trip distinguishes sub-cent cost from zero and clears on refresh failure or changed quotes', async () => {
+  const h=setup('liquidity',{search:'?product=ETH-USD'});
+  const quote=sample('ETH-USD');
+  await settle(h.calls[0],quote);
+  h.sizeSide.value='round-trip';
+  h.sizeInput.value='0.001';
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent,/less than \$0.01 USD for 0.001 ETH/);
+  h.button.trigger('click');
+  await settle(h.calls[1],{...quote,ask:quote.bid,spread:0,spreadBps:0});
+  assert.match(h.sizeResult.textContent,/snapshot changed/);
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent,/\$0.00 USD/);
+  h.button.trigger('click');
+  await fail(h.calls[2]);
+  assert.match(h.sizeResult.textContent,/No fresh snapshot/);
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent,/No fresh snapshot/);
+});
+
+test('old liquidity markup and correlation never expose the third mode', async () => {
+  const h=setup('liquidity',{roundTripMarkup:false});
+  assert.equal(h.sizeSide.children.length,0);
+  assert.equal(h.roundTripNote.hidden,true);
+  await settle(h.calls[0],sample());
+  h.sizeInput.value='2';
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent,/2 BTC fits within the 4 BTC displayed at the best ask/);
+  h.sizeSide.value='round-trip';
+  await h.checkSize();
+  assert.match(h.sizeResult.textContent,/Choose a supported order side/);
+  const c=setup('correlation');
+  assert.equal(c.sizeSide.children.length,0);
+  assert.equal(c.roundTripNote.hidden,true);
 });

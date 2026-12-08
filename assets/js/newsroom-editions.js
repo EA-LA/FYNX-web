@@ -6,7 +6,7 @@
   ].map(([id,label])=>Object.freeze({id,label})));
   const sections=Object.freeze([
     ['markets','Markets','stocks'],['finance','Finance','finance'],['economics','Economics','economics'],['technology','Technology','technology'],['politics','Politics & Policy','politics'],['industries','Industries','industries'],['energy','Energy','energy'],['world','World','world']
-  ].map(([id,label,category])=>Object.freeze({id,label,category,href:'/news/'+id+'.html'})));
+  ].map(([id,label,category])=>Object.freeze({id,label,category,href:'/news/'+id})));
   const valid=value=>editions.some(x=>x.id===value), key='fynx_news_edition_v1';
   let current='us';
   let requested;
@@ -30,6 +30,17 @@
   }
   root.FynxEdition=Object.freeze({get:()=>current,set,editions,sections});
   document.addEventListener('change',event=>{if(event.target.matches('[data-edition-select]'))set(event.target.value);});
-  root.addEventListener('storage',event=>{if(event.key===key&&valid(event.newValue))set(event.newValue,false);});
+  root.addEventListener('storage',event=>{
+    // Storage.clear() fires with a null key; removeItem() has a null value.
+    if(event.key!==key&&event.key!==null)return;
+    if(valid(event.newValue)){set(event.newValue,false);return;}
+    if(event.newValue===null){
+      // The explicit edition may have changed since initial navigation.
+      // Use the current permalink, not the original page-load parameter.
+      let permalink;
+      try {permalink=new URL(root.location.href).searchParams.get('edition');}catch{}
+      set(valid(permalink)?permalink:'us',false);
+    }
+  });
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});else sync();
 })(window);

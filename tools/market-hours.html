@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261011-discovery"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <style>
@@ -147,6 +147,12 @@
       flex-wrap:wrap;
       justify-content:flex-end;
     }
+    .refresh-control{
+      display:flex; align-items:center; gap:8px;
+      flex-wrap:wrap; min-width:0;
+    }
+    .refresh-status{ color:var(--text); font-size:12px; overflow-wrap:anywhere; }
+    .refresh-status:empty{ flex-basis:0; margin-inline-start:-8px; }
     .pill{
       display:inline-flex; align-items:center; gap:10px;
       padding: 10px 12px;
@@ -348,6 +354,8 @@
       color: var(--muted2);
       font-family: var(--mono);
     }
+    .axis .tick:first-child{ transform:none; }
+    .axis .tick:last-child{ transform:translateX(-100%); }
     .axisLine{
       height: 1px;
       background: var(--border);
@@ -437,6 +445,13 @@
       z-index: 6;
       white-space:nowrap;
     }
+    /* Keep the clock label inside the clipped timeline without moving its marker. */
+    .nowTag{
+      left:clamp(0px, calc(var(--now-position, 0%) - 3em), max(0px, calc(100% - 6em)));
+      width:min(6em, 100%);
+      transform:none;
+      text-align:center;
+    }
     body.dark-mode .nowTag{
       border: 1px solid rgba(255, 255, 255, 0.20);
       background: rgba(0, 0, 0, 0.55);
@@ -464,6 +479,9 @@
     }
     @media (max-width: 640px){
       .row{ grid-template-columns: 1fr; }
+      .cardHead{ flex-direction:column; align-items:stretch; }
+      .cardHead .meta{ justify-content:flex-start; }
+      .cardHead .metaChip{ display:block; max-width:100%; white-space:normal; }
     }
     /* [site-qa] run 65: on phones the Timezone label was hidden behind its picker and the Now clock ran past its box; stack the header. */
     @media (max-width: 640px){
@@ -597,25 +615,27 @@
       font-size: 11px;
       color: var(--text);
     }
+    #fx-overlap{scroll-margin-top:6rem}
+    @media (pointer:coarse){.fx-overlap-jump{display:inline-flex;align-items:center;min-height:44px}}
+    .fx-overlap-fields{
+      border:0; padding:0; margin:1rem 0; min-width:0;
+      display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.8rem;
+    }
+    .fx-overlap-fields label{display:grid;gap:.35rem;min-width:0}
+    .fx-overlap-fields :is(select,input){width:100%;min-width:0;min-height:44px;font:inherit;padding:.55rem;color:inherit;background:var(--panel);border:1px solid var(--border);border-radius:.6rem}
+    .fx-overlap-fields :is(select,input):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+    #fx-overlap-result{margin-top:.8rem;line-height:1.5;min-height:1.5em}
+    #fx-overlap-calendar:disabled{opacity:.6;cursor:not-allowed}
+    @media(max-width:560px){.fx-overlap-fields{grid-template-columns:minmax(0,1fr)}}
   </style>
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-<title>Forex Trading Sessions &amp; Market Hours | FYNX</title>
-<meta name="description" content="Review market session timing and trading hours to plan when to research and monitor financial markets.">
-<meta name="robots" content="index, follow, max-image-preview:large">
-<link rel="canonical" href="https://www.fynxfinanceworld.com/tools/market-hours.html">
-<meta property="og:title" content="Forex Trading Sessions &amp; Market Hours | FYNX">
-<meta property="og:description" content="Review market session timing and trading hours to plan when to research and monitor financial markets.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/tools/market-hours.html">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-resources.png">
-<meta property="og:image:alt" content="FYNX trading calculators, finance lessons and market research">
-<meta name="twitter:card" content="summary_large_image">
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script><!-- discovery-assets:end -->
-<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore.html?category=Tools"},{"@type":"ListItem","position":3,"name":"Forex Trading Sessions & Market Hours","item":"https://www.fynxfinanceworld.com/tools/market-hours.html"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/market-hours.html#webpage","url":"https://www.fynxfinanceworld.com/tools/market-hours.html","name":"Forex Trading Sessions & Market Hours | FYNX","description":"Review market session timing and trading hours to plan when to research and monitor financial markets.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/market-hours.html#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/market-hours.html#tool","url":"https://www.fynxfinanceworld.com/tools/market-hours.html","name":"Forex Trading Sessions & Market Hours","description":"Review market session timing and trading hours to plan when to research and monitor financial markets.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
+
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore?category=Tools"},{"@type":"ListItem","position":3,"name":"Forex Trading Sessions & Market Hours","item":"https://www.fynxfinanceworld.com/tools/market-hours"}]}</script><!-- discovery-schema:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/market-hours#webpage","url":"https://www.fynxfinanceworld.com/tools/market-hours","name":"FYNX Finance World | Forex Trading Sessions & Market Hours","description":"Review market session timing and trading hours to plan when to research and monitor financial markets.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/market-hours#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/market-hours#tool","url":"https://www.fynxfinanceworld.com/tools/market-hours","name":"Forex Trading Sessions & Market Hours","description":"Review market session timing and trading hours to plan when to research and monitor financial markets.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
 <!-- FYNX ADSENSE VERIFICATION START -->
 <script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
@@ -625,10 +645,39 @@
 <link rel="stylesheet" href="/assets/css/terminal-shell.css?v=20261028">
 <link rel="stylesheet" href="/assets/css/terminal-workspace.css?v=20261028">
 <!-- terminal-design:end -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Forex Trading Sessions &amp; Market Hours</title>
+<meta name="description" content="Review market session timing and trading hours to plan when to research and monitor financial markets.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/tools/market-hours">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Forex Trading Sessions &amp; Market Hours">
+<meta property="og:description" content="Review market session timing and trading hours to plan when to research and monitor financial markets.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/tools/market-hours">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-calendar.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-calendar.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Forex Trading Sessions &amp; Market Hours">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Forex Trading Sessions &amp; Market Hours">
+<meta name="twitter:description" content="Review market session timing and trading hours to plan when to research and monitor financial markets.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/tools/market-hours">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-calendar.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Forex Trading Sessions &amp; Market Hours">
+<!-- site-metadata:end -->
 </head>
 <body data-fynx-layout="standalone" data-fynx-section="TOOLS" data-fynx-terminal>
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <div class="bg"></div>
   <div class="grid"></div>
   <div class="orbs">
@@ -636,7 +685,7 @@
   </div>
 
   <div class="wrap">
-<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore.html?category=Tools">Tools</a></nav><div><a href="/explore.html">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
+<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Tools">Tools</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <div class="top">
       <div class="brand">
         <div class="logo" aria-hidden="true"></div>
@@ -655,7 +704,10 @@
           <label>Now</label>
           <div id="clock" class="clock">—</div>
         </div>
-        <button class="btn" id="refreshBtn" type="button" title="Refresh market hours">Refresh</button>
+        <div class="refresh-control">
+          <button class="btn" id="refreshBtn" type="button" title="Refresh market hours">Refresh</button>
+          <span class="refresh-status" id="refreshStatus" role="status" aria-atomic="true"></span>
+        </div>
 
       </div>
     </div>
@@ -665,10 +717,12 @@
         <div class="titleBlock">
           <h2>Market Hours</h2>
           <p id="subtitle">Loading…</p>
+          <p><a class="fx-overlap-jump" href="#fx-overlap">Plan a forex session overlap ↓</a></p>
+          <p>Indicative hours, not a live exchange feed. Holiday exceptions may not be shown. <a href="https://www.nyse.com/trade/hours-calendars">Official NYSE calendar</a> · <a href="/tools/market-holidays">Market Holidays</a></p>
         </div>
         <div class="meta">
-          <div class="metaChip"><span class="dot"></span><span id="liveChip">Live</span></div>
-          <div class="metaChip">Next change: <span id="nextChange">—</span></div>
+          <div class="metaChip"><span id="liveChip">Schedule estimate</span></div>
+          <div class="metaChip">Next scheduled change: <span id="nextChange">—</span></div>
         </div>
       </div>
 
@@ -687,7 +741,7 @@
             <div class="bars" id="bars">
               <div class="gridv"></div>
               <div class="nowLine" id="nowLine" style="left:0%"></div>
-              <div class="nowTag" id="nowTag" style="left:0%">—</div>
+              <div class="nowTag" id="nowTag">—</div>
             </div>
           </div>
 
@@ -717,15 +771,37 @@
 
       <div class="footerHint">
         <div>
-          Accuracy: uses <code>IANA time zones</code> + DST-aware conversion (no hardcoded offsets).
+          Time-zone conversion uses <code>IANA time zones</code>. NYSE uses core equity hours, including the Thanksgiving and Christmas 2026 holiday exceptions; this does not cover extended hours, options, or unscheduled closures.
         </div>
         <div>
-          Tip: if you want this to default to <code>America/Boise</code>, keep it selected in the timezone menu.
+          Your selected timezone is remembered in this browser when storage is available. Select the device timezone to follow your device again.
         </div>
       </div>
     </div>
+  <section class="tool-explainer" id="fx-overlap" aria-labelledby="fx-overlap-title">
+    <div class="discovery-kicker">SESSION PLANNER</div>
+    <h2 id="fx-overlap-title">Find a forex session overlap</h2>
+    <p>Pick two regional sessions and a date in UTC. Results show the hours in both UTC and the display time zone selected above.</p>
+    <form id="fx-overlap-form" aria-describedby="fx-overlap-limits">
+      <fieldset class="fx-overlap-fields" id="fx-overlap-fields" disabled>
+        <legend class="discovery-kicker">Compare sessions</legend>
+        <label for="fx-overlap-first">First session<select id="fx-overlap-first"></select></label>
+        <label for="fx-overlap-second">Second session<select id="fx-overlap-second"></select></label>
+        <label for="fx-overlap-date">Date (UTC)<input id="fx-overlap-date" type="date" min="2000-01-01" max="2100-12-31" required></label>
+      </fieldset>
+      <button class="btn" id="fx-overlap-run" type="submit" disabled>Find overlap</button>
+      <button class="btn" id="fx-overlap-next" type="submit" disabled aria-describedby="fx-overlap-next-note">Find next overlap</button>
+      <p id="fx-overlap-next-note">Search up to 14 UTC days after the selected date for the next modeled overlap.</p>
+    </form>
+    <p id="fx-overlap-result" role="status" aria-live="polite" aria-atomic="true"></p>
+    <p id="fx-overlap-limits">Uses modeled local weekday hours and daylight saving time. It is not a live status check and does not account for holidays, broker schedules, or interruptions.</p>
+    <button class="btn" id="fx-overlap-calendar" type="button" aria-describedby="fx-overlap-calendar-note" disabled>Download overlap (.ics)</button>
+    <p id="fx-overlap-calendar-note">Find an overlap to download its hours as a one-time calendar event. Open the file with your calendar app to import it.</p>
+    <p id="fx-overlap-calendar-status" role="status" aria-atomic="true"></p>
+    <noscript><p>The session planner requires JavaScript.</p></noscript>
+  </section>
   <!-- tool-guide:start --><section class="tool-explainer" aria-labelledby="tool-guide-title"><div class="discovery-kicker">HOW TO USE THIS TOOL</div><h2 id="tool-guide-title">Check sessions in the correct timezone</h2><div class="tool-explainer-grid"><div><h3>Start with your inputs</h3><p>Choose your timezone, identify the venue or currency session, and cross-check holiday exceptions before scheduling work.</p><h3>The calculation or concept</h3><p>Exchange hours and indicative forex sessions are different; holidays and daylight-saving changes affect them.</p></div><div class="tool-example"><h3>Worked example</h3><p>New York and London change daylight-saving time on different dates. Their overlap can shift during the intervening weeks.</p><small>Hypothetical example, not a current quote.</small></div></div><details><summary>Assumptions and limitations</summary><p>A session label does not confirm that a particular instrument is tradable. Broker maintenance and venue interruptions can still apply.</p></details></section><!-- tool-guide:end -->
-<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/market-holidays.html"><strong>Market Holiday Planning Reference</strong><span>Review a partial market holiday planning reference for 2025–2028. Confirm closures and early closing times with the relevant exchange.</span></a><a href="/tools/economic-calendar.html"><strong>Economic Calendar: Releases &amp; Central Bank Events</strong><span>Review scheduled economic releases, inflation data and central bank events with the embedded economic calendar.</span></a><a href="/tools/forex.html"><strong>Forex Trade Planning Calculators</strong><span>Plan a forex trade with links to position sizing and pip value calculators using your account and risk inputs.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/market-holidays"><strong>Market Holiday Planning Reference</strong><span>Review a partial market holiday planning reference for 2025–2028. Confirm closures and early closing times with the relevant exchange.</span></a><a href="/tools/economic-calendar"><strong>Economic Calendar: Releases &amp; Central Bank Events</strong><span>Review scheduled economic releases, inflation data and central bank events with the embedded economic calendar.</span></a><a href="/tools/forex"><strong>Forex Trade Planning Calculators</strong><span>Plan a forex trade with links to position sizing and pip value calculators using your account and risk inputs.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </div>
 
 <script>
@@ -942,7 +1018,7 @@ const MARKETS = {
         open:{h:9, m:30},
         close:{h:16, m:0},
         color:"c4",
-        blurb:"Tech-heavy. Same cash hours as NYSE; high beta names amplify moves."
+        blurb:"Regular weekday cash hours. Check Nasdaq’s official calendar for exceptions."
       }
     ],
     insights: [
@@ -980,6 +1056,7 @@ const MARKETS = {
     sessions: [
       {
         id:"crypto247",
+        continuous:true,
         name:"Cryptocurrency Markets",
         venue:"Crypto",
         tz:"UTC",
@@ -1014,10 +1091,49 @@ const insightHintEl = document.getElementById('insightHint');
 const notesEl = document.getElementById('notes');
 const insightSubEl = document.getElementById('insightSub');
 const refreshBtn = document.getElementById('refreshBtn');
+const refreshStatus = document.getElementById('refreshStatus');
+
+const DEVICE_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+const TZ_STORAGE_KEY = 'fynx.marketHours.timezone';
+const MARKET_STORAGE_KEY = 'fynx.marketHours.market';
+
+function initialTimezone(){
+  try {
+    const saved = localStorage.getItem(TZ_STORAGE_KEY);
+    if (saved) {
+      // Validate against the browser's actual timezone support before rendering.
+      new Intl.DateTimeFormat('en', {timeZone: saved});
+      return saved;
+    }
+  } catch (_) { /* Storage may be blocked or the saved zone unsupported. */ }
+  return DEVICE_TZ;
+}
+
+function rememberTimezone(tz){
+  try {
+    if (tz === DEVICE_TZ) localStorage.removeItem(TZ_STORAGE_KEY);
+    else localStorage.setItem(TZ_STORAGE_KEY, tz);
+  } catch (_) { /* The selection still works without storage. */ }
+}
+
+function initialMarket(){
+  try {
+    const saved = localStorage.getItem(MARKET_STORAGE_KEY);
+    if (saved && Object.prototype.hasOwnProperty.call(MARKETS, saved)) return saved;
+  } catch (_) { /* Storage may be unavailable. */ }
+  return 'forex';
+}
+
+function rememberMarket(market){
+  try {
+    if (market === 'forex') localStorage.removeItem(MARKET_STORAGE_KEY);
+    else localStorage.setItem(MARKET_STORAGE_KEY, market);
+  } catch (_) { /* Market selection still works without storage. */ }
+}
 
 let STATE = {
-  tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-  active: 'forex'
+  tz: initialTimezone(),
+  active: initialMarket()
 };
 
 const COMMON_TZ = [
@@ -1031,12 +1147,13 @@ function buildTZMenu(){
   tzSelect.innerHTML = '';
   const set = new Set(COMMON_TZ);
   set.add(STATE.tz);
+  set.add(DEVICE_TZ);
   const items = Array.from(set);
   items.sort((a,b)=> a.localeCompare(b));
   for(const tz of items){
     const opt = document.createElement('option');
     opt.value = tz;
-    opt.textContent = tz;
+    opt.textContent = tz === DEVICE_TZ ? tz + ' (device)' : tz;
     tzSelect.appendChild(opt);
   }
   tzSelect.value = STATE.tz;
@@ -1051,7 +1168,7 @@ function buildTabs(){
       t.dataset.market = key;
       t.className = 'tab';
       t.textContent = obj.label;
-      t.addEventListener('click', () => { STATE.active = key; renderAll(); });
+      t.addEventListener('click', () => { STATE.active = key; rememberMarket(key); renderAll(); });
       tabsEl.appendChild(t);
     }
   }
@@ -1074,8 +1191,104 @@ function renderAxis(){
   }
 }
 
+/* ---------- NYSE core equities schedule; no other product or venue overrides ---------- */
+const NYSE_TZ = 'America/New_York';
+// https://www.nyse.com/trade/hours-calendars
+const NYSE_CORE_EXCEPTIONS_2026 = {
+  '2026-11-26': {note:'Thanksgiving: closed (ET)'},
+  '2026-11-27': {endHour:13, note:'Early close: 13:00 ET'},
+  '2026-12-24': {endHour:13, note:'Christmas Eve early close: 13:00 ET'},
+  '2026-12-25': {note:'Christmas Day: closed (ET)'}
+};
+const DAY_MS = 86400000;
+
+function scheduleDateMs({year, month, day}){
+  return Date.UTC(year, month - 1, day);
+}
+
+function scheduleWallTime(ymd, hour, minute, tz){
+  const wallMs = scheduleDateMs(ymd) + (hour * 60 + minute) * 60000;
+  let utcMs = wallMs;
+  for(let i = 0; i < 3; i++){
+    const shown = partsInTZ(new Date(utcMs), tz);
+    // Some engines return 24:xx on the already-correct calendar date.
+    const shownMs = scheduleDateMs(shown) + ((shown.hour % 24) * 60 + shown.minute) * 60000;
+    if(shownMs === wallMs) break;
+    utcMs += wallMs - shownMs;
+  }
+  return new Date(utcMs);
+}
+
+function nyseCoreWindow(ymd){
+  const dayMs = scheduleDateMs(ymd);
+  const calendar = new Date(dayMs);
+  const key = calendar.toISOString().slice(0, 10);
+  const exception = NYSE_CORE_EXCEPTIONS_2026[key];
+  if(exception && exception.endHour === undefined) return {note:exception.note};
+  if([0, 6].includes(calendar.getUTCDay())) return {note:'Weekend: closed (ET)'};
+  return {
+    start: scheduleWallTime(ymd, 9, 30, NYSE_TZ),
+    end: scheduleWallTime(ymd, exception?.endHour ?? 16, 0, NYSE_TZ),
+    note: exception?.note ?? 'Core equities: regular hours (ET)'
+  };
+}
+
+function scheduledIntervalsForDisplayDay(now, displayTZ, venueTZ, windowForDay){
+  const day = ymdInTZ(now, displayTZ);
+  const start = scheduleWallTime(day, 0, 0, displayTZ);
+  const end = scheduleWallTime(addDaysYMD(day, 1), 0, 0, displayTZ);
+  const first = ymdInTZ(start, venueTZ);
+  const lastMs = scheduleDateMs(ymdInTZ(new Date(end.getTime() - 1), venueTZ));
+  const intervals = [];
+  for(let offset = 0; scheduleDateMs(addDaysYMD(first, offset)) <= lastMs; offset++){
+    const window = windowForDay(addDaysYMD(first, offset));
+    if(!window.start) continue;
+    const left = Math.max(start, window.start);
+    const right = Math.min(end, window.end);
+    if(right <= left) continue;
+    const displayMinute = ms => {
+      const p = partsInTZ(new Date(ms), displayTZ);
+      return (p.hour % 24) * 60 + p.minute;
+    };
+    intervals.push({startMin: displayMinute(left), endMin: right === end.getTime() ? 1440 : displayMinute(right)});
+  }
+  return intervals;
+}
+
+function nextScheduledEvent(now, displayTZ, venueTZ, windowForDay){
+  const venueDay = ymdInTZ(now, venueTZ);
+  const displayDay = scheduleDateMs(ymdInTZ(now, displayTZ));
+  for(let i = 0; i < 7; i++){
+    const window = windowForDay(addDaysYMD(venueDay, i));
+    if(!window.start || window.end <= now) continue;
+    const opens = window.start > now;
+    const date = opens ? window.start : window.end;
+    const p = partsInTZ(date, displayTZ);
+    return {
+      inDays: (scheduleDateMs(p) - displayDay) / DAY_MS,
+      atMin: (p.hour % 24) * 60 + p.minute,
+      atMs: date.getTime(),
+      kind: opens ? 'opens' : 'closes'
+    };
+  }
+  return null;
+}
+
+const isForexSession = session => MARKETS.forex.sessions.includes(session);
+function forexWindow(session, ymd){
+  const day = new Date(scheduleDateMs(ymd)).getUTCDay();
+  // Match the overlap planner: these are typical venue-local weekday windows, not live or holiday-adjusted.
+  if(day === 0 || day === 6) return {};
+  return {
+    start: scheduleWallTime(ymd, session.open.h, session.open.m, session.tz),
+    end: scheduleWallTime(ymd, session.close.h, session.close.m, session.tz)
+  };
+}
+
 /* ---------- Session calculations ---------- */
 function sessionIntervalsForDisplayDay(session, displayTZ, baseDate){
+  if(session.id === "nyse") return scheduledIntervalsForDisplayDay(baseDate, displayTZ, NYSE_TZ, nyseCoreWindow);
+  if(isForexSession(session)) return scheduledIntervalsForDisplayDay(baseDate, displayTZ, session.tz, day => forexWindow(session, day));
   const ymd = ymdInTZ(baseDate, displayTZ);
 
   const startWall = {year: ymd.year, month: ymd.month, day: ymd.day, hour: session.open.h, minute: session.open.m, second:0};
@@ -1129,6 +1342,15 @@ function breakIntervalsForDisplayDay(session, displayTZ, baseDate){
 }
 
 function isOpenNow(session, displayTZ, now){
+  if(session.continuous) return {state:"continuous", next:null};
+  if(session.id === "nyse"){
+    const {start, end} = nyseCoreWindow(ymdInTZ(now, NYSE_TZ));
+    return {state: start && now >= start && now < end ? "open" : "closed", next: nextScheduledEvent(now, displayTZ, NYSE_TZ, nyseCoreWindow)};
+  }
+  if(isForexSession(session)){
+    const {start, end} = forexWindow(session, ymdInTZ(now, session.tz));
+    return {state: start && now >= start && now < end ? "open" : "closed", next: nextEventForSession(session, displayTZ, now)};
+  }
   const ints = sessionIntervalsForDisplayDay(session, displayTZ, now);
   if(!ints.length) return {state:'closed', next: null};
   const nowMin = minutesSinceMidnightInTZ(now, displayTZ);
@@ -1146,6 +1368,9 @@ function isOpenNow(session, displayTZ, now){
 }
 
 function nextEventForSession(session, displayTZ, now){
+  if(session.continuous) return null;
+  if(session.id === "nyse") return nextScheduledEvent(now, displayTZ, NYSE_TZ, nyseCoreWindow);
+  if(isForexSession(session)) return nextScheduledEvent(now, displayTZ, session.tz, day => forexWindow(session, day));
   const todayInts = sessionIntervalsForDisplayDay(session, displayTZ, now);
   const todayBreaks = breakIntervalsForDisplayDay(session, displayTZ, now);
   const nowMin = minutesSinceMidnightInTZ(now, displayTZ);
@@ -1195,6 +1420,7 @@ function computeNextGlobalChange(activeKey, displayTZ, now){
   if(!events.length) return null;
 
   events.sort((a,b)=>{
+    if(a.atMs != null && b.atMs != null) return a.atMs - b.atMs;
     const ta = a.atMin + a.inDays*1440;
     const tb = b.atMin + b.inDays*1440;
     return ta - tb;
@@ -1219,7 +1445,7 @@ function renderBars(activeKey, displayTZ, now){
   const nowMin = minutesSinceMidnightInTZ(now, displayTZ);
   const nowPct = clamp(nowMin/1440*100, 0, 100);
   nowLineEl.style.left = nowPct + '%';
-  nowTagEl.style.left = nowPct + '%';
+  nowTagEl.style.setProperty('--now-position', nowPct + '%');
   nowTagEl.textContent = fmtTime(now, displayTZ);
 
   const laneH = 20;
@@ -1278,7 +1504,10 @@ function renderList(activeKey, displayTZ, now){
     if(s.close.h===24 && s.open.h===0){
       openStr = '00:00';
       closeStr = '24:00';
-    } else if(ints.length){
+    } else if(s.id === "nyse" && ints.length){
+      openStr = minutesToHM(ints[0].startMin);
+      closeStr = minutesToHM(ints[ints.length - 1].endMin);
+    } else if(ints.length && !isForexSession(s)){
       const ymd = ymdInTZ(now, displayTZ);
       const openUtc = zonedWallTimeToUtcDate({year: ymd.year, month: ymd.month, day: ymd.day, hour:s.open.h, minute:s.open.m, second:0}, s.tz);
       let closeUtc = zonedWallTimeToUtcDate({year: ymd.year, month: ymd.month, day: ymd.day, hour:s.close.h, minute:s.close.m, second:0}, s.tz);
@@ -1304,8 +1533,8 @@ function renderList(activeKey, displayTZ, now){
     nm.textContent = s.name;
 
     const badge = document.createElement('div');
-    badge.className = 'badge ' + (status.state === 'open' ? 'open' : status.state === 'break' ? 'break' : 'closed');
-    badge.textContent = status.state.toUpperCase();
+    badge.className = 'badge ' + (status.state === 'open' || status.state === 'continuous' ? 'open' : status.state === 'break' ? 'break' : 'closed');
+    badge.textContent = status.state === 'continuous' ? '24/7 SCHEDULE' : status.state.toUpperCase();
 
     top.appendChild(nm);
     top.appendChild(badge);
@@ -1319,14 +1548,14 @@ function renderList(activeKey, displayTZ, now){
       kv.appendChild(b); kv.appendChild(d);
     };
 
-    addKV('LOCAL', `${openStr} → ${closeStr}`);
+    addKV('LOCAL', isForexSession(s) && ints.length ? ints.map(i => `${minutesToHM(i.startMin)} → ${minutesToHM(i.endMin)}`).join(' · ') : `${openStr} → ${closeStr}`);
     addKV('EXCHANGE', `${s.tz}`);
 
-    let nextTxt = '—';
+    let nextTxt = s.continuous ? 'No scheduled close in this model' : '—';
     const nx = status.next;
     if(nx){
       const whenMin = nx.atMin + nx.inDays*1440;
-      const deltaMin = Math.max(0, whenMin - nowMin);
+      const deltaMin = Math.max(0, nx.atMs == null ? whenMin - nowMin : (nx.atMs - now.getTime()) / 60000);
       const h = Math.floor(deltaMin/60);
       const m = Math.floor(deltaMin%60);
       nextTxt = `${nx.kind} in ${h}h ${m}m`;
@@ -1365,7 +1594,10 @@ function renderList(activeKey, displayTZ, now){
       const kv2 = document.createElement('div');
       kv2.className = 'kv';
       const title = document.createElement('b'); title.textContent = 'MODE';
-      const val = document.createElement('div'); val.textContent = 'Continuous session (no break)';
+      const val = document.createElement('div');
+      val.textContent = s.continuous ? 'Typical spot schedule; venue maintenance may vary.'
+        : s.id === 'nyse' ? nyseCoreWindow(ymdInTZ(now, NYSE_TZ)).note
+        : isForexSession(s) ? 'Venue weekday model. Not holiday-adjusted.' : 'Continuous session (no break)';
       kv2.appendChild(title); kv2.appendChild(val);
       right.appendChild(kv2);
     }
@@ -1398,23 +1630,23 @@ function renderInsights(activeKey, displayTZ, now){
 }
 
 function renderSubtitle(displayTZ, now){
-  subtitleEl.textContent = `${humanDay(now, displayTZ)} • ${displayTZ} • Live`;
+  subtitleEl.textContent = `${humanDay(now, displayTZ)} • ${displayTZ} • Indicative schedule`;
   dayLabelEl.textContent = humanDay(now, displayTZ);
 }
 
 function renderNextChange(activeKey, displayTZ, now){
   const ev = computeNextGlobalChange(activeKey, displayTZ, now);
   if(!ev){
-    nextChangeEl.textContent = '—';
+    nextChangeEl.textContent = MARKETS[activeKey].sessions.every(s => s.continuous) ? 'None in the typical spot schedule' : '—';
     return;
   }
   const whenMin = ev.atMin + ev.inDays*1440;
   const nowMin = minutesSinceMidnightInTZ(now, displayTZ);
-  const delta = Math.max(0, whenMin - nowMin);
+  const delta = Math.max(0, ev.atMs == null ? whenMin - nowMin : (ev.atMs - now.getTime()) / 60000);
   const h = Math.floor(delta/60);
   const m = Math.floor(delta%60);
   const at = minutesToHM(ev.atMin);
-  const daySuffix = ev.inDays ? ' tomorrow' : ' today';
+  const daySuffix = ev.inDays > 1 ? ' in ' + ev.inDays + ' days' : ev.inDays ? ' tomorrow' : ' today';
   nextChangeEl.textContent = `${ev.session.venue} ${ev.kind} in ${h}h ${m}m (${at}${daySuffix})`;
 }
 
@@ -1447,9 +1679,19 @@ renderAll();
 
 tzSelect.addEventListener('change', ()=>{
   STATE.tz = tzSelect.value;
+  rememberTimezone(STATE.tz);
+  tickClock();
   renderAll();
 });
 refreshBtn.addEventListener('click', ()=>{
+  tickClock();
+  renderAll();
+  refreshStatus.textContent = `Schedule refreshed at ${fmtTime(new Date(), STATE.tz)} (${STATE.tz}).`;
+});
+
+// Timers may be throttled while this tab is hidden. Refresh immediately on return.
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState !== 'visible') return;
   tickClock();
   renderAll();
 });
@@ -1458,6 +1700,7 @@ setInterval(tickClock, 15000);
 setInterval(tickMain, 30000);
 </script>
 
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<script src="/assets/js/fx-session-overlap.js?v=20261205-submit-1"></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
 const core = require('../assets/js/terminal/builder-core.js');
+const {ASSETS, ASSET_VERSIONS, VERSION} = require('./build-release-assets.cjs');
 
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -161,27 +162,48 @@ test('an unknown private slot blanks one cell and a bad slot drops only a corrup
   }
 });
 
+function expectTerminalPin(html, asset, expected = ASSET_VERSIONS[asset]) {
+  const label = asset + ': Terminal must use its explicit release pin';
+  assert.match(expected || '', /^\d{8}-[a-z0-9-]+$/, label);
+  assert.equal(expected, ASSET_VERSIONS[asset], label);
+  assert.ok(ASSETS.includes(asset), label);
+  const origin = 'https://www.fynxfinanceworld.com';
+  const scripts = [...html.matchAll(/<script\b[^>]*\ssrc="([^"]+)"/g)]
+    .map(([, src]) => new URL(src, origin + '/terminal.html'))
+    .filter(url => url.origin === origin && url.pathname === '/' + asset);
+  assert.equal(scripts.length, 1, label);
+  assert.deepEqual(scripts[0].searchParams.getAll('v'), [expected], label);
+}
+
+test('Terminal release pins reject stale, unpinned, or duplicate script references', () => {
+  const asset = 'assets/js/terminal/app.js';
+  const pin = ASSET_VERSIONS[asset];
+  const ref = version => '<script src="/' + asset + version + '"></script>';
+  assert.doesNotThrow(() => expectTerminalPin(ref('?v=' + pin), asset));
+  for (const html of [ref('?v=older'), ref(''), ref('?v=' + pin + '&v=older'), ref('?v=' + pin).repeat(2)]) {
+    assert.throws(() => expectTerminalPin(html, asset), /explicit release pin/);
+  }
+  assert.throws(() => expectTerminalPin(ref('?v=20200101-unregistered'), asset, '20200101-unregistered'), /explicit release pin/);
+});
+
 test('terminal page wires the builder without replacing desks, panels, or shortcuts', () => {
   const html = read('terminal.html');
   const app = read('assets/js/terminal/app.js');
   const pages = read('assets/js/terminal/pages.js');
   const builder = read('assets/js/terminal/builder.js');
   const rules = read('backend/rules/firestore.rules');
-  const release = read('scripts/build-release-assets.cjs');
   assert.match(html, /id="fx-build"/);
   assert.match(html, /assets\/vendor\/codemirror\/codemirror\.js\?v=20261117-builder-4/);
   assert.match(html, /assets\/vendor\/codemirror\/javascript\.js\?v=20261117-builder-4/);
   assert.match(html, /assets\/vendor\/codemirror\/searchcursor\.js\?v=20261117-builder-4/);
-  assert.match(html, /assets\/css\/terminal-builder\.css\?v=20261117-builder-4/);
-  assert.match(html, /assets\/js\/terminal\/builder-core\.js\?v=20261117-builder-4/);
-  assert.match(html, /assets\/js\/terminal\/builder\.js\?v=20261117-builder-4/);
+  assert.match(html, /assets\/css\/terminal-builder\.css\?v=20261119-builder-5/);
+  assert.match(html, /assets\/js\/terminal\/builder-core\.js\?v=20261126-tick-1/);
+  assert.ok(html.includes('assets/js/terminal/builder.js?v=' + (ASSET_VERSIONS['assets/js/terminal/builder.js'] || VERSION)));
   assert.doesNotMatch(html, /cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net\/npm\/codemirror|unpkg\.com\/codemirror/);
   assert.ok(html.indexOf('codemirror.js') < html.indexOf('builder-core.js'));
   assert.ok(html.indexOf('builder.js') < html.indexOf('terminal/app.js'));
-  assert.match(html, /assets\/js\/terminal\/app\.js\?v=20261119-news-map-1/);
-  assert.match(html, /assets\/js\/terminal\/pages\.js\?v=20261117-builder-2/);
-  assert.match(release, /'assets\/js\/terminal\/app\.js':'20261119-news-map-1'/);
-  assert.match(release, /'assets\/js\/terminal\/pages\.js':'20261117-builder-2'/);
+  expectTerminalPin(html, 'assets/js/terminal/app.js');
+  expectTerminalPin(html, 'assets/js/terminal/pages.js');
   const buildAt = app.indexOf("verb === 'BUILD'");
   const symbolAt = app.indexOf('if (/^[A-Za-z0-9.\\-=^&]{1,24}$/.test(cmd.trim()))');
   assert.ok(buildAt > 0 && symbolAt > buildAt);
@@ -191,7 +213,7 @@ test('terminal page wires the builder without replacing desks, panels, or shortc
   for (const id of ['mkts', 'focus', 'heat', 'fin', 'story', 'intel', 'top', 'desks', 'cb', 'curve', 'vix', 'bias', 'edge', 'pos', 'eco', 'corr', 'tools', 'movers', 'xa', 'idx', 'sess', 'earn', 'opt', 'optlist', 'chain', 'active', 'term', 'rates', 'gov', 'books', 'range', 'perf', 'official', 'squote', 'srisk', 'snews', 'cmp']) {
     assert.match(app, new RegExp('\\b' + id + ':'));
   }
-  assert.match(app, /for \(const plug of window\.FynxTerminalPlugins \|\| \[\]\) \{ try \{ plug\(CORE, PG\); \} catch/);
+  assert.match(app, /for \(const plug of window\.FynxTerminalPlugins \|\| \[\]\) \{[\s\S]{0,120}try \{ plug\(CORE, PG\); \} catch/);
   assert.match(app, /window\.FynxBuilderSweep\?\.\(\)/);
   assert.match(pages, /\['BUILD', 'Open FYNX Builder:/);
   assert.match(builder, /stopAllFrames\(\);\s*clearInstalls\(T\)/);
@@ -252,3 +274,49 @@ test('syntax checks parse without running, and account merge keeps only this bro
   assert.deepEqual(kept.projects.map(project => project.id), [otherId]);
 });
 
+
+test('guest Builder tabs link their panels and keep one keyboard tab stop', t => {
+  const {JSDOM} = require('jsdom');
+  const {window:w} = new JSDOM('<!doctype html><body class="fx-terminal"><main id="fx-page-body"></main></body>', {
+    url:'https://www.fynxfinanceworld.com/terminal.html#builder', runScripts:'outside-only'
+  });
+  t.after(() => w.close());
+  w.FynxBuilderCore = core;
+  w.requestAnimationFrame = () => 0; // This tab test does not run the preview or connect to storage.
+  w.eval(read('assets/js/terminal/builder.js'));
+  const pages = {}, doc = w.document;
+  w.FynxTerminalPlugins[0]({S:{deskKey:'all', quotes:{}}}, {add:(name,label,render)=>pages[name]=render, setHead(){}});
+  pages.builder(doc.getElementById('fx-page-body'));
+  const list = doc.querySelector('.fxb-tabs'), tabs = [...list.querySelectorAll('[role=tab]')];
+  assert.equal(list.getAttribute('aria-label'),'Builder views');
+  assert.deepEqual(tabs.map(tab=>tab.textContent),['Preview','Versions','Guide & SDK']);
+
+  function selected(index) {
+    tabs.forEach((tab,i) => {
+      const on = i === index, panel = doc.getElementById(tab.getAttribute('aria-controls'));
+      assert.ok(panel, 'tab points to a real panel');
+      assert.equal(tab.getAttribute('aria-selected'),String(on));
+      assert.equal(tab.tabIndex,on?0:-1);
+      assert.equal(panel.getAttribute('role'),'tabpanel');
+      assert.equal(panel.getAttribute('aria-labelledby'),tab.id);
+      assert.equal(panel.hidden,!on);
+      assert.equal(panel.tabIndex,0);
+    });
+  }
+  function send(key, modifiers={}) {
+    const event = new w.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true,...modifiers});
+    doc.activeElement.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+  selected(0); tabs[0].focus();
+  for (const [key,index] of [['ArrowRight',1],['End',2],['ArrowRight',0],['ArrowLeft',2],['Home',0]]) {
+    assert.equal(send(key),true,key+' suppresses default scrolling');
+    assert.equal(doc.activeElement,tabs[index],key+' moves focus');
+    selected(index);
+  }
+  assert.equal(send('Tab'),false);
+  assert.equal(send('ArrowDown'),false);
+  assert.equal(send('ArrowLeft',{altKey:true}),false,'browser Back shortcut stays native');
+  tabs[2].click();
+  selected(2);
+});

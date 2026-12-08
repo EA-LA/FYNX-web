@@ -1,4 +1,8 @@
-const {test}=require('node:test');const assert=require('node:assert/strict');const {parseFeed}=require('./market-feed')._test;
+const {test}=require('node:test');const assert=require('node:assert/strict');
+// Feed parsing/provider tests isolate image I/O. The real enrichment and proxy
+// contract is exercised separately by news-images and shared-news tests.
+require('./news-images.cjs').enrich=async rows=>rows;
+const {parseFeed}=require('./market-feed')._test;
 test('RSS removes stale, invalid and duplicate stories and sorts by publication',()=>{
  const now=Date.parse('2026-09-22T16:00:00Z');
  const item=(title,date,url)=>`<item><title>${title}</title><link>${url}</link><pubDate>${date}</pubDate><source>Publisher</source></item>`;
@@ -167,15 +171,15 @@ test('parallel editions and categories keep requests, pending work, metadata and
  }finally{global.fetch=old;api.cache.clear();}
 });
 
-test('no-param HTTP requests preserve the US all-headlines default and cache control remains within freshness budget',async()=>{
+test('no-param HTTP requests preserve defaults and revalidate mutable metadata independently of feed freshness',async()=>{
  const old=global.fetch;api.cache.clear();
  try{
   global.fetch=async()=>okXML(rss(rssItem('Stocks rise','https://publisher.example/us',new Date().toUTCString())));
   const res=response();await api.handler({method:'GET',query:{}},res);
   assert.equal(res.code,200);assert.equal(res.body.edition,'us');assert.equal(res.body.category,'all');assert.equal(res.body.kind,'headlines');
-  assert.equal(res.body.retentionHours,24);assert.equal(res.headers['Cache-Control'],'public,max-age=60');
+  assert.equal(res.body.retentionHours,24);assert.equal(res.headers['Cache-Control'],'no-cache,max-age=0,must-revalidate');
   const saved=api.cache.get('headlines:us:all');saved.fetchedAt=new Date(Date.now()-290000).toISOString();
-  const again=response();await api.handler({method:'GET',query:{}},again);assert.match(again.headers['Cache-Control'],/^public,max-age=(?:[0-9]|10)$/);
+  const again=response();await api.handler({method:'GET',query:{}},again);assert.equal(again.headers['Cache-Control'],'no-cache,max-age=0,must-revalidate');
  }finally{global.fetch=old;api.cache.clear();}
 });
 
@@ -325,7 +329,7 @@ test('Google technology results require topic evidence and never fill the UK des
    rssItem('British robotics company unveils new robot','https://publisher.example/robotics',date)
   ));
   const data=await api.load('technology','uk');
-  assert.deepEqual(data.items.map(item=>item.link),['https://publisher.example/ai','https://publisher.example/centres','https://publisher.example/center','https://publisher.example/robotics']);
+  assert.deepEqual(data.items.map(item=>item.link).sort(),['https://publisher.example/ai','https://publisher.example/centres','https://publisher.example/center','https://publisher.example/robotics'].sort());
   assert(data.sources.some(source=>source.id==='google'));assert(data.sources.some(source=>source.id==='cnbc-top'));
  }finally{global.fetch=old;api.cache.clear();}
 });

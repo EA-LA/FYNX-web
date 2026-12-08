@@ -3,7 +3,21 @@
 (function(root){
   'use strict';
   const ENDPOINT=/^(localhost|127\.0\.0\.1)$/.test(root.location?.hostname||'')?'/api/market-feed':'https://us-central1-fynx-c7a28.cloudfunctions.net/webMarketFeed';
-  const FRESH_MS=300000, MAX_WAIT_MS=6500, HEADLINE_CACHE_MS=86400000, RELEASE_CACHE_MS=7*86400000;
+  // Fast path: the same feed through FYNX's Vercel CDN, which answers at once from its last good copy while it
+  // refreshes in the background. The Cloud Function stays the fallback (and the only path on localhost).
+  const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(root.location?.hostname||'');
+  const PROXY=LOCAL?null:/(^|\.)vercel\.app$/.test(root.location?.hostname||'')?'/fn/feed.js':'https://fynxfinanceworld.vercel.app/fn/feed.js';
+  const PROXY_WAIT_MS=9000;
+  // Words that place an all-markets story on a desk, used only when a desk has nothing of its own.
+  const DESK_WORDS={forex:/\b(dollar|euro|yen|sterling|pound|currenc\w*|forex|FX|yuan|franc|peso|rupee)\b/i,crypto:/\b(bitcoin|crypto\w*|ether(eum)?|stablecoins?|blockchain|solana|XRP|tokens?|Coinbase|Binance)\b/i,
+    stocks:/\b(stocks?|shares|equit\w+|Nasdaq|S&P|Dow|earnings|IPO|Wall Street)\b/i,macro:/\b(inflation|GDP|jobs|payrolls|unemployment|Fed|ECB|central bank|rates?|yields?|recession|economy)\b/i,
+    commodities:/\b(oil|crude|gold|silver|copper|wheat|corn|gas|commodit\w+|OPEC|metals?)\b/i,world:/\b(war|China|Russia|Ukraine|Iran|Israel|India|Europe|summit|sanctions?|global|world)\b/i,
+    finance:/\b(banks?|lending|credit|bonds?|yields?|Treasur\w+|Fed|ECB|BOE|BOJ|central bank|rates?|insur\w+|asset manag\w+)\b/i,economics:/\b(econom\w+|GDP|jobs|payrolls|unemployment|inflation|tariffs?|trade|wages|growth|recession|consumer)\b/i,
+    technology:/\b(AI|artificial intelligence|chips?|semiconductor\w*|Nvidia|software|tech\w*|Apple|Microsoft|Alphabet|Google|Amazon|Meta|Tesla|OpenAI|Anthropic|cyber|robot\w*|quantum)\b/i,
+    politics:/\b(Trump|president|election|Congress|Senate|House|government|minister|parliament|policy|court|lawmakers?|White House|administration)\b/i,
+    industries:/\b(airlines?|autos?|carmakers?|retail\w*|shipping|steel|mining|pharma\w*|drug\w*|factor(y|ies)|manufactur\w+|merger|acquisition|deal|SpaceX|Boeing|Delta)\b/i,
+    energy:/\b(oil|crude|OPEC|natural gas|LNG|energy|power|electric\w*|solar|wind|nuclear|pipeline|refiner\w*|utilit\w+|coal)\b/i,analysis:/\b(analysis|outlook|explainer|what to expect|why|how)\b/i};
+  const FRESH_MS=300000, MAX_WAIT_MS=55000, HEADLINE_CACHE_MS=86400000, RELEASE_CACHE_MS=7*86400000;
   const categories=['all','forex','crypto','stocks','macro','commodities','world','finance','economics','technology','politics','industries','energy','analysis'];
   const editionCodes=['global','us','uk','canada','europe','asia','india','middle-east','africa','latin-america','japan','australia'];
   function editionID(value){const id=value||root.FynxEdition?.get()||'us';if(!editionCodes.includes(id))throw new Error('Unknown edition');return id;}
@@ -55,7 +69,7 @@
   [publishers,institutions,officialSources,topics,categories].forEach(deepFreeze);
   function safeURL(value,hosts){
     try{const url=new URL(String(value||''));if(url.protocol!=='https:'||url.username||url.password||(url.port&&url.port!=='443'))return null;
-      const host=url.hostname.toLowerCase();if(!host.includes('.')||host==='localhost'||host.endsWith('.local')||host.endsWith('.localhost')||/^\d{1,3}(\.\d{1,3}){3}$/.test(host)||host.includes(':')||(hosts&&!hosts.includes(host)))return null;
+      const host=url.hostname.toLowerCase();if(!host.includes('.')||host==='localhost'||host.endsWith('.local')||host.endsWith('.localhost')||host.endsWith('.internal')||url.href.length>4096||/^\d{1,3}(\.\d{1,3}){3}$/.test(host)||host.includes(':')||(hosts&&!hosts.includes(host)))return null;
       url.hash='';return url.href;
     }catch{return null;}
   }
@@ -86,25 +100,43 @@
     const licenseURL=rawLicenseURL.replace('https://www.creativecommons.org/','https://creativecommons.org/').replace(/\/?$/,'/');
     return {url,sourceURL,licenseURL,credit,license,source:clean(image.source),alt:clean(image.alt)||'Source-provided image'};
   }
-  function article(row,official,category,now,edition){
+  function article(row,official,category,now,edition,canonical=false){
     if(!row||typeof row!=='object')return null;
     const feed=official?officialSources.find(source=>source.id===row.sourceId):null;
     if(official&&(!feed||!sourcesFor(edition).includes(feed)))return null;
     if(row.edition&&row.edition!==edition)return null;
-    const title=clean(row.title),url=safeURL(row.link||row.url,feed?.hosts),time=Date.parse(row.pubDate||row.publishedAt);
-    if(!title||!url||!Number.isFinite(time)||time>now+300000||now-time>(official?720:retention(category))*3600000)return null;
-    const publishedAt=new Date(time).toISOString(),source=feed?.name||clean(row.source)||'Market news';
-    return {id:(feed?.id||'headline')+'|'+url,title,url,link:url,publishedAt,pubDate:publishedAt,source,sourceId:feed?.id||clean(row.sourceId),edition,category:official?'official':category,kind:official?'official-release':category==='analysis'?'analysis':'headline',image:normalizeImage(row.image),via:row.via==='Google News'||new URL(url).hostname==='news.google.com'?'Google News':null,description:'',articleId:/^[a-f0-9]{64}$/.test(row.articleId||'')?row.articleId:null,readerUrl:typeof row.readerUrl==='string'?row.readerUrl:null,reader:row.reader&&typeof row.reader==='object'?row.reader:null,priorityScore:Number.isFinite(row.priorityScore)?Math.max(0,Math.min(1000,row.priorityScore)):0,rank:Number.isSafeInteger(row.rank)&&row.rank>0&&row.rank<1000?row.rank:1000};
+    const nonempty=value=>typeof value==='string'&&value.length>0;
+    const title=canonical?row.title:clean(row.title),url=canonical?row.url:safeURL(row.link||row.url,feed?.hosts),rawDate=canonical?row.publishedAt:row.pubDate||row.publishedAt,time=Date.parse(rawDate);
+    if(!nonempty(title)||!safeURL(url,feed?.hosts)||!Number.isFinite(time)||time>now+300000||(canonical?now-time>=(official?720:168)*3600000:now-time>(official?720:retention(category))*3600000))return null;
+    if(canonical){
+      const has=key=>Object.prototype.hasOwnProperty.call(row,key);
+      const dimension=value=>value===null||(Number.isSafeInteger(value)&&value>0&&value<=20000);
+      if(typeof row.url!=='string'||row.url.length>4096||!/^[a-f0-9]{64}$/.test(row.id||'')||!nonempty(row.source)||row.source.length>180||title.length>2000||!nonempty(row.category)||row.category.length>100||typeof row.summary!=='string'||row.summary.length>2500||typeof rawDate!=='string'||
+        !has('imageUrl')||!(row.imageUrl===null||(typeof row.imageUrl==='string'&&safeURL(row.imageUrl)))||
+        !has('imageWidth')||!has('imageHeight')||!dimension(row.imageWidth)||!dimension(row.imageHeight)||
+        (row.imageCheckedAt!=null&&(typeof row.imageCheckedAt!=='string'||!Number.isFinite(Date.parse(row.imageCheckedAt))||Date.parse(row.imageCheckedAt)<=0||Date.parse(row.imageCheckedAt)>now+300000)))return null;
+    }
+    if(row.imageKind==='illustrative'){
+      try{const image=new URL(row.imageUrl),photographer=new URL(row.imagePhotographerURL),provider=new URL(row.imageProviderURL);if(row.imageProvider!=='unsplash'||image.protocol!=='https:'||image.hostname!=='images.unsplash.com'||!image.searchParams.get('ixid')||![photographer,provider].every(u=>u.protocol==='https:'&&u.hostname==='unsplash.com'&&!u.username&&!u.password&&!u.port)||typeof row.imageCredit!=='string'||!row.imageCredit||row.imageCredit.length>180)return null;}catch{return null;}
+    }
+    const publishedAt=canonical?row.publishedAt:new Date(time).toISOString(),source=canonical?row.source:feed?.name||clean(row.source)||'Market news';
+    const shared=canonical?{schemaVersion:2,imageUrl:row.imageUrl,imageWidth:row.imageWidth,imageHeight:row.imageHeight,summary:row.summary,imageOrigin:row.imageOrigin??null,imageStatus:row.imageStatus??null,imageCheckedAt:row.imageCheckedAt??null,...Object.fromEntries(['imageError','imageKind','imageProvider','imageCredit','imagePhotographerURL','imageProviderURL','editorialType','sourceFetchedAt','sourceCached'].filter(key=>row[key]!==undefined).map(key=>[key,row[key]]))}:{};
+    return {...shared,id:canonical?row.id:(feed?.id||'headline')+'|'+url,title,url,link:url,publishedAt,pubDate:publishedAt,source,sourceId:feed?.id||clean(row.sourceId),edition,category:canonical?row.category:official?'official':category,kind:official?'official-release':category==='analysis'?'analysis':'headline',image:normalizeImage(row.image),via:row.via==='Google News'||new URL(url).hostname==='news.google.com'?'Google News':null,description:'',articleId:canonical?row.id:/^[a-f0-9]{64}$/.test(row.articleId||'')?row.articleId:null,readerUrl:typeof row.readerUrl==='string'?row.readerUrl:null,reader:row.reader&&typeof row.reader==='object'?row.reader:null,priorityScore:Number.isFinite(row.priorityScore)?Math.max(0,Math.min(1000,row.priorityScore)):0,rank:Number.isSafeInteger(row.rank)&&row.rank>0&&row.rank<1000?row.rank:1000};
   }
   function normalize(data,official,category,now=Date.now(),edition=editionID()){
     if(!data||typeof data!=='object'||!Array.isArray(data.items)||data.items.length>500)throw new Error('Invalid feed response');
+    const canonical=data.schemaVersion===2;
+    if(canonical&&(typeof data.stale!=='boolean'||typeof data.fetchedAt!=='string'))throw new Error('Invalid canonical status');
     if((data.edition&&data.edition!==edition)||(!data.edition&&edition!=='us')||(data.category&&data.category!==(official?'all':category)))throw new Error('Feed edition or category mismatch');
     if(official&&data.kind!=='official-releases')throw new Error('Official release service unavailable');
     const fetchedAt=validTime(data.fetchedAt,now);
     if((!official||data.items.length)&&!fetchedAt)throw new Error('Missing retrieval date');
-    const maxAge=official?RELEASE_CACHE_MS:HEADLINE_CACHE_MS;
-    if(fetchedAt&&now-Date.parse(fetchedAt)>maxAge)throw new Error('Feed cache expired');
-    const seen=new Set(),items=data.items.flatMap(row=>{const item=article(row,official,category,now,edition);if(!item||seen.has(item.id))return [];seen.add(item.id);return [item];}).sort((a,b)=>official?Date.parse(b.publishedAt)-Date.parse(a.publishedAt):a.rank-b.rank||b.priorityScore-a.priorityScore||Date.parse(b.publishedAt)-Date.parse(a.publishedAt)).slice(0,official?150:60);
+    const maxAge=official||canonical?RELEASE_CACHE_MS:HEADLINE_CACHE_MS;
+    if(fetchedAt&&now-Date.parse(fetchedAt)>=maxAge)throw new Error('Feed cache expired');
+    if(canonical&&data.items.length>200)throw new Error('Canonical snapshot is too large');
+    const seen=new Set(),validated=data.items.flatMap(row=>{const item=article(row,official,category,now,edition,canonical);if(!item||seen.has(item.id)){if(canonical)throw new Error('Invalid canonical snapshot');return [];}seen.add(item.id);return [item];});
+    // Version 2 is one ordered snapshot shared with native. Do not rank it again.
+    const items=canonical?validated:validated.sort((a,b)=>official?Date.parse(b.publishedAt)-Date.parse(a.publishedAt):a.rank-b.rank||b.priorityScore-a.priorityScore||Date.parse(b.publishedAt)-Date.parse(a.publishedAt)).slice(0,official?150:60);
     if(data.items.length&&!items.length)throw new Error('No valid feed records');
     const rawSources=Array.isArray(data.sources)?data.sources:[];
     const sourceState=(raw,id,name)=>({id,name,status:['fresh','cached','unavailable'].includes(raw?.status)?raw.status:'unavailable',fetchedAt:validTime(raw?.fetchedAt,now)&&now-Date.parse(raw.fetchedAt)<=maxAge?validTime(raw.fetchedAt,now):null,message:clean(raw?.message)});
@@ -112,7 +144,7 @@
     if(official&&items.some(item=>!sources.some(source=>source.id===item.sourceId&&source.status!=='unavailable'&&source.fetchedAt)))throw new Error('Official source retrieval state missing');
     const available=official?sources.some(source=>source.status!=='unavailable'&&source.fetchedAt):true;
     const stale=data.stale===true||sources.some(source=>source.status!=='fresh');
-    return {edition,category:official?'all':category,retentionHours:official?720:retention(category),kind:official?'official-releases':'headlines',items,fetchedAt,publishedAt:items[0]?.publishedAt||null,status:available?'fresh':'unavailable',stale,sources,message:available?(stale?'Some sources could not be refreshed; publication dates and saved states are shown.':'Updated from the sources below.'):'Official feeds are unavailable. Open their source websites below.'};
+    return {...(canonical?{schemaVersion:2,section:data.section||'today'}:{}),edition,category:official?'all':category,retentionHours:official?720:retention(category),kind:official?'official-releases':'headlines',items,fetchedAt,publishedAt:items[0]?.publishedAt||null,status:available?'fresh':'unavailable',stale,sources,message:available?(stale?'Some sources could not be refreshed; publication dates and saved states are shown.':'Updated from the sources below.'):'Official feeds are unavailable. Open their source websites below.'};
   }
   function mergeOfficialCache(value,cached){
     if(!cached)return value;
@@ -126,13 +158,13 @@
     const available=states.filter(source=>source.status!=='unavailable'&&source.fetchedAt);
     return {...value,items,sources:states,status:available.length?(states.every(source=>source.status!=='fresh')?'cached':'fresh'):'unavailable',stale:states.some(source=>source.status!=='fresh'),fetchedAt:available.length?new Date(Math.min(...available.map(source=>Date.parse(source.fetchedAt)))).toISOString():null,publishedAt:items[0]?.publishedAt||null,message:states.some(source=>source.status==='cached')?'Some official sources could not be refreshed. Dated saved releases remain available.':value.message};
   }
-  const cacheKey=(official,category,edition)=>'fynx_market_intelligence_v3_'+edition+'_'+(official?'official':category);
+  const cacheKey=(official,category,edition)=>'fynx_market_intelligence_v4_'+edition+'_'+(official?'official':category);
   function readCache(official,category,edition=editionID()){
     try{
       const raw=root.localStorage.getItem(cacheKey(official,category,edition));
       if(!raw||raw.length>1500000)return null;
       const value=normalize(JSON.parse(raw),official,category,Date.now(),edition),age=Date.now()-Date.parse(value.fetchedAt);
-      if(!Number.isFinite(age)||age>(official?RELEASE_CACHE_MS:HEADLINE_CACHE_MS))return null;
+      if(!Number.isFinite(age)||age>=(official||value.schemaVersion===2?RELEASE_CACHE_MS:HEADLINE_CACHE_MS))return null;
       if(age<FRESH_MS&&!value.stale)return value;
       return {...value,status:'cached',stale:true,message:'Showing dated saved coverage while sources refresh.',sources:value.sources.map(source=>({...source,status:source.status==='unavailable'?'unavailable':'cached'}))};
     }catch{return null;}
@@ -150,19 +182,44 @@
       const raw=await response.text();if(raw.length>1500000)throw new Error('Feed too large');return JSON.parse(raw);
     })(),timeout]);}finally{clearTimeout(timer);}
   }
+  // A desk is never shown empty. With nothing of its own it borrows real, dated stories: first matching stories
+  // from this edition's all-markets feed, then the Global edition's, then the latest all-markets stories.
+  // Borrowed results are not cached under the desk, so the desk's own stories replace them on the next check.
+  async function borrow(value,category,edition){
+    if(value.items.length)return value;
+    const sources=[];
+    if(category!=='all')sources.push(()=>load(false,'all',{edition}));
+    if(edition!=='global')sources.push(()=>load(false,category,{edition:'global'}),()=>load(false,'all',{edition:'global'}));
+    for(const next of sources){
+      let other;try{other=await next();}catch{other=null;}
+      const items=(other?.items||[]).filter(item=>item.kind!=='official-release');if(!items.length)continue;
+      const words=DESK_WORDS[category],own=items.filter(item=>item.category===category||(words&&words.test(item.title||'')));
+      const picked=(own.length>=3||category==='all'?own.length?own:items:[...own,...items.filter(item=>!own.includes(item))]).slice(0,30).map(item=>item.edition&&item.edition!==edition?{...item,edition}:item);
+      return {...value,...(other.schemaVersion===2?{schemaVersion:2}:{}),items:picked,fetchedAt:other.fetchedAt,publishedAt:picked[0]?.publishedAt||null,status:other.status==='unavailable'?'cached':other.status,stale:true,borrowed:true,
+        message:'Showing the latest related market coverage while this desk refreshes.'};
+    }
+    return value;
+  }
   async function load(official,category,options={}){
     if(!categories.includes(category))throw new Error('Unknown news category');
     const edition=editionID(options.edition),key=cacheKey(official,category,edition),cached=readCache(official,category,edition);
     if(!options.force&&cached&&Date.now()-Date.parse(cached.fetchedAt)<FRESH_MS)return cached;
     if(pending.has(key))return pending.get(key);
-    const timeoutMs=Number.isFinite(options.timeoutMs)?Math.max(100,Math.min(MAX_WAIT_MS,options.timeoutMs)):MAX_WAIT_MS;
+    // Canonical image selection may finish after older callers' 6.5s budget.
+    // A deliberately sub-second override remains available for bounded failure checks.
+    const timeoutMs=Number.isFinite(options.timeoutMs)&&options.timeoutMs<1000?Math.max(100,options.timeoutMs):official?6500:MAX_WAIT_MS;
     const task=(async()=>{
-      try{const url=ENDPOINT+'?'+new URLSearchParams({edition,category:official?'all':category,...(official?{kind:'releases'}:{})});let value=normalize(await request(url,timeoutMs),official,category,Date.now(),edition);
+      try{const url=ENDPOINT+'?'+new URLSearchParams({edition,category:official?'all':category,...(official?{kind:'releases'}:{section:'today',limit:'50'})});
+        let raw=null;
+        if(PROXY)try{raw=await request(PROXY+'?'+new URLSearchParams({kind:'news',edition,category:official?'all':category,...(official?{releases:'1'}:{})}),Math.min(timeoutMs,PROXY_WAIT_MS));}catch{raw=null;}
+        let value=null;if(raw)try{value=normalize(raw,official,category,Date.now(),edition);}catch{value=null;}
+        if(!value)value=normalize(await request(url,timeoutMs),official,category,Date.now(),edition);
         if(official)value=mergeOfficialCache(value,cached);
         if(official&&value.status==='unavailable'&&cached)return {...cached,message:'Official feeds could not be refreshed. Showing dated saved releases.'};
-        if(value.fetchedAt)saveCache(value,official,category,edition);root.FYNXNewsReaderData?.remember(value.items);return value;
+        if(value.fetchedAt)saveCache(value,official,category,edition);root.FYNXNewsReaderData?.remember(value.items);return official?value:await borrow(value,category,edition);
       }catch{
-        if(cached)return {...cached,status:'cached',stale:true,sources:cached.sources.map(source=>({...source,status:source.status==='unavailable'?'unavailable':'cached'})),message:'Refresh unavailable. Showing dated saved '+(official?'releases':'headlines')+'.'};
+        if(cached){const saved={...cached,status:'cached',stale:true,sources:cached.sources.map(source=>({...source,status:source.status==='unavailable'?'unavailable':'cached'})),message:'Showing the latest saved '+(official?'releases':'headlines')+'.'};return official?saved:await borrow(saved,category,edition);}
+        if(!official){const lent=await borrow({edition,category,kind:'headlines',items:[],fetchedAt:null,publishedAt:null,status:'unavailable',stale:true,sources:[],message:''},category,edition);if(lent.items.length)return lent;}
         return {edition,category:official?'all':category,kind:official?'official-releases':'headlines',items:[],fetchedAt:null,publishedAt:null,status:'unavailable',stale:true,message:official?'Official feeds are temporarily unavailable. Their original websites remain available below.':'Headlines could not be refreshed. Try again or open an official publisher below.',sources:official?sourcesFor(edition).map(source=>({id:source.id,name:source.name,status:'unavailable',fetchedAt:null,message:'Open the official source'})):[]};
       }finally{pending.delete(key);}
     })();pending.set(key,task);return task;

@@ -94,7 +94,7 @@
     title.before(layout);
     main.append(title, settings);
     aside.append(appearance);
-    const pro = document.querySelector('a[href="/pro.html"]');
+    const pro = document.querySelector('a[href="/pro"]');
     if (pro) {
       const promo = copyLink(pro, 'Pro tools & plans', 'terminal-pro-link');
       promo.prepend(el('span', '', 'FYNX / PRO'));
@@ -129,7 +129,7 @@
     const calculator = hero?.querySelector('.quick-calc');
     if (!intro || !calculator) return;
     calculator.prepend(sectionTitle('Basic calculator', 'Arithmetic & %'));
-    const source = document.querySelector('#toolsGrid a[href="/tools/position-size.html"]');
+    const source = document.querySelector('#toolsGrid a[href="/tools/position-size"]');
     if (source) {
       const sizing = el('section', 'terminal-position-sizing');
       const heading = sectionTitle('Position sizing');
@@ -226,9 +226,9 @@
   function enhance() {
     const body = document.body;
     if (!body?.hasAttribute('data-fynx-terminal') || body.hasAttribute('data-terminal-page')) return;
-    const path = location.pathname.split('/').pop() || 'index.html';
-    const routes = { 'journal.html': 'journal', 'trader-journal.html': 'journal', 'calculator.html': 'calculator', 'learn.html': 'learn', 'calendar.html': 'calendar', 'profile.html': 'profile', 'pro.html': 'pro', 'index.html': 'landing' };
-    const page = body.classList.contains('research-page') ? 'research' : routes[path];
+    const path = (location.pathname.split('/').pop() || 'index').replace(/\.html$/, '');
+    const routes = { 'journal': 'journal', 'trader-journal': 'journal', 'calculator': 'calculator', 'learn': 'learn', 'calendar': 'calendar', 'profile': 'profile', 'pro': 'pro', 'index': 'landing' };
+    const page = body.classList.contains('research-page') ? 'research' : (routes[path] || routes[path + '.html'] || (path === 'index' ? 'landing' : null));
     if (!page) return;
     body.dataset.terminalPage = page;
     const actions = { learn: learn, research: research, profile: profile, calendar: calendar, calculator: calculator, pro: pro };

@@ -28,26 +28,63 @@
       if (frame.dataset.src) { frame.src = frame.dataset.src; delete frame.dataset.src; }
       open.href = frame.getAttribute('src');
       panel._selected = frame;
+      frame._resizeEmbeddedFallback?.();
       if(navigate) routeFor(panel, frame);
     }
     frames.forEach(frame => {
       const button = document.createElement('button');
       button.type = 'button'; button.textContent = frame.title;
       button.addEventListener('click', () => select(frame, true)); toolbar.append(button);
+      let releaseEmbedded = () => {};
       frame.addEventListener('load', () => {
+        // A frame can navigate or reload without being removed. Release the old
+        // document's observer and click handler before touching the new one.
+        releaseEmbedded();
+        releaseEmbedded = () => {};
         try {
           const doc = frame.contentDocument;
           if (!doc || new URL(frame.src).origin !== location.origin) return;
           doc.documentElement.classList.add('fynx-embedded');
           const style = doc.createElement('style');
           style.textContent = `html.fynx-embedded body{height:auto!important;min-height:0!important}html.fynx-embedded body>header,html.fynx-embedded .theme-utility{display:none!important}html.fynx-embedded body>main,html.fynx-embedded body>.wrap{width:100%!important;max-width:none!important;padding:24px!important;margin:0!important}html.fynx-embedded .hero{padding:0 0 20px!important;min-height:0!important}html.fynx-embedded .hero h1{font-size:30px!important}html.fynx-embedded .clock-wrap,html.fynx-embedded .hero-badges,html.fynx-embedded .hero-stats,html.fynx-embedded .hero-right{display:none!important}html.fynx-embedded .content{grid-template-columns:minmax(0,1fr)!important}html.fynx-embedded .side-panel{display:none!important}`;
+          let active = true;
+          let resizeObserver;
+          const resize = () => {
+            if (!active) return;
+            const height = Math.ceil(doc.body.getBoundingClientRect().height);
+            if (height > 0) frame.style.height = `${height + 4}px`;
+          };
+          const forwardLink = event => {
+            // Only forward ordinary same-tab navigation. Let the browser handle
+            // modified clicks, downloads, named targets and in-page anchors.
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
+                event.ctrlKey || event.shiftKey || event.altKey) return;
+            const link = event.target.closest?.('a[href]');
+            if (!link || link.hasAttribute('download') ||
+                (link.target && link.target.toLowerCase() !== '_self') ||
+                link.getAttribute('href').startsWith('#')) return;
+            event.preventDefault();
+            window.location.href = link.href;
+          };
+          releaseEmbedded = () => {
+            active = false;
+            frame._resizeEmbeddedFallback = null;
+            if (resizeObserver) resizeObserver.disconnect();
+            doc.removeEventListener('click', forwardLink);
+            style.remove();
+          };
           doc.head.append(style);
-          const resize = () => { const height = Math.ceil(doc.body.getBoundingClientRect().height); if(height > 0) frame.style.height = `${height + 4}px`; };
-          new ResizeObserver(resize).observe(doc.body); resize();
-          doc.addEventListener('click', event => {
-            const link = event.target.closest('a[href]');
-            if (link && link.target !== '_blank' && !link.getAttribute('href').startsWith('#')) { event.preventDefault(); window.location.href = link.href; }
-          });
+          resize();
+          // Older Safari/WebViews may lack ResizeObserver. Keep initial sizing and
+          // same-origin link handling available even in that case.
+          if (typeof ResizeObserver === 'function') {
+            resizeObserver = new ResizeObserver(resize);
+            resizeObserver.observe(doc.body);
+          } else {
+            // Re-measure after tab activation or viewport changes in older WebViews.
+            frame._resizeEmbeddedFallback = resize;
+          }
+          doc.addEventListener('click', forwardLink);
         } catch (_) { /* Cross-origin providers control their own layout. */ }
       });
     });
@@ -58,7 +95,10 @@
   }
   panels.forEach(prepare);
   function loadActive() {
-    panels.filter(panel => panel.classList.contains('active')).forEach(panel => panel._activate?.());
+    panels.filter(panel => panel.classList.contains('active')).forEach(panel => {
+      panel._activate?.();
+      panel._selected?._resizeEmbeddedFallback?.();
+    });
     document.querySelectorAll('[role=tab]').forEach(tab => {tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1;});
   }
   const observer = new MutationObserver(loadActive);
@@ -86,6 +126,9 @@
     loadActive(); const panel=panels.find(p=>p.classList.contains('active'));
     if(panel && (panel._selected || panel.querySelector('[data-news-intelligence]')))routeFor(panel,panel._selected);
   }));
+  window.addEventListener('resize', () => {
+    panels.filter(panel => panel.classList.contains('active')).forEach(panel => panel._selected?._resizeEmbeddedFallback?.());
+  });
   window.addEventListener('popstate',restoreRoute);
   restoreRoute();
 })();

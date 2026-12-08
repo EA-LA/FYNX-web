@@ -3,11 +3,13 @@
 // would say "Connecting to your workspace…" forever. This script explains what happened and offers a retry.
 (function () {
   'use strict';
-  var WAIT_MS = 12000;
+  var WAIT_MS = 15000;
   function stuck() {
     var n = document.getElementById('notice');
     var auth = document.getElementById('auth-panel');
     var app = document.getElementById('app');
+    // Once the workspace module has loaded, it reports its own progress and errors.
+    if (window.__fynxWorkspaceReady) return false;
     return n && /^Connecting/.test(n.textContent) && auth && auth.hidden && app && app.hidden;
   }
   function explain(reason) {

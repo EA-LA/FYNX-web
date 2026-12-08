@@ -1,6 +1,6 @@
-import {save as saveAccountState,requireSync,accountData,subscribe} from '../account-sync.js?v=20261115-intelligence-1';
-import { safeNotificationUrl } from '../safe-content.js?v=20260928-audit2';
-import { app } from "../../../auth/firebase.js";
+import {save as saveAccountState,saveMany as saveManyAccountState,requireSync,accountData,subscribe} from '../account-sync.js?v=20261206-clean-urls-1';
+import { safeNotificationUrl } from '../safe-content.js?v=20261206-clean-urls-1';
+import { app } from "../../../auth/firebase.js?v=20261206-clean-urls-1";
 import {
   addDoc,
   collection,
@@ -27,7 +27,9 @@ export const NOTIFICATION_CATEGORY = {
   ECONOMIC_CALENDAR: "economic_calendar",
   ACCOUNT_SECURITY: "account_security",
   PLATFORM_UPDATES: "platform_updates",
-  BILLING_CHALLENGES: "billing_challenges"
+  BILLING_CHALLENGES: "billing_challenges",
+  // Terminal alerts for markets the member follows (moves, news, earnings, events, price rules).
+  MARKET_ALERTS: "market_alerts"
 };
 
 export const PRIORITY = {
@@ -54,6 +56,7 @@ export const DEFAULT_NOTIFICATION_PREFERENCES = {
   accountSecurity: true,
   platformUpdates: true,
   billingChallenges: false,
+  marketAlerts: true,
   soundEnabled: false,
   quietHours: { enabled: false, start: "22:00", end: "07:00", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" },
   digestMode: "realtime",
@@ -66,7 +69,9 @@ const DEDUPE_WINDOWS_MS = {
   breaking_news: 60 * 60 * 1000,
   economic_calendar: 15 * 60 * 1000,
   account_security: 2 * 60 * 1000,
-  platform_updates: 6 * 60 * 60 * 1000
+  platform_updates: 6 * 60 * 60 * 1000,
+  // Market alert keys already carry the day (and direction or story), so one alert per key and day.
+  market_alerts: 36 * 60 * 60 * 1000
 };
 
 function notificationCollection(uid) {
@@ -140,13 +145,25 @@ export class NotificationRepository {
     });
   }
 
+  // Read state lives in the account's notificationState records (shared with the apps). Writing one only when it
+  // changes keeps that collection small: it is capped per account, so rewriting old, already-read items used to
+  // fill it up.
   async markRead(uid, id, read = true) {
-    await requireSync(uid);await saveAccountState('notificationState',id,{read,readAt:read?Date.now():null});
+    await requireSync(uid);
+    if (Boolean(accountData('notificationState',id)?.read) === Boolean(read)) return;
+    await saveAccountState('notificationState',id,{read,readAt:read?Date.now():null});
   }
 
-  async markAllRead(uid) {
-    const snap = await getDocs(query(notificationCollection(uid), where("read", "==", false), where("archived", "==", false)));
-    for(const doc of snap.docs)await this.markRead(uid,doc.id,true);
+  async markAllRead(uid, ids = null) {
+    await requireSync(uid);
+    let list = Array.isArray(ids) ? ids : null;
+    if (!list) {
+      const snap = await getDocs(query(notificationCollection(uid), orderBy("timestamp", "desc"), limit(200)));
+      list = snap.docs.map(d => d.id);
+    }
+    const todo = [...new Set(list)].filter(id => typeof id === "string" && id && !accountData('notificationState',id)?.read && !accountData('notificationState',id)?.archived);
+    const at = Date.now();
+    for (let i = 0; i < todo.length; i += 50) await saveManyAccountState(todo.slice(i, i + 50).map(id => ({domain: 'notificationState', id, data: {read: true, readAt: at}})));
   }
   async dismiss(uid,id){await requireSync(uid);await saveAccountState('notificationState',id,{archived:true,dismissed:true,dismissedAt:Date.now()});}
 
@@ -186,10 +203,14 @@ export class BrowserNotificationAdapter {
     const notif = new Notification(payload.title || "FYNX", {
       body: payload.message || "",
       tag: payload.dedupeKey || `fynx-${Date.now()}`,
-      data: { sourceUrl: payload.sourceUrl || "notifications.html" }
+      data: { sourceUrl: payload.sourceUrl || "notifications" }
     });
     notif.onclick = () => {
-      const link = safeNotificationUrl(payload.sourceUrl) || new URL("notifications.html", location.href).href;
+      // FYNX destinations (a Terminal market, a FYNX article) open as they are; an outside story opens as FYNX's own
+      // summary of it, not the publisher's site.
+      let own = null; try { const u = new URL(payload.sourceUrl || "", location.href); if (u.origin === location.origin) own = u; } catch {}
+      if (own && /^\/terminal(\.html)?$/.test(own.pathname) && /^\/terminal(\.html)?$/.test(location.pathname)) { window.focus(); window.dispatchEvent(new CustomEvent("fynx:notification-open", {detail: {url: own.href}})); notif.close(); return; }
+      const source = own ? null : safeNotificationUrl(payload.sourceUrl), link = own ? own.href : source ? new URL("/news/article?url=" + encodeURIComponent(source), location.href).href : new URL("notifications", location.href).href;
       window.open(link, "_blank", "noopener");
     };
     return true;
@@ -232,6 +253,7 @@ export class NotificationRulesEngine {
   async shouldCreate(uid, payload) {
     const prefs = await this.preferenceManager.get(uid);
     if (!prefs.inAppEnabled && payload.priority !== PRIORITY.CRITICAL) return { ok: false, prefs };
+    if (payload.category === NOTIFICATION_CATEGORY.MARKET_ALERTS && prefs.marketAlerts === false) return { ok: false, prefs };
 
     const recentBurst = await this.repository.countRecent(uid, 60 * 1000);
     if (recentBurst > 12 && ![PRIORITY.HIGH, PRIORITY.CRITICAL].includes(payload.priority)) return { ok: false, prefs };
@@ -258,16 +280,18 @@ export class NotificationRulesEngine {
     if (!isBreaking && !prefs.breakingNews) return { created: false, reason: "news-disabled" };
 
     const dedupeKey = story.dedupeKey || `${story.source || "news"}:${story.link || story.title || "story"}`;
+    const external = typeof story.link === "string" && story.link.startsWith("https://") ? story.link : "";
+    const sourceUrl = external ? "/news/article?url=" + encodeURIComponent(external) : (story.sourceUrl || "/notifications");
     return this.emit(uid, {
       type: isBreaking ? "news.breaking" : "news.market",
       category: isBreaking ? NOTIFICATION_CATEGORY.BREAKING_NEWS : NOTIFICATION_CATEGORY.MARKET_NEWS,
       title: story.title || "Market update",
       message: story.description || "New market story detected.",
       source: story.source || "Market feed",
-      sourceUrl: story.link || "news.html",
+      sourceUrl,
       priority: isBreaking ? PRIORITY.HIGH : PRIORITY.MEDIUM,
       metadata: { publishedAt: story.pubDate || null },
-      deliveryChannels: [CHANNELS.IN_APP, CHANNELS.BROWSER],
+      deliveryChannels: [CHANNELS.IN_APP, CHANNELS.BROWSER, CHANNELS.PUSH],
       dedupeKey
     });
   }
@@ -282,7 +306,7 @@ export class NotificationRulesEngine {
       title: event.title || "High-impact event",
       message: event.message || `Economic event is ${phase}.`,
       source: event.source || "Economic calendar",
-      sourceUrl: event.sourceUrl || "calendar.html",
+      sourceUrl: event.sourceUrl || "calendar",
       priority: event.impact === "high" ? PRIORITY.HIGH : PRIORITY.MEDIUM,
       metadata: { eventId: event.id || null, impact: event.impact || "high", phase },
       deliveryChannels: [CHANNELS.IN_APP, CHANNELS.BROWSER],
@@ -300,7 +324,7 @@ export class NotificationRulesEngine {
       title: alert.title || "Security alert",
       message: alert.message || "Security activity detected on your account.",
       source: alert.source || "Account security",
-      sourceUrl: alert.sourceUrl || "security.html",
+      sourceUrl: alert.sourceUrl || "security",
       priority: alert.priority || PRIORITY.CRITICAL,
       metadata: alert.metadata || {},
       deliveryChannels: [CHANNELS.IN_APP, CHANNELS.BROWSER, CHANNELS.EMAIL],
@@ -318,7 +342,7 @@ export class NotificationRulesEngine {
       title: update.title || "Platform update",
       message: update.message || "New product update available.",
       source: update.source || "FYNX",
-      sourceUrl: update.sourceUrl || "notifications.html",
+      sourceUrl: update.sourceUrl || "notifications",
       priority: update.priority || PRIORITY.MEDIUM,
       metadata: update.metadata || {},
       deliveryChannels: [CHANNELS.IN_APP, CHANNELS.BROWSER],

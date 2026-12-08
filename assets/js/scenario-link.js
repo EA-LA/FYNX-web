@@ -20,6 +20,7 @@
       .filter(Boolean);
     if (!fields.length) return;
     var run = document.getElementById(btn.getAttribute('data-scenario-run') || '');
+    var blankZero = btn.getAttribute('data-scenario-blank-zero');
 
     var status = document.createElement('p');
     status.className = 'scenario-link-status';
@@ -48,7 +49,13 @@
       var out = new URLSearchParams();
       fields.forEach(function (el) {
         var value = String(el.value).trim();
-        if (isValid(el, value)) out.set(el.id, value);
+        if (el.tagName !== 'SELECT' && btn.getAttribute('data-scenario-decimal-input') === 'true' && window.FynxDecimalInput) {
+          if (el.id === btn.getAttribute('data-scenario-percent-field')) value = value.replace(/%$/, '').trim();
+          value = window.FynxDecimalInput.normalize(value);
+        }
+        // An opted-in numeric field treats a genuine blank as zero, even if older links omitted it.
+        if (value === '' && el.id === blankZero && el.type === 'number' && !el.validity.badInput) value = '0';
+        if (value !== null && isValid(el, value)) out.set(el.id, value);
       });
       return window.location.origin + window.location.pathname + '?' + out.toString();
     }

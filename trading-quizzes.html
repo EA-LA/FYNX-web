@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261011-discovery"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <style>
@@ -84,6 +84,7 @@
       border-radius:999px; border:1px solid var(--line-strong); font-weight:700; font-size:.94rem;
       transition:.2s ease; background:transparent; color:var(--text); cursor:pointer;
     }
+    #practiceMissedBtn[hidden]{display:none}
     .btn.primary{background:var(--text); color:var(--bg); border-color:transparent}
     .btn:hover{transform:translateY(-1px)}
     .stats{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px}
@@ -102,7 +103,7 @@
     .card h3{margin:0 0 8px; font-size:1.12rem; letter-spacing:-.03em}
     .card p{margin:0; color:var(--text-soft); font-size:.95rem}
     .category-card{cursor:pointer; transition:.18s ease; position:relative; overflow:hidden; width:100%; color:var(--text); font:inherit; text-align:left; appearance:none}
-    .category-card:focus-visible,.option:focus-visible{outline:2px solid var(--text); outline-offset:3px}
+    .category-card:focus-visible,.option:focus-visible,.quiz-focus-heading:focus-visible{outline:2px solid var(--text); outline-offset:3px}
     .category-title{display:block; margin:0 0 8px; font-size:1.12rem; font-weight:700; letter-spacing:-.03em}
     .category-description{display:block; color:var(--text-soft); font-size:.95rem}
     .category-card:hover{transform:translateY(-2px)}
@@ -112,6 +113,7 @@
       padding:7px 10px; border-radius:999px; background:var(--text); color:var(--bg);
     }
     .category-count{display:block; margin-top:10px; color:var(--muted); font-size:.88rem}
+    .quiz-focus-heading{scroll-margin-top:24px}
     .quiz-shell{display:none}
     .quiz-shell.active{display:block}
     .progress-row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px}
@@ -121,6 +123,8 @@
     .question-card{padding:22px}
     .question-card h3{font-size:1.3rem; line-height:1.35; margin:0 0 18px}
     .options{display:grid; gap:12px}
+    .question-card .required-answer-hint{margin:0 0 12px;padding:8px 12px;border-inline-start:3px solid currentColor;color:var(--text);line-height:1.5}
+    .required-answer-hint[hidden]{display:none}
     .option{
       text-align:left; width:100%; padding:16px 16px; border-radius:16px; border:1px solid var(--line);
       background:var(--panel-strong); color:var(--text); font:inherit; cursor:pointer; transition:.18s ease;
@@ -133,6 +137,11 @@
     .result-stat{padding:16px; border-radius:18px; border:1px solid var(--line); background:var(--panel-strong)}
     .result-stat strong{display:block; font-size:1.2rem; margin-bottom:6px}
     .review-list{display:grid; gap:14px}
+    .review-filter{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;margin:0 0 14px}
+    .review-filter label{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+    .review-filter input{inline-size:18px;block-size:18px;accent-color:currentColor}
+    .review-filter input:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+    .review-filter[hidden],.review-card[hidden]{display:none}
     .review-card{padding:18px; border-radius:20px; border:1px solid var(--line); background:var(--panel-strong)}
     .review-card.good{border-color:rgba(113, 113, 113, .35)}
     .review-card.bad{border-color:rgba(117, 117, 117, .35)}
@@ -163,40 +172,59 @@
   </style>
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-<title>Finance &amp; Forex Trading Quizzes and Knowledge Tests | FYNX</title>
-<meta name="description" content="Test your finance knowledge with forex, stocks, crypto, bonds, futures and options quizzes. Practice trading concepts and review explanations for each answer.">
-<meta name="robots" content="index, follow, max-image-preview:large">
-<link rel="canonical" href="https://www.fynxfinanceworld.com/trading-quizzes.html">
-<meta property="og:title" content="Finance &amp; Forex Trading Quizzes and Knowledge Tests | FYNX">
-<meta property="og:description" content="Test your finance knowledge with forex, stocks, crypto, bonds, futures and options quizzes. Practice trading concepts and review explanations for each answer.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/trading-quizzes.html">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-resources.png">
-<meta property="og:image:alt" content="FYNX trading calculators, finance lessons and market research">
-<meta name="twitter:card" content="summary_large_image">
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script><!-- discovery-assets:end -->
-<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Learning","item":"https://www.fynxfinanceworld.com/explore.html?category=Learning"},{"@type":"ListItem","position":3,"name":"Finance & Forex Trading Quizzes and Knowledge Tests","item":"https://www.fynxfinanceworld.com/trading-quizzes.html"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/trading-quizzes.html#webpage","url":"https://www.fynxfinanceworld.com/trading-quizzes.html","name":"Finance & Forex Trading Quizzes and Knowledge Tests | FYNX","description":"Test your finance knowledge with forex, stocks, crypto, bonds, futures and options quizzes. Practice trading concepts and review explanations for each answer.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
+
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Learning","item":"https://www.fynxfinanceworld.com/explore?category=Learning"},{"@type":"ListItem","position":3,"name":"Finance & Forex Trading Quizzes and Knowledge Tests","item":"https://www.fynxfinanceworld.com/trading-quizzes"}]}</script><!-- discovery-schema:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/trading-quizzes#webpage","url":"https://www.fynxfinanceworld.com/trading-quizzes","name":"FYNX Finance World | Finance & Forex Trading Quizzes and Knowledge Tests","description":"Test your finance knowledge with forex, stocks, crypto, bonds, futures and options quizzes. Practice trading concepts and review explanations for each answer.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
 <!-- FYNX ADSENSE VERIFICATION START -->
 <script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
      crossorigin="anonymous"></script>
 <!-- FYNX ADSENSE VERIFICATION END -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Finance &amp; Forex Trading Quizzes and Knowledge Tests</title>
+<meta name="description" content="Test your finance knowledge with forex, stocks, crypto, bonds, futures and options quizzes. Practice trading concepts and review explanations for each answer.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/trading-quizzes">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Finance &amp; Forex Trading Quizzes and Knowledge Tests">
+<meta property="og:description" content="Test your finance knowledge with forex, stocks, crypto, bonds, futures and options quizzes. Practice trading concepts and review explanations for each answer.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/trading-quizzes">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-learn.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-learn.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Finance &amp; Forex Trading Quizzes and Knowledge Tests">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Finance &amp; Forex Trading Quizzes and Knowledge Tests">
+<meta name="twitter:description" content="Test your finance knowledge with forex, stocks, crypto, bonds, futures and options quizzes. Practice trading concepts and review explanations for each answer.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/trading-quizzes">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-learn.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Finance &amp; Forex Trading Quizzes and Knowledge Tests">
+<!-- site-metadata:end -->
 </head>
 <body id="top" data-fynx-layout="standalone" data-fynx-section="FINANCE WORLD">
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
-<header class="site-resource-header"><a class="site-wordmark" href="/index.html">↗︎ FYNX</a><nav aria-label="Resource navigation"><a href="/calculator.html">Tools</a><a href="/learn.html">Learn</a><a href="/partners.html">Partners</a><button type="button" data-journal-theme aria-label="Switch theme">◐</button></nav></header>
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<header class="site-resource-header"><a class="site-wordmark" href="/">↗︎ FYNX</a><nav aria-label="Resource navigation"><a href="/calculator">Tools</a><a href="/learn">Learn</a><a href="/partners">Partners</a><button type="button" data-journal-theme aria-label="Switch theme">◐</button></nav></header>
   <main class="page">
-<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore.html?category=Learning">Learning</a></nav><div><a href="/explore.html">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
+<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Learning">Learning</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <section class="hero">
       <div class="eyebrow">FYNX Learning Module</div>
       <h1>Finance &amp; Trading Quizzes</h1>
       <p>
-        A full quiz platform with <b>1,000 educational questions</b> across forex, crypto, stocks,
-        futures, funds, indices, bonds, economy, and options. Each attempt mixes fresh questions,
-        gives you <b>10 questions per test</b>, scores your results, and shows the correct and wrong answers at the end.
+        Practice with <b data-quiz-bank-count>educational questions</b> across forex, crypto, stocks,
+        futures, funds, indices, bonds, economy, and options. Each attempt gives you
+        <b>10 questions per test</b> in a shuffled order, scores your results, and shows the correct and wrong answers at the end.
       </p>
       <div class="hero-actions">
         <a class="btn primary" href="#setup">Start Setup</a>
@@ -204,8 +232,8 @@
         <a class="btn" href="#instructions">How It Works</a>
       </div>
       <div class="stats">
-        <div class="stat"><strong>1,000</strong><span>Total question bank</span></div>
-        <div class="stat"><strong>10</strong><span>Random questions per attempt</span></div>
+        <div class="stat"><strong id="quizBankTotal">—</strong><span>Total question bank</span></div>
+        <div class="stat"><strong>10</strong><span>Questions per attempt</span></div>
         <div class="stat"><strong>9</strong><span>Trading categories</span></div>
         <div class="stat"><strong>Instant</strong><span>Result + full answer review</span></div>
       </div>
@@ -214,7 +242,7 @@
     <section id="instructions" class="section">
       <div class="section-title">
         <h2>How it works</h2>
-        <p>Choose one market or choose all markets. Each attempt pulls a different set of 10 random questions from the full FYNX quiz bank.</p>
+        <p>Choose one market or choose all markets. Questions are shuffled for each attempt.</p>
       </div>
       <div class="grid instructions">
         <div class="card">
@@ -225,14 +253,14 @@
         <div class="card">
           <div class="tag">Quiz Rules</div>
           <h3>How the system behaves</h3>
-          <p>Every new attempt re-mixes the question set. If you choose Forex, you get Forex-only questions. If you choose All Markets, you get mixed questions from the entire 1,000-question bank.</p>
+          <p>If you choose Forex, you get Forex-only questions. If you choose All Markets, questions are drawn from the full bank. A category with only 10 questions uses the same questions in a shuffled order.</p>
         </div>
       </div>
     </section>
 
     <section id="setup" class="section">
       <div class="section-title">
-        <h2>Quiz setup</h2>
+        <h2 id="quizSetupHeading" class="quiz-focus-heading" tabindex="-1">Quiz setup</h2>
         <p>Select a category below. Then start a randomized 10-question test.</p>
       </div>
 
@@ -263,7 +291,8 @@
 
       <div class="card question-card" style="margin-top:16px">
         <div class="tag" id="questionCategoryTag">Forex</div>
-        <h3 id="questionText"></h3>
+        <h3 id="questionText" class="quiz-focus-heading" tabindex="-1" aria-describedby="progressMeta"></h3>
+        <p id="requiredAnswerHint" class="required-answer-hint" hidden>Choose an answer before moving on.</p>
         <div id="optionsWrap" class="options"></div>
         <div class="quiz-actions">
           <button id="quitQuizBtn" class="btn">Quit</button>
@@ -274,8 +303,8 @@
 
     <section id="resultsSection" class="section quiz-shell">
       <div class="section-title">
-        <h2>Your results</h2>
-        <p>Review your score, then study every wrong answer with the correct explanation.</p>
+        <h2 id="quizResultsHeading" class="quiz-focus-heading" tabindex="-1">Your results</h2>
+        <p id="quizResultsIntro">Review your score, then study every wrong answer with the correct explanation.</p>
       </div>
 
       <div class="result-grid">
@@ -286,10 +315,15 @@
       </div>
 
       <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:18px">
+        <button id="practiceMissedBtn" class="btn" type="button" hidden>Practice missed questions</button>
         <button id="retryBtn" class="btn primary">Retry Same Category</button>
         <button id="newSetupBtn" class="btn">Choose New Category</button>
       </div>
 
+      <div id="reviewFilter" class="review-filter" hidden>
+        <label for="reviewMissedOnly"><input id="reviewMissedOnly" type="checkbox" aria-controls="reviewList"> Show missed answers only</label>
+        <p id="reviewFilterStatus" class="secondary-text" role="status"></p>
+      </div>
       <div id="reviewList" class="review-list"></div>
     </section>
 
@@ -306,7 +340,7 @@
         <a class="btn primary" href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'}); return false;">Back to Top</a>
       </div>
     </section>
-  <!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/learn/lessons/stocks/a-beginners-guide-to-stock-market-structure.html"><strong>A Beginner’s Guide to Stock Market Structure</strong><span>How exchanges, sessions, and liquidity windows shape your entries.</span></a><a href="/learn/lessons/bonds/bond-prices-and-yields-explained.html"><strong>Bond Prices and Yields Explained</strong><span>The inverse relationship and practical trading implications.</span></a><a href="/learn/bonds-glossary.html"><strong>Bonds — Glossary</strong><span>Learn Bonds terminology with a practical glossary of market concepts and trading definitions.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+  <!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/learn/lessons/stocks/a-beginners-guide-to-stock-market-structure"><strong>A Beginner’s Guide to Stock Market Structure</strong><span>How exchanges, sessions, and liquidity windows shape your entries.</span></a><a href="/learn/lessons/bonds/bond-prices-and-yields-explained"><strong>Bond Prices and Yields Explained</strong><span>The inverse relationship and practical trading implications.</span></a><a href="/learn/bonds-glossary"><strong>Bonds — Glossary</strong><span>Learn Bonds terminology with a practical glossary of market concepts and trading definitions.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </main>
 
   <script>
@@ -444,21 +478,12 @@
       options: "Options"
     };
 
-    const FULL_COUNTS = {
-      all: 1000,
-      forex: 120,
-      crypto: 110,
-      stocks: 120,
-      futures: 110,
-      funds: 110,
-      indices: 100,
-      bonds: 100,
-      economy: 120,
-      options: 110
-    };
+    const FULL_COUNTS = Object.fromEntries(Object.keys(CATEGORY_LABELS).map(key => [key, 0]));
+    for (const {category} of QUIZ_BANK) FULL_COUNTS[category]++;
+    FULL_COUNTS.all = QUIZ_BANK.length;
 
     const CATEGORY_DESCRIPTIONS = {
-      all: "Pulls random questions from the entire 1,000-question bank.",
+      all: "Draws questions from the full question bank.",
       forex: "Pairs, pips, leverage, margin, structure, and execution.",
       crypto: "Blockchain, wallets, tokenomics, volatility, and DeFi basics.",
       stocks: "Orders, earnings, valuation, sectors, and stock-market mechanics.",
@@ -471,6 +496,7 @@
     };
 
     let selectedCategory = "all";
+    let attemptCategory = "all";
     let activeQuestions = [];
     let currentIndex = 0;
     let selectedAnswers = [];
@@ -487,6 +513,7 @@
     const nextBtn = document.getElementById("nextBtn");
     const quitQuizBtn = document.getElementById("quitQuizBtn");
     const progressMeta = document.getElementById("progressMeta");
+    const requiredAnswerHint = document.getElementById("requiredAnswerHint");
     const progressFill = document.getElementById("progressFill");
     const selectedCategoryLabel = document.getElementById("selectedCategoryLabel");
     const questionCategoryTag = document.getElementById("questionCategoryTag");
@@ -495,7 +522,14 @@
     const correctValue = document.getElementById("correctValue");
     const wrongValue = document.getElementById("wrongValue");
     const reviewList = document.getElementById("reviewList");
+    const reviewFilter = document.getElementById("reviewFilter");
+    const reviewMissedOnly = document.getElementById("reviewMissedOnly");
+    const reviewFilterStatus = document.getElementById("reviewFilterStatus");
     const retryBtn = document.getElementById("retryBtn");
+    const practiceMissedBtn = document.getElementById("practiceMissedBtn");
+    const quizResultsHeading = document.getElementById("quizResultsHeading");
+    const quizResultsIntro = document.getElementById("quizResultsIntro");
+    let missedQuestions = [];
     const newSetupBtn = document.getElementById("newSetupBtn");
 
     function shuffle(array){
@@ -533,40 +567,53 @@
     }
 
     function getPool(){
-      return selectedCategory === "all"
+      return attemptCategory === "all"
         ? QUIZ_BANK
-        : QUIZ_BANK.filter(q => q.category === selectedCategory);
+        : QUIZ_BANK.filter(q => q.category === attemptCategory);
     }
 
     let activeAttempt = null;
+    function focusQuizStage(heading, block = "start"){
+      heading.focus({preventScroll:true});
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      heading.scrollIntoView({behavior:reduceMotion ? "instant" : "smooth", block});
+    }
+
     function startQuiz(){
-      activeAttempt = {attempt:crypto.randomUUID(),topic:selectedCategory==='all'?'general':selectedCategory};
+      attemptCategory = selectedCategory;
+      activeAttempt = {attempt:crypto.randomUUID(),topic:attemptCategory==='all'?'general':attemptCategory};
       window.dispatchEvent(new CustomEvent('fynx:quiz-started',{detail:activeAttempt}));
-      const pool = shuffle(getPool());
-      activeQuestions = pool.slice(0, 10).map(q => {
-        const options = [...q.options];
-        const correctAnswer = q.options[q.correctIndex];
-        const shuffledOptions = shuffle(options);
+      beginQuestions(shuffle(getPool()).slice(0, 10));
+    }
+
+    function beginQuestions(questions, practice = false){
+      activeQuestions = questions.map(q => {
+        const order = shuffle(q.options.map((_, index) => index));
         return {
           ...q,
-          options: shuffledOptions,
-          correctIndex: shuffledOptions.indexOf(correctAnswer)
+          options: order.map(index => q.options[index]),
+          correctIndex: order.indexOf(q.correctIndex)
         };
       });
+      missedQuestions = [];
+      practiceMissedBtn.hidden = true;
       currentIndex = 0;
       selectedAnswers = Array(activeQuestions.length).fill(null);
-      quizTitle.textContent = CATEGORY_LABELS[selectedCategory] + " Quiz";
-      quizSubtitle.textContent = "10 randomized questions. Review every answer at the end.";
-      selectedCategoryLabel.textContent = "Category: " + CATEGORY_LABELS[selectedCategory];
+      quizTitle.textContent = practice ? "Practice missed questions" : CATEGORY_LABELS[attemptCategory] + " Quiz";
+      quizSubtitle.textContent = practice
+        ? "Revisit only the questions you missed. This practice score is not saved."
+        : "10 randomized questions. Review every answer at the end.";
+      selectedCategoryLabel.textContent = "Category: " + CATEGORY_LABELS[attemptCategory];
       resultsSection.classList.remove("active");
       quizSection.classList.add("active");
       renderQuestion();
-      quizSection.scrollIntoView({behavior:"smooth", block:"start"});
+      focusQuizStage(questionText);
     }
 
     function renderQuestion(){
       const q = activeQuestions[currentIndex];
       if(!q) return;
+      requiredAnswerHint.hidden = true;
       progressMeta.textContent = `Question ${currentIndex + 1} of ${activeQuestions.length}`;
       progressFill.style.width = `${((currentIndex + 1) / activeQuestions.length) * 100}%`;
       questionCategoryTag.textContent = CATEGORY_LABELS[q.category];
@@ -581,6 +628,10 @@
         btn.addEventListener("click", () => {
           const selectedIndex = Number(btn.dataset.index);
           selectedAnswers[currentIndex] = selectedIndex;
+          if (!requiredAnswerHint.hidden) {
+            requiredAnswerHint.hidden = true;
+            optionsWrap.querySelector(".option")?.removeAttribute("aria-describedby");
+          }
           optionsWrap.querySelectorAll(".option").forEach(option => {
             const isSelected = Number(option.dataset.index) === selectedIndex;
             option.classList.toggle("selected", isSelected);
@@ -593,13 +644,20 @@
     }
 
     function finishQuiz(){
-      let correct = 0;
-      activeQuestions.forEach((q, idx) => {
-        if(selectedAnswers[idx] === q.correctIndex) correct++;
-      });
+      missedQuestions = activeQuestions.filter((q, idx) => selectedAnswers[idx] !== q.correctIndex);
+      const correct = activeQuestions.length - missedQuestions.length;
+      const isPractice = activeAttempt === null;
+      practiceMissedBtn.hidden = missedQuestions.length === 0;
+      practiceMissedBtn.textContent = `Practice ${missedQuestions.length} missed ${missedQuestions.length === 1 ? "question" : "questions"}`;
+      quizResultsHeading.textContent = isPractice ? "Practice results" : "Your results";
+      quizResultsIntro.textContent = isPractice
+        ? (missedQuestions.length ? "Keep practicing what you missed. This score is not saved." : "You answered all your practice questions correctly. This score is not saved.")
+        : "Review your score, then study every wrong answer with the correct explanation.";
 
       scoreValue.textContent = `${correct}/${activeQuestions.length}`;
-      window.dispatchEvent(new CustomEvent("fynx:quiz-completed", {detail:{...activeAttempt,correct,total:activeQuestions.length}}));
+      if(activeAttempt) {
+        window.dispatchEvent(new CustomEvent("fynx:quiz-completed", {detail:{...activeAttempt,correct,total:activeQuestions.length}}));
+      }
       percentageValue.textContent = `${Math.round((correct / activeQuestions.length) * 100)}%`;
       correctValue.textContent = correct;
       wrongValue.textContent = activeQuestions.length - correct;
@@ -628,10 +686,24 @@
         `;
       }).join("");
 
+      reviewMissedOnly.checked = false;
+      reviewFilter.hidden = correct === 0 || missedQuestions.length === 0;
+      applyReviewFilter();
       quizSection.classList.remove("active");
       resultsSection.classList.add("active");
-      resultsSection.scrollIntoView({behavior:"smooth", block:"start"});
+      focusQuizStage(quizResultsHeading);
     }
+
+    function applyReviewFilter(){
+      const missedOnly = reviewMissedOnly.checked;
+      for (const card of reviewList.querySelectorAll(".review-card")) {
+        card.hidden = missedOnly && card.classList.contains("good");
+      }
+      reviewFilterStatus.textContent = reviewFilter.hidden ? "" : missedOnly
+        ? `Showing ${missedQuestions.length} of ${activeQuestions.length} explanations.`
+        : `Showing all ${activeQuestions.length} explanations.`;
+    }
+    reviewMissedOnly.addEventListener("change", applyReviewFilter);
 
     startQuizBtn.addEventListener("click", startQuiz);
 
@@ -642,7 +714,12 @@
 
     nextBtn.addEventListener("click", () => {
       if(selectedAnswers[currentIndex] === null) {
-        alert("Select an answer before moving on.");
+        const firstOption = optionsWrap.querySelector(".option");
+        if (firstOption) {
+          requiredAnswerHint.hidden = false;
+          firstOption.setAttribute("aria-describedby", requiredAnswerHint.id);
+          focusQuizStage(firstOption, "center");
+        }
         return;
       }
       if(currentIndex === activeQuestions.length - 1) {
@@ -650,26 +727,38 @@
       } else {
         currentIndex++;
         renderQuestion();
+        focusQuizStage(questionText, "nearest");
       }
     });
 
     quitQuizBtn.addEventListener("click", () => {
       if(confirm("Quit this quiz and go back to setup?")) {
         quizSection.classList.remove("active");
-        window.scrollTo({top: document.getElementById("setup").offsetTop - 18, behavior: "smooth"});
+        focusQuizStage(document.getElementById("quizSetupHeading"));
       }
     });
 
-    retryBtn.addEventListener("click", startQuiz);
+    practiceMissedBtn.addEventListener("click", () => {
+      if(!resultsSection.classList.contains("active") || !missedQuestions.length) return;
+      activeAttempt = null;
+      beginQuestions(missedQuestions, true);
+    });
+    retryBtn.addEventListener("click", () => {
+      setSelectedCategory(attemptCategory);
+      startQuiz();
+    });
     newSetupBtn.addEventListener("click", () => {
       resultsSection.classList.remove("active");
-      window.scrollTo({top: document.getElementById("setup").offsetTop - 18, behavior: "smooth"});
+      focusQuizStage(document.getElementById("quizSetupHeading"));
     });
 
+    const bankTotal = FULL_COUNTS.all.toLocaleString();
+    document.getElementById("quizBankTotal").textContent = bankTotal;
+    document.querySelector("[data-quiz-bank-count]").textContent = bankTotal + " educational questions";
     renderCategories();
   </script>
 
-<script type="module" src="/assets/js/cloud-learning.js?v=20261114-consistency-2"></script>
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<script type="module" src="/assets/js/cloud-learning.js?v=20261206-clean-urls-1"></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

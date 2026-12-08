@@ -1,14 +1,29 @@
 /* Two-point Fibonacci levels. All calculations run locally. */
 (function () {
-  function calculate({ high, low, direction = 'up', entry = null }) {
+  function checkSwing(high, low, direction) {
     if (!Number.isFinite(high) || !Number.isFinite(low) || low <= 0 || high <= low) {
       throw new Error('Enter a positive swing low and a swing high greater than the low.');
     }
     if (!['up', 'down'].includes(direction)) throw new Error('Choose an uptrend or downtrend.');
+  }
+  function retracementPrice(high, low, direction, ratio) {
+    const end = direction === 'up' ? high : low;
+    const start = direction === 'up' ? low : high;
+    if (ratio === 0) return end;
+    if (ratio === 1) return start;
+    return end + (start - end) * ratio;
+  }
+  function customPullbackPrice({ high, low, direction = 'up', percent }) {
+    checkSwing(high, low, direction);
+    if (!Number.isFinite(percent) || percent < 0 || percent > 100) throw new Error('Choose a percentage from 0 to 100.');
+    return retracementPrice(high, low, direction, percent / 100);
+  }
+  function calculate({ high, low, direction = 'up', entry = null }) {
+    checkSwing(high, low, direction);
     if (entry !== null && (!Number.isFinite(entry) || entry <= 0)) throw new Error('Enter a positive entry price, or leave it blank.');
     const range = high - low;
     const retracements = [0.236, 0.382, 0.5, 0.618, 0.786].map(ratio => ({
-      ratio, price: direction === 'up' ? high - range * ratio : low + range * ratio,
+      ratio, price: retracementPrice(high, low, direction, ratio),
     }));
     const extensions = [1.272, 1.618, 2].map(ratio => ({
       ratio, price: direction === 'up' ? low + range * ratio : high - range * ratio,
@@ -20,6 +35,7 @@
   // Where an entry sits inside the swing, plus a reference stop and targets in R multiples.
   // Stop defaults to the start of the swing (100%); targets are the swing end (0%) and the 127.2% / 161.8% extensions.
   function plan({ high, low, direction = 'up', entry, stop = null, eps = 0 }) {
+    if (!Number.isFinite(entry) || entry <= 0) throw new Error('Enter a positive entry price to create a plan.');
     const base = calculate({ high, low, direction, entry });
     const up = direction === 'up';
     const range = base.range;
@@ -64,13 +80,48 @@
     if (zone.kind === 'between') for (const level of [zone.shallow, zone.deep]) if (inTable(level)) marks.set(level.ratio, 'Entry zone');
     return marks;
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = { calculate, plan, entryMarks };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { calculate, plan, entryMarks, customPullbackPrice };
   if (typeof document === 'undefined') return;
   const el = id => document.getElementById(id);
+  // A number field can have an empty value while the browser flags unfinished input.
+  // Only a genuinely blank optional field should fall back to null.
+  const optionalPrice = input => input.value.trim() === '' && !input.validity?.badInput ? null : input.valueAsNumber;
+  function renderCustom() {
+    const input = el('customPullback');
+    const output = el('customPullbackResult');
+    if (!input || !output) return null;
+    const button = el('useCustomEntry');
+    let entryValue = null;
+    const percent = input.valueAsNumber;
+    let text = '';
+    let invalid = false;
+    if (input.value !== '' || input.validity?.badInput) {
+      invalid = !Number.isFinite(percent) || percent < 0 || percent > 100 || percent !== Number(percent.toFixed(3));
+      if (invalid) {
+        text = 'Enter a pullback from 0 to 100%, with up to 3 decimal places.';
+      } else {
+        try {
+          const price = customPullbackPrice({ high: el('swingHigh').valueAsNumber, low: el('swingLow').valueAsNumber, direction: el('trendDirection').value, percent });
+          const displayed = price.toFixed(Number(el('pricePrecision').value));
+          text = `${percent}% pullback: ${displayed}`;
+          if (Number(displayed) > 0 && Number.isFinite(Number(displayed))) entryValue = displayed;
+          else text += '. Increase price precision to use this as an entry.';
+        } catch (error) {
+          text = error.message;
+        }
+      }
+    }
+    if (invalid) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+    if (output.textContent !== text) output.textContent = text;
+    if (button) button.disabled = entryValue === null;
+    return entryValue;
+  }
   function render() {
+    renderCustom();
     try {
-      const rawEntry = el('entryPrice').value.trim();
-      const result = calculate({ high: el('swingHigh').valueAsNumber, low: el('swingLow').valueAsNumber, direction: el('trendDirection').value, entry: rawEntry === '' ? null : el('entryPrice').valueAsNumber });
+      const entry = optionalPrice(el('entryPrice'));
+      const result = calculate({ high: el('swingHigh').valueAsNumber, low: el('swingLow').valueAsNumber, direction: el('trendDirection').value, entry });
       const precision = Number(el('pricePrecision').value);
       const price = value => value.toFixed(precision);
       const percent = ratio => `${Number((ratio * 100).toFixed(1))}%`;
@@ -83,8 +134,8 @@
       el('nearestValue').textContent = result.nearest ? `${percent(result.nearest.ratio)} · ${price(result.nearest.price)}` : 'No entry provided';
       el('fibLevels').replaceChildren();
       let marks = new Map();
-      if (rawEntry !== '') {
-        const entry = el('entryPrice').valueAsNumber; const up = el('trendDirection').value === 'up';
+      if (entry !== null) {
+        const up = el('trendDirection').value === 'up';
         // Stand-in stop: only the zone is needed here, so a stop error must not hide the marks.
         try { marks = entryMarks(plan({ high: el('swingHigh').valueAsNumber, low: el('swingLow').valueAsNumber, direction: el('trendDirection').value, entry, stop: up ? entry / 2 : entry * 2, eps: 0.5 * Math.pow(10, -precision) }).zone); } catch (_) { marks = new Map(); }
       }
@@ -103,8 +154,22 @@
           el('fibLevels').append(row);
         }
       }
-      renderPlan(rawEntry, precision, price, percent);
+      const exportLink = el('fibLevelsExport');
+      if (exportLink) {
+        const rows = ['Type,Ratio (%),Price'];
+        for (const [type, levels] of [['Retracement', result.retracements], ['Extension', result.extensions]]) {
+          for (const level of levels) rows.push([type, Number((level.ratio * 100).toFixed(1)), price(level.price)].join(','));
+        }
+        exportLink.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(rows.join('\r\n') + '\r\n');
+        exportLink.hidden = false;
+      }
+      renderPlan(entry, precision, price, percent);
     } catch (error) {
+      const exportLink = el('fibLevelsExport');
+      if (exportLink) {
+        exportLink.hidden = true;
+        exportLink.removeAttribute('href');
+      }
       el('fibPlan').hidden = true;
       el('fibError').textContent = error.message; el('fibError').hidden = false;
       el('zoneChip').textContent = 'Check inputs'; el('zoneTitle').textContent = 'No valid calculation';
@@ -113,20 +178,19 @@
       el('fibLevels').replaceChildren();
     }
   }
-  function renderPlan(rawEntry, precision, price, percent) {
+  function renderPlan(entry, precision, price, percent) {
     const box = el('fibPlan');
-    if (rawEntry === '') { box.hidden = true; return; }
+    if (entry === null) { box.hidden = true; return; }
     box.hidden = false;
     const up = el('trendDirection').value === 'up';
-    const rawStop = el('stopPrice').value.trim();
-    const entry = el('entryPrice').valueAsNumber;
+    const stop = optionalPrice(el('stopPrice'));
     const name = level => level.ratio === 0 ? `the swing ${up ? 'high' : 'low'} (0%)`
       : level.ratio === 1 ? `the swing ${up ? 'low' : 'high'} (100%)` : `${percent(level.ratio)} (${price(level.price)})`;
     const pull = d => `${Number((d * 100).toFixed(1))}%`;
     let p = null; let err = '';
     try {
       p = plan({ high: el('swingHigh').valueAsNumber, low: el('swingLow').valueAsNumber, direction: el('trendDirection').value,
-        entry, stop: rawStop === '' ? null : el('stopPrice').valueAsNumber, eps: 0.5 * Math.pow(10, -precision) });
+        entry, stop, eps: 0.5 * Math.pow(10, -precision) });
     } catch (e) { err = e.message; }
     if (!p) {
       // Still describe where the entry sits, using the swing start as a harmless stop stand-in.
@@ -157,11 +221,21 @@
       addRow([label, price(t.price), signed(t.price - entry), t.reward > 0 ? `${t.r.toFixed(2)}R` : 'passed'], t.reward > 0 ? '' : 'is-passed');
     }
   }
+  el('useCustomEntry')?.addEventListener('click', () => {
+    const entryValue = renderCustom();
+    if (entryValue === null) return;
+    el('entryPrice').value = entryValue;
+    render();
+    el('customPullbackResult').textContent += '. Entry price updated.';
+  });
   el('calculateBtn').addEventListener('click', render);
   el('resetBtn').addEventListener('click', () => {
     for (const [id, value] of Object.entries({ swingHigh: '1.1200', swingLow: '1.1000', entryPrice: '1.1124', stopPrice: '', trendDirection: 'up', pricePrecision: '4' })) el(id).value = value;
+    const custom = el('customPullback');
+    if (custom) custom.value = '';
     render();
   });
+  for (const event of ['input', 'change']) el('customPullback')?.addEventListener(event, renderCustom);
   // Number inputs emit `input` before blur (including on iPhone); keep visible levels in sync.
   // `change` is retained for dropdowns and keyboard behavior.
   for (const id of ['swingHigh', 'swingLow', 'entryPrice', 'stopPrice']) el(id).addEventListener('input', render);

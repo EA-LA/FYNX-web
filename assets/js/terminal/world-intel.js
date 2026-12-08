@@ -283,6 +283,7 @@ html body.fx-terminal .fx-ilp-search:focus{border-color:var(--am)!important}
 .fx-ic-src li::before{content:"";width:5px;height:5px;margin-top:5px;border-radius:50%;background:#3ecf8e}
 .fx-ic-src a{color:#e7ece9;text-decoration:none}
 .fx-ic-src a:hover{color:var(--am);text-decoration:underline}
+.fx-ic-src .fx-ic-story{all:unset;cursor:pointer;color:#e7ece9;display:block}.fx-ic-src .fx-ic-story:hover,.fx-ic-src .fx-ic-story:focus-visible{color:var(--am);text-decoration:underline}
 .fx-ic-src small{display:block;color:var(--mu);font-size:10.5px}
 .fx-ic-why li::before{background:var(--am)}
 .fx-ic-tags{display:flex;flex-wrap:wrap;gap:4px}
@@ -320,7 +321,7 @@ html body.fx-terminal .fx-ic-src a{display:inline-block;min-height:44px;padding:
   function panel({redraw}) {
     const box = el('div', 'fx-ilp');
     box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Intelligence layers');
-    const narrow = () => (box.parentElement?.clientWidth || 1200) < 640;
+    const narrow = () => (box.parentElement?.clientWidth || window.innerWidth || 1200) < 640;
     let collapsed = store.get('globe-ilp-collapsed') === '1';
     const head = el('div', 'fx-ilp-head'), count = el('small'), tog = btn(collapsed ? '+' : '–', '', () => { collapsed = !collapsed; store.set('globe-ilp-collapsed', collapsed ? '1' : '0'); paint(); }, 'Show or hide the layer panel');
     head.append(el('b', '', 'INTELLIGENCE LAYERS'), count, tog);
@@ -379,11 +380,11 @@ html body.fx-terminal .fx-ic-src a{display:inline-block;min-height:44px;padding:
       host.append(el('p', 'fx-ilp-empty', `Headlines from the last 72 h · quakes and alerts ${D.hazAt ? 'updated ' + ago(D.hazAt) : 'loading'}. Click any event to open it on the globe.`));
     }
     function eventRow(e) {
-      const b = el('button', 'fx-ilp-ev'); b.type = 'button';
+      const b = el('button', 'fx-ilp-ev'); b.type = 'button'; b.dataset.intelEvent = e.id;
       const dot = el('i'); dot.style.background = e.sev ? SEV[e.sev] : L[e.layer]?.color || '#999';
       const t = el('span'); t.append(el('b', '', e.title)); t.append(el('small', '', [L[e.layer]?.label, e.iso ? countryName(e.iso) : '', e.at ? ago(e.at) : ''].filter(Boolean).join(' · ')));
       const pill = el('em', '', e.sev ? SEV_LABEL[e.sev] : 'REF'); pill.style.background = e.sev ? SEV[e.sev] : '#56635c';
-      b.append(dot, t, pill); b.addEventListener('click', () => openItem(e.id, {zoom: true})); return b;
+      b.append(dot, t, pill); b.addEventListener('click', () => openItem(e.id, {zoom: true, trigger: b})); return b;
     }
     box._paint = paint; paint();
     return box;
@@ -397,9 +398,13 @@ html body.fx-terminal .fx-ic-src a{display:inline-block;min-height:44px;padding:
     pat.append(svg('rect', {width: 6, height: 6, fill: 'rgba(255,72,60,.10)'}), svg('line', {x1: 0, y1: 0, x2: 0, y2: 6, stroke: '#ff5a4f', 'stroke-width': 1.6, 'stroke-opacity': 0.7}));
     defs.append(pat); m.sv.prepend(defs);
     const card = el('div', 'fx-icard'); card.hidden = true; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Event intelligence'); m.stage.append(card); ctx.card = card;
-    const pick = e => { if (W.lastMoved) return; const t = e.target.closest?.('[data-id]'); if (t) { e.stopPropagation(); openItem(t.dataset.id); } };
+    card.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || card.hidden) return;
+      e.preventDefault(); e.stopPropagation(); closeCard();
+    });
+    const pick = e => { if (W.lastMoved) return; const t = e.target.closest?.('[data-id]'); if (t) { e.stopPropagation(); openItem(t.dataset.id, {trigger: t}); } };
     for (const g of [m.gIntel, m.gZones, m.gPipes]) g.addEventListener('click', pick);
-    m.gIntel.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.id) { e.preventDefault(); openItem(e.target.dataset.id); } });
+    m.gIntel.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.id) { e.preventDefault(); openItem(e.target.dataset.id, {trigger: e.target}); } });
     W.intelRedraw = () => { if (!m.sv.isConnected) return; m.redraw(); m.layersBox?._paint?.(); legend(m.legend); if (ctx.selId && !card.hidden) openItem(ctx.selId, {keep: true}); };
     if (!D.at) load(); else build();
     legend(m.legend);
@@ -486,16 +491,23 @@ html body.fx-terminal .fx-ic-src a{display:inline-block;min-height:44px;padding:
   function densify(pts) { const out = []; for (let i = 0; i < pts.length - 1; i++) { const it = G.geoInterpolate(pts[i], pts[i + 1]), n = Math.max(2, Math.ceil(G.geoDistance(pts[i], pts[i + 1]) / 0.03)); for (let j = 0; j < n; j++) out.push(it(j / n)); } out.push(pts.at(-1)); return out; }
 
   /* --- event intelligence card --------------------------------------------------------------------- */
-  function openItem(id, {zoom = false, keep = false} = {}) {
+  function openItem(id, {zoom = false, keep = false, trigger} = {}) {
     const x = D.byId.get(id); if (!x || !ctx) return;
     ctx.selId = id; const card = ctx.card;
+    const active = document.activeElement, inside = card.contains(active);
+    const focusedAction = inside ? active.getAttribute('aria-label') : null;
+    if (!keep && (trigger || !inside)) {
+      const opener = trigger || active;
+      ctx.opener = {node: opener, eventId: opener?.dataset?.intelEvent};
+    }
     if (zoom && x.ll) { W.rot = W.flat ? [-x.ll[0], 0] : [-x.ll[0], -x.ll[1]]; W.scale = Math.max(W.scale, x.layer === 'zones' || x.layer === 'pipelines' ? 2.2 : 3); }
     if (!on[x.layer] && !BASE.has(x.layer)) { setOn(x.layer, true); ctx.layersBox?._paint?.(); }
-    card.replaceChildren(); card.hidden = false;
+    card.replaceChildren(); card.hidden = false; card.setAttribute('aria-label', x.title);
     // On narrow screens the card and the layer panel cannot both fit: fold the panel away.
     if ((ctx.stage.clientWidth || 1000) < 640) { const lb = ctx.stage.querySelector('.fx-ilp'); if (lb && !lb.classList.contains('collapsed')) lb.querySelector('.fx-ilp-head button')?.click(); }
     const live = !x.ref || x.live, top = el('div', 'fx-ic-top');
-    top.append(el('b', '', live ? 'EVENT INTELLIGENCE' : 'SITE INTELLIGENCE'), btn('⌖', '', () => openItem(id, {zoom: true}), 'Zoom to this'), btn('✕', '', closeCard, 'Close'));
+    const zoomButton = btn('⌖', '', () => { openItem(id, {zoom: true}); if (W.mapMode === 'satellite' && x.ll) W.satFlyTo?.(x.ll, x.ref ? 7 : 5); }, 'Zoom to this'), close = btn('✕', '', closeCard, 'Close');
+    top.append(el('b', '', live ? 'EVENT INTELLIGENCE' : 'SITE INTELLIGENCE'), zoomButton, close);
     const body = el('div', 'fx-ic-body'); card.append(top, body);
     const lay = L[x.layer], color = x.sev ? SEV[x.sev] : lay.color;
     const title = el('div', 'fx-ic-title'); title.style.borderColor = color + '66'; title.append(iconSvg(x.layer === 'alerts' ? 'warn' : x.layer === 'conflict' || x.layer === 'zones' ? 'zone' : lay.icon, color, 18), el('strong', '', x.title)); body.append(title);
@@ -507,7 +519,7 @@ html body.fx-terminal .fx-ic-src a{display:inline-block;min-height:44px;padding:
     if (x.sev) row('Severity', sevPill(x.sev));
     if (x.at) row('Time (UTC)', `${new Date(x.at).toISOString().slice(0, 16).replace('T', ' ')} (${ago(x.at)})`);
     if (x.ll) row('Location', `${Math.abs(x.ll[1]).toFixed(2)}°${x.ll[1] >= 0 ? 'N' : 'S'}, ${Math.abs(x.ll[0]).toFixed(2)}°${x.ll[0] >= 0 ? 'E' : 'W'}`);
-    const actions = el('div', 'fx-ic-act'); let srcUrl = null;
+    const actions = el('div', 'fx-ic-act'); let srcUrl = null, srcItem = null;
     if (x.q) {
       row('Magnitude', `M${x.q.mag.toFixed(1)}`); row('Depth', finite(x.q.depth) ? `${x.q.depth} km` : null); row('Tsunami', x.q.tsunami ? 'Tsunami message issued' : 'No tsunami message'); row('PAGER alert', x.q.alert ? x.q.alert.toUpperCase() : 'None'); row('Felt reports', x.q.felt);
       body.append(kv, el('h3', 'fx-ic-h', 'Summary'), el('p', 'fx-ic-p', `A magnitude ${x.q.mag.toFixed(1)} earthquake ${x.q.place}${finite(x.q.depth) ? ` at ${x.q.depth} km depth` : ''}. ${x.q.mag >= 7 ? 'Major quake: damage and supply disruption are possible.' : x.q.mag >= 6 ? 'Strong quake: local damage is possible.' : 'Moderate quake.'}`));
@@ -521,8 +533,8 @@ html body.fx-terminal .fx-ic-src a{display:inline-block;min-height:44px;padding:
       row('Reports', `${x.n} in the last 72 h`);
       body.append(kv, el('h3', 'fx-ic-h', 'Summary'), el('p', 'fx-ic-p', `${x.n} ${kind} headline${x.n === 1 ? '' : 's'} about ${countryName(x.iso)} in the last 72 hours. Latest: “${x.items[0].title}”.`));
       const h = el('h3', 'fx-ic-h', 'Intelligence'); h.append(el('small', '', `${x.items.length} source${x.items.length === 1 ? '' : 's'}`)); body.append(h);
-      const ul = el('ul', 'fx-ic-src'); for (const it of x.items.slice(0, 8)) { const li = el('li'), d = el('div'); d.append(it.url ? T.link(it.title, it.url) : el('span', '', it.title), el('small', '', [it.source, it.at ? ago(it.at) : ''].filter(Boolean).join(' · '))); li.append(d); ul.append(li); } body.append(ul);
-      srcUrl = x.items[0]?.url;
+      const ul = el('ul', 'fx-ic-src'); for (const it of x.items.slice(0, 8)) { const li = el('li'), d = el('div'); d.append(it.url ? btn(it.title, 'fx-ic-story', () => T.openPage('article', {title: it.title, url: it.url, source: it.source, publishedAt: it.at, external: true})) : el('span', '', it.title), el('small', '', [it.source, it.at ? ago(it.at) : ''].filter(Boolean).join(' · '))); li.append(d); ul.append(li); } body.append(ul);
+      srcUrl = x.items[0]?.url; srcItem = x.items[0];
     } else if (x.layer === 'hotspots') {
       row('Score', `${x.score} (high at 12+)`);
       body.append(kv, el('h3', 'fx-ic-h', 'Why it is a hotspot'));
@@ -534,7 +546,7 @@ html body.fx-terminal .fx-ic-src a{display:inline-block;min-height:44px;padding:
       else row('Type', r.k);
       if (x.layer === 'exchanges' && r.idx) { const q = quoteFor(r.idx); if (q && finite(q.changePercent)) row('Index today', `${T.shortOf(r.idx)} ${signed(q.changePercent, 2, '%')}`); }
       body.append(kv, el('h3', 'fx-ic-h', 'Summary'), el('p', 'fx-ic-p', r.d || ''));
-      if (x.layer === 'zones') { const ev = D.events.find(e => e.layer === 'conflict' && r.c.includes(e.iso)); body.append(el('p', 'fx-ic-p', ev ? `Live: ${ev.n} conflict report${ev.n === 1 ? '' : 's'} about ${countryName(ev.iso)} in the last 72 h.` : 'No conflict headlines about these countries in the last 72 h.')); if (ev) srcUrl = ev.items[0]?.url; }
+      if (x.layer === 'zones') { const ev = D.events.find(e => e.layer === 'conflict' && r.c.includes(e.iso)); body.append(el('p', 'fx-ic-p', ev ? `Live: ${ev.n} conflict report${ev.n === 1 ? '' : 's'} about ${countryName(ev.iso)} in the last 72 h.` : 'No conflict headlines about these countries in the last 72 h.')); if (ev) { srcUrl = ev.items[0]?.url; srcItem = ev.items[0]; } }
     }
     // Related: nearby sites, chokepoints and live events.
     if (x.ll) {
@@ -547,13 +559,24 @@ html body.fx-terminal .fx-ic-src a{display:inline-block;min-height:44px;padding:
       for (const [d, label, fn] of near.slice(0, 6)) tags.append(btn(`${label} · ${Math.round(d)} km`, '', fn));
       if (tags.childElementCount) { body.append(el('h3', 'fx-ic-h', 'Related')); body.append(tags); }
     }
-    if (srcUrl) { const a = T.link('Open source ↗', srcUrl, 'pri'); actions.append(a); }
+    if (srcUrl && srcItem) actions.append(btn('Read the FYNX summary ▸', 'pri', () => T.openPage('article', {title: srcItem.title, url: srcUrl, source: srcItem.source, publishedAt: srcItem.at, external: true})));
     if (iso) actions.append(btn(`${countryName(iso)} terminal ▸`, srcUrl ? '' : 'pri', () => T.openPage('ctry', iso)));
     if (actions.childElementCount) body.append(actions);
     body.append(el('p', 'fx-ic-note', live ? (x.items ? 'Grouped from headlines by fixed rules; open the sources to verify. Not a forecast.' : x.q ? 'Source: USGS Earthquake Hazards Program.' : x.a ? `Source: ${x.a.src}.` : 'Signals are combined by fixed rules. Not a forecast.') : `Reference data, reviewed ${monthOf(D.ref?.reviewed)}. Positions are approximate.`));
     if (!keep) ctx.redraw();
+    // Opening is intentional focus movement; a passive refresh only restores
+    // focus if it replaced a focused element already in this non-modal card.
+    if (!keep || inside) (focusedAction === 'Zoom to this' ? zoomButton : close).focus();
   }
-  function closeCard() { if (!ctx) return; ctx.card.hidden = true; ctx.selId = null; ctx.redraw(); }
+  function closeCard() {
+    if (!ctx || ctx.card.hidden) return;
+    const {node, eventId} = ctx.opener || {};
+    ctx.card.hidden = true; ctx.selId = null; ctx.opener = null; ctx.redraw();
+    const pane = ctx.layersBox;
+    const replaced = eventId && Array.from(pane?.querySelectorAll('[data-intel-event]') || []).find(b => b.dataset.intelEvent === eventId);
+    const restore = [node, replaced].find(b => b?.isConnected && !b.closest('.fx-ilp.collapsed') && b.style.display !== 'none');
+    (restore || pane?.querySelector('.fx-ilp-head button'))?.focus();
+  }
 
   /* --- country card line ---------------------------------------------------------------------------- */
   function countryLine(iso) {
@@ -563,7 +586,7 @@ html body.fx-terminal .fx-ic-src a{display:inline-block;min-height:44px;padding:
     return [hs ? `Intel hotspot (score ${hs.score})` : '', ...ev.map(e => `${e.n} ${e.layer === 'protests' ? 'protest' : e.layer} report${e.n === 1 ? '' : 's'}`)].filter(Boolean).join(' · ') + ' in 72 h';
   }
 
-  W.intel = {panel: o => { const b = panel(o); if (ctx) ctx.layersBox = b; W._ilpBox = b; return b; }, mount: m => { mount({...m, layersBox: W._ilpBox}); }, draw, countryLine, open: id => openItem(id, {zoom: true}), load, layers: L};
+  W.intel = {panel: o => { const b = panel(o); if (ctx) ctx.layersBox = b; W._ilpBox = b; return b; }, mount: m => { mount({...m, layersBox: W._ilpBox}); }, draw, countryLine, open: id => openItem(id, {zoom: true}), load, layers: L, isOn, icons: ICON, setLayer: (k, v) => { setOn(k, !!v); W.intelRedraw?.(); W.updateSatelliteMarkers?.(); }};
   // Refresh: rebuild from fresh headlines whenever the World data reloads; hazards every 10 minutes.
   setInterval(() => { if (document.hidden || !document.getElementById('tp-globe')) return; build(); W.intelRedraw?.(); }, 120000);
   setInterval(() => { if (document.hidden || !document.getElementById('tp-globe')) return; loadHazards().then(() => { build(); D.at = Date.now(); W.intelRedraw?.(); }); }, 600000);

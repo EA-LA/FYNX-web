@@ -1,0 +1,129 @@
+/* Landing page, real product over illustration: line icons, FYNX TV, an editorial process grid and a working calculator. */
+
+/* ---------- Ecosystem: crisp line icons ---------- */
+html body[data-fynx-layout="landing"] .workspace-resource:has(.workspace-icon){grid-template-columns:20px 46px minmax(0,1fr) 16px;align-items:center;column-gap:14px}
+html body[data-fynx-layout="landing"] .workspace-icon{display:grid;place-items:center;width:46px;height:46px;border:1px solid var(--landing-line,#d9e2dc);border-radius:10px;color:var(--landing-accent,#355e46);background:var(--landing-soft,#f4f7f5);transition:background .2s,color .2s,border-color .2s}
+html body[data-fynx-layout="landing"] .workspace-icon svg{width:22px;height:22px}
+html body[data-fynx-layout="landing"] .workspace-resource:hover .workspace-icon,html body[data-fynx-layout="landing"] .workspace-resource:focus-visible .workspace-icon{background:var(--landing-accent,#355e46);border-color:var(--landing-accent,#355e46);color:#fff}
+
+/* ---------- FYNX TV band ---------- */
+.fw-section.fw-tv{padding-top:10px;padding-bottom:60px}
+.fw-tv .fw-front-news-heading{border-bottom:2px solid var(--landing-text,#182b21);padding-bottom:18px;margin-bottom:6px}
+.fw-tv-label{display:flex;align-items:center;gap:8px;margin:22px 0 14px;color:var(--landing-muted,#627267);font:700 11px/1.2 Inter,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.fw-tv-label i{width:8px;height:8px;border-radius:50%;background:#d91c1c;animation:ftv-pulse 1.6s ease-in-out infinite}
+.fw-tv-static{margin:0;padding:22px 0;color:var(--landing-muted,#627267);font-size:14px;line-height:1.7}
+.fw-tv-static a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.fw-tv .fw-headline-status{margin-top:18px}
+
+/* ---------- Process: editorial grid, no illustrations ---------- */
+.fw-step-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--fw-text)}
+.fw-step{display:flex;flex-direction:column;min-width:0;min-height:250px;padding:26px 24px 24px;color:var(--fw-text);text-decoration:none;border-bottom:1px solid var(--fw-line);border-left:1px solid var(--fw-line);transition:background .2s}
+.fw-step:nth-child(4n+1){border-left:0;padding-left:0}
+.fw-step:hover,.fw-step:focus-visible{background:var(--fw-soft)}
+.fw-step-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:34px}
+.fw-step-n{font:500 34px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.04em;color:var(--fw-line);transition:color .2s}
+.fw-step:hover .fw-step-n{color:var(--fw-accent)}
+.fw-step-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid var(--fw-line);color:var(--fw-accent)}
+.fw-step-icon svg{width:20px;height:20px}
+.fw-step h3{margin:0 0 10px;font-size:19px;font-weight:700;line-height:1.25;letter-spacing:-.02em;color:var(--fw-text)}
+.fw-step p{margin:0 0 22px;color:var(--fw-muted);font-size:14px;line-height:1.6}
+.fw-step .fw-link{margin-top:auto}
+
+/* ---------- Tools: working calculator + calculator index ---------- */
+.fw-calc-wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;align-items:start}
+.fw-calc{position:sticky;top:110px;padding:28px;border-radius:14px;background:#0e1512;color:#e8eee9;box-shadow:0 24px 60px #0b120e33;font-family:Inter,Arial,sans-serif}
+.fw-calc-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid #2a3830}
+.fw-calc .fw-wordmark{font-weight:800;letter-spacing:.02em;font-size:13px}.fw-calc .fw-wordmark span{color:#8fa198;font:500 11px ui-monospace,monospace;letter-spacing:.08em}
+.fw-calc-badge{display:inline-flex;align-items:center;gap:7px;color:#b4cfbd;font:600 11px/1 Inter,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.fw-calc-badge:before{content:"";width:7px;height:7px;border-radius:50%;background:#4cc38a}
+.fw-calc h3{margin:22px 0 18px;font-size:24px;line-height:1.2;letter-spacing:-.03em;color:#fff}
+.fw-calc-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fw-calc label{display:flex;flex-direction:column;gap:7px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#a2afa7}
+.fw-calc input,.fw-calc select{box-sizing:border-box;width:100%;min-height:46px;padding:0 13px;border:1px solid #2f3e35;border-radius:9px;background:#141d18;color:#fff;font:600 16px/1 ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:none;letter-spacing:0}
+.fw-calc input:focus,.fw-calc select:focus{outline:2px solid #4cc38a;outline-offset:1px;border-color:transparent}
+.fw-calc-out{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:1px;margin:22px 0 14px;border-radius:10px;overflow:hidden;background:#2a3830}
+.fw-calc-out>div{display:flex;flex-direction:column;gap:6px;padding:16px;background:#121a16;min-width:0}
+.fw-calc-out span{font-size:10.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#8fa198}
+.fw-calc-out strong{font:700 19px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#fff;overflow-wrap:anywhere}
+.fw-calc-main strong{font-size:27px;color:#7fe0ad}
+.fw-calc-out small{font:500 12px ui-monospace,monospace;color:#a2afa7}
+.fw-calc-note{margin:0 0 18px;color:#8fa198;font-size:12px;line-height:1.6}
+.fw-calc .fw-primary{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 18px;border-radius:8px;background:#fff;color:#0e1512!important;font-size:13px;font-weight:700;text-decoration:none}
+.fw-calc .fw-primary span{color:#0e1512!important}
+.fw-tool-list{display:flex;flex-direction:column;border-top:2px solid var(--fw-text)}
+.fw-tool-row{display:grid;grid-template-columns:34px 30px minmax(0,1fr) 18px;align-items:center;gap:12px;padding:15px 6px;border-bottom:1px solid var(--fw-line);color:var(--fw-text);text-decoration:none;transition:background .2s}
+.fw-tool-row:hover,.fw-tool-row:focus-visible{background:var(--fw-soft)}
+.fw-tool-n{font:500 12px ui-monospace,monospace;color:var(--fw-muted)}
+.fw-tool-ic{color:var(--fw-accent);display:grid}.fw-tool-ic svg{width:20px;height:20px}
+.fw-tool-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fw-tool-txt strong{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.fw-tool-txt small{color:var(--fw-muted);font-size:13px;line-height:1.45}
+.fw-tool-go{color:var(--fw-accent);font-size:13px}
+
+@media(max-width:1000px){
+  .fw-step-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fw-step:nth-child(4n+1){border-left:1px solid var(--fw-line);padding-left:24px}
+  .fw-step:nth-child(2n+1){border-left:0;padding-left:0}
+  .fw-calc-wrap{grid-template-columns:1fr;gap:34px}
+  .fw-calc{position:static}
+}
+@media(max-width:640px){
+  .fw-step-grid{grid-template-columns:1fr}
+  .fw-step,.fw-step:nth-child(n){border-left:0;padding:22px 0;min-height:0}
+  .fw-step-top{margin-bottom:18px}
+  .fw-step-n{font-size:28px}
+  .fw-calc{padding:20px;border-radius:12px}
+  .fw-calc h3{font-size:21px}
+  .fw-calc-out{grid-template-columns:1fr 1fr}
+  .fw-calc-main{grid-column:1 / -1}
+  .fw-tv .fw-front-news-heading{display:block}
+  .fw-tv .fw-front-news-heading nav{margin-top:12px}
+}
+@media(max-width:360px){.fw-calc-fields{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.fw-tv-label i{animation:none}.fw-step,.fw-tool-row,.workspace-icon{transition:none}}
+
+/* Win over the site-wide form, heading and nav-pill rules inside the dark calculator and the calculator index. */
+html body .fw-calc :is(input,select){background:#141d18!important;color:#fff!important;border:1px solid #2f3e35!important;border-radius:9px!important}
+html body .fw-calc select option{background:#141d18;color:#fff}
+html body[data-fynx-layout="landing"] .fw-calc h3{color:#fff!important}
+html body[data-fynx-layout="landing"] .fw-calc label{color:#a2afa7!important}
+html body .fw-tool-list .fw-tool-row{border-radius:0;font-size:inherit;font-weight:inherit;letter-spacing:normal;box-shadow:none}
+html body[data-fynx-layout="landing"] > footer .fynx-legal{max-width:1320px;margin-left:auto;margin-right:auto}
+html body .fw-tv .fw-front-news-heading nav a{padding:0;border-radius:0;font-size:12px}
+.fw-calc-fields{align-items:end}
+@media(max-width:640px){
+  .fw-step,.fw-step:nth-child(n){display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:16px;padding:20px 0}
+  .fw-step-top{grid-row:1 / 4;margin:2px 0 0}
+  .fw-step-n{display:none}
+  .fw-step h3{font-size:17px;margin-bottom:6px}
+  .fw-step p{margin-bottom:12px}
+}
+
+/* Reflow the public calculator by its own available width, not just the viewport. */
+.fw-calc{container-type:inline-size;min-width:0}
+.fw-calc-head{flex-wrap:wrap;row-gap:8px}
+.fw-calc-head>*{min-width:0;overflow-wrap:anywhere}
+.fw-calc-badge:before{flex:none}
+.fw-calc-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fw-calc label,.fw-calc :is(input,select){min-width:0}
+.fw-calc-out{grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr))}
+.fw-calc-out :is(span,small),.fw-calc .fw-primary{overflow-wrap:anywhere}
+.fw-calc .fw-primary{max-width:100%;white-space:normal}
+.fw-calc .fw-primary:focus-visible{outline:2px solid #4cc38a;outline-offset:3px}
+@media(max-width:640px){.fw-calc-out{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){.fw-calc-fields{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:400px){.fw-calc-out{grid-template-columns:repeat(2,minmax(0,1fr))}.fw-calc-main{grid-column:1 / -1}}
+@container (max-width:250px){.fw-calc-fields,.fw-calc-out{grid-template-columns:minmax(0,1fr)}}
+
+/* Keep landing-page media controls reachable in short viewports and at enlarged text sizes. */
+html body[data-fynx-layout="landing"] #ftv-player{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
+html body[data-fynx-layout="landing"] #ftv-player :is(.ftv-dialog-meta,h3){overflow-wrap:anywhere}
+html body[data-fynx-layout="landing"] #ftv-player .ftv-dialog-actions :is(a,button):focus-visible{outline:2px solid #7fd3a6;outline-offset:3px}
+
+/* Keep public process and calculator links stable and visibly keyboard focused. */
+html body[data-fynx-layout="landing"] :is(.fw-step,.fw-tool-row):focus-visible{outline:2px solid var(--fw-accent);outline-offset:-2px}
+
+/* Let short desktop viewports scroll the entire public calculator normally. */
+@media (max-height: 720px){
+  html body[data-fynx-layout="landing"] .fw-calc{position:static}
+}

@@ -1,5 +1,5 @@
 import * as view from './render.mjs';
-import {watchIdentity} from './identity.js';
+import {watchIdentity} from './identity.js?v=20261206-clean-urls-1';
 const $=id=>document.getElementById(id),content=$('accounts-content'),dialog=$('accounts-dialog');
 const state={user:null,session:null,epoch:0,request:0,range:'all',data:null,catalog:null,source:null,activity:null,abort:null,selectedFirm:new URLSearchParams(location.search).get('firm')||'',refresh:null};
 const route=location.pathname.replace(/\/$/,'');
@@ -29,7 +29,28 @@ async function api(path,options={}){
  return body;
 }
 function showDialog(html){$('accounts-dialog-body').innerHTML=html;dialog.showModal();dialog.querySelector('button,input,select')?.focus();}
-function report(error){if(error.code==='ACCOUNT_CHANGED')return;if(error.code==='ACCOUNTS_UNAVAILABLE'){showUnavailable();return;}status(error.message||'This action could not be completed.');if(['RECENT_LOGIN_REQUIRED','RECENT_AUTH_REQUIRED','AUTH_RECENT_REQUIRED'].includes(error.code))showDialog(`<h2 id="accounts-dialog-title">Sign in again to continue.</h2><p>Connecting, exporting and deleting account data require a recent sign-in. Your saved data remains private.</p><div class="ac-actions"><a class="ac-button ac-primary" href="/auth/login.html?returnTo=${encodeURIComponent(location.pathname)}">Sign in securely</a><button class="ac-button" data-close>Cancel</button></div>`);}
+/* You are already signed in, but your private account area only opens within 5 minutes of a sign-in (server rule).
+   Instead of sending you to the login page, confirm it is you here: one tap with Google or Apple, or your password.
+   The new sign-in refreshes your token, and the page then opens what you asked for. */
+const RECENT_CODES=['RECENT_LOGIN_REQUIRED','RECENT_AUTH_REQUIRED','AUTH_RECENT_REQUIRED'],esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+async function confirmIdentity(){
+ let fb;try{fb=await Promise.all([import('/auth/firebase.js?v=20261206-clean-urls-1'),import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);}catch{return location.assign('/auth/login?returnTo='+encodeURIComponent(location.pathname));}
+ const [{auth},A]=fb,user=auth.currentUser;
+ if(!user)return location.assign('/auth/login?returnTo='+encodeURIComponent(location.pathname));
+ const ids=(user.providerData||[]).map(p=>p.providerId),provider=ids.includes('google.com')?'google.com':ids.includes('apple.com')?'apple.com':ids.includes('password')?'password':ids[0]||'';
+ const label=provider==='google.com'?'Continue with Google':provider==='apple.com'?'Continue with Apple':'Confirm';
+ showDialog(`<h2 id="accounts-dialog-title">Confirm it’s you</h2><p>For your security, your connected accounts open only right after a sign-in. Confirm it’s you to continue${user.email?' as <strong>'+esc(user.email)+'</strong>':''}.</p>`
+  +(provider==='password'?`<form id="accounts-confirm-form"><label class="ac-field">Password<input name="password" type="password" autocomplete="current-password" required></label><p class="ac-confirm-error" role="alert" hidden></p><div class="ac-actions"><button class="ac-button ac-primary" type="submit">Confirm</button><button class="ac-button" type="button" data-close>Cancel</button></div></form>`
+   :`<p class="ac-confirm-error" role="alert" hidden></p><div class="ac-actions"><button class="ac-button ac-primary" type="button" id="accounts-confirm-go">${label}</button><button class="ac-button" type="button" data-close>Cancel</button></div>`));
+ const errorBox=()=>$('accounts-dialog-body').querySelector('.ac-confirm-error');
+ const fail=e=>{const box=errorBox();if(!box)return;box.hidden=false;box.textContent=/wrong-password|invalid-credential/.test(e?.code||'')?'That password is not correct. Try again.':/popup-closed|cancelled-popup|user-cancelled/.test(e?.code||'')?'Confirmation was cancelled.':'We could not confirm it’s you. Try again.';};
+ const done=async()=>{dialog.close();$('accounts-dialog-body').replaceChildren();status('Confirmed. Opening your accounts…');state.session=null;await user.getIdToken(true);};
+ const form=$('accounts-confirm-form');
+ if(form)form.addEventListener('submit',async e=>{e.preventDefault();const button=form.querySelector('[type=submit]');button.disabled=true;try{await A.reauthenticateWithCredential(user,A.EmailAuthProvider.credential(user.email,new FormData(form).get('password')));await done();}catch(err){fail(err);button.disabled=false;}});
+ const go=$('accounts-confirm-go');
+ if(go)go.addEventListener('click',async()=>{go.disabled=true;const p=provider==='apple.com'?new A.OAuthProvider('apple.com'):new A.GoogleAuthProvider();try{await A.reauthenticateWithPopup(user,p);await done();}catch(err){if(/popup-blocked|operation-not-supported/.test(err?.code||''))return A.reauthenticateWithRedirect(user,p);fail(err);go.disabled=false;}});
+}
+function report(error){if(error.code==='ACCOUNT_CHANGED')return;if(error.code==='ACCOUNTS_UNAVAILABLE'){showUnavailable();return;}if(['RECENT_LOGIN_REQUIRED','RECENT_AUTH_REQUIRED','AUTH_RECENT_REQUIRED'].includes(error.code)){status('');return confirmIdentity();}status(error.message||'This action could not be completed.');if(['RECENT_LOGIN_REQUIRED','RECENT_AUTH_REQUIRED','AUTH_RECENT_REQUIRED'].includes(error.code))confirmIdentity();}
 async function busy(fn){const epoch=state.epoch,buttons=[...document.querySelectorAll('#accounts-main button,#accounts-dialog button')].filter(b=>!b.disabled);buttons.forEach(b=>b.disabled=true);try{return await fn();}catch(e){if(epoch===state.epoch)report(e);}finally{if(epoch===state.epoch)buttons.filter(b=>b.isConnected).forEach(b=>b.disabled=false);}}
 async function catalog(){if(state.catalog)return state.catalog;const [providers,rules]=await Promise.all([api('providers'),api('rules')]);state.catalog={...rules,...providers,rules:(rules.rules||[]).sort((a,b)=>(a.id.includes('ftmo-2-step')?-2:a.effectiveUntil?1:0)-(b.id.includes('ftmo-2-step')?-2:b.effectiveUntil?1:0)),providers:(providers.providers||[]).map(p=>({...p,helpUrl:p.helpUrl||p.helpURL}))};return state.catalog;}
 async function load(){const epoch=state.epoch,request=++state.request;try{
@@ -115,7 +136,7 @@ function onIdentity(user){
    if(!session){const token=await user.getIdToken();identityCurrent(epoch);session=await api('session',{method:'POST',headers:{Authorization:'Bearer '+token},body:'{}'});}
    else if(Date.parse(session.session?.recentAuthUntil)<=Date.now()){state.session=session;try{const token=await user.getIdToken();identityCurrent(epoch);session=await api('session/reauth',{method:'POST',headers:{Authorization:'Bearer '+token},body:'{}'});}catch(error){if(!['RECENT_LOGIN_REQUIRED','RECENT_AUTH_REQUIRED','AUTH_RECENT_REQUIRED'].includes(error.code))throw error;}}
    identityCurrent(epoch);state.session=session;await load();
-  }catch(error){if(epoch!==state.epoch)return;setContent(view.signIn(error.message));report(error);}
+  }catch(error){if(epoch!==state.epoch)return;if(RECENT_CODES.includes(error.code)){setContent(`<section class="ac-auth-note"><span class="ac-eyebrow">MY ACCOUNTS</span><h1>Confirm it’s you.</h1><p class="ac-deck">You’re signed in. For your security, your connected accounts open only right after you confirm it’s you.</p><button type="button" class="ac-button ac-primary" id="accounts-confirm-open">Confirm it’s you →</button></section>`);$('accounts-confirm-open')?.addEventListener('click',()=>confirmIdentity());}else setContent(view.signIn(error.message));report(error);}
  });return identityWork;
 }
 

@@ -13,17 +13,34 @@
     document.querySelectorAll('[data-lang]').forEach(other => other.setAttribute('aria-pressed', String(other === button)));
     document.querySelectorAll('[data-example]').forEach(panel => { panel.hidden = panel.dataset.example !== button.dataset.lang; });
   }));
-  document.querySelectorAll('[data-copy]').forEach(button => button.addEventListener('click', async () => {
-    const code = button.closest('.code').querySelector('code');
-    const status = document.getElementById('copy-status');
-    try {
-      await navigator.clipboard.writeText(code.textContent);
-      button.textContent = 'Copied'; status.textContent = 'Code copied to clipboard.';
-    } catch {
-      const range = document.createRange(); range.selectNodeContents(code);
-      const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
-      button.textContent = 'Selected'; status.textContent = 'Clipboard unavailable. Code selected; use your copy shortcut.';
-    }
-    setTimeout(() => { button.textContent = 'Copy'; }, 2200);
-  }));
+  document.querySelectorAll('[data-copy]').forEach(button => {
+    let attempt = 0, resetTimer;
+    button.addEventListener('click', async () => {
+      const current = ++attempt;
+      clearTimeout(resetTimer);
+      button.textContent = 'Copy';
+      const code = button.closest('.code')?.querySelector('code');
+      const status = document.getElementById('copy-status');
+      const announce = message => { if (status) status.textContent = message; };
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        if (current !== attempt) return;
+        button.textContent = 'Copied'; announce('Code copied to clipboard.');
+      } catch {
+        if (current !== attempt) return;
+        try {
+          const selection = window.getSelection();
+          if (!selection) throw new Error('Selection unavailable');
+          const range = document.createRange(); range.selectNodeContents(code);
+          selection.removeAllRanges(); selection.addRange(range);
+          button.textContent = 'Selected'; announce('Clipboard unavailable. Code selected; use your copy shortcut.');
+        } catch {
+          announce('Clipboard unavailable. Select and copy the code manually.');
+          button.textContent = 'Copy failed';
+        }
+      }
+      resetTimer = setTimeout(() => { if (current === attempt) button.textContent = 'Copy'; }, 2200);
+    });
+  });
 })();

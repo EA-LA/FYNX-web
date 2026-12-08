@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261011-discovery"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
   <style>
@@ -23,65 +23,110 @@
     .session{padding:1rem;border:1px solid var(--border);border-radius:20px;background:var(--panel-2)}
     .session h3{margin-bottom:.4rem}
     .session p{color:var(--muted);line-height:1.65}
+    .liquidity-size{margin-block:1.2rem;padding:1rem;border:1px solid var(--border);border-radius:16px;background:var(--panel-2)}
+    .liquidity-size h2{font-size:1.2rem;margin-bottom:.45rem}
+    .liquidity-size p{margin-bottom:.5rem;color:var(--muted);overflow-wrap:anywhere}
+    .liquidity-size [data-size-result]{margin:0;color:var(--text)}
+    .liquidity-size-fields{display:flex;flex-wrap:wrap;gap:.75rem;align-items:end;margin-block:.75rem}
+    .liquidity-size-field{display:grid;gap:.3rem;min-width:0}
+    .liquidity-size-fields select,.liquidity-size-fields input{min-width:0;max-width:100%;min-height:44px;padding:.5rem;color:var(--text);background:var(--bg);border:1px solid var(--muted);border-radius:8px;font:inherit}
+    .liquidity-size-fields .btn{min-height:44px}
+    @media (max-width:400px){.liquidity-size-field{width:100%}}
     @media (max-width:1050px){.grid{grid-template-columns:1fr}}
   </style>
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-<title>Crypto Liquidity: Coinbase Bid, Ask &amp; Spread | FYNX</title>
-<meta name="description" content="View Coinbase BTC/USD and ETH/USD best bid, ask, spread and displayed size, refreshed every 15 seconds while visible.">
-<meta name="robots" content="index, follow, max-image-preview:large">
-<link rel="canonical" href="https://www.fynxfinanceworld.com/markets/liquidity.html">
-<meta property="og:title" content="Crypto Liquidity: Coinbase Bid, Ask &amp; Spread | FYNX">
-<meta property="og:description" content="View Coinbase BTC/USD and ETH/USD best bid, ask, spread and displayed size, refreshed every 15 seconds while visible.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/markets/liquidity.html">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-resources.png">
-<meta property="og:image:alt" content="FYNX trading calculators, finance lessons and market research">
-<meta name="twitter:card" content="summary_large_image">
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script><!-- discovery-assets:end -->
-<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Markets","item":"https://www.fynxfinanceworld.com/explore.html?category=Markets"},{"@type":"ListItem","position":3,"name":"Crypto Liquidity: Coinbase Bid, Ask & Spread","item":"https://www.fynxfinanceworld.com/markets/liquidity.html"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/markets/liquidity.html#webpage","url":"https://www.fynxfinanceworld.com/markets/liquidity.html","name":"Crypto Liquidity: Coinbase Bid, Ask & Spread | FYNX","description":"View Coinbase BTC/USD and ETH/USD best bid, ask, spread and displayed size, refreshed every 15 seconds while visible.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
+
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Markets","item":"https://www.fynxfinanceworld.com/explore?category=Markets"},{"@type":"ListItem","position":3,"name":"Crypto Liquidity: Coinbase Bid, Ask & Spread","item":"https://www.fynxfinanceworld.com/markets/liquidity"}]}</script><!-- discovery-schema:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/markets/liquidity#webpage","url":"https://www.fynxfinanceworld.com/markets/liquidity","name":"FYNX Finance World | Crypto Liquidity: Coinbase Bid, Ask & Spread","description":"View Coinbase BTC/USD and ETH/USD best bid, ask, spread and displayed size, refreshed every 15 seconds while visible.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
 <!-- FYNX ADSENSE VERIFICATION START -->
 <script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
      crossorigin="anonymous"></script>
 <!-- FYNX ADSENSE VERIFICATION END -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Crypto Liquidity: Coinbase Bid, Ask &amp; Spread</title>
+<meta name="description" content="View Coinbase BTC/USD and ETH/USD best bid, ask, spread and displayed size, refreshed every 15 seconds while visible.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/markets/liquidity">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Crypto Liquidity: Coinbase Bid, Ask &amp; Spread">
+<meta property="og:description" content="View Coinbase BTC/USD and ETH/USD best bid, ask, spread and displayed size, refreshed every 15 seconds while visible.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/markets/liquidity">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-markets.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-markets.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Crypto Liquidity: Coinbase Bid, Ask &amp; Spread">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Crypto Liquidity: Coinbase Bid, Ask &amp; Spread">
+<meta name="twitter:description" content="View Coinbase BTC/USD and ETH/USD best bid, ask, spread and displayed size, refreshed every 15 seconds while visible.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/markets/liquidity">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-markets.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Crypto Liquidity: Coinbase Bid, Ask &amp; Spread">
+<!-- site-metadata:end -->
 </head>
 <body data-fynx-layout="standalone" data-fynx-section="MARKETS">
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <header>
   <div class="nav">
     <div class="brand"><i class="fas fa-water"></i> Liquidity</div>
     <div class="tabbar">
-      <a class="tab" href="currencies.html">Currencies</a>
-      <a class="tab" href="crypto.html">Crypto</a>
-      <a class="tab" href="indicators.html">Indicators</a>
-      <a class="tab" href="patterns.html">Patterns</a>
-      <a class="tab" href="volatility.html">Volatility</a>
-      <a class="tab" href="correlation.html">Correlation</a>
-      <a class="tab" href="cot.html">COT</a>
-      <a class="tab active" href="liquidity.html">Liquidity</a>
-      <a class="tab" href="historical-data.html">Historical Data</a>
+      <a class="tab" href="currencies">Currencies</a>
+      <a class="tab" href="crypto">Crypto</a>
+      <a class="tab" href="indicators">Indicators</a>
+      <a class="tab" href="patterns">Patterns</a>
+      <a class="tab" href="volatility">Volatility</a>
+      <a class="tab" href="correlation">Correlation</a>
+      <a class="tab" href="cot">COT</a>
+      <a class="tab active" href="liquidity">Liquidity</a>
+      <a class="tab" href="historical-data">Historical Data</a>
     </div>
     <div class="actions">
       <button class="btn" id="themeToggle"><i class="fas fa-circle-half-stroke"></i> <span id="themeLabel">Theme</span></button>
-      <a class="btn" href="../index.html"><i class="fas fa-arrow-left"></i> Home</a>
+      <a class="btn" href="../"><i class="fas fa-arrow-left"></i> Home</a>
     </div>
   </div>
 </header>
 
 <main>
-<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore.html?category=Markets">Markets</a></nav><div><a href="/explore.html">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
+<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Markets">Markets</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <div class="card" data-market-analysis="liquidity"><h1>Market liquidity snapshot</h1>
 <p class="desc">Best bid, ask, spread and displayed size from Coinbase Exchange. A snapshot of one crypto venue, not total market depth or global FX liquidity. Refreshes every 15 seconds while this page is visible.</p>
 <div class="analysis-controls"><label for="analysisProduct">Market <select id="analysisProduct"><option value="BTC-USD">BTC / USD</option><option value="ETH-USD">ETH / USD</option></select></label><button type="button" class="btn">Refresh data</button><button type="button" class="btn" data-analysis-share>Copy view link</button></div><p data-analysis-share-status role="status" aria-live="polite"></p><input type="url" data-analysis-share-fallback class="analysis-share-fallback" aria-label="Shareable view link to copy manually" readonly hidden>
 <p data-analysis-feed-status role="status">Loading source observations…</p><div data-analysis-output></div>
+<form class="liquidity-size" data-liquidity-size hidden aria-labelledby="liquidity-size-title" novalidate>
+  <h2 id="liquidity-size-title">Check order size against the best quote</h2>
+  <p id="liquidity-size-note">Compare a hypothetical buy with the displayed best ask, or a sell with the best bid. This only checks the displayed size on Coinbase at one price. It does not predict a fill, slippage, or liquidity at other prices.</p>
+  <p data-round-trip-note hidden>Round trip uses the same snapshot for a hypothetical buy at the best ask and sale at the best bid. It excludes fees and price movement and does not predict a fill.</p>
+  <div class="liquidity-size-fields">
+    <div class="liquidity-size-field">
+      <label for="liquiditySizeSide">Side</label>
+      <select id="liquiditySizeSide"><option value="buy">Buy</option><option value="sell">Sell</option></select>
+    </div>
+    <div class="liquidity-size-field">
+      <label for="liquidityOrderSize" data-size-label>Order size in BTC</label>
+      <input id="liquidityOrderSize" type="number" min="0.00000001" step="0.00000001" placeholder="e.g. 0.5" inputmode="decimal" aria-describedby="liquidity-size-note" required>
+    </div>
+    <button class="btn" type="submit">Check displayed size</button>
+  </div>
+  <p role="status" aria-atomic="true" data-size-result>Enter an order size and check it against the latest snapshot.</p>
+</form>
 <p>Displayed size is the aggregate quantity at the best price. It can change or disappear before execution; it does not estimate slippage for larger orders. Auction and invalid snapshots are excluded.</p>
-<p><a data-market-source href="https://www.coinbase.com/advanced-trade/spot/BTC-USD" target="_blank" rel="noopener">Open Coinbase market ↗︎</a></p></div><style>.analysis-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}.analysis-controls select{padding:10px;max-width:100%;background:var(--panel);color:var(--text);border:1px solid var(--border)}[data-analysis-output]{overflow-x:auto;max-width:100%;margin:20px 0}[data-analysis-output] table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}[data-analysis-output] th,[data-analysis-output] td{padding:12px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}[data-analysis-output] th:first-child{text-align:left}[data-analysis-output] caption{text-align:left;padding:12px 0;font-size:14px}[data-market-analysis]{min-width:0}[data-market-analysis] [role=status]{font-size:14px;line-height:1.6}.analysis-share-fallback{display:block;width:min(100%,40rem);min-height:44px;padding:10px 12px;margin-bottom:14px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit}.analysis-share-fallback[hidden]{display:none}</style><!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/markets/cot.html"><strong>CFTC Commitments of Traders: Weekly Positions</strong><span>Explore the latest published CFTC Legacy Futures Only positions, including net commercial and non-commercial positions and open interest.</span></a><a href="/markets/crypto.html"><strong>Crypto Market Overview: Bitcoin, Ethereum &amp; Altcoins</strong><span>Explore Bitcoin, Ethereum and other cryptocurrency markets with charts and market context for your research.</span></a><a href="/markets/index.html"><strong>Financial Markets: Forex, Crypto &amp; Market Research</strong><span>Browse forex and crypto market views, technical indicators, volatility, correlations and market research references.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
-</main><script src="/assets/js/market-analytics.js?v=20261118-share-view-1" defer></script>
+<p><a data-market-source href="https://www.coinbase.com/advanced-trade/spot/BTC-USD" target="_blank" rel="noopener">Open Coinbase market ↗︎</a></p></div><style>.analysis-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}.analysis-controls select{padding:10px;max-width:100%;background:var(--panel);color:var(--text);border:1px solid var(--border)}[data-analysis-output]{overflow-x:auto;max-width:100%;margin:20px 0}[data-analysis-output] table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}[data-analysis-output] th,[data-analysis-output] td{padding:12px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}[data-analysis-output] th:first-child{text-align:left}[data-analysis-output] caption{text-align:left;padding:12px 0;font-size:14px}[data-market-analysis]{min-width:0}[data-market-analysis] [role=status]{font-size:14px;line-height:1.6}.analysis-share-fallback{display:block;width:min(100%,40rem);min-height:44px;padding:10px 12px;margin-bottom:14px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit}.analysis-share-fallback[hidden]{display:none}</style><!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/markets/cot"><strong>CFTC Commitments of Traders: Weekly Positions</strong><span>Explore the latest published CFTC Legacy Futures Only positions, including net commercial and non-commercial positions and open interest.</span></a><a href="/markets/crypto"><strong>Crypto Market Overview: Bitcoin, Ethereum &amp; Altcoins</strong><span>Explore Bitcoin, Ethereum and other cryptocurrency markets with charts and market context for your research.</span></a><a href="/markets/"><strong>Financial Markets: Forex, Crypto &amp; Market Research</strong><span>Browse forex and crypto market views, technical indicators, volatility, correlations and market research references.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+</main><script src="/assets/js/market-analytics.js?v=20261203-round-trip-spread" defer></script>
 
 <script>
 const THEME_KEY="fynx_theme";
@@ -93,6 +138,6 @@ document.getElementById("themeToggle").addEventListener("click",toggleTheme);
 window.addEventListener("storage",e=>{if(e.key===THEME_KEY)applyTheme(getTheme());});
 </script>
 
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

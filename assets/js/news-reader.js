@@ -30,7 +30,7 @@
   }
   function time(value) {const at=typeof value==='string'?Date.parse(value):NaN;return Number.isFinite(at)?new Date(at).toLocaleString([], {month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}):'';}
   function labelEdition(code) {return window.FynxEdition?.editions?.find(item=>item.id===code)?.label || code;}
-  function deskURL(code) {const route=sections[options.category];return (route?'/news/'+route+'.html':'/news.html')+'?edition='+encodeURIComponent(code || originalEdition);}
+  function deskURL(code) {const route=sections[options.category];return (route?'/news/'+route:'/news')+'?edition='+encodeURIComponent(code || originalEdition);}
   function syncBackLinks() {const code=window.FynxEdition?.get() || originalEdition;root.querySelectorAll('[data-reader-back]').forEach(link=>{link.href=deskURL(code);});}
   function validate(article) {
     if(!article || article.id!==options.id || !/^[a-f0-9]{64}$/.test(article.id) || !text(article.title) || !text(article.source) || !safeURL(article.sourceUrl) || !time(article.publishedAt) || Date.parse(article.publishedAt)>Date.now()+300000)throw new Error('This story could not be verified.');
@@ -38,7 +38,7 @@
     if(!Object.hasOwn(coverageLabels,article.coverageLevel))throw new Error('The available source material could not be verified.');
     return article;
   }
-  function fingerprint(article) {return JSON.stringify([article.id,article.title,article.sourceUrl,article.publishedAt,article.coverageLevel,article.coverageNote,article.summary,article.keyPoints,article.numbers,article.context,article.questions,article.terms,article.image,article.related,article.intelligence,article.marketContext]);}
+  function fingerprint(article) {return JSON.stringify([article.id,article.title,article.sourceUrl,article.publishedAt,article.coverageLevel,article.coverageNote,article.summary,article.keyPoints,article.numbers,article.context,article.questions,article.terms,article.image,article.imageUrl,article.imageWidth,article.imageHeight,article.imageOrigin,article.imageStatus,article.imageKind,article.imageProvider,article.imageCredit,article.imagePhotographerURL,article.imageProviderURL,article.related,article.intelligence,article.marketContext]);}
   function currentStory(article) {const age=Date.now()-Date.parse(article.publishedAt);return article.isCurrent!==false&&age>=-300000&&age<=24*HOUR;}
   function contentExpiry(article) {
     if(!article)return NaN;
@@ -64,7 +64,7 @@
     if(save)try{localStorage.setItem(preferenceKey,JSON.stringify(preferences));}catch{ $('[data-reader-preferences-note]').textContent='Preferences apply for this visit. Browser storage is unavailable.'; }
   }
   function storyURL() {
-    const url=new URL('/news/article.html',location.origin);
+    const url=new URL('/news/article',location.origin);
     url.searchParams.set('id',options.id);
     if(!resolveShared){url.searchParams.set('edition',originalEdition);url.searchParams.set('category',options.category);if(options.symbol)url.searchParams.set('symbol',options.symbol);}
     return url.href;
@@ -110,9 +110,19 @@
     for(const [term,value] of detail){if(!value)continue;const row=node('div');row.append(node('dt',term),node('dd',value));check.append(row);}
     $('[data-reader-check-note]').textContent=article.coverageLevel==='headline-only'?'This page does not imply that FYNX read the complete article. The source link below is available for the full reporting.':'Check the original report for its full wording, qualifications and later corrections. A FYNX brief is not independent verification of every source claim.';
   }
-  // A share-image/Open Graph URL is not a license. The optional image must be
-  // bound to this exact article and carry the same approved rights as the API.
+  // Version 2 supplies the exact image selected by the shared newsroom. Legacy
+  // media still requires its article-bound rights metadata; neither path scrapes.
   function approvedImage(article, parentExpiry=Infinity) {
+    if(article&&Object.prototype.hasOwnProperty.call(article,'imageUrl')){
+      const url=typeof article.imageUrl==='string'&&safeURL(article.imageUrl)?article.imageUrl:null;
+      const source=safeURL(article.sourceUrl),expires=Math.min(contentExpiry(article),parentExpiry);
+      if(!url||!source||!Number.isFinite(expires)||expires<=Date.now())return null;
+      if(article.imageKind==='illustrative'){
+        try{const photo=new URL(url),person=new URL(article.imagePhotographerURL),provider=new URL(article.imageProviderURL);if(article.imageProvider!=='unsplash'||photo.hostname!=='images.unsplash.com'||!photo.searchParams.get('ixid')||![person,provider].every(u=>u.protocol==='https:'&&u.hostname==='unsplash.com'&&!u.username&&!u.password&&!u.port)||!text(article.imageCredit,180))return null;}catch{return null;}
+        return {url,source:article.imagePhotographerURL,providerURL:article.imageProviderURL,expires,kind:'illustrative',credit:text(article.imageCredit,180),alt:'Illustrative photography for '+text(article.title,500)};
+      }
+      return {url,source,expires,kind:'preview',credit:text(article.source,160),alt:'Publisher preview for '+text(article.title,500)};
+    }
     const image=article?.image;
     if(!image||typeof image!=='object'||Array.isArray(image))return null;
     const id=article.id||article.articleId, source=safeURL(article.sourceUrl), imageSource=safeURL(image.sourceURL||image.sourceUrl);
@@ -132,10 +142,13 @@
     img.src=image.url;img.alt=image.alt;img.loading=compact?'lazy':'eager';img.decoding='async';img.referrerPolicy='no-referrer';
     const context=image.kind==='context';
     if(context){figure.dataset.readerImageKind='context';img.style.objectFit='contain';}
-    const caption=node('figcaption');caption.append(node('strong',context?'Context photograph: ':'Source image: '));
+    const preview=image.kind==='preview',illustrative=image.kind==='illustrative';
+    const caption=node('figcaption');caption.append(node('strong',illustrative?'Illustrative photography: ':preview?'Publisher preview: ':context?'Context photograph: ':'Source image: '));
     if(context)caption.append(image.caption+' Photo: '+image.credit+' · ');
-    const source=node('a',context?'Original image source':image.credit);source.href=context?image.sourcePage:image.source;source.target='_blank';source.rel='noopener noreferrer';
-    const rights=node('a',image.license);rights.href=image.licenseURL;rights.target='_blank';rights.rel='noopener noreferrer';caption.append(source,' · ',rights);
+    const source=node('a',context?'Original image source':illustrative?'Photo by '+image.credit:image.credit);source.href=context?image.sourcePage:image.source;source.target='_blank';source.rel='noopener noreferrer';
+    caption.append(source);
+    if(illustrative){const provider=node('a','Unsplash');provider.href=image.providerURL;provider.target='_blank';provider.rel='noopener noreferrer';caption.append(' · ',provider);}
+    if(!preview&&!illustrative){const rights=node('a',image.license);rights.href=image.licenseURL;rights.target='_blank';rights.rel='noopener noreferrer';caption.append(' · ',rights);}
     img.addEventListener('error',()=>{figure.remove();scheduleImageExpiry();},{once:true});
     figure.append(img,caption);return figure;
   }
@@ -185,7 +198,7 @@
     if(snapshots.length){const block=node('article');block.append(node('h3','Dated market context'),node('p','These separate market snapshots do not establish a reaction to this report.'));
       for(const row of snapshots){const value=Number(row.price).toLocaleString(undefined,{maximumFractionDigits:6}),change=Number.isFinite(row.changeValue)&&['%','bp'].includes(row.changeUnit)?' · '+(row.changeValue>=0?'+':'')+row.changeValue.toFixed(2)+row.changeUnit:Number.isFinite(row.changePercent)?' · '+(row.changePercent>=0?'+':'')+row.changePercent.toFixed(2)+'%':'';
         block.append(node('p',text(row.name,160)+' ('+text(row.symbol,24)+') · '+value+(text(row.currency,8)?' '+text(row.currency,8):'')+change));
-        const link=node('a',text(row.source,160)+' · '+time(row.asOf));link.href=safeURL(row.sourceURL);link.target='_blank';link.rel='noopener noreferrer';block.append(link);
+        block.append(node('small','Data: '+text(row.source,160)+' · '+time(row.asOf)));
       }host.append(block);
     }
     section('context',host.childElementCount>0);section('questions',false);$('[data-reader-questions]').replaceChildren();
@@ -203,11 +216,12 @@
     const rows=[{name:article.source,url:article.sourceUrl,accessedAt:article.preparedAt},...(Array.isArray(article.sources)?article.sources:[])];
     for(const row of rows.slice(0,8)){
       const url=safeURL(row?.url), name=text(row?.name,160);if(!url||!name||seen.has(url))continue;seen.add(url);
-      const link=node('a'), detail=node('span');link.href=url;link.target='_blank';link.rel='noopener noreferrer';
-      detail.append(node('strong',name),node('small',new URL(url).hostname+(row.accessedAt&&time(row.accessedAt)?' · Available material checked '+time(row.accessedAt):'')));
-      link.append(detail,node('span','↗︎','reader-source-arrow'));link.setAttribute('aria-label','Read original reporting at '+name+' (opens in a new tab)');host.append(link);
+      // Sources are credited by name; FYNX keeps readers on its own summary instead of sending them away.
+      const credit=node('div'), detail=node('span');credit.className='reader-source-credit';
+      detail.append(node('strong',name),node('small','Original reporting · '+new URL(url).hostname.replace(/^www\./,'')+(row.accessedAt&&time(row.accessedAt)?' · Available material checked '+time(row.accessedAt):'')));
+      credit.append(detail);host.append(credit);
     }
-    $('[data-reader-method]').textContent='Prepared from available source material. Attributed reporting and separately dated market snapshots are identified explicitly. Publisher access terms apply to the original report.';
+    $('[data-reader-method]').textContent='Prepared from available source material. Attributed reporting and separately dated market snapshots are identified explicitly. Original reporting belongs to the publishers credited here; FYNX summarises it in its own words and does not reproduce it.';
   }
   function related(article) {
     const rows=Array.isArray(article.related)?article.related:[], host=$('[data-reader-related]'),seen=new Set();host.replaceChildren();
@@ -217,12 +231,12 @@
       // it directly instead of searching a different edition/category feed.
       const sourceValue=row.sourceUrl??row.sourceURL,source=sourceValue==null?null:safeURL(sourceValue);
       if(sourceValue!=null&&!source)continue;
-      const exact=source?new URL('/news/article.html',location.origin):null;if(exact)exact.searchParams.set('url',source);
+      const exact=source?new URL('/news/article',location.origin):null;if(exact)exact.searchParams.set('url',source);
       const href=exact?.href||window.FYNXNewsReaderData?.href({...row,articleId:id,edition:row.edition||originalEdition,category:row.category||options.category});
       if(!href)continue;let target;try{target=new URL(href,location.origin);}catch{continue;}
       // Both the source-backed reader and its published FYNX Intelligence analysis are valid internal destinations.
       // An Intelligence URL has no article id parameter; only accept the exact, clean slug route.
-      const readerRoute=target.pathname==='/news/article.html'&&(source?target.searchParams.get('url')===source&&!target.searchParams.has('edition'):target.searchParams.get('id')===id);
+      const readerRoute=target.pathname.replace(/\.html$/i,'')==='/news/article'&&(source?target.searchParams.get('url')===source&&!target.searchParams.has('edition'):target.searchParams.get('id')===id);
       const intelligenceRoute=/^\/intelligence\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(target.pathname)&&!target.search&&!target.hash;
       if(target.origin!==location.origin||(!readerRoute&&!intelligenceRoute))continue;
       seen.add(id);const card=node('article'),heading=node('h3'),link=node('a',text(row.title,500));const figure=imageFigure({...row,id},{compact:true,parentExpiry:contentExpiry(article)});if(figure)card.append(figure);link.href=target.pathname+target.search;heading.append(link);const publishedAt=node('time',time(row.publishedAt));publishedAt.dateTime=row.publishedAt;card.append(node('p',text(row.source,150),'reader-related-source'),heading,publishedAt);host.append(card);
@@ -233,7 +247,7 @@
   function render(article) {
     current=validate(article);pendingUpdate=null;refreshUnavailable=article.refreshUnavailable===true;
     $('[data-reader-error]').hidden=true;$('[data-reader-content]').hidden=false;$('[data-reader-content]').setAttribute('aria-busy','false');$('[data-reader-loading]').hidden=true;$('[data-reader-loaded]').hidden=false;
-    $('[data-reader-title]').textContent=text(article.title,600);document.title=text(article.title,150)+' | FYNX Reader';
+    $('[data-reader-title]').textContent=text(article.title,600);document.title='FYNX Finance World | '+text(article.title,150);
     $('[data-reader-copy]').disabled=false;
     $('[data-reader-share]').disabled=sharing;
     metadata(article);photograph(article);summary(article);points(article);context(article);rail(article);sources(article);related(article);scheduleImageExpiry();syncBackLinks();updateStatus();
@@ -298,7 +312,7 @@
   window.addEventListener('pagehide',()=>{clearInterval(timer);timer=null;window.clearTimeout(imageExpiryTimer);imageExpiryTimer=null;});
   window.addEventListener('pageshow',()=>{if(/^[a-f0-9]{64}$/.test(options.id)){schedule();onReturn();}});
   start();
-  import('/assets/js/account-sync.js?v=20261115-intelligence-1').then(api=>{
+  import('/assets/js/account-sync.js?v=20261206-clean-urls-1').then(api=>{
     shared=api;const saveButton=node('button','Save story');saveButton.type='button';$('[data-reader-share]').before(saveButton);
     let version=0;
     function sourceIdentity(value){
@@ -317,7 +331,7 @@
     }
     async function bookmark(article){const existing=existingBookmark(article);return {id:existing?.id||await api.storyID(article.sourceUrl),url:existing?.data.url||article.sourceUrl};}
     async function paint(){const request=++version,article=current,uid=api.sync.uid;if(!article){saveButton.disabled=true;return;}const {id}=await bookmark(article);if(request!==version||uid!==api.sync.uid||article!==current)return;const saved=!!api.accountData('readingRecords',id)?.saved;saveButton.disabled=false;saveButton.textContent=saved?'Saved story':'Save story';saveButton.setAttribute('aria-pressed',String(saved));}
-    saveButton.onclick=async()=>{if(!current)return;if(!api.sync.uid){location.href='/auth/login.html?returnTo='+encodeURIComponent(location.pathname+location.search);return;}saveButton.disabled=true;const article=current,uid=api.sync.uid;try{const {id,url}=await bookmark(article);if(uid!==api.sync.uid)throw Error('Your account changed. Please try again.');const saved=!!api.accountData('readingRecords',id)?.saved;await api.save('readingRecords',id,{id,webArticleId:article.id,title:article.title,url,source:article.source,publishedAt:article.publishedAt,readerUrl:new URL(storyURL()).pathname+new URL(storyURL()).search,saved:!saved});actionStatus(saved?'Removed from saved stories.':'Story saved to your account.');}catch(error){actionStatus(error.message);}finally{await paint();}};
+    saveButton.onclick=async()=>{if(!current)return;if(!api.sync.uid){location.href='/auth/login?returnTo='+encodeURIComponent(location.pathname+location.search);return;}saveButton.disabled=true;const article=current,uid=api.sync.uid;try{const {id,url}=await bookmark(article);if(uid!==api.sync.uid)throw Error('Your account changed. Please try again.');const saved=!!api.accountData('readingRecords',id)?.saved;await api.save('readingRecords',id,{id,webArticleId:article.id,title:article.title,url,source:article.source,publishedAt:article.publishedAt,readerUrl:new URL(storyURL()).pathname+new URL(storyURL()).search,saved:!saved});actionStatus(saved?'Removed from saved stories.':'Story saved to your account.');}catch(error){actionStatus(error.message);}finally{await paint();}};
     api.subscribe(()=>{const settings=api.accountData('preferences')?.reader;if(settings){if(['standard','large','larger'].includes(settings.size))preferences.size=settings.size;if(typeof settings.focus==='boolean')preferences.focus=settings.focus;readingPreferences();}paint();});
     const observer=new MutationObserver(()=>paint());observer.observe($('[data-reader-share]'),{attributes:true,attributeFilter:['disabled']});paint();
   }).catch(()=>{});

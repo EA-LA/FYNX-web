@@ -83,3 +83,30 @@ test('loading and failures have accessible announcements', () => {
   assert.match(html, /<div class="errorBox" id="errorBox" role="alert">/);
   assert.match(html, /el\.list\.setAttribute\("aria-busy", String\(isLoading\)\)/);
 });
+
+
+test('Symbol News Back links to News without script and only traverses same-site history', () => {
+  assert.match(html, /<a\b[^>]*id="symbolNewsBack" href="\/news"/);
+  const source = section('    document.getElementById("symbolNewsBack")', '    const el = {');
+  const origin = 'https://www.fynxfinanceworld.com';
+  function run({referrer = origin + '/directory.html', length = 2, navigation, event = {}} = {}) {
+    let callback, backs = 0, prevented = 0;
+    vm.runInNewContext(source, {
+      URL, location:{origin}, window:{navigation},
+      history:{length, back:() => { backs++; }},
+      document:{referrer, getElementById:() => ({addEventListener:(_, cb) => {callback = cb;}})},
+    });
+    callback({button:0, preventDefault() { prevented++; }, ...event});
+    return [backs, prevented];
+  }
+  assert.deepEqual(run(), [1,1]);
+  assert.deepEqual(run({referrer:''}), [0,0]);
+  assert.deepEqual(run({referrer:'https://outside.example/'}), [0,0]);
+  assert.deepEqual(run({referrer:'not a URL'}), [0,0]);
+  assert.deepEqual(run({length:1}), [0,0]);
+  assert.deepEqual(run({navigation:{canGoBack:false}}), [0,0]);
+  assert.deepEqual(run({event:{ctrlKey:true}}), [0,0]);
+  assert.deepEqual(run({event:{metaKey:true}}), [0,0]);
+  assert.deepEqual(run({event:{button:1}}), [0,0]);
+  assert.deepEqual(run({event:{defaultPrevented:true}}), [0,0]);
+});

@@ -16,7 +16,9 @@
     st.textContent = '.fx-gstage .fx-gsvg,.fx-gstage .fx-gships{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
       '.fx-gships{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}' +
       '.fx-gsvg-top{pointer-events:none;background:none}.fx-gsvg-top .g-light,.fx-gsvg-top .g-choke,.fx-gsvg-top .gi{pointer-events:auto}' +
-      '.fx-gstage.fx-dragging,.fx-gstage.fx-dragging *{cursor:grabbing!important}';
+      '.fx-gstage.fx-dragging,.fx-gstage.fx-dragging *{cursor:grabbing!important}' +
+      '.fx-shiptab .fx-ship-open{background:transparent;border:0;padding:0;color:inherit;font:inherit;text-align:start;cursor:pointer;text-decoration:underline;text-underline-offset:.18em}' +
+      '.fx-shiptab .fx-ship-open:focus-visible{outline:2px solid currentColor;outline-offset:2px}';
     document.head.append(st);
   }
   const EUROZONE = ['DE', 'FR', 'IT', 'ES', 'NL', 'BE', 'IE', 'AT', 'PT', 'GR', 'FI', 'SK', 'SI', 'LT', 'LV', 'EE', 'LU', 'MT', 'CY', 'HR'];
@@ -31,6 +33,9 @@
   const ALERT = /\b(war|attack|strike[s]?|missile|invasion|coup|default|sanctions?|earthquake|flood(?:s|ing)?|hurricane|typhoon|cyclone|protests?|riots?|blackout|crisis|collapse|explosion|evacuat\w*|shutdown|recession|devaluation)\b/i;
   const LANES = [[[-74, 40.4], [-50, 42], [-20, 46], [-6, 48.5], [3, 51.5]], [[-79.9, 9.3], [-60, 18], [-30, 33], [-9, 36]], [[-9, 36], [5, 37.5], [20, 34], [32.3, 31.3]], [[32.5, 29.9], [35.5, 25], [43.3, 12.6], [52, 13], [57, 18], [58, 23], [56.3, 26.4], [50.6, 26.7]],
     [[56.3, 26.4], [62, 20], [72, 10], [80, 6], [95, 6], [100.5, 3.5], [104, 1.3], [110, 8], [114, 22], [122, 31], [130, 34], [140, 35]], [[-95, 28.5], [-88, 25], [-82, 24], [-78, 27], [-74, 40.4]], [[18.5, -34.5], [5, -20], [-15, 0], [-25, 20], [-9, 36]], [[-118.2, 33.7], [-140, 30], [-170, 32], [160, 35], [140, 35]], [[104, 1.3], [80, -10], [40, -30], [18.5, -34.5]]];
+
+  // Shared route geometry for the optional Satellite Map; does not change Flat/Globe rendering.
+  W.mainSeaRoutes = LANES;
 
   /* --- data --------------------------------------------------------------------------- */
   async function getJSON(url) { return T.getJSON(url, {bust: url.startsWith('https:'), timeout: 30000}); }
@@ -138,7 +143,7 @@
       gLanes.style.display = W.layers.lanes ? '' : 'none'; for (const [ls, p] of lanePaths) p.setAttribute('d', path(ls) || '');
       gLights.style.display = W.layers.lights ? '' : 'none';
       for (const [ll, g] of lights) { if (!visible(ll)) { g.style.display = 'none'; continue; } const [x, y] = proj(ll); g.style.display = ''; g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`); }
-      gChokes.style.display = W.layers.chokes ? '' : 'none'; for (const [ll, g] of chokes) { if (!visible(ll)) { g.style.display = 'none'; continue; } const [x, y] = proj(ll); g.style.display = ''; g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`); }
+      gChokes.style.display = W.layers.chokes ? '' : 'none'; for (const [ll, g] of chokes) { if (!visible(ll)) { g.style.display = 'none'; continue; } const [x, y] = proj(ll); g.style.display = ''; g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`); const lt = g.querySelector('text'); if (lt) { const flip = x > w - 150; lt.setAttribute('x', flip ? -9 : 9); lt.setAttribute('text-anchor', flip ? 'end' : 'start'); } }
       // Ships are painted on a canvas: thousands of SVG elements made dragging the globe stutter.
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
@@ -180,9 +185,9 @@
       const head = el('div', 'fx-gc-head'); head.append(el('b', 'fx-gc-iso', iso), el('strong', '', nameOfC(iso)), el('span', 'fx-pill fx-pill-' + st.level, st.level === 'grey' ? 'NO SIGNAL' : st.level.toUpperCase()), btn('✕', 'fx-gc-x', () => { card.hidden = true; W.sel = null; }, 'Close'));
       card.append(head);
       if (st.reasons.length) { const ul = el('ul'); st.reasons.slice(0, 3).forEach(r => ul.append(el('li', '', r))); card.append(ul); } else card.append(el('p', '', st.level === 'grey' ? 'No live market or news feed covers this country yet.' : 'Quiet: no unusual move and no major event this week.'));
-      const facts = el('div', 'fx-gc-facts'), fact = (k, v) => { if (v === null || v === undefined) return; const s = el('span'); s.append(el('small', '', k), el('b', '', v)); facts.append(s); };
-      if (m?.idx && quoteFor(m.idx)) fact(shortOf(m.idx), signed(quoteFor(m.idx).changePercent, 2, '%'));
-      if (m?.fx && quoteFor(m.fx)) fact(shortOf(m.fx), fmt(quoteFor(m.fx).price, digitsOf(m.fx)));
+      const facts = el('div', 'fx-gc-facts'), fact = (k, v, key, raw) => { if (v === null || v === undefined) return; const s = el('span'), b = el('b', '', v); s.append(el('small', '', k), key && T.tk ? T.tk(b, key, raw) : b); facts.append(s); };
+      if (m?.idx && quoteFor(m.idx)) fact(shortOf(m.idx), signed(quoteFor(m.idx).changePercent, 2, '%'), 'chg:' + m.idx, quoteFor(m.idx).changePercent);
+      if (m?.fx && quoteFor(m.fx)) fact(shortOf(m.fx), fmt(quoteFor(m.fx).price, digitsOf(m.fx)), 'px:' + m.fx, quoteFor(m.fx).price);
       if (m?.ccy) { const r = M.policyRate(m.ccy, S.desk); if (r) fact('POLICY', r.display); }
       if (c?.data?.growth) fact(`GDP ${c.data.growth.year}`, signed(c.data.growth.value, 1, '%'));
       if (c?.data?.inflation) fact(`CPI ${c.data.inflation.year}`, c.data.inflation.value.toFixed(1) + '%');
@@ -299,11 +304,18 @@
     host.append(kpi);
     const t = el('table', 'fx-table fx-shiptab'), h = el('tr'); [['CHOKEPOINT', ''], ['SHIPS', 'Ships reporting inside the area'], ['TNK', 'Tankers'], ['CGO', 'Cargo ships'], ['WAIT', 'At anchor, moored or stopped'], ['KN', 'Average speed of moving ships, knots'], ['FLOW', 'Moving ships by direction']].forEach(([x, tip]) => { const th = el('th', '', x); if (tip) th.title = tip; h.append(th); }); t.append(h);
     for (const [n, c] of Object.entries(sd.counts || {}).sort((a, b) => b[1].ships - a[1].ships)) {
-      const tr = el('tr', 'pg-click'); tr.tabIndex = 0; tr.setAttribute('aria-label', `${n}: ${c.ships} ships. Show on globe`);
-      const go = () => { W.focusPoint?.(mid(sd.chokepoints[n])); W.chokeCard?.(n); }; tr.addEventListener('click', go); tr.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+      const box = sd.chokepoints?.[n];
+      const tr = el('tr', box ? 'pg-click' : '');
+      const name = el('th'); name.scope = 'row';
+      // Let the native button supply Enter and Space without disguising a table row as a control.
+      if (box) {
+        const show = () => { W.focusPoint?.(mid(box)); W.chokeCard?.(n); };
+        name.append(btn(n, 'fx-ship-open', e => { e.stopPropagation(); show(); }, `Show ${n} on globe`));
+        tr.addEventListener('click', show);
+      } else name.textContent = n;
       const none = !c.ships, cell = (v, cls = '') => el('td', 'fx-num ' + cls, none ? '—' : v === undefined || v === null ? '—' : String(v));
       const f = c.flow || {}, fl = c.axis === 'ew' ? `${f.E || 0}E ${f.W || 0}W` : `${f.N || 0}N ${f.S || 0}S`;
-      tr.append(el('th', '', n), cell(c.ships), cell(c.tankers, c.tankers ? 'fx-tank' : ''), cell(c.cargo), cell(c.waiting, c.waiting ? 'fx-wait' : ''), cell(finite(c.avgKnots) ? c.avgKnots.toFixed(1) : null), cell(c.moving ? fl : null, 'fx-flow'));
+      tr.append(name, cell(c.ships), cell(c.tankers, c.tankers ? 'fx-tank' : ''), cell(c.cargo), cell(c.waiting, c.waiting ? 'fx-wait' : ''), cell(finite(c.avgKnots) ? c.avgKnots.toFixed(1) : null), cell(c.moving ? fl : null, 'fx-flow'));
       if (none) tr.title = 'No AIS position reports from this area in the sample. Free receivers do not cover every strait.';
       t.append(tr);
     }
@@ -329,7 +341,7 @@
     if (!rows.length) for (const [iso, c] of Object.entries(W.countries?.countries || {})) for (const n of (c.news?.items || []).slice(0, 1)) rows.push({s: {iso, level: countryStatus(iso).level}, n});
     rows.sort((a, b) => (Date.parse(b.n.publishedAt) || 0) - (Date.parse(a.n.publishedAt) || 0)); rows.splice(28);
     if (!rows.length) return host.append(el('p', 'fx-empty', 'Loading world headlines…'));
-    for (const {s, n} of rows) { const a = link('', n.url, 'fx-row fx-cnrow'); const iso = el('b', '', s.iso); iso.style.color = COLOR[s.level]; const t = el('span', 'fx-sym'); t.append(el('span', 'fx-ht', n.title), el('small', '', `${n.source}${n.publishedAt ? ' · ' + ago(n.publishedAt) : ''} ↗︎`)); a.append(iso, t); host.append(a); }
+    for (const {s, n} of rows) { const a = btn('', 'fx-row fx-cnrow', () => T.openPage('article', {title: n.title, url: n.url, source: n.source, publishedAt: n.publishedAt, external: true})); const iso = el('b', '', s.iso); iso.style.color = COLOR[s.level]; const t = el('span', 'fx-sym'); t.append(el('span', 'fx-ht', n.title), el('small', '', `${n.source}${n.publishedAt ? ' · ' + ago(n.publishedAt) : ''}`)); a.append(iso, t); host.append(a); }
     host.append(el('p', 'fx-foot', 'Country headlines from Google News search (GDELT as backup), last 24 hours, refreshed hourly.'));
   }
   async function renderCData() {
@@ -399,7 +411,7 @@
     if (m?.ccy) { const s = PG.section(`${m.ccy} calendar this week`), ev = (S.calendar?.events || []).filter(e => e.currency === m.ccy).sort((a, b) => Date.parse(a.time) - Date.parse(b.time)); if (ev.length) ev.forEach(e => s.append(T.ecoRow(e))); else s.append(el('p', 'fx-empty', 'No scheduled releases this week.')); g.append(s); }
     host.append(g);
     const news = PG.section(`${name} headlines`), items = c?.news?.items || [];
-    for (const n of items) { const a = link('', n.url, 'fx-row fx-cnrow'); const t = el('span', 'fx-sym'); t.append(el('span', 'fx-ht', n.title), el('small', '', `${n.source}${n.publishedAt ? ' · ' + ago(n.publishedAt) : ''} ↗︎`)); a.append(el('b', '', '•'), t); news.append(a); }
+    for (const n of items) { const a = btn('', 'fx-row fx-cnrow', () => T.openPage('article', {title: n.title, url: n.url, source: n.source, publishedAt: n.publishedAt, external: true})); const t = el('span', 'fx-sym'); t.append(el('span', 'fx-ht', n.title), el('small', '', `${n.source}${n.publishedAt ? ' · ' + ago(n.publishedAt) : ''}`)); a.append(el('b', '', '•'), t); news.append(a); }
     const room = PG.matchNews([name], 8); room.forEach(h => news.append(T.headlineRow(h)));
     if (!items.length && !room.length) { news.append(el('p', 'fx-foot', `Nothing new about ${name} today · latest world headlines`)); [...T.S.briefing].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, 8).forEach(h => news.append(T.headlineRow(h))); }
     host.append(news);

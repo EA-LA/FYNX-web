@@ -9,7 +9,7 @@
   function selectStrategyModel(model){$('strategyModel').value=model;state.news=model==='news';$('meanLookbackLabel').hidden=$('meanEntryZLabel').hidden=model!=='mean-reversion';}
   const marketChanges = new Map(),marketQuotes=new Map(),archiveCloses=new Map(),quoteFailures=new Map();
   let quoteRequest=null,quoteAttemptAt=0,quoteRefreshTimer,quotesUnconfigured=false;
-  let portfolioSelectionTouched=false,savedVersion=0;
+  let portfolioSelectionTouched=false,portfolioMarket=null,savedVersion=0;
   let pendingSaved={strategies:new Set(),portfolios:new Set()};
   const steps = {backtest:'bt',optimize:'opt',portfolio:'port',montecarlo:'mc',ftmo:'ftmo',deploy:'dep'};
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -38,7 +38,7 @@
     if(state.cancelled)throw new Error('Calculation cancelled.');
     if ($(id).closest('[role=tabpanel]')?.hidden) return;
     if(!window.Plotly) {
-      plotPromise ||= new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/assets/js/quant/plotly.min.js';s.onload=resolve;s.onerror=()=>{s.remove();plotPromise=null;reject(new Error('Charts could not load. Results remain in the tables. Try running again.'));};document.head.append(s);});
+      plotPromise ||= new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/assets/js/quant/plotly.min.js?v=20261206-clean-urls-1';s.onload=resolve;s.onerror=()=>{s.remove();plotPromise=null;reject(new Error('Charts could not load. Results remain in the tables. Try running again.'));};document.head.append(s);});
       await plotPromise;
     }
     await new Promise(requestAnimationFrame);
@@ -186,12 +186,16 @@
     log('Walk-forward calculation complete. Cells with fewer than ten trades are excluded.');
   }
   function renderSleeves() {
-    const checked=new Set([...document.querySelectorAll('#sleeves input:checked')].map(el=>el.value));const initial=!$('sleeves').children.length;
+    const marketChanged=portfolioMarket!==state.symbol;
+    // The default follows the current market; deliberate multi-market or saved selections stay put.
+    const checked=new Set(marketChanged&&!portfolioSelectionTouched?[state.symbol]:[...document.querySelectorAll('#sleeves input:checked')].map(el=>el.value));
+    portfolioMarket=state.symbol;
     const markets=Q.SYMBOLS.map(s=>({id:s.id,name:`ATR · ${s.label}`}));
     const entries=[...markets,{id:'news',name:`News · ${symbol().label}`},...state.sleeves.map((s,i)=>({id:`custom-${i}`,name:s.name}))];
-    $('sleeves').innerHTML=entries.map(s=>`<label><input type="checkbox" value="${esc(s.id)}" ${state.busy?'disabled':''} ${(checked.has(s.id)||(initial&&s.id===state.symbol))?'checked':''}>${esc(s.name)}</label>`).join('');
+    $('sleeves').innerHTML=entries.map(s=>`<label><input type="checkbox" value="${esc(s.id)}" ${state.busy?'disabled':''} ${checked.has(s.id)?'checked':''}>${esc(s.name)}</label>`).join('');
     $('loadSaved').textContent=`My strategies (${state.saved.length})`;
-    if(!$('newsSleeveStatus')){const note=document.createElement('p');note.id='newsSleeveStatus';note.className='note';note.textContent='The default portfolio adds a news sleeve only when verified historical releases are available.';$('sleeves').after(note);}
+    if(!$('newsSleeveStatus')){const note=document.createElement('p');note.id='newsSleeveStatus';note.className='note';$('sleeves').after(note);}
+    if(marketChanged)$('newsSleeveStatus').textContent='The default portfolio adds a news sleeve only when verified historical releases are available.';
   }
   function confirmedHistory(data,market,from,to) {
     if(data.scheduled||data.status==='scheduled')throw new Error('A schedule cannot be used as a record of past news releases.');
@@ -269,22 +273,36 @@
       try{data=await window.FynxQuantArchive.upcoming(currencies,from,to);}catch{throw error;}
     }
     if(state.symbol!==requestedSymbol||(historical&&(from!==$('historyFrom').value||to!==$('historyTo').value))){if(historical)throw new Error('Research settings changed while calendar history was loading.');return;}
-    const events=(data.events||[]).map(e=>({...e,name:e.name||e.title,impact:String(e.impact).toLowerCase()}));
     if(historical){state.events=confirmedHistory(data,symbol(),from,to);return;}
-    $('calendarStatus').textContent=data.scheduled?`${data.source} · scheduled releases through ${String(data.to).slice(0,10)} · updated ${String(data.updatedAt).slice(0,10)}`:`${data.source||'Economic calendar'} · upcoming high-impact releases`;
-    $('upcomingEvents').innerHTML=events.slice(0,5).map(e=>`<div class="event">${esc(e.name)}<small>${esc(e.currency)} · ${esc(new Date(e.time).toLocaleString())}${e.timing==='estimated'?' · estimated':''}</small><small>Actual ${esc(e.actual??'—')} · Forecast ${esc(e.forecast??'—')} · Previous ${esc(e.previous??'—')}</small></div>`).join('')||'<p class="note">No upcoming high-impact events reported for this market in the available calendar.</p>';
+    let events=(data.events||[]).map(e=>({...e,name:e.name||e.title,impact:String(e.impact).toLowerCase()}));
+    let status=`${data.source||'Economic calendar'} · upcoming high-impact releases`;
+    let empty='No upcoming high-impact events reported for this market in the available calendar.';
+    if(data.scheduled||data.status==='scheduled'){
+      const utc=ms=>new Date(ms).toISOString().replace(/:00\.000Z$/,'Z').replace(/\.000Z$/,'Z').replace('T',' ').replace(/Z$/,' UTC');
+      const requestedStart=Math.max(Date.now(),Date.parse(from)),requestedEnd=Date.parse(to);
+      const start=Math.max(requestedStart,Date.parse(data.from)),end=Math.min(requestedEnd,Date.parse(data.to));
+      if(!(start<end))throw new Error('No current scheduled calendar coverage.');
+      const earlyGap=start>requestedStart,laterGap=end<requestedEnd;
+      events=events.filter(e=>{const t=Date.parse(e.time);return t>=start&&t<end&&e.impact==='high'&&currencies.includes(e.currency);});
+      const limits=[earlyGap?'Earlier requested dates are unavailable.':'',laterGap?'Later dates in the requested window are unavailable.':''].filter(Boolean).join(' ');
+      const updatedAt=Date.parse(data.updatedAt);
+      status=[`${data.source||'Economic calendar'} · Schedule covers ${earlyGap?`from ${utc(start)} until `:'dates before '}${utc(end)}`,limits,Number.isFinite(updatedAt)?`Updated ${utc(updatedAt)}.`:''].filter(Boolean).join(' · ');
+      if(earlyGap||laterGap)empty='No high-impact events listed for this market in the covered interval.';
+    }
+    $('calendarStatus').textContent=status;
+    $('upcomingEvents').innerHTML=events.slice(0,5).map(e=>`<div class="event">${esc(e.name)}<small>${esc(e.currency)} · ${esc(new Date(e.time).toLocaleString())}${e.timing==='estimated'?' · estimated':''}</small><small>Actual ${esc(e.actual??'—')} · Forecast ${esc(e.forecast??'—')} · Previous ${esc(e.previous??'—')}</small></div>`).join('')||`<p class="note">${empty}</p>`;
   }
   async function loadHeadlines() {
     const requestedSymbol=state.symbol;
     try{const data=await api(`/news/headlines?symbol=${requestedSymbol}`);if(state.symbol!==requestedSymbol)return;const items=data.headlines||data.items||data.articles||[];
-      $('headlines').replaceChildren();for(const item of items.slice(0,4)){const a=document.createElement('a');const candidate=item.readerUrl||item.url||'/news.html';const u=new URL(candidate,location.origin);a.href=u.origin===location.origin||(u.protocol==='https:'&&['fynxfinanceworld.com','www.fynxfinanceworld.com'].includes(u.hostname))?candidate:'/news.html';a.className='headline';a.textContent=item.title||item.headline;const small=document.createElement('small'),sourceName=item.source?.name||(typeof item.source==='string'?item.source:'FYNX News'),published=item.pubDate||item.publishedAt||item.published_at||item.date;small.textContent=sourceName+' · ';if(published&&Number.isFinite(Date.parse(published))){const time=document.createElement('time');time.dateTime=new Date(published).toISOString();time.textContent=new Date(published).toLocaleString();small.append(time);}else small.append(document.createTextNode('publication time unavailable'));if(data.stale||data.status==='stale')small.append(document.createTextNode(' · cached feed'));a.append(small);$('headlines').append(a);}if(!items.length)$('headlines').innerHTML='<a href="/news.html">Read FYNX News →</a>';
+      $('headlines').replaceChildren();for(const item of items.slice(0,4)){const a=document.createElement('a');const candidate=item.readerUrl||item.url||'/news';const u=new URL(candidate,location.origin);a.href=u.origin===location.origin||(u.protocol==='https:'&&['fynxfinanceworld.com','www.fynxfinanceworld.com'].includes(u.hostname))?candidate:'/news';a.className='headline';a.textContent=item.title||item.headline;const small=document.createElement('small'),sourceName=item.source?.name||(typeof item.source==='string'?item.source:'FYNX News'),published=item.pubDate||item.publishedAt||item.published_at||item.date;small.textContent=sourceName+' · ';if(published&&Number.isFinite(Date.parse(published))){const time=document.createElement('time');time.dateTime=new Date(published).toISOString();time.textContent=new Date(published).toLocaleString();small.append(time);}else small.append(document.createTextNode('publication time unavailable'));if(data.stale||data.status==='stale')small.append(document.createTextNode(' · cached feed'));a.append(small);$('headlines').append(a);}if(!items.length)$('headlines').innerHTML='<a href="/news">Read FYNX News →</a>';
     }catch{if(state.symbol!==requestedSymbol)return;
       // Fallback: the same attributed newsroom feed the News page uses, matched to this market's desk.
       const cat=/BTC|ETH/.test(requestedSymbol)?'crypto':/XAU|XAG/.test(requestedSymbol)?'commodities':/US30|NAS|SPX/.test(requestedSymbol)?'stocks':'forex';
       try{const D=window.FYNXMarketIntelligenceData;if(!D)throw 0;const r=await D.loadHeadlines(cat,{timeoutMs:8000});if(state.symbol!==requestedSymbol)return;
         const items=(r.items||[]).filter(i=>i.title&&i.url).slice(0,5);if(!items.length)throw 0;$('headlines').replaceChildren();
-        for(const item of items){const a=document.createElement('a');a.className='headline';a.href=window.FYNXNewsReaderData?.href(item)||'/news.html';a.textContent=item.title;const small=document.createElement('small');small.textContent=(item.source||'FYNX News')+(item.publishedAt?' · '+new Date(item.publishedAt).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'');a.append(small);$('headlines').append(a);}
-      }catch{$('headlines').innerHTML='<a href="/news.html">Open FYNX News for attributed headlines →</a>';}}
+        for(const item of items){const a=document.createElement('a');a.className='headline';a.href=window.FYNXNewsReaderData?.href(item)||'/news';a.textContent=item.title;const small=document.createElement('small');small.textContent=(item.source||'FYNX News')+(item.publishedAt?' · '+new Date(item.publishedAt).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'');a.append(small);$('headlines').append(a);}
+      }catch{$('headlines').innerHTML='<a href="/news">Open FYNX News for attributed headlines →</a>';}}
   }
   function renderMarketQuotes() {
     for(const market of Q.SYMBOLS){
@@ -323,7 +341,7 @@
     })();return quoteRequest;
   }
   async function refreshContext() {
-    const requestedSymbol=state.symbol;state.events=[];renderMarketQuotes();await Promise.allSettled([loadCalendar().catch(e=>{if(state.symbol!==requestedSymbol)return;$('calendarStatus').textContent=/QUANT_.*KEY|not.*import|importer/i.test(e.message)?'Verified calendar history is not configured for this range. News research needs recorded releases.':e.message;$('upcomingEvents').replaceChildren();}),loadHeadlines(),refreshMarketQuotes()]);
+    const requestedSymbol=state.symbol;state.events=[];renderMarketQuotes();await Promise.allSettled([loadCalendar().catch(()=>{if(state.symbol!==requestedSymbol)return;$('calendarStatus').textContent='Upcoming calendar unavailable. The requested dates could not be checked.';$('upcomingEvents').replaceChildren();}),loadHeadlines(),refreshMarketQuotes()]);
   }
   // Saved work is isolated by resolved Firebase identity. Guest records never auto-migrate.
   let identityTask, identityReady=false, identityVersion=0, localReadFailed=false;
@@ -406,7 +424,7 @@
     $('storageStatus').textContent='Checking account identity…';
     identityTask=(async()=>{
       try{
-        const [{auth},{onAuthStateChanged}]=await Promise.all([import('/auth/firebase.js'),import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);
+        const [{auth},{onAuthStateChanged}]=await Promise.all([import('/auth/firebase.js?v=20261206-clean-urls-1'),import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);
         state.auth=auth;await auth.authStateReady();changeIdentity(auth.currentUser?.uid||null);
         onAuthStateChanged(auth,user=>{
           if(!identityReady||(user?.uid||null)!==state.uid){changeIdentity(user?.uid||null);const owner={uid:state.uid,version:identityVersion};syncSaved(owner).catch(e=>{if(owner.version===identityVersion)$('storageStatus').textContent=`Account workspace loaded on this device. Cloud sync unavailable: ${e.message}`;});}
@@ -478,7 +496,10 @@
   }
   $('mkts').addEventListener('click',event=>{const b=event.target.closest('[data-market]');if(!b||state.busy)return;work(async()=>{state.symbol=b.dataset.market;selectStrategyModel('breakout');renderMarkets();renderSleeves();refreshContext();await loadData();showPanel('bt');});});
   document.querySelectorAll('#steps button').forEach(b=>{b.addEventListener('click',()=>{if(!b.disabled)showPanel(b.dataset.p);});b.addEventListener('keydown',e=>{if(b.disabled)return;if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const tabs=[...document.querySelectorAll('#steps button')];const index=tabs.indexOf(b);const next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(index+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;showPanel(tabs[next].dataset.p);tabs[next].focus();});});
-  for(const [id,action] of [['runBt',runBacktest],['runOpt',runOptimize],['runPort',runPortfolio],['runMc',runMonteCarlo],['runFtmo',runFtmo],['genEa',generateEA],['loadData',loadData],['saveStrategy',saveStrategy],['loadSaved',loadSaved]])$(id).onclick=()=>work(action);
+  // Membership allowances (FYNXPlan): heavy runs count once per tool and inputs per day; data loading and saving never count.
+  const METERED={runBt:['backtest','Backtest'],runFtmo:['backtest','Prop-firm challenge test'],runOpt:['analysis','Parameter optimization'],runPort:['analysis','Portfolio allocation'],runMc:['analysis','Monte Carlo simulation'],genEa:['analysis','Expert advisor code']};
+  const allowed=async id=>{const m=METERED[id],P=window.FYNXPlan;if(!m||!P)return true;const inputs=Array.from(document.querySelectorAll('main input:not([type=file]),main select')).map(e=>e.value).join(',').slice(0,240);return P.charge(m[0],'qa|'+id+'|'+(state.symbol||'')+'|'+inputs,{feature:m[1]});};
+  for(const [id,action] of [['runBt',runBacktest],['runOpt',runOptimize],['runPort',runPortfolio],['runMc',runMonteCarlo],['runFtmo',runFtmo],['genEa',generateEA],['loadData',loadData],['saveStrategy',saveStrategy],['loadSaved',loadSaved]])$(id).onclick=async()=>{if(!(await allowed(id)))return;work(action);};
   $('cancelJob').onclick=()=>{const job=state.serverJob;state.cancelled=true;state.jobAbort?.abort();state.worker?.terminate();state.reject?.(new Error('Calculation cancelled.'));state.worker=null;state.reject=null;if(job)api('/jobs/'+encodeURIComponent(job),{method:'DELETE',signal:new AbortController().signal}).catch(()=>{});invalidate();log('Cancellation requested.');};
   $('applyBest').onclick=()=>{if(!state.optimized?.best)return;const best=state.optimized.best;$('K').value=best.entryK;$('S').value=best.stopS;invalidate();showPanel('bt');log('Best training settings applied. Run a fresh backtest.');};
   $('surfaceView').onchange=()=>work(renderSurface);

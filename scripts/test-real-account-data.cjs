@@ -11,6 +11,8 @@ const stripImports = code => code.replace(/import\s+[\s\S]*?from\s+['"][^'"]+['"
 const tick = () => new Promise(resolve => setImmediate(resolve));
 function page(file) {
   const dom = new JSDOM(read(file), { url: 'https://www.fynxfinanceworld.com/' + file, runScripts: 'outside-only', virtualConsole: new VirtualConsole() });
+  // JSDOM does not provide the browser's Encoding API used by calendar exports.
+  dom.window.TextEncoder = TextEncoder;
   dom.window.localStorage.setItem('mode', 'demo');
   dom.window.localStorage.setItem('user-owned-records', '[{"note":"preserve this record"}]');
   return dom;
@@ -34,7 +36,7 @@ function firestore(w) {
   });
   return { listeners, charts, writes, auth: user => authChange(user) };
 }
-const records = [{ id: 'one', date: '2026-10-28', symbol: 'EURUSD', session: 'London', pl: 125 }, { id: 'two', date: '2026-10-29', symbol: 'USDJPY', session: 'Asia', pl: -25 }];
+const records = [{ id: 'one', date: '2026-10-28', symbol: 'EURUSD', session: 'London', pl: 125, currency: 'USD' }, { id: 'two', date: '2026-10-29', symbol: 'USDJPY', session: 'Asia', pl: -25, currency: 'USD' }];
 const snapshot = rows => ({ empty: rows.length === 0, docs: rows.map(row => ({ data: () => row })), forEach: callback => rows.forEach(row => callback({ data: () => row })) });
 
 for (const route of ['journal.html', 'trader-journal.html']) test(route + ': guests have no trades or performance; legacy demo never replaces a real journal', async () => {
@@ -53,8 +55,12 @@ for (const route of ['journal.html', 'trader-journal.html']) test(route + ': gue
     h.auth({ uid: 'first-account' });
     assert.equal(h.listeners[0].target, 'users/first-account/trades');
     h.listeners[0].success(snapshot(records));
-    assert.equal(text('kpiTrades'), '2'); assert.equal(text('kpiWin'), '50.0%'); assert.equal(text('kpiPL'), '+$100');
+    assert.equal(text('kpiTrades'), '2'); assert.equal(text('kpiWin'), '50.0%'); assert.equal(text('kpiPL'), route === 'journal.html' ? 'USD 100' : '+$100');
     assert.deepEqual(Array.from(h.charts[0].data.datasets[0].data), [125, 100]);
+    if (route === 'journal.html') {
+      h.listeners[0].success(snapshot(records.map(({ currency, ...trade }) => trade)));
+      assert.equal(text('kpiPL'), '—', 'Legacy trades without a recorded currency must not imply a monetary total');
+    }
     h.auth({ uid: 'second-account' });
     assert(h.listeners[0].stopped); assert.equal(text('kpiTrades'), '0'); assert.equal(text('kpiPL'), '—');
     h.listeners[0].success(snapshot(records));
@@ -76,7 +82,7 @@ test('Home uses only saved account results and clears performance during sign-ou
     h.auth(null);
     assert.equal(text('homeTrades'), '0'); assert.equal(text('homeWinRate'), '—'); assert.equal(text('homePnl'), '—');
     assert.match(text('homeStatsStatus'), /Sign in/);
-    h.auth({ uid: 'first-account' }); h.listeners[0].success(snapshot(records));
+    h.auth({ uid: 'first-account' }); h.listeners[0].success(snapshot(records.map(record => ({...record, currency: 'USD'}))));
     assert.equal(text('homeTrades'), '2'); assert.equal(text('homeWinRate'), '50.0%'); assert.equal(text('homePnl'), '$100.00');
     h.auth({ uid: 'second-account' }); h.listeners[0].success(snapshot(records));
     assert.equal(text('homeTrades'), '0'); assert.equal(text('homePnl'), '—');
@@ -125,11 +131,11 @@ test('legacy demo compatibility and shared navigation never substitute identity 
     w.eval(read('fynx-nav.js')); await tick();
     assert.equal(w.document.getElementById('avatarInitials').textContent, 'AT');
     assert.equal(w.document.querySelector('.demo-banner'), null);
-    assert.equal(w.document.querySelector('#publicAccountLinks a:last-child').pathname, '/profile.html');
+    assert.equal(w.document.querySelector('#publicAccountLinks a:last-child').pathname, '/profile');
     unchangedStorage(w);
     const signup = new JSDOM(read('auth/signup.html')).window.document;
     assert.equal(signup.querySelector('#viewDemo'), null);
-    assert(signup.querySelector('a[href="../home.html"]'));
+    assert(signup.querySelector('a[href="../home"]'));
     signup.defaultView.close();
   } finally { w.close(); }
 });
@@ -143,7 +149,8 @@ test('an old demo flag cannot bypass the existing protected-page sign-in require
   const result = context.bootstrapSession({ auth: {}, protectedPage: true });
   await authChange(null);
   assert.equal((await result).redirected, true);
-  assert.match(redirected, /^\/auth\/login\.html\?returnTo=/);
+  assert.match(redirected, /^\/auth\/login\?returnTo=/);
+  assert.equal(new URL(redirected, 'https://www.fynxfinanceworld.com').searchParams.get('returnTo'), '/account-settings.html', 'A saved legacy return target must survive sign-in');
   assert.equal(readDemo, false);
 });
 
@@ -183,8 +190,8 @@ test('legacy simulated heatmap redirects to the sourced research heatmap', () =>
   try {
     let destination;
     vm.runInNewContext(doc.querySelector('script').textContent, { location: { search: '?symbols=BTC-USD', hash: '#heatmap', replace: value => { destination = value; } } });
-    assert.equal(destination, '/tools/research-heatmap.html?symbols=BTC-USD#heatmap');
-    assert.equal(doc.querySelector('main a').getAttribute('href'), '/tools/research-heatmap.html');
+    assert.equal(destination, '/tools/research-heatmap?symbols=BTC-USD#heatmap');
+    assert.equal(doc.querySelector('main a').getAttribute('href'), '/tools/research-heatmap');
     assert.doesNotMatch(doc.body.textContent, /simulated|demo/i);
   } finally { doc.defaultView.close(); }
 });
@@ -246,6 +253,7 @@ test('position sizing accepts dated real reference quotes and isolates pair chan
     w.AbortSignal.timeout = () => undefined;
     w.fetch = url => new Promise((resolve, reject) => pending.push({ url, resolve, reject }));
     w.eval(read('assets/vendor/decimal.js'));
+    w.eval(read('assets/js/calculator-decimal-input.js'));
     runTool(w, 'refreshPrice');
     const el = id => w.document.getElementById(id);
     const quote = async (index, base, target, price, date = observation) => {

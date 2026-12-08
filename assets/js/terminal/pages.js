@@ -13,18 +13,28 @@ window.FynxTerminalPages = T => {
     body.addEventListener('keydown', e => { const tr = e.target; if (tr?.dataset?.kbRow !== '1' || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); tr.click(); });
   }
   if (!root || !body) return null;
-  const stack = [];
+  const stack = [], viewStates = new WeakMap();
   let token = 0;
+  // Private, in-memory state for a visit, not added to URLs, browser history or account settings.
+  function pageState(name) {
+    const entry = stack.at(-1);
+    if (!entry || entry.name !== name) return;
+    if (!viewStates.has(entry)) viewStates.set(entry, Object.create(null));
+    return viewStates.get(entry);
+  }
 
   /* --- page chrome ----------------------------------------------------------- */
   const section = (title, cls) => { const s = el('section', 'pg-sec' + (cls ? ' ' + cls : '')); if (title) s.append(el('h2', 'pg-h2', title)); return s; };
   const grid = cls => el('div', 'pg-grid ' + (cls || ''));
-  const cards = (rows) => { const out = el('div', 'pg-cards'); for (const [k, v, cls, note] of rows) { const d = el('div'); d.append(el('span', '', k), el('b', cls || '', v)); if (note) d.append(el('small', '', note)); out.append(d); } return out; };
+  // Tick highlighting: a fifth item {key, value, live, digits} tags the value; live cells keep updating in place.
+  const TK = window.FynxTick || null;
+  const tick = (node, t) => TK && t?.key ? TK.mark(node, t.key, t.value, {live: t.live, digits: t.digits}) : node;
+  const cards = (rows) => { const out = el('div', 'pg-cards'); for (const [k, v, cls, note, t] of rows) { const d = el('div'); d.append(el('span', '', k), tick(el('b', cls || '', v), t)); if (note) d.append(el('small', '', note)); out.append(d); } return out; };
   const chips = list => { const c = el('div', 'fx-chips'); list.filter(Boolean).forEach(x => c.append(x)); return c; };
   const go = (label, name, arg) => btn(label + ' ▸', 'fx-chip fx-chip-link', () => open(name, arg));
   const pageTabs = (items, current, onPick) => { const host = el('div', 'pg-tabs'); for (const [v, l] of items) { const b = btn(l, v === current ? 'on' : '', () => onPick(v)); b.setAttribute('aria-pressed', String(v === current)); host.append(b); } return host; };
   const sourceNote = text => el('p', 'pg-note', text);
-  function setHead(code, title, sub) { $('fx-page-code').textContent = code; $('fx-page-name').textContent = title; $('fx-page-sub').textContent = sub || ''; document.title = `${code} ${title} · FYNX Terminal`; }
+  function setHead(code, title, sub) { $('fx-page-code').textContent = code; $('fx-page-name').textContent = title; $('fx-page-sub').textContent = sub || ''; document.title = `FYNX Finance World | Terminal · ${code} ${title}`; }
   function crumbs() {
     const nav = $('fx-page-crumbs'); nav.replaceChildren();
     const home = btn(`${T.D().label} desk`, 'pg-crumb', () => closeAll()); nav.append(home);
@@ -44,26 +54,58 @@ window.FynxTerminalPages = T => {
   };
   function parseHash(hash) {
     const m = /^#([a-z]+)(?:\/(.*))?$/.exec(hash || ''); if (!m || !NAMES[m[1]]) return null;
-    const name = m[1], raw = m[2] ? decodeURIComponent(m[2]) : undefined;
+    const name = m[1];
+    let raw;
+    try { raw = m[2] ? decodeURIComponent(m[2]) : undefined; } catch { return null; }
     if (name === 'article' && raw) { const [id, edition, category] = raw.split('|'); return {name, arg: {articleId: id, id, edition, category, restored: true}}; }
     if (name === 'news' && raw) return {name, arg: raw.startsWith('cat:') ? {cat: raw.slice(4)} : raw.startsWith('q:') ? {q: raw.slice(2)} : undefined};
     if (name === 'calc' && raw) return {name, arg: {kind: raw}};
     return {name, arg: raw};
   }
+  // Keep only the URL form of each route in browser history, not page data.
+  // In-memory arguments survive ordinary Back/Forward when the prefix matches.
+  const routeStack = () => ({fxDepth: stack.length, fxRoutes: stack.map(p => [hashOf(p.name, p.arg), p.pushed])});
+  function restoreRoutes(state) {
+    const hash = location.hash, routes = state?.fxRoutes;
+    if (Array.isArray(routes) && routes.length === state.fxDepth && routes.at(-1)?.[0] === hash) {
+      const entries = routes.map((entry, i) => {
+        if (!Array.isArray(entry) || typeof entry[0] !== 'string' || typeof entry[1] !== 'boolean') return null;
+        const [href, pushed] = entry, parsed = parseHash(href), current = stack[i];
+        if (!parsed) return null;
+        return current && current.pushed === pushed && hashOf(current.name, current.arg) === href ? current : {...parsed, pushed};
+      });
+      if (entries.every(Boolean)) {
+        stack.length = 0; for (const entry of entries) stack.push(entry);
+        return;
+      }
+    }
+    // Old sessions/standalone links may not have our route snapshot. Trust the
+    // current URL over an old depth counter so Back still shows the right page.
+    const current = parseHash(hash);
+    stack.length = 0;
+    if (current) stack.push({...current, pushed: false});
+  }
   function open(name, arg) {
     if (!NAMES[name]) return;
     $('fx-inspect').hidden = true;
     stack.push({name, arg, pushed: true});
-    history.pushState({fxDepth: stack.length}, '', location.pathname + location.search + hashOf(name, arg));
+    history.pushState(routeStack(), '', location.pathname + location.search + hashOf(name, arg));
     show();
   }
   function back() {
     const top = stack.at(-1); if (!top) return;
     if (top.pushed && history.state?.fxDepth === stack.length) history.back();
-    else { stack.pop(); history.replaceState({fxDepth: stack.length}, '', location.pathname + location.search + (stack.length ? hashOf(stack.at(-1).name, stack.at(-1).arg) : '')); show(); }
+    else { stack.pop(); history.replaceState(routeStack(), '', location.pathname + location.search + (stack.length ? hashOf(stack.at(-1).name, stack.at(-1).arg) : '')); show(); }
   }
   let closing = false;
   const base = () => location.pathname + location.search;
+  function replaceTopArg(arg) {
+    const top = stack.at(-1); if (!top) return;
+    // Switching tabs shares the current history entry, but both the URL and its route snapshot must change.
+    top.arg = arg;
+    history.replaceState(routeStack(), '', base() + hashOf(top.name, arg));
+    show();
+  }
   function closeAll() {
     if (!stack.length) return;
     const pushed = stack.filter(p => p.pushed).length;
@@ -72,20 +114,19 @@ window.FynxTerminalPages = T => {
   }
   window.addEventListener('popstate', e => {
     if (closing) { closing = false; stack.length = 0; history.replaceState({fxDepth: 0}, '', base()); show(); return; }
-    const depth = e.state?.fxDepth || 0;
-    if (depth < stack.length) stack.length = depth;
-    else if (depth > stack.length) { const p = parseHash(location.hash); if (p) stack.push({...p, pushed: true}); }
+    restoreRoutes(e.state);
     show();
   });
   function fromLocation() {
-    const p = parseHash(location.hash); if (!p) return;
-    stack.length = 0; stack.push({...p, pushed: false});
-    history.replaceState({fxDepth: 1}, '', location.href);
+    restoreRoutes(history.state);
+    if (!stack.length) return;
+    history.replaceState(routeStack(), '', location.href);
     show();
   }
   function show() {
+    window.FYNXPlan?.closePaywall?.();
     const top = stack.at(-1), main = $('fx-main');
-    if (!top) { root.hidden = true; main.hidden = false; document.body.classList.remove('fx-paging'); document.title = `FYNX Terminal · ${T.D().label} desk`; return; }
+    if (!top) { root.hidden = true; main.hidden = false; document.body.classList.remove('fx-paging'); document.title = `FYNX Finance World | Terminal · ${T.D().label} desk`; return; }
     root.hidden = false; main.hidden = true; document.body.classList.add('fx-paging');
     body.replaceChildren(); body.scrollTop = 0; crumbs();
     const my = ++token;
@@ -116,7 +157,7 @@ window.FynxTerminalPages = T => {
       const q = T.quoteFor(id); if (!q) continue;
       const tr = el('tr', 'pg-click'); tr.tabIndex = 0; tr.setAttribute('role', 'button'); tr.setAttribute('aria-label', `Open ${T.nameOf(id)}`);
       const go = () => open('des', id); tr.addEventListener('click', go); tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-      tr.append(el('th', '', T.shortOf(id)), el('td', 'pg-name', T.nameOf(id)), el('td', 'fx-num', fmt(q.price, T.digitsOf(id))), el('td', 'fx-num ' + tone(q.changePercent), signed(q.changePercent, 2, '%')));
+      tr.append(el('th', '', T.shortOf(id)), el('td', 'pg-name', T.nameOf(id)), tick(el('td', 'fx-num', fmt(q.price, T.digitsOf(id))), {key: 'px:' + id, value: q.price, live: 'num', digits: T.digitsOf(id)}), tick(el('td', 'fx-num ' + tone(q.changePercent), signed(q.changePercent, 2, '%')), finite(q.changePercent) ? {key: 'chg:' + id, value: q.changePercent, live: 'pct', digits: 2} : null));
       if (perf) for (const w of [5, 21, 'ytd', 251]) { const r = T.periodReturn(id, w); tr.append(el('td', 'fx-num ' + tone(r), finite(r) ? signed(r, 1, '%') : '—')); }
       const rng = el('td', 'pg-range');
       if (finite(q.high52) && finite(q.low52) && q.high52 > q.low52) { const bar = el('span', 'pg-rbar'), dot = el('i'); dot.style.left = Math.max(0, Math.min(100, (q.price - q.low52) / (q.high52 - q.low52) * 100)) + '%'; bar.append(dot); rng.append(el('small', '', fmt(q.low52, T.digitsOf(id))), bar, el('small', '', fmt(q.high52, T.digitsOf(id)))); } else rng.textContent = '—';
@@ -163,14 +204,17 @@ window.FynxTerminalPages = T => {
   PAGES.help = host => {
     setHead('HELP', 'Commands, keys and desks', 'Type in the command bar, press / to jump there');
     const s1 = section('Commands');
-    kv(s1, [['NVDA · SAP.DE · 7203.T · EURUSD · BTC', 'Load every box for that market (any listed market worldwide)'], ['FIND toyota', 'Search stocks, funds, currencies, coins, indices and futures worldwide; new listings are scanned daily'], ['EDIT', 'Design your terminal: move, remove, swap and add panels or market cards'], ['BUILD', 'Open FYNX Builder: private tools, sandboxed preview, then add one to this terminal'], ['CTRY JP · STATE TX · WORLD', 'Country and US state terminal pages; the live globe'], ['CHART TSLA', 'Candles, volume, compare markets, trend lines, levels and measure'], ['PORT', 'Portfolio analytics: value, P/L, volatility, beta, VaR, diversification'], ['LISTINGS', 'Stocks and ETFs listed in the last 30 days'], ['DES NVDA', 'Full security page: chart, stats, news, financials, options'], ['DESK STOCKS', 'Switch desk (or just type STOCKS, FOREX, BONDS…)'], ['NEWS · NEWS ENERGY · N fed', 'News pages: all, a desk, or a search'], ['FA MSFT', 'Full SEC financials'], ['OPT SPY', 'Options: chain, IV, expected move, max pain'], ['CB FED · CB ECB', 'Central bank page'], ['CURVE UK', 'Yield curve'], ['CORR 30', 'FX correlation window'], ['CALC EURUSD', 'Calculators'], ['GO MACRO · GO EDGE · GO CAL', 'Open any terminal page'], ['Esc', 'Back one page / close a detail'], ['/', 'Jump to the command bar']]);
+    kv(s1, [['NVDA · SAP.DE · 7203.T · EURUSD · BTC', 'Load every box for that market (any listed market worldwide)'], ['FIND toyota', 'Search stocks, funds, currencies, coins, indices and futures worldwide; new listings are scanned daily'], ['EDIT', 'Design your terminal: move, remove, swap and add panels or market cards'], ['SETTINGS', 'Market Data Display: live tick highlighting on or off, duration, intensity and style'], ['BUILD', 'Open FYNX Builder: private tools, sandboxed preview, then add one to this terminal'], ['CTRY JP · STATE TX · WORLD', 'Country and US state terminal pages; the live globe'], ['CHART TSLA', 'Candles, volume, compare markets, trend lines, levels and measure'], ['PORT', 'Portfolio analytics: value, P/L, volatility, beta, VaR, diversification'], ['LISTINGS', 'Stocks and ETFs listed in the last 30 days'], ['DES NVDA', 'Full security page: chart, stats, news, financials, options'], ['DESK STOCKS', 'Switch desk (or just type STOCKS, FOREX, BONDS…)'], ['NEWS · NEWS ENERGY · N fed', 'News pages: all, a desk, or a search'], ['FA MSFT', 'Full SEC financials'], ['OPT SPY', 'Options: chain, IV, expected move, max pain'], ['CB FED · CB ECB', 'Central bank page'], ['CURVE UK', 'Yield curve'], ['CORR 30', 'FX correlation window'], ['CALC EURUSD', 'Calculators'], ['GO MACRO · GO EDGE · GO CAL', 'Open any terminal page'], ['Esc', 'Back one page / close a detail'], ['/', 'Jump to the command bar']]);
     const s2 = section('Function keys');
     kv(s2, T.KEYS.map(([k, l, p]) => [k, `${l}${['F5', 'F11', 'F12'].includes(k) ? ' (click; the key keeps its browser use)' : ''}`]));
     const s3 = section('Desks: each one reloads every box for that market');
     const g = grid('pg-desks');
     for (const k of T.DESK_ORDER) { const d = T.DESK_DEFS[k], b = btn('', 'pg-desk' + (k === S.deskKey ? ' on' : ''), () => { closeAll(); T.setDesk(k); }); b.append(el('b', '', d.label), el('small', '', d.slots.map(s => s.toUpperCase()).join(' · '))); g.append(b); }
     s3.append(g);
-    host.append(s1, s2, s3, sourceNote('Everything opens inside the terminal. Links marked ↗︎ go to an outside source in a new tab. Exit (top right) returns to the website.'));
+    const s4 = section('Investor kit');
+    kv(s4, [['ECON', 'US inflation, unemployment and the Fed funds rate for ten years (FRED) and what moved in the latest release'], ['RISKS AAPL', 'What is new in a company’s 10-K risk factors vs last year'], ['RIVALS AMD', 'Every US-listed company in the same industry, grouped by size, and the 10 closest rivals'],
+      ['PRC NVDA', 'Price vs the S&P 500 with quarterly revenue bars; zoom and save as an HTML file'], ['BRIEF', 'The 5 headlines that matter on what you own, opinion left out'], ['IMPORT', 'Broker CSV → Wealthfolio file and your portfolio; real return this year with dividends vs the S&P 500']]);
+    host.append(s1, s2, s3, s4, sourceNote('Everything opens inside the terminal. Links marked ↗︎ go to an outside source in a new tab. Exit (top right) returns to the website.'));
   };
 
   PAGES.sources = host => {
@@ -198,12 +242,33 @@ window.FynxTerminalPages = T => {
       if (cat === 'official') { list.replaceChildren(); return newsList(list, S.briefing.filter(h => h.kind === 'official-release'), 'No official releases in the current feed.'); }
       const r = await T.loadNews(cat); if (!alive()) return;
       list.replaceChildren(); newsList(list, r?.items || [], 'No current stories for this desk.');
-      list.append(sourceNote('Headlines from publisher and official feeds, newest first. Articles open as terminal pages; the original story opens at its publisher in a new tab.'));
+      list.append(sourceNote('Headlines from publisher and official feeds, newest first. Every story opens as a FYNX page with its source credited by name; nothing sends you to another site.'));
     };
     bar.addEventListener('submit', e => { e.preventDefault(); q = input.value.trim(); cat = q ? 'search' : T.D().news; setHead('NEWS', q ? `News: ${q}` : 'News'); draw(); });
     draw();
   };
 
+  // FYNX brief for a story the newsroom has not summarised: the headline with its source credited, what the topic
+  // usually means for markets (FYNX's own words) and where to follow it in the terminal. No link leaves FYNX.
+  const TOPICS = [
+    [/\b(fed|fomc|powell|ecb|lagarde|boe|boj|central bank|rate (cut|hike)|interest rates?)\b/i, 'Central banks and rates', 'Rate decisions and guidance move bond yields first, then the dollar and the value investors put on future profits. Watch 2-year yields and futures pricing for how much the market believes the message.', [['Central banks', 'cb'], ['Macro', 'macro'], ['Calendar', 'cal']]],
+    [/\b(inflation|cpi|pce|ppi|prices rose|price index)\b/i, 'Inflation', 'Inflation surprises change expected interest rates. Hotter numbers usually lift yields and the dollar and weigh on long-duration assets such as growth stocks and long bonds.', [['Macro', 'macro'], ['Calendar', 'cal']]],
+    [/\b(jobs|payrolls|unemployment|jobless|labor market|hiring)\b/i, 'Jobs and growth', 'Labour data shapes the growth outlook and the path of rates. Strong hiring can be good for earnings but bad for rate-cut hopes; markets react to the mix.', [['Macro', 'macro'], ['Calendar', 'cal']]],
+    [/\b(earnings|quarterly|revenue|guidance|profit|eps|results)\b/i, 'Earnings', 'Company results move the stock mostly through guidance and how they compare with expectations, not the headline number alone. Sector peers often move in sympathy.', [['Research', 'research'], ['Calendar', 'cal']]],
+    [/\b(oil|crude|opec|brent|wti|gasoline|natural gas|lng)\b/i, 'Energy', 'Energy prices feed into inflation, airline and transport costs and energy-producer profits, and can move commodity currencies such as the Canadian dollar and Norwegian krone.', [['Markets', 'mkts'], ['Macro', 'macro']]],
+    [/\b(bitcoin|crypto|ether|ethereum|stablecoin|etf flows?)\b/i, 'Crypto', 'Crypto reacts to liquidity, regulation and fund flows, and tends to move with high-risk assets when markets are stressed.', [['Markets', 'mkts']]],
+    [/\b(tariff|trade war|sanction|export controls?|china|war|ceasefire|missile|attack)\b/i, 'Geopolitics and trade', 'Political shocks usually show up first in oil, gold, safe-haven currencies (yen, Swiss franc) and the volatility index, then in the sectors directly exposed.', [['Intel', 'intel'], ['Macro', 'macro']]],
+    [/\b(treasury|yields?|bonds?|bund|gilt|jgb|deficit|auction)\b/i, 'Bonds', 'Bond yields set the discount rate for every other asset. Rising long-term yields tighten financial conditions even without a central-bank move.', [['Macro', 'macro'], ['Central banks', 'cb']]]
+  ];
+  function briefFor(host, h) {
+    const title = h.title || '', words = title.split(/\s+/).filter(w => /^[A-Z][a-zA-Z]{2,}/.test(w)).slice(0, 4);
+    const s1 = section('FYNX brief'); s1.append(el('p', 'pg-p', `Reported by ${h.source || 'a news publisher'}${h.publishedAt ? ', ' + ago(h.publishedAt) : ''}. FYNX has not written a full summary of this story yet, so here is the context to read it with. Original reporting belongs to ${h.source || 'its publisher'}; FYNX does not reproduce it.`));
+    host.append(s1);
+    const topics = TOPICS.filter(t => t[0].test(title)).slice(0, 2);
+    for (const [, name, text, links] of topics) { const s = section('What this usually means · ' + name); s.append(el('p', 'pg-p', text), chips(links.map(([l, p]) => go(l, p)))); host.append(s); }
+    if (!topics.length) { const s = section('Follow it in the terminal'); s.append(chips([go('Markets', 'mkts'), go('Macro', 'macro'), go('All news', 'news')])); host.append(s); }
+    if (words.length) { const s = section('Search the terminal'); s.append(chips(words.slice(0, 3).map(w => go(`News on ${w.replace(/[^A-Za-z]/g, '')}`, 'news', w.replace(/[^A-Za-z]/g, ''))))); host.append(s); }
+  }
   PAGES.article = async (host, h, alive) => {
     if (!h) return open('news');
     setHead('ART', h.title || 'Article', h.source ? `${h.source}${h.publishedAt ? ' · ' + new Date(h.publishedAt).toLocaleString() : ''}` : '');
@@ -215,6 +280,8 @@ window.FynxTerminalPages = T => {
     const R = window.FYNXNewsReaderData, key = readerKey(h);
     let a = null;
     if (R && key) { try { a = await R.loadArticle({...h, ...key, articleId: key.id}); } catch (e) { status.textContent = e.message || 'This article could not be loaded.'; } }
+    // Any headline with a source address can still be read in FYNX: the newsroom looks the story up by its URL.
+    else if (R?.resolveArticle && h.url) { try { a = await R.resolveArticle({url: h.url}); } catch (_) { /* fall back to the FYNX brief below */ } }
     if (!alive()) return;
     if (a) {
       status.remove();
@@ -229,13 +296,13 @@ window.FynxTerminalPages = T => {
       if (a.context?.length) { const s = section('Context'); a.context.forEach(c => { s.append(el('h3', 'pg-h3', c.title), el('p', 'pg-p', c.text)); }); host.append(s); }
       if (a.terms?.length) { const s = section('Terms'); kv(s, a.terms.map(t => [t.term, t.definition])); host.append(s); }
       if (a.questions?.length) { const s = section('Questions to watch'); const ul = el('ul', 'pg-ul'); a.questions.forEach(q => ul.append(el('li', '', q))); s.append(ul); host.append(s); }
-      const src = section('Sources'); src.append(chips([link(`Read the original at ${a.source} ↗︎`, a.sourceUrl, 'fx-chip fx-chip-link pg-primary'), ...(a.sources || []).map(s => link(s.name + ' ↗︎', s.url, 'fx-chip fx-chip-link'))]));
+      const src = section('Sources'), also = (a.sources || []).map(s => s.name).filter(n => n && n !== a.source);
+      src.append(el('p', 'pg-p', `Original reporting by ${a.source}${also.length ? `; also cited: ${[...new Set(also)].slice(0, 6).join(', ')}` : ''}. This is FYNX’s own summary: FYNX does not reproduce the article and keeps you in the terminal.`));
       if (a.coverageNote) src.append(sourceNote(a.coverageNote)); if (a.method) src.append(sourceNote('Method: ' + a.method));
       host.append(src);
       if (a.related?.length) { const s = section('Related'); a.related.forEach(r => s.append(T.headlineRow({...r, publishedAt: r.publishedAt || a.publishedAt, readerUrl: r.readerUrl}))); host.append(s); }
     } else {
-      status.textContent = key ? status.textContent : 'FYNX has no reader version of this story yet.';
-      const s = section(''); s.append(chips([h.url ? link(`Read the full story at ${h.source || 'the publisher'} ↗︎`, h.url, 'fx-chip fx-chip-link pg-primary') : null])); host.append(s);
+      status.remove(); briefFor(host, h);
     }
     const words = (h.title || a?.title || '').split(/\s+/).filter(w => /^[A-Z][a-zA-Z]{3,}/.test(w)).slice(0, 4);
     const more = section('More on this'); newsList(more, matchNews(words).filter(x => x.title !== (h.title || a?.title)).slice(0, 8), 'No related headlines in the current feeds.'); host.append(more);
@@ -245,11 +312,13 @@ window.FynxTerminalPages = T => {
     id = T.resolve(id) || id || S.focus;
     const q = T.quoteFor(id), inf = T.info(id), dg = T.digitsOf(id);
     setHead('DES', `${T.shortOf(id)} · ${T.nameOf(id)}`, `${inf.group || ''}${q?.asOf ? ' · as of ' + new Date(q.asOf).toLocaleString() : ''}`);
-    host.append(chips([btn('Chart on desk ▸', 'fx-chip fx-chip-link', () => { closeAll(); T.focusOn(id); }), S.opts?.underlyings?.[id] ? go('Options', 'options', id) : null, inf.group === 'Stocks' ? go('Financials', 'fa', id) : null, T.EDGE[id] ? go('Edge Radar', 'edge', id) : null, go('News', 'news', {q: T.shortOf(id), name: T.nameOf(id)}), link('Price alert ↗︎', '/tools/price-alerts.html', 'fx-chip fx-chip-link'), link('Backtest ↗︎', `/quant-analyst.html?symbol=${encodeURIComponent(id)}`, 'fx-chip fx-chip-link')]));
-    if (q) host.append(cards([['LAST', fmt(q.price, dg)], ['CHANGE', signed(q.changePercent, 2, '%'), tone(q.changePercent)], ['PREV CLOSE', fmt(q.previousClose, dg)], ['DAY RANGE', finite(q.dayLow) ? `${fmt(q.dayLow, dg)}–${fmt(q.dayHigh, dg)}` : '—'], ['52W RANGE', finite(q.low52) ? `${fmt(q.low52, dg)}–${fmt(q.high52, dg)}` : '—'], ['VOLUME', count(q.volume)], ['20D VOL', finite(q.vol20) ? q.vol20.toFixed(2) + '% / day' : '—'], ['SOURCE', q.snapshot ? 'Yahoo (15-min snapshot)' : q.source || '—']]));
+    host.append(chips([btn('Chart on desk ▸', 'fx-chip fx-chip-link', () => { closeAll(); T.focusOn(id); }), S.opts?.underlyings?.[id] ? go('Options', 'options', id) : null, inf.group === 'Stocks' ? go('Financials', 'fa', id) : null, inf.group === 'Stocks' && PAGES.filings ? go('Filings', 'filings', id) : null, T.EDGE[id] ? go('Edge Radar', 'edge', id) : null, go('News', 'news', {q: T.shortOf(id), name: T.nameOf(id)}), link('Price alert ↗︎', '/tools/price-alerts', 'fx-chip fx-chip-link'), link('Backtest ↗︎', `/quant-analyst?symbol=${encodeURIComponent(id)}`, 'fx-chip fx-chip-link')]));
+    if (q) host.append(cards([['LAST', fmt(q.price, dg), '', '', {key: 'px:' + id, value: q.price, live: 'num', digits: dg}], ['CHANGE', signed(q.changePercent, 2, '%'), tone(q.changePercent), '', finite(q.changePercent) ? {key: 'chg:' + id, value: q.changePercent, live: 'pct', digits: 2} : null], ['PREV CLOSE', fmt(q.previousClose, dg), '', '', {key: 'prev:' + id, value: q.previousClose}], ['DAY RANGE', finite(q.dayLow) ? `${fmt(q.dayLow, dg)}–${fmt(q.dayHigh, dg)}` : '—'], ['52W RANGE', finite(q.low52) ? `${fmt(q.low52, dg)}–${fmt(q.high52, dg)}` : '—'], ['VOLUME', count(q.volume)], ['20D VOL', finite(q.vol20) ? q.vol20.toFixed(2) + '% / day' : '—'], ['SOURCE', q.snapshot ? 'Yahoo (15-min snapshot)' : q.source || '—']]));
     const perf = [[5, '1W'], [21, '1M'], [63, '3M'], ['ytd', 'YTD'], [251, '1Y']].map(([w, l]) => { const r = T.periodReturn(id, w); return [l, finite(r) ? signed(r, 2, '%') : '—', tone(r)]; });
     if (perf.some(p => p[1] !== '—')) host.append(cards(perf));
     bigChart(host, id);
+    // Plugin sections (company snapshot, …): each appends its own section and loads in the background.
+    for (const f of T.DES_SECTIONS || []) { try { f(host, id, {inf, q, alive}); } catch (e) { T.report('des-section', e); } }
     const edgeM = S.edge?.markets?.find(m => m.symbol === id);
     if (edgeM) {
       const s = section('Regime, bias and positioning'), pair = M.PAIRS.find(p => p.id === id), b = pair ? M.smartBias(pair, {desk: S.desk, edgeMarket: edgeM, livePrice: q?.price}) : null;
@@ -273,7 +342,7 @@ window.FynxTerminalPages = T => {
   PAGES.fa = async (host, arg, alive) => {
     const cik = /^cik\d+$/i.test(arg || '') ? arg.slice(3) : null, ticker = cik ? null : (arg || S.finTicker).toUpperCase();
     setHead('FA', `${ticker || 'CIK ' + cik} · financial statements`, 'Annual 10-K facts from SEC EDGAR');
-    host.append(chips([go('Search any company', 'research'), ticker ? go('Security page', 'des', ticker) : null]));
+    host.append(chips([go('Search any company', 'research'), ticker ? go('Security page', 'des', ticker) : null, ticker && PAGES.filings ? go('SEC filings', 'filings', ticker) : null]));
     const box = el('div'); box.append(el('p', 'fx-empty', 'Loading SEC filings…')); host.append(box);
     const f = await T.loadFin(ticker, cik); if (!alive()) return;
     box.replaceChildren();
@@ -295,9 +364,9 @@ window.FynxTerminalPages = T => {
     const draw = () => {
       const q = input.value.trim().toLowerCase(); list.replaceChildren();
       if (!dir.length) return list.append(el('p', 'fx-empty', 'The SEC directory is unavailable right now.'));
-      const hits = q ? dir.filter(c => (c.symbol || '').toLowerCase() === q || (c.symbol || '').toLowerCase().startsWith(q) || (c.name || '').toLowerCase().includes(q)).slice(0, 60) : T.CATALOG.filter(c => c.group === 'Stocks').map(c => dir.find(d => d.symbol === c.symbol || d.symbol === c.symbol.replace('-', '.'))).filter(Boolean);
+      const hits = q ? dir.filter(c => (c.symbol || '').toLowerCase().split(/\s*,\s*/).some(x => x === q || x.startsWith(q)) || (c.name || '').toLowerCase().includes(q)).slice(0, 60) : T.CATALOG.filter(c => c.group === 'Stocks').map(c => T.findCompany(dir, c.symbol)).filter(Boolean);
       list.append(el('p', 'pg-note', q ? `${hits.length >= 60 ? '60+' : hits.length} matches of ${dir.length.toLocaleString()} companies` : `Popular · ${dir.length.toLocaleString()} companies in the directory`));
-      for (const c of hits) { const r = rowButton('pg-co', () => open('fa', c.symbol || 'cik' + c.cik), `${c.name} financials`); r.append(el('b', '', c.symbol || '—'), el('span', '', c.name), el('small', 'fx-dim', 'CIK ' + c.cik)); list.append(r); }
+      for (const c of hits) { const r = rowButton('pg-co', () => open('fa', 'cik' + c.cik), `${c.name} financials`); r.append(el('b', '', c.symbol || '—'), el('span', '', c.name), el('small', 'fx-dim', 'CIK ' + c.cik)); list.append(r); }
     };
     bar.addEventListener('submit', e => { e.preventDefault(); draw(); }); input.addEventListener('input', () => { if (input.value.length === 0 || input.value.length > 1) draw(); });
     draw(); input.focus();
@@ -383,13 +452,13 @@ window.FynxTerminalPages = T => {
     }
     const m = ms.find(x => x.symbol === sym), st = m.state || {}, q = T.quoteFor(sym), dg = T.digitsOf(sym);
     setHead('EDGE', `${sym} · ${T.nameOf(sym)}`, `Edge Radar market page · snapshot ${ago(S.edge.generatedAt)}`);
-    host.append(chips([btn('Chart on desk ▸', 'fx-chip fx-chip-link', () => { closeAll(); T.focusOn(sym); }), go('All markets', 'edge'), M.PAIRS.find(p => p.id === sym) ? go('Smart Bias', 'bias', sym) : null, link('Backtest ↗︎', `/quant-analyst.html?symbol=${sym}`, 'fx-chip fx-chip-link'), link('Edge Radar on the website ↗︎', `/edge-radar/${sym.toLowerCase()}/`, 'fx-chip fx-chip-link')]));
+    host.append(chips([btn('Chart on desk ▸', 'fx-chip fx-chip-link', () => { closeAll(); T.focusOn(sym); }), go('All markets', 'edge'), M.PAIRS.find(p => p.id === sym) ? go('Smart Bias', 'bias', sym) : null, link('Backtest ↗︎', `/quant-analyst?symbol=${sym}`, 'fx-chip fx-chip-link'), link('Edge Radar on the website ↗︎', `/edge-radar/${sym.toLowerCase()}/`, 'fx-chip fx-chip-link')]));
     const series = await T.loadSeries(sym); if (!alive()) return;
     const vd = M.volDistribution(series?.raw, {symbol: sym, pip: T.EDGE[sym]?.[1]});
     const pair = M.PAIRS.find(p => p.id === sym), b = pair ? M.smartBias(pair, {desk: S.desk, edgeMarket: m, livePrice: q?.price}) : null;
     const story = M.marketStory({symbol: sym, label: T.nameOf(sym), edgeMarket: m, quote: q, desk: S.desk, headlines: allHeadlines(), bias: b, vol: vd, digits: dg});
     if (story.available) { const s = section('The story'); s.append(el('h3', 'fx-h3', story.title), el('p', 'pg-lead', story.lines.join(' '))); host.append(s); }
-    host.append(cards([['LAST', fmt(q?.price ?? st.close?.value, dg)], ['DAY', signed(q?.changePercent, 2, '%'), tone(q?.changePercent)], ['REGIME', st.regime?.value || '—'], ['VOL PCT', finite(st.volatilityPercentile?.value) ? M.ordinal(Math.round(st.volatilityPercentile.value)) : '—'], ['20D HIGH', fmt(st.high20?.value, dg)], ['20D LOW', fmt(st.low20?.value, dg)], ['CFTC NET', finite(m.positioning?.net?.value) ? signed(m.positioning.net.value * 100, 0, '%') : '—', tone(m.positioning?.net?.value)], ['SMART BIAS', b && finite(b.score) ? `${b.score > 0 ? '+' : ''}${b.score}` : '—', tone(b?.score)]]));
+    host.append(cards([['LAST', fmt(q?.price ?? st.close?.value, dg), '', '', q ? {key: 'px:' + sym, value: q.price, live: 'num', digits: dg} : null], ['DAY', signed(q?.changePercent, 2, '%'), tone(q?.changePercent), '', finite(q?.changePercent) ? {key: 'chg:' + sym, value: q.changePercent, live: 'pct', digits: 2} : null], ['REGIME', st.regime?.value || '—'], ['VOL PCT', finite(st.volatilityPercentile?.value) ? M.ordinal(Math.round(st.volatilityPercentile.value)) : '—'], ['20D HIGH', fmt(st.high20?.value, dg)], ['20D LOW', fmt(st.low20?.value, dg)], ['CFTC NET', finite(m.positioning?.net?.value) ? signed(m.positioning.net.value * 100, 0, '%') : '—', tone(m.positioning?.net?.value)], ['SMART BIAS', b && finite(b.score) ? `${b.score > 0 ? '+' : ''}${b.score}` : '—', tone(b?.score)]]));
     bigChart(host, sym);
     const two = grid('pg-g2');
     if (vd) {
@@ -442,14 +511,20 @@ window.FynxTerminalPages = T => {
       tabsHost.replaceChildren(pageTabs([['eco', 'Economic'], ['earnings', 'Earnings'], ['cb', 'Central banks']], tab, v => { tab = v; draw(); }));
       box.replaceChildren();
       if (tab === 'eco') {
+        // app.js and pages.js are cached independently; a previous app still needs to render this route.
+        const view = T.calendarView?.() || {message: S.calendar
+          ? 'Calendar coverage could not be verified. Current economic schedule unavailable.'
+          : S.feeds.calendar === false ? 'The economic calendar is unavailable right now.' : 'Loading calendar…'};
+        if (!S.calendar) return box.append(el('p', 'fx-empty', view.message));
+        box.append(sourceNote(view.message));
         const all = [...new Set((S.calendar?.events || []).map(e => e.currency))].sort();
         const f = el('div', 'fx-chips'); f.append(btn(high ? 'High impact only ✓' : 'High impact only', 'fx-chip' + (high ? ' on' : ''), () => { high = !high; draw(); }), btn('All currencies', 'fx-chip' + (!ccy.size ? ' on' : ''), () => { ccy.clear(); draw(); }));
         all.forEach(c => f.append(btn(c, 'fx-chip cc-' + c + (ccy.has(c) ? ' on' : ''), () => { ccy.has(c) ? ccy.delete(c) : ccy.add(c); draw(); }))); box.append(f);
         const ev = (S.calendar?.events || []).filter(e => (!high || e.impact === 'high') && (!ccy.size || ccy.has(e.currency))).sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
-        if (!ev.length) return box.append(el('p', 'fx-empty', S.calendar ? 'No events match.' : 'Loading calendar…'));
+        if (!ev.length) return box.append(el('p', 'fx-empty', 'No events match in this snapshot.'));
         let last = '';
-        for (const e of ev) { const d = new Date(e.time).toLocaleDateString(undefined, {weekday: 'long', month: 'short', day: 'numeric'}); if (d !== last) { box.append(el('h3', 'pg-day', d)); last = d; } box.append(T.ecoRow(e)); }
-        box.append(sourceNote('Forex Factory weekly calendar via the FYNX research snapshot · times in your local time zone · click an event for forecast and previous.'));
+        for (const e of ev) { const d = new Date(e.time).toLocaleDateString(undefined, {weekday: 'long', month: 'short', day: 'numeric'}); if (d !== last) { box.append(el('h3', 'pg-day', d)); last = d; } box.append(T.ecoRow(e, view)); }
+        box.append(sourceNote('Event times are shown in your local time zone. Choose an event for forecast and previous.'));
       } else if (tab === 'earnings') {
         const today = new Date().toISOString().slice(0, 10), ev = (S.earn?.events || []).filter(e => e.date >= today);
         if (!ev.length) return box.append(el('p', 'fx-empty', S.earn ? 'No earnings in the published window.' : 'Loading earnings…'));
@@ -476,7 +551,7 @@ window.FynxTerminalPages = T => {
     if (!b) { setHead('CB', 'Central banks'); return host.append(el('p', 'fx-empty', 'Loading central banks…')); }
     const rate = M.policyRate(b.currency, S.desk), n = M.nextDecision(b), odds = b.area === 'US' ? S.desk?.fed?.odds : null;
     setHead('CB', b.name, `${b.currency} · ${b.instrument || ''}`);
-    host.append(pageTabs(banks.map(x => [x.short, x.short.toUpperCase()]), b.short, v => { stack.at(-1).arg = v; history.replaceState(history.state, '', location.pathname + location.search + hashOf('cb', v)); show(); }));
+    host.append(pageTabs(banks.map(x => [x.short, x.short.toUpperCase()]), b.short, replaceTopArg));
     host.append(cards([['POLICY RATE', rate?.display || '—', '', rate ? `${rate.source}, ${rate.observationDate}` : ''], ['NEXT DECISION', n ? day(n.date) : '—', '', n?.at ? new Date(n.at).toLocaleString([], {weekday: 'short', hour: '2-digit', minute: '2-digit'}) : ''], ['COUNTDOWN', n ? (n.at ? M.countdown(n.at - Date.now()) : n.daysAway + ' days') : '—', 'fx-up'], ['FUTURES IMPLY', odds ? signed(odds.expectedChangeBp, 0, ' bp') : '—', '', odds ? 'CBOT Fed funds futures' : 'No free public futures feed']]));
     if (odds) { const s = section('Fed funds futures pricing'); const bar = el('span', 'fx-oddsbar pg-oddsbar'); for (const [k, c] of [['cut50', 'c2'], ['cut', 'c1'], ['hold', 'h'], ['hike', 'k1'], ['hike50', 'k2']]) if (odds[k] > 0) { const i = el('i', c); i.style.width = odds[k] + '%'; bar.append(i); } s.append(bar); kv(s, [...[['cut50', 'Cut 50 bp'], ['cut', 'Cut 25 bp'], ['hold', 'No change'], ['hike', 'Hike 25 bp'], ['hike50', 'Hike 50 bp']].filter(([k]) => odds[k] > 0).map(([k, l]) => [l, Math.round(odds[k]) + '%']), ['Implied rate after', finite(odds.impliedRateAfter) ? odds.impliedRateAfter.toFixed(3) + '%' : null], ['EFFR', S.desk.fed.effr ? `${S.desk.fed.effr.value.toFixed(2)}% (${S.desk.fed.effr.date})` : null], ['Method', odds.method === 'meeting-month' ? 'Meeting-month contract, FedWatch-style' : 'Following-month contract']]); host.append(s); }
     const sched = section('Decision schedule'); kv(sched, (b.decisions || []).filter(d => d >= new Date().toISOString().slice(0, 10)).slice(0, 8).map((d, i) => [i ? 'Then' : 'Next', new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'})])); sched.append(chips([b.calendarURL ? link('Official calendar ↗︎', b.calendarURL, 'fx-chip fx-chip-link') : null]));
@@ -491,7 +566,8 @@ window.FynxTerminalPages = T => {
   PAGES.journal = host => {
     setHead('JRNL', 'Your trading journal', 'Your saved trades, synced from your FYNX account');
     const j = S.journal;
-    if (j.status === 'signed-out') return host.append(el('p', 'pg-lead', 'Sign in to see your saved trades here. Sign-in opens in a new tab; come back to this tab when you are done.'), chips([link('Sign in ↗︎', '/auth/login.html?return=/terminal.html%23journal', 'fx-chip fx-chip-link pg-primary'), link('Journal on the website ↗︎', '/journal.html', 'fx-chip fx-chip-link')]));
+    if (j.status === 'signed-out') return host.append(el('p', 'pg-lead', 'Sign in to see your saved trades here. Sign-in opens in a new tab; come back to this tab when you are done.'), chips([link('Sign in ↗︎', '/auth/login?return=/terminal%23journal', 'fx-chip fx-chip-link pg-primary'), link('Journal on the website ↗︎', '/journal', 'fx-chip fx-chip-link')]));
+    if (j.status === 'signed-out') { const p = el('p', 'fx-empty', 'Sign in to see your trading journal here: your own trades, win rate and P/L from the FYNX Journal. '); const a = el('a', 'fx-chip fx-chip-link', 'Sign in ▸'); a.href = '/auth/login?returnTo=' + encodeURIComponent(location.pathname + location.search + location.hash); p.append(a); return host.append(p); }
     if (j.status !== 'ready') return host.append(el('p', 'fx-empty', j.status === 'error' ? 'Journal sync is unavailable right now.' : 'Loading your journal…'));
     const t = j.trades, pls = t.map(x => x.pl).filter(finite), net = pls.reduce((s, v) => s + v, 0), wins = pls.filter(v => v > 0), losses = pls.filter(v => v < 0);
     const pf = losses.length ? wins.reduce((s, v) => s + v, 0) / Math.abs(losses.reduce((s, v) => s + v, 0)) : null;
@@ -504,7 +580,7 @@ window.FynxTerminalPages = T => {
     s2.append(tb);
     const s3 = section('All trades'), tt = el('table', 'fx-table pg-table'), h3 = el('tr'); ['DATE', 'MARKET', 'SIDE', 'SESSION', 'P/L'].forEach(x => h3.append(el('th', '', x))); tt.append(h3);
     [...sorted].reverse().forEach(x => { const tr = el('tr'); tr.append(el('td', '', x.date), el('th', '', x.symbol || '—'), el('td', '', x.side || ''), el('td', 'fx-dim', x.session || ''), el('td', 'fx-num ' + tone(x.pl), finite(x.pl) ? signed(x.pl, 2) : '—')); tt.append(tr); });
-    const w = el('div', 'pg-scroll'); w.append(tt); s3.append(w, chips([link('Add or edit trades on the website ↗︎', '/journal.html', 'fx-chip fx-chip-link')]));
+    const w = el('div', 'pg-scroll'); w.append(tt); s3.append(w, chips([link('Add or edit trades on the website ↗︎', '/journal', 'fx-chip fx-chip-link')]));
     host.append(s2, s3);
   };
 
@@ -522,14 +598,97 @@ window.FynxTerminalPages = T => {
     host.append(sourceNote('Results are arithmetic on the numbers shown. Contract sizes, margins and fees vary by broker. Not advice.'));
   };
 
+  /* --- Pro option chain: every expiry as a collapsible group with ATM IV, calls | strike | puts with the Greeks
+     Cboe publishes (delta, gamma, theta), IV, volume, open interest, bid, ask, last and the contract's day change.
+     Strikes ±5 / ±10 / all around the money; Standard or Quote-only columns. Delayed Cboe data, labelled as such. */
+  const OC_COLS = {standard: ['delta', 'gamma', 'theta', 'iv', 'volume', 'oi', 'bid', 'ask', 'last', 'change'], quote: ['iv', 'volume', 'oi', 'bid', 'ask', 'last', 'change']};
+  const OC_HEAD = {delta: 'Delta', gamma: 'Gamma', theta: 'Theta', iv: 'IV%', volume: 'Volume', oi: 'Open Int', bid: 'Bid', ask: 'Ask', last: 'Last', change: 'Chng'};
+  const ocOpenSets = {};
+  const ocOpen = sym => ocOpenSets[sym] ||= new Set();
+  const ocPref = (k, d) => T.store.get('oc-' + k) || d;
+  const greek = (v, d) => finite(v) ? (v < 0 ? '-' : '') + Math.abs(v).toFixed(d).replace(/^0(?=\.)/, '') : '—';
+  // Standard monthly options expire on the third Friday (day 15–21).
+  const monthly = date => { const d = new Date(date + 'T12:00:00Z'); return d.getUTCDay() === 5 && d.getUTCDate() >= 15 && d.getUTCDate() <= 21; };
+  const ocDate = date => new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', {month: 'short', day: '2-digit', year: '2-digit', timeZone: 'UTC'}).replace(/,? (\d\d)$/, " '$1").toUpperCase();
+  function ocCell(u, e, row, side, k) {
+    const o = side === 'C' ? row.call : row.put, td = el('td', 'fx-num oc-' + k);
+    if (!o) { td.textContent = '—'; return td; }
+    const v = o[k];
+    td.textContent = k === 'iv' ? (finite(v) && v > 0 ? (v * 100).toFixed(2) : '—') : k === 'volume' || k === 'oi' ? (finite(v) ? v.toLocaleString('en-US') : '—')
+      : k === 'delta' ? greek(v, 4) : k === 'gamma' || k === 'theta' ? greek(v, 4) : k === 'change' ? (finite(v) ? signed(v, 2) : '—') : fmt(v, 2);
+    if (k === 'change') td.classList.add(tone(v));
+    if (['bid', 'ask', 'last'].includes(k) && finite(v)) tick(td, {key: `opt:${u.symbol}:${e.date}:${row.strike}${side}:${k}`, value: v});
+    return td;
+  }
+  function ocDetail(u, e, row) {
+    inspect(`${u.symbol} ${ocDate(e.date)} ${fmt(row.strike, row.strike % 1 ? 1 : 0)}`, h => {
+      for (const [t, o] of [['Call', row.call], ['Put', row.put]]) {
+        if (!o) continue; h.append(el('h3', 'fx-h4', t)); const m = finite(o.bid) && finite(o.ask) && o.ask > 0 ? (o.bid + o.ask) / 2 : o.last;
+        kv(h, [['Bid × size', `${fmt(o.bid, 2)} × ${finite(o.bidSize) ? o.bidSize : '—'}`], ['Ask × size', `${fmt(o.ask, 2)} × ${finite(o.askSize) ? o.askSize : '—'}`], ['Last · change', `${fmt(o.last, 2)} · ${finite(o.change) ? signed(o.change, 2) : '—'}`],
+          ['Implied vol', finite(o.iv) && o.iv > 0 ? (o.iv * 100).toFixed(2) + '%' : '—'], ['Delta', greek(o.delta, 4)], ['Gamma', greek(o.gamma, 4)], ['Theta (per day)', greek(o.theta, 4)], ['Vega', greek(o.vega, 4)],
+          ['Volume · open interest', `${count(o.volume)} · ${count(o.oi)}`], ['Break-even (mid)', finite(m) ? fmt(t === 'Call' ? row.strike + m : row.strike - m, 2) : '—'], ['Cost per contract (mid)', finite(m) ? '$' + (m * 100).toFixed(0) : '—']]);
+      }
+      h.append(btn('Payoff calculator ▸', 'fx-chip fx-chip-link', () => open('calc', {kind: 'options', sym: u.symbol})));
+    });
+  }
+  function proChain(host, u, exp) {
+    const strikes = Number(ocPref('strikes', '5')), layout = OC_COLS[ocPref('layout', 'standard')] ? ocPref('layout', 'standard') : 'standard', cols = OC_COLS[layout], opened = ocOpen(u.symbol);
+    if (!opened.size && u.expiries[exp]) opened.add(u.expiries[exp].date);
+    host.replaceChildren(el('h2', 'pg-h2', 'Option chain'));
+    const stale = u.status === 'stale' || S.opts?.stale, headBar = el('div', 'oc-head');
+    const sym = el('div', 'oc-sym'); sym.append(el('b', '', u.symbol), el('small', '', `${T.nameOf(u.symbol) !== u.symbol ? T.nameOf(u.symbol) + ' · ' : ''}USD`));
+    const px = el('div', 'oc-px'); px.append(tick(el('b', tone(u.change), fmt(u.price, 2)), {key: `opt:${u.symbol}:px`, value: u.price}), el('span', tone(u.change), `${finite(u.change) ? signed(u.change, 2) : ''} (${signed(u.changePercent, 2, '%')})`));
+    const ba = el('div', 'oc-ba');
+    if (finite(u.bid)) ba.append(el('span', '', 'Bid '), el('b', '', fmt(u.bid, 2)), el('small', '', finite(u.bidSize) ? ` ×${u.bidSize}` : ''));
+    if (finite(u.ask)) ba.append(el('span', '', ' Ask '), el('b', '', fmt(u.ask, 2)), el('small', '', finite(u.askSize) ? ` ×${u.askSize}` : ''));
+    const asOf = el('div', 'oc-asof' + (stale ? ' fx-warn' : ''), `${stale ? 'PREVIOUS SNAPSHOT · ' : 'Cboe 15-min delayed · '}${new Date(u.asOf).toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})}`);
+    headBar.append(sym, px, ba, asOf); host.append(headBar);
+    const ctrl = el('div', 'oc-ctrl'), group = (label, items, cur, pick) => { const g = el('span', 'oc-sel'); g.append(el('small', '', label)); const t = pageTabs(items, cur, pick); t.classList.add('oc-tabs'); g.append(t); return g; };
+    ctrl.append(group('Strikes', [['5', '±5'], ['10', '±10'], ['99', 'All']], String(strikes), v => { T.store.set('oc-strikes', v); proChain(host, u, exp); }),
+      group('Layout', [['standard', 'Standard'], ['quote', 'Quotes']], layout, v => { T.store.set('oc-layout', v); proChain(host, u, exp); }),
+      btn('Expand all', 'fx-chip', () => { u.expiries.forEach(x => opened.add(x.date)); proChain(host, u, exp); }), btn('Collapse all', 'fx-chip', () => { opened.clear(); opened.add('·'); proChain(host, u, exp); }));
+    host.append(ctrl);
+    const table = el('table', 'fx-table oc-table'), h1 = el('tr', 'oc-h1'), h2 = el('tr', 'oc-h2');
+    const side = (t, cls) => { const th = el('th', cls, t); th.colSpan = cols.length; return th; };
+    h1.append(side('CALLS', 'c'), el('th', 'k', 'STRIKE'), side('PUTS', 'p'));
+    cols.forEach(k => h2.append(el('th', '', OC_HEAD[k]))); h2.append(el('th', 'k', 'Strike')); [...cols].reverse().forEach(k => h2.append(el('th', '', OC_HEAD[k])));
+    const thead = el('thead'); thead.append(h1, h2); table.append(thead);
+    for (const [i, e] of u.expiries.entries()) {
+      const isOpen = opened.has(e.date), tb = el('tbody', 'oc-group' + (isOpen ? ' open' : '')), hr = el('tr', 'oc-exp'), td = el('td');
+      td.colSpan = cols.length * 2 + 1;
+      const b = btn('', 'oc-toggle', () => { if (opened.has(e.date)) opened.delete(e.date); else opened.add(e.date); exp = i; proChain(host, u, exp); }, `${isOpen ? 'Collapse' : 'Expand'} ${ocDate(e.date)}`);
+      b.setAttribute('aria-expanded', String(isOpen));
+      b.append(el('i', '', isOpen ? '▾' : '▸'), el('b', '', ocDate(e.date)), el('span', 'fx-dim', ` (${e.dte}d)`), el('em', '', `100 ${monthly(e.date) ? 'Monthly' : 'Weekly'}`), el('span', 'oc-atm', `ATM IV: ${finite(e.atmIV) ? (e.atmIV * 100).toFixed(1) + '%' : '—'}`));
+      td.append(b); hr.append(td); tb.append(hr);
+      if (isOpen) {
+        const chain = e.chain || [], ai = Math.max(0, chain.findIndex(r => r.strike === e.atmStrike)), rows = strikes >= 99 ? chain : chain.slice(Math.max(0, ai - strikes), ai + strikes + 1);
+        for (const row of rows) {
+          const tr = el('tr', 'oc-row' + (row.strike === e.atmStrike ? ' atm' : ''));
+          const callItm = row.strike < u.price, putItm = row.strike > u.price;
+          cols.forEach(k => { const c = ocCell(u, e, row, 'C', k); if (callItm) c.classList.add('itm'); tr.append(c); });
+          tr.append(el('th', 'k', fmt(row.strike, row.strike % 1 ? 1 : 0)));
+          [...cols].reverse().forEach(k => { const c = ocCell(u, e, row, 'P', k); if (putItm) c.classList.add('itm'); tr.append(c); });
+          tr.tabIndex = 0; tr.setAttribute('aria-label', `${u.symbol} ${ocDate(e.date)} ${row.strike} details`);
+          tr.addEventListener('click', () => ocDetail(u, e, row)); tr.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ocDetail(u, e, row); } });
+          tb.append(tr);
+        }
+        if (!rows.length) { const r = el('tr'), c = el('td', 'fx-empty', 'No strikes published for this expiry.'); c.colSpan = cols.length * 2 + 1; r.append(c); tb.append(r); }
+      }
+      table.append(tb);
+    }
+    const w = el('div', 'pg-scroll oc-scroll'); w.append(table); host.append(w);
+    const greeksMissing = !u.expiries.some(e => (e.chain || []).some(r => finite(r.call?.gamma) || finite(r.put?.gamma)));
+    host.append(sourceNote(`Calls left, puts right · shaded = in the money · ATM strike outlined · Greeks and IV as published by Cboe (theta per calendar day) · Chng = change vs the contract's previous close · ±${strikes >= 99 ? '10' : strikes} of the 21 strikes FYNX stores around the money · click a row for sizes, vega, break-even and the payoff calculator.${greeksMissing ? ' Gamma and theta appear from the next Cboe snapshot.' : ''}`));
+  }
+
   PAGES.options = (host, sym) => {
     const all = S.opts?.underlyings || {};
     if (!sym || !all[sym]) sym = all[S.optSym] ? S.optSym : Object.keys(all)[0];
     if (!sym) { setHead('OPT', 'Options'); return host.append(el('p', 'fx-empty', 'Loading option chains…')); }
     const u = all[sym]; let exp = Math.min(S.optExp, u.expiries.length - 1);
     setHead('OPT', `${sym} options`, `${S.opts.source} · ${new Date(u.asOf).toLocaleString()}`);
-    host.append(pageTabs(Object.keys(all).map(s => [s, s]), sym, v => { stack.at(-1).arg = v; S.optSym = v; S.optExp = 0; history.replaceState(history.state, '', location.pathname + location.search + hashOf('options', v)); show(); }));
-    host.append(cards([['LAST', fmt(u.price, 2)], ['CHANGE', signed(u.changePercent, 2, '%'), tone(u.changePercent)], ['IV30', finite(u.iv30) ? u.iv30.toFixed(2) + '%' : '—', '', finite(u.iv30Change) ? signed(u.iv30Change, 2, ' pts') : ''], ['PUT/CALL VOL', finite(u.putCallVolume) ? u.putCallVolume.toFixed(2) : '—', '', `${count(u.putVolume)} puts · ${count(u.callVolume)} calls`], ['PUT/CALL OI', finite(u.putCallOI) ? u.putCallOI.toFixed(2) : '—', '', `${count(u.putOI)} · ${count(u.callOI)}`], ['CONTRACTS', count(u.contracts)]]));
+    host.append(pageTabs(Object.keys(all).map(s => [s, s]), sym, v => { S.optSym = v; S.optExp = 0; replaceTopArg(v); }));
+    host.append(cards([['LAST', fmt(u.price, 2), '', '', {key: `opt:${u.symbol}:px`, value: u.price}], ['CHANGE', signed(u.changePercent, 2, '%'), tone(u.changePercent)], ['IV30', finite(u.iv30) ? u.iv30.toFixed(2) + '%' : '—', '', finite(u.iv30Change) ? signed(u.iv30Change, 2, ' pts') : '', {key: `opt:${u.symbol}:iv30`, value: u.iv30}], ['PUT/CALL VOL', finite(u.putCallVolume) ? u.putCallVolume.toFixed(2) : '—', '', `${count(u.putVolume)} puts · ${count(u.callVolume)} calls`], ['PUT/CALL OI', finite(u.putCallOI) ? u.putCallOI.toFixed(2) : '—', '', `${count(u.putOI)} · ${count(u.callOI)}`], ['CONTRACTS', count(u.contracts)]]));
     const chainSec = section('');
     const ivs = u.expiries.filter(x => finite(x.atmIV));
     const two = grid('pg-g2');
@@ -541,18 +700,14 @@ window.FynxTerminalPages = T => {
       ivs.forEach((e, i) => { c.append(svg('circle', {cx: x(i), cy: y(vals[i]), r: 3, class: 'cd'})); if (marks.includes(i)) { const t = svg('text', {x: x(i), y: H - 3, class: 'a', 'text-anchor': i === 0 ? 'start' : i === ivs.length - 1 ? 'end' : 'middle'}); t.textContent = `${day(e.date)} ${vals[i].toFixed(1)}%`; c.append(t); } });
       s.append(c); two.append(s);
     }
-    const es = section('Expiries'); S.optExp = exp; T.optSummary(es, u, i => { exp = i; es.querySelectorAll('button.fx-exp').forEach((r, j) => r.classList.toggle('sel', j === i)); drawChain(); chainSec.scrollIntoView({behavior: 'smooth', block: 'start'}); }); es.querySelector('.fx-calcout')?.remove(); two.append(es);
+    const es = section('Expiries'); S.optExp = exp; T.optSummary(es, u, i => { exp = i; ocOpen(u.symbol).add(u.expiries[i].date); es.querySelectorAll('button.fx-exp').forEach((r, j) => r.classList.toggle('sel', j === i)); drawChain(); chainSec.scrollIntoView({behavior: 'smooth', block: 'start'}); }); es.querySelector('.fx-calcout')?.remove(); two.append(es);
     host.append(two);
+    for (const f of T.OPT_SECTIONS || []) { try { f(host, u); } catch (e) { T.report('opt-section', e); } }
     host.append(chainSec);
-    const drawChain = () => {
-      chainSec.replaceChildren(el('h2', 'pg-h2', 'Option chain'), pageTabs(u.expiries.slice(0, 10).map((x, i) => [i, `${day(x.date)} · ${x.dte}d`]), exp, v => { exp = v; S.optExp = v; drawChain(); }));
-      const e = u.expiries[exp];
-      chainSec.append(cards([['EXPIRY', day(e.date), '', `${e.dte} days`], ['ATM STRIKE', fmt(e.atmStrike, e.atmStrike % 1 ? 1 : 0)], ['ATM IV', finite(e.atmIV) ? (e.atmIV * 100).toFixed(1) + '%' : '—'], ['EXPECTED MOVE', finite(e.straddle) ? `±${fmt(e.straddle, 2)} (${e.movePercent.toFixed(2)}%)` : '—'], ['MAX PAIN', fmt(e.maxPain, 0)], ['25Δ SKEW', finite(e.skew25) ? signed(e.skew25 * 100, 1, ' pts') : '—']]));
-      const w = el('div', 'pg-scroll'); w.append(T.chainTable(u, e)); chainSec.append(w, sourceNote('Calls left, puts right · shaded = in the money · click a row for greeks, break-even and the payoff calculator.'));
-    };
+    const drawChain = () => { S.optExp = exp; proChain(chainSec, u, exp); };
     drawChain();
     const act = section('Most active contracts'), tb = el('table', 'fx-table pg-table'), h = el('tr'); ['CONTRACT', 'LAST', 'BID', 'ASK', 'IV', 'DELTA', 'VOLUME', 'OPEN INT'].forEach(x => h.append(el('th', '', x))); tb.append(h);
-    u.mostActive.forEach(c => { const tr = el('tr'); tr.append(el('th', c.type === 'C' ? 'fx-up' : 'fx-down', `${day(c.expiry)} ${fmt(c.strike, c.strike % 1 ? 1 : 0)} ${c.type === 'C' ? 'Call' : 'Put'}`), el('td', 'fx-num', fmt(c.last, 2)), el('td', 'fx-num', fmt(c.bid, 2)), el('td', 'fx-num', fmt(c.ask, 2)), el('td', 'fx-num', finite(c.iv) ? (c.iv * 100).toFixed(1) + '%' : '—'), el('td', 'fx-num', finite(c.delta) ? c.delta.toFixed(2) : '—'), el('td', 'fx-num', count(c.volume)), el('td', 'fx-num fx-dim', count(c.oi))); tb.append(tr); });
+    u.mostActive.forEach(c => { const tr = el('tr'); tr.append(el('th', c.type === 'C' ? 'fx-up' : 'fx-down', `${day(c.expiry)} ${fmt(c.strike, c.strike % 1 ? 1 : 0)} ${c.type === 'C' ? 'Call' : 'Put'}`), ...['last', 'bid', 'ask'].map(f => tick(el('td', 'fx-num', fmt(c[f], 2)), {key: `opt:${u.symbol}:${c.expiry}:${c.strike}${c.type}:${f}`, value: c[f]})), el('td', 'fx-num', finite(c.iv) ? (c.iv * 100).toFixed(1) + '%' : '—'), el('td', 'fx-num', finite(c.delta) ? c.delta.toFixed(2) : '—'), el('td', 'fx-num', count(c.volume)), el('td', 'fx-num fx-dim', count(c.oi))); tb.append(tr); });
     const w = el('div', 'pg-scroll'); w.append(tb); act.append(w); host.append(act);
     host.append(chips([go('Payoff calculator', 'calc', {kind: 'options', sym}), go('Security page', 'des', sym), link('Cboe quote page ↗︎', `https://www.cboe.com/delayed_quotes/${sym.toLowerCase()}/quote_table`, 'fx-chip fx-chip-link')]));
   };
@@ -560,7 +715,7 @@ window.FynxTerminalPages = T => {
   PAGES.vol = host => {
     setHead('VOL', 'Volatility', 'VIX, its term structure, cross-asset volatility and market mood');
     const ids = ['^VIX9D', '^VIX', '^VIX3M', '^VIX6M', '^VVIX', '^VXN', '^MOVE', '^OVX', '^GVZ'].filter(id => T.quoteFor(id));
-    if (ids.length) host.append(cards(ids.map(id => { const q = T.quoteFor(id); return [T.shortOf(id), fmt(q.price, 2), tone(q.changePercent), `${T.nameOf(id)} · ${signed(q.changePercent, 2, '%')}`]; })));
+    if (ids.length) host.append(cards(ids.map(id => { const q = T.quoteFor(id); return [T.shortOf(id), fmt(q.price, 2), tone(q.changePercent), `${T.nameOf(id)} · ${signed(q.changePercent, 2, '%')}`, {key: 'px:' + id, value: q.price, live: 'num', digits: 2}]; })));
     if (S.vix?.rows?.length) { const s = section('VIX daily closes'); s.append(T.lineChart(S.vix.rows.slice(-504).map(r => ({date: r.date, close: r.close})), {digits: 2, W: 960, H: 260, label: 'VIX', source: 'Cboe VIX history'})); host.append(s); }
     const two = grid('pg-g2'), term = section('Term structure'), vix = ['^VIX9D', '^VIX', '^VIX3M', '^VIX6M'].map(id => ({id, q: T.quoteFor(id)})).filter(x => x.q);
     if (vix.length > 2) { kv(term, vix.map(x => [T.nameOf(x.id), `${x.q.price.toFixed(2)} (${signed(x.q.changePercent, 2, '%')})`])); term.append(el('p', 'pg-p', vix.at(-1).q.price > vix[0].q.price ? 'Upward slope (contango): near-term expected volatility is below longer-term — the usual, calmer state.' : 'Inverted (backwardation): near-term fear is above longer-term expectations — typical of stress.')); } else term.append(el('p', 'fx-empty', 'Loading…'));
@@ -591,5 +746,5 @@ window.FynxTerminalPages = T => {
 
   // Plugins add pages: add(name, label, render(body, arg, alive)).
   const add = (name, label, render) => { NAMES[name] = label; PAGES[name] = render; };
-  return {open, back, closeAll, fromLocation, add, setHead, section, cards, chips, go, pageTabs, sourceNote, quoteTable, newsList, matchNews, grid, rerender: () => { if (stack.length) redraw(); }, isOpen: () => stack.length > 0, refresh: name => { if (stack.at(-1)?.name === name) redraw(); }};
+  return {open, back, closeAll, fromLocation, add, pageState, setHead, section, cards, chips, go, pageTabs, sourceNote, quoteTable, newsList, matchNews, grid, rerender: () => { if (stack.length) redraw(); }, isOpen: () => stack.length > 0, refresh: name => { if (stack.at(-1)?.name === name) redraw(); }};
 };

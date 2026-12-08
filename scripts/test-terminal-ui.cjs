@@ -148,7 +148,12 @@ test('briefing cache marks every retained item and source saved after both upstr
 
 async function domFor(file) {
   const errors = [], virtualConsole = new VirtualConsole();
-  virtualConsole.on('jsdomError', error => errors.push(error));
+  virtualConsole.on('jsdomError', error => {
+    // jsdom 20 cannot parse main's named container queries. These tests exercise
+    // JavaScript/data behavior; the unchanged container CSS is checked in Chromium.
+    if (error.type === 'css parsing' && typeof error.detail === 'string' && error.detail.includes('@container home-learning ')) return;
+    errors.push(error);
+  });
   const dom = new JSDOM(read(file), { url: 'https://www.fynxfinanceworld.com/' + file, runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole });
   await new Promise(resolve => dom.window.addEventListener('load', resolve, { once: true }));
   dom.window.setInterval = () => 1;
@@ -181,7 +186,7 @@ test('deferred header waits for actual fynx-nav at interactive, preserves accoun
     assert(editionSelect); assert.equal(editionSelect.getAttribute('aria-label'), 'News edition');
     assert.equal(editionSelect.options.length, w.FynxEdition.editions.length);
     assert.equal(w.document.querySelectorAll('.terminal-topic-nav').length, 1);
-    assert(w.document.querySelector('.top-bar a.terminal-your-news[href="/news/your-news.html"]'));
+    assert(w.document.querySelector('.top-bar a.terminal-your-news[href="/news/your-news"]'));
     for (const section of w.FynxEdition.sections) assert(w.document.querySelector('.terminal-topic-nav a[href="' + section.href + '"]'), section.id);
     assert(w.document.querySelector('.terminal-topic-more summary'));
     editionSelect.value = 'uk'; editionSelect.dispatchEvent(new w.Event('change', { bubbles: true }));
@@ -192,10 +197,10 @@ test('deferred header waits for actual fynx-nav at interactive, preserves accoun
     w.FynxIdentity = { uid: 'fixture-user', displayName: 'Test Trader' };
     w.dispatchEvent(new w.Event('fynx:identity'));
     assert.equal(originalAvatar.textContent, 'TT');
-    assert.equal(w.document.querySelector('#publicAccountLinks a:last-child').pathname, '/profile.html');
-    assert.equal(w.document.querySelectorAll('.nav-item[href="/quant-analyst.html"]').length, 1);
+    assert.equal(w.document.querySelector('#publicAccountLinks a:last-child').pathname, '/profile');
+    assert.equal(w.document.querySelectorAll('.nav-item[href="/quant-analyst"]').length, 1);
     assert.equal(w.document.querySelectorAll('.nav-item[href="/edge-radar/"]').length, 1);
-    assert.equal(w.document.querySelector('.terminal-header-search').action, 'https://www.fynxfinanceworld.com/explore.html');
+    assert.equal(w.document.querySelector('.terminal-header-search').action, 'https://www.fynxfinanceworld.com/explore');
     assert.equal(w.document.querySelector('.nav-item[aria-current="page"]').dataset.view, 'home');
     state = 'complete'; w.dispatchEvent(new w.Event('load')); await tick();
     assert.equal(w.document.querySelectorAll('.terminal-utility').length, 1);
@@ -215,7 +220,7 @@ test('Home preserves journal selectors and real account updates after its layout
     const stripImports = source => source.replace(/import\s+[\s\S]*?from\s+['"][^'"]+['"];?/g, '').replace(/export /g, '');
     vm.runInNewContext(stripImports(read('assets/js/home-journal.js')), { document: w.document, localStorage: w.localStorage, auth: {}, app: {}, onAuthStateChanged: (_, callback) => { authChange = callback; }, getFirestore: () => ({}), collection: () => ({}), onSnapshot: (_, callback) => { snapshot = callback; return () => {}; } });
     authChange({ uid: 'fixture-user' });
-    snapshot({ docs: [{ data: () => ({ pl: 125 }) }, { data: () => ({ pl: -25 }) }], empty: false });
+    snapshot({ docs: [{ data: () => ({ pl: 125, currency: 'USD' }) }, { data: () => ({ pl: -25, currency: 'USD' }) }], empty: false });
     assert.equal(w.document.getElementById('homeTrades').textContent, '2');
     assert.equal(w.document.getElementById('homePnl').textContent, '$100.00');
     assert.equal(w.document.getElementById('homeWinRate').textContent, '50.0%');
@@ -274,7 +279,7 @@ test('a complete upstream outage renders explicit unavailable states without inv
     w.eval(read('assets/js/terminal-home.js'));
     await tick(); await tick();
     assert.match(w.document.getElementById('homeLeadStory').textContent, /No recent verified coverage is available for the US edition/);
-    assert.equal(w.document.querySelector('#homeLeadStory a').pathname, '/news.html');
+    assert.equal(w.document.querySelector('#homeLeadStory a').pathname, '/news');
     assert.equal(w.document.querySelectorAll('#homeLatestStories article, #homeSecondaryStories article').length, 0);
     assert.equal(w.document.querySelectorAll('#homeHistoryChart polyline, #homeHistoryChart path').length, 0);
     assert.equal(w.document.getElementById('homeChartValue').textContent, '—');
@@ -283,10 +288,62 @@ test('a complete upstream outage renders explicit unavailable states without inv
       assert.equal(row.children[1].textContent, '—');
       assert.equal(row.children[2].textContent, 'Unavailable');
     }
-    assert.match(w.document.querySelector('[data-terminal-ticker]').textContent, /Quotes unavailable/);
+    assert.match(w.document.querySelector('[data-terminal-ticker]').textContent, /Reconnecting to market quotes/);
     assert.equal(w.document.getElementById('homeBriefingRefresh').disabled, false);
     assert.deepEqual(errors, []);
   } finally { dom.window.close(); }
+});
+
+test('Home Latest stays focusable while pending, suppresses repeated activation and leaves focus where the reader moved it', async () => {
+  const { dom, window:w }=await domFor('home.html');
+  try {
+    const requests=[];
+    let topicCalls=0;
+    w.FYNXMarketIntelligenceData={loadHeadlines:async()=>{topicCalls++;return {items:[],status:'fresh'};}};
+    w.FynxTerminalData={instruments:[],loadQuotes:async()=>({quotes:{}}),loadHistory:async()=>({bars:[],message:'Fixture only.'}),
+      loadBriefing:({force})=>new Promise((resolve,reject)=>requests.push({force,resolve,reject}))};
+    w.eval(read('assets/js/terminal-home.js'));
+    await tick();
+    assert.deepEqual(requests.map(r=>r.force),[false]);
+    const button=w.document.getElementById('homeBriefingRefresh'),status=w.document.getElementById('homeBriefingStatus');
+    requests[0].resolve({items:[],message:'Initial coverage'});
+    await tick();
+    button.focus();
+    button.click();
+    await tick();
+    assert.equal(button.disabled,false);
+    assert.equal(button.getAttribute('aria-disabled'),'true');
+    assert.equal(button.textContent,'Refreshing…');
+    assert.equal(w.document.activeElement,button);
+    assert.deepEqual(requests.map(r=>r.force),[false,true]);
+    const before=topicCalls;
+    button.click();
+    assert.equal(requests.length,2);
+    assert.equal(topicCalls,before);
+    requests[1].resolve({items:[],message:'Updated coverage'});
+    await tick();
+    assert.match(status.textContent,/Updated coverage/);
+    assert.equal(button.hasAttribute('aria-disabled'),false);
+    assert.equal(w.document.activeElement,button);
+    button.click();
+    await tick();
+    const all=w.document.querySelector('.nr-latest .nr-section-head a');
+    all.focus();
+    requests[2].reject(new Error('Offline fixture'));
+    await tick();
+    assert.match(status.textContent,/Showing the latest saved coverage/);
+    assert.equal(button.hasAttribute('aria-disabled'),false);
+    assert.equal(w.document.activeElement,all);
+  } finally { dom.window.close(); }
+});
+
+test('Home Latest local UI cache marker survives the shared-news release rewrite',()=>{
+  const release=require('./build-release-assets.cjs'), script='assets/js/terminal-home.js';
+  const generated=read('scripts/build-terminal-design.cjs').match(/terminal-home\.js\?v=[^"]+/)?.[0];
+  assert(generated);
+  assert.match(release.rewriteReferences('<script src="/assets/js/'+generated+'"></script>','home.html',new Set([script])),
+    /terminal-home\.js\?v=[^"&]+&amp;briefing=focus-1/);
+  assert(read('home.html').includes(script+'?v='+release.SHARED_NEWS_VERSION+'&amp;briefing=focus-1'));
 });
 
 test('new terminal scripts and retained Home inline scripts parse without syntax errors', () => {

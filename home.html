@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261011-discovery"></script><script src="/assets/js/auth-gate.js?v=20261119-guest-1"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script><script src="/assets/js/auth-gate.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <script>
@@ -11,10 +11,17 @@
       document.documentElement.style.backgroundColor = t === "light" ? "#fbfbfb" : "#000000";
     })();
   </script>
-  <title>Market Overview: Trading Tools, News &amp; Learning | FYNX</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Terminal pages render in Arial; load Manrope without blocking first paint. -->
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" /></noscript>
+  <!-- Live quotes, headlines, the calendar and Firebase start connecting before scripts run. -->
+  <link rel="preconnect" href="https://us-central1-fynx-c7a28.cloudfunctions.net" crossorigin />
+  <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="dns-prefetch" href="https://firestore.googleapis.com" />
   <link rel="stylesheet" href="assets/css/app-shell.css" />
   <link rel="stylesheet" href="assets/css/mobile-fixes.css">
   <style>
@@ -200,6 +207,26 @@
       font-size:11px;
       font-weight:700;
       letter-spacing:0.2px;
+    }
+    /* Bypass workspace navigation and go directly to the briefing. */
+    .fynx-skip-link {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      z-index: 100000;
+      transform: translateY(-200%);
+      padding: 12px 16px;
+      border: 2px solid #111;
+      border-radius: 8px;
+      background: #fff;
+      color: #111;
+      font: 600 16px/1.3 system-ui, sans-serif;
+      text-decoration: none;
+    }
+    .fynx-skip-link:focus {
+      transform: none;
+      outline: 3px solid #fff;
+      outline-offset: 2px;
     }
     /* MAIN */
     .main-content{
@@ -934,41 +961,176 @@
       .news-list{ max-height:360px; }
     }
   </style>
-  <script type="module" src="assets/js/session-bootstrap.js?v=20261119-guest-1"></script>
-  <script type="module" src="./assets/js/protect-route.js?v=59193b13e9f5"></script>
+  <script type="module" src="assets/js/session-bootstrap.js?v=20261206-clean-urls-1"></script>
+  <script type="module" src="./assets/js/protect-route.js?v=20261206-clean-urls-1"></script>
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-<meta name="description" content="Explore the FYNX market overview with trading tools, financial news and links to finance learning resources.">
-<link rel="canonical" href="https://www.fynxfinanceworld.com/home.html">
-<meta property="og:title" content="Market Overview: Trading Tools, News &amp; Learning | FYNX">
-<meta property="og:description" content="Explore the FYNX market overview with trading tools, financial news and links to finance learning resources.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/home.html">
-<link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script>
-<meta name="robots" content="noindex,follow">
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
+
+<link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script>
+
 <!-- terminal-design:start -->
 <link rel="stylesheet" href="/assets/css/terminal-shell.css?v=20261028">
 <link rel="stylesheet" href="/assets/css/terminal-workspace.css?v=20261028">
-<script src="/assets/js/news-reader-links.js?v=20261115-intelligence-1" defer></script>
-<script src="/assets/js/newsroom-editions.js?v=20261114-consistency-2" defer></script>
-<script src="/assets/js/news-preferences.js?v=20261113-topic-transfer-2" defer></script>
-<script src="/assets/js/newsroom-media.js?v=20261114-consistency-2" defer></script>
-<link rel="stylesheet" href="/assets/css/terminal-header.css?v=20261114-site-qa-97">
-<script src="/assets/js/market-intelligence-data.js?v=20261114-consistency-2" defer></script>
-<script src="/assets/js/terminal-market-data.js?v=20261114-consistency-2" defer></script>
-<script src="/assets/js/terminal-header.js?v=20261119-signout-1" defer></script>
-<script src="/assets/js/terminal-market-ui.js?v=20261114-consistency-2" defer></script>
-<link rel="stylesheet" href="/assets/css/terminal-home.css?v=20261117-journal-retry">
-<link rel="stylesheet" href="/assets/css/fynx-calendar.css?v=20261115-intelligence-1">
-<script src="/assets/js/fynx-calendar.js?v=20261117-calendar-trust-merge-1" defer></script>
-<script src="/assets/js/terminal-home.js?v=20261119-news-map-1" defer></script>
-<script src="/assets/js/home-movers.js?v=20261117-independent-sources-1" defer></script>
+<script src="/assets/js/news-reader-links.js?v=20261206-clean-urls-1" defer></script>
+<script src="/assets/js/newsroom-editions.js?v=20261206-clean-urls-1" defer></script>
+<script src="/assets/js/news-preferences.js?v=20261206-clean-urls-1" defer></script>
+<script src="/assets/js/newsroom-media.js?v=20261206-clean-urls-1" defer></script>
+<link rel="stylesheet" href="/assets/css/terminal-header.css?v=20261120-site-qa-110">
+<script src="/assets/js/market-intelligence-data.js?v=20261206-clean-urls-1" defer></script>
+<script src="/assets/js/terminal-market-data.js?v=20261206-clean-urls-1" defer></script>
+<script src="/assets/js/terminal-header.js?v=20261206-clean-urls-1" defer></script>
+<script src="/assets/js/terminal-market-ui.js?v=20261206-clean-urls-1" defer></script>
+<link rel="stylesheet" href="/assets/css/terminal-home.css?v=20261206-clean-urls-1">
+<link rel="stylesheet" href="/assets/css/fynx-calendar.css?v=20261120-site-qa-108">
+<script src="/assets/js/fynx-calendar.js?v=20261206-clean-urls-1" defer></script>
+<script src="/assets/js/terminal-home.js?v=20261206-clean-urls-1&amp;briefing=focus-1" defer></script>
+<script src="/assets/js/home-movers.js?v=20261206-clean-urls-1" defer></script>
+<link rel="stylesheet" href="/assets/css/home-desk.css?v=20261206-event-readability-1">
+<script src="/assets/js/home-desk.js?v=20261206-clean-urls-1" defer></script>
+<link rel="stylesheet" href="/assets/css/home-edge.css?v=20261204-site-qa-136">
+<script src="/assets/js/market-views-store.js?v=20261206-clean-urls-1" defer></script>
+<script src="/assets/js/home-edge.js?v=20261206-clean-urls-1" defer></script>
 <!-- terminal-design:end -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<link rel="stylesheet" href="/assets/css/fynx-toolkit.css?v=20261120-toolkit-1">
+<script src="/assets/js/fynx-plan.js?v=20261206-clean-urls-1" defer></script>
+<script src="/assets/js/fynx-toolkit.js?v=20261206-clean-urls-1" defer></script>
+  <style>
+    /* Keep market overview in reading order on tablets; avoid an empty grid cell below quotes. */
+    @media (min-width: 701px) and (max-width: 1100px) {
+      #fynx-home-content .nr-side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+      #fynx-home-content .nr-side > section:first-child { grid-column: 1; grid-row: 1 / span 2; }
+      #fynx-home-content .nr-side > .nr-chart { grid-column: 2; grid-row: 1; }
+      #fynx-home-content .nr-side > .nr-sessions { grid-column: 2; grid-row: 2; }
+    }
+    /* Keep dashboard section titles and navigation readable in narrow cards and at larger text sizes. */
+    #fynx-home-content .nr-section-head { flex-wrap: wrap; row-gap: 4px; }
+    #fynx-home-content .nr-section-head > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+    #fynx-home-content .nr-section-head > a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    @media (max-width: 700px) {
+      #fynx-home-content .nr-section-head { align-items: center; }
+      #fynx-home-content .nr-section-head > a { display: inline-flex; align-items: center; min-height: 44px; }
+    }
+    /* Keep newsroom status and refresh readable and usable in narrow dashboard columns. */
+    #fynx-home-content .nr-feed-status p { font-size: .8125rem; line-height: 1.5; overflow-wrap: anywhere; }
+    #fynx-home-content .nr-feed-status button {
+      box-sizing: border-box; min-height: 44px; max-width: 100%;
+      font-size: .875rem; line-height: 1.4; white-space: normal; overflow-wrap: anywhere;
+    }
+    #fynx-home-content .nr-feed-status button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    /* Keep the public resource search usable at narrow widths and enlarged text. */
+    #fynx-home-content .nr-daily-bar > div { min-width: 0; overflow-wrap: anywhere; }
+    #fynx-home-content .nr-search { min-width: 0; flex-wrap: wrap; }
+    #fynx-home-content .nr-search input { flex: 1 1 12em; width: 0; }
+    #fynx-home-content .nr-search button { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+    @media (max-width: 700px) {
+      #fynx-home-content .nr-search input, #fynx-home-content .nr-search button { min-height: 44px; }
+    }
+    /* Let session names, status and countdowns scale without clipping in the market sidebar. */
+    #fynx-home-content .nr-sessions .mh-grid { grid-template-columns: minmax(0, 1fr) !important; }
+    #fynx-home-content .nr-sessions .mh-card { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+    #fynx-home-content .nr-sessions .mh-head { flex-wrap: wrap; gap: 4px 8px; }
+    #fynx-home-content .nr-sessions .mh-name,
+    #fynx-home-content .nr-sessions .mh-time,
+    #fynx-home-content .nr-sessions .mh-badge { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+    #fynx-home-content .nr-sessions .mh-name { font-size: .875rem; }
+    #fynx-home-content .nr-sessions .mh-time { font-size: .8125rem; }
+    #fynx-home-content .nr-sessions .mh-badge { font-size: .75rem !important; white-space: normal; }
+    /* Contextual shortcuts stay within the Trading sessions card at any width. */
+    #fynx-home-content .nr-session-planning { display: flex; flex-wrap: wrap; column-gap: 12px; }
+    #fynx-home-content .nr-session-planning a {
+      display: inline-flex; align-items: center; min-height: 44px; min-width: 0;
+      max-width: 100%; overflow-wrap: anywhere; font-size: .8125rem; text-decoration: underline;
+    }
+    #fynx-home-content .nr-session-planning a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    /* Free-tool shortcuts and journal figures must fit narrow dashboard cards. */
+    #fynx-home-content .nr-journal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #fynx-home-content .nr-journal-grid strong { overflow-wrap: anywhere; }
+    #fynx-home-content .nr-journal-example { display: inline-flex; align-items: center; min-height: 44px; }
+    #fynx-home-content .nr-journal-example:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    #fynx-home-content .nr-quick-links a { min-width: 0; overflow-wrap: anywhere; }
+    #fynx-home-content .nr-quick-links a > span { flex-shrink: 0; }
+    @media (max-width: 700px) {
+      #fynx-home-content .nr-quick-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #fynx-home-content .nr-quick-links a { min-height: 44px; }
+    }
+    /* Keep the journal action group readable and consistently target-sized. */
+    #fynx-home-content .nr-actions { gap: 8px; }
+    #fynx-home-content .nr-actions > a,
+    #fynx-home-content .nr-actions > .nr-journal-retry {
+      min-width: 0; max-width: 100%; min-height: 44px;
+      font-size: .8125rem; line-height: 1.4; overflow-wrap: anywhere;
+    }
+    #fynx-home-content .nr-actions > a { display: inline-flex; align-items: center; }
+    #fynx-home-content .nr-actions > a:focus-visible {
+      outline: 2px solid var(--terminal-text); outline-offset: 2px;
+    }
+    /* Size the free learning cards against dashboard space, not viewport width. */
+    #fynx-home-content .nr-learning-grid > a {
+      display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere;
+    }
+    #fynx-home-content .nr-learning-grid h3 { font-size: 1.0625rem !important; }
+    #fynx-home-content .nr-learning-grid p { font-size: .75rem; }
+    #fynx-home-content .nr-learning-grid b { font-size: .6875rem; margin-top: auto; }
+    #fynx-home-content .nr-learning-grid > a:focus-visible {
+      outline: 2px solid currentColor; outline-offset: -3px;
+    }
+    @supports (container-type: inline-size) {
+      #fynx-home-content .nr-learning { container: home-learning / inline-size; }
+      #fynx-home-content .nr-learning-grid {
+        grid-template-columns: minmax(0, 1fr); gap: 1px; background: var(--terminal-line);
+      }
+      #fynx-home-content .nr-learning-grid > a:nth-child(n) {
+        border: 0; background: var(--terminal-bg);
+      }
+      #fynx-home-content .nr-learning-grid > a:hover { background: var(--terminal-panel); }
+      @container home-learning (min-width: 18rem) {
+        #fynx-home-content .nr-learning-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @container home-learning (min-width: 28rem) {
+        #fynx-home-content .nr-learning-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+      @container home-learning (min-width: 56rem) {
+        #fynx-home-content .nr-learning-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      }
+    }
+  </style>
+<link rel="stylesheet" href="/assets/css/fynx-tv.css?v=20261204-tv-1"><script src="/assets/js/fynx-tv.js?v=20261206-clean-urls-1" defer></script><style>.nr-tv{margin:36px 0 8px;padding-top:4px}.nr-tv .nr-section-head{border-top:2px solid currentColor;padding-top:10px;display:flex;justify-content:space-between;gap:12px}.nr-tv-label{margin:18px 0 12px;font:700 11px/1.2 Inter,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;opacity:.65}.nr-tv .nr-source-note{margin-top:14px}</style>
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Market Overview</title>
+<meta name="description" content="Follow market headlines, explore financial markets and open your research, trading tools and learning resources from the FYNX market overview.">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/home">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Market Overview">
+<meta property="og:description" content="Follow market headlines, explore financial markets and open your research, trading tools and learning resources from the FYNX market overview.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/home">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-home.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-home.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Market Overview">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Market Overview">
+<meta name="twitter:description" content="Follow market headlines, explore financial markets and open your research, trading tools and learning resources from the FYNX market overview.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/home">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-home.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Market Overview">
+<!-- site-metadata:end -->
 </head>
 
 <body data-protected-page="false" data-fynx-layout="workspace" data-fynx-section="FINANCE WORLD" data-fynx-terminal>
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<a class="fynx-skip-link" href="#fynx-home-content">Skip to main content</a>
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <div class="bg-grid"></div>
 
   <div class="dashboard-container">
@@ -1053,19 +1215,33 @@
       </div>
 
       <!-- CONTENT -->
-      <div class="content-area newsroom-content">
-        <h1 class="nr-sr-only">FYNX market briefing</h1>
-        <div class="nr-daily-bar"><div><span id="greetingText" class="nr-greeting">Welcome to your workspace.</span><span id="greetingMeta" class="nr-sr-only">Local time</span><div id="dailyLine" class="nr-daily"><span>Daily</span> Build a considered trading routine.</div></div><form action="/explore.html" class="nr-search" role="search"><label class="nr-sr-only" for="resource-query">Find a tool, lesson or market topic</label><input id="resource-query" name="q" type="search" placeholder="Try margin, position size, bonds…"><button type="submit">Search</button></form></div>
+      <div class="content-area newsroom-content" id="fynx-home-content" tabindex="-1" role="region" aria-labelledby="fynx-home-briefing">
+        <h1 class="nr-sr-only" id="fynx-home-briefing">FYNX market briefing</h1>
+        <div class="nr-daily-bar"><div><span id="greetingText" class="nr-greeting">Welcome to your workspace.</span><span id="greetingMeta" class="nr-sr-only">Local time</span><div id="dailyLine" class="nr-daily"><span>Daily</span> Build a considered trading routine.</div></div><form action="/explore" class="nr-search" role="search"><label class="nr-sr-only" for="resource-query">Find a tool, lesson or market topic</label><input id="resource-query" name="q" type="search" placeholder="Try margin, position size, bonds…"><button type="submit">Search</button></form></div>
+        <section class="he-band" id="heBand" aria-labelledby="heBandTitle">
+          <div class="he-band-head"><h2 id="heBandTitle">Your FYNX edge</h2><p>Your own numbers, updated live: market mood, your habits, your discipline and your research record.</p></div>
+          <div class="he-grid">
+            <section class="he-card" aria-labelledby="heMoodTitle"><div class="nr-section-head"><h2 id="heMoodTitle">FYNX Mood Index</h2><span class="he-live">Live</span></div><div id="heMood" aria-live="polite"><p class="he-muted">Loading…</p></div></section>
+            <section class="he-card" aria-labelledby="heVoteTitle"><div class="nr-section-head"><h2 id="heVoteTitle">Community vote</h2><span class="he-live">Today</span></div><div id="heVote" aria-live="polite"><p class="he-muted">Loading…</p></div></section>
+            <section class="he-card" aria-labelledby="heStreaksTitle"><div class="nr-section-head"><h2 id="heStreaksTitle">Your streaks</h2><a href="/journal">Journal →</a></div><div id="heStreaks" aria-live="polite"><p class="he-muted">Loading…</p></div></section>
+            <section class="he-card" aria-labelledby="heLessonTitle"><div class="nr-section-head"><h2 id="heLessonTitle">60-second lesson</h2><a href="/learn">Learn →</a></div><div id="heLesson" aria-live="polite"><p class="he-muted">Loading…</p></div></section>
+            <section class="he-card" aria-labelledby="heDisciplineTitle"><div class="nr-section-head"><h2 id="heDisciplineTitle">Discipline score</h2><a href="/journal">Journal →</a></div><div id="heDiscipline" aria-live="polite"><p class="he-muted">Loading…</p></div></section>
+            <section class="he-card" aria-labelledby="heCoachTitle"><div class="nr-section-head"><h2 id="heCoachTitle">FYNX Coach</h2><a href="/pro">Pro →</a></div><div id="heCoach" aria-live="polite"><p class="he-muted">Loading…</p></div></section>
+            <section class="he-card" aria-labelledby="heCostsTitle"><div class="nr-section-head"><h2 id="heCostsTitle">Trading costs</h2><a href="/journal#fFees">Add costs →</a></div><div id="heCosts" aria-live="polite"><p class="he-muted">Loading…</p></div></section>
+            <section class="he-card he-card-views" aria-labelledby="heViewsTitle"><div class="nr-section-head"><h2 id="heViewsTitle">Market views</h2><a href="/views">All views →</a></div><div id="heViews" aria-live="polite"><p class="he-muted">Loading…</p></div></section>
+          </div>
+        </section>
         <div class="nr-front">
           <section class="nr-lead" aria-labelledby="briefing-title">
             <div class="nr-eyebrow"><span class="nr-red-label">Briefing</span><span id="briefingSource">FYNX · Market intelligence</span></div><p class="nr-edition" id="homeEditionStatus" data-edition-label>Selected edition</p>
-            <div id="homeLeadStory" aria-busy="true"><h2 id="briefing-title">Your market briefing.</h2><p class="nr-empty">Checking published headlines and official releases.</p><a href="/news.html">Explore the News desk →</a></div>
+            <div id="homeLeadStory" aria-busy="true"><h2 id="briefing-title">Your market briefing.</h2><p class="nr-empty">Checking published headlines and official releases.</p><a href="/news">Explore the News desk →</a></div>
             <div id="homeSecondaryStories" class="nr-secondary"></div>
+            <section class="hd-fill hd-map-section" aria-labelledby="hdMapTitle"><div class="nr-section-head"><h2 id="hdMapTitle">Market map · live</h2><a href="/tools/research-heatmap">Full heat map →</a></div><div id="hdMarketMap"><p class="hd-muted">Loading the market map…</p></div><div id="hdLeaders" class="hd-leaders" aria-label="Leaders and laggards"></div></section>
           </section>
-          <section class="nr-latest" aria-labelledby="latest-title"><div class="nr-section-head"><h2 id="latest-title">Latest</h2><a href="/news.html">All coverage →</a></div><div id="homeLatestStories" aria-busy="true"><p class="nr-empty">Connecting to the original sources…</p></div><div class="nr-feed-status"><p id="homeBriefingStatus" role="status">Checking coverage.</p><button type="button" id="homeBriefingRefresh">↻ Refresh</button></div></section>
-          <aside class="nr-side" aria-label="Market overview"><section><div class="nr-section-head"><h2>Markets</h2><a href="/tools/research-heatmap.html">Heat map →</a></div><table class="nr-market-table"><thead><tr><th scope="col">Instrument</th><th scope="col">Last</th><th scope="col">Change</th></tr></thead><tbody id="homeQuoteRows"><tr><td colspan="3">Loading indicative quotes…</td></tr></tbody></table><p id="homeQuoteStatus" class="nr-source-note">Source timestamps appear with each quote.</p></section>
+          <section class="nr-latest" aria-labelledby="latest-title"><div class="nr-section-head"><h2 id="latest-title">Latest</h2><a href="/news">All coverage →</a></div><div id="homeLatestStories" aria-busy="true"><p class="nr-empty">Connecting to the original sources…</p></div><div class="nr-feed-status"><p id="homeBriefingStatus" role="status">Checking coverage.</p><button type="button" id="homeBriefingRefresh">↻ Refresh</button></div></section>
+          <aside class="nr-side" aria-label="Market overview"><section><div class="nr-section-head"><h2>Markets</h2><a href="/tools/research-heatmap">Heat map →</a></div><table class="nr-market-table"><thead><tr><th scope="col">Instrument</th><th scope="col">Last</th><th scope="col">Change</th></tr></thead><tbody id="homeQuoteRows"><tr><td colspan="3">Loading indicative quotes…</td></tr></tbody></table><p id="homeQuoteStatus" class="nr-source-note">Source timestamps appear with each quote.</p></section>
             <figure class="nr-chart" aria-label="SPY adjusted daily market history"><div class="nr-chart-top"><span>MARKET CONTEXT · SPY</span><span id="homeChartValue">—</span></div><div id="homeHistoryChart" class="nr-chart-canvas"><p>Loading adjusted daily prices…</p></div><figcaption id="homeChartSource">S&amp;P 500 ETF · historical daily closes</figcaption></figure>
-            <section class="nr-sessions"><div class="nr-section-head"><h2>Trading sessions</h2><a href="/tools/market-hours.html">Hours →</a></div><div class="mh-grid">
+            <section class="nr-sessions"><div class="nr-section-head"><h2>Trading sessions</h2><a href="/tools/market-hours">Hours →</a></div><div class="mh-grid">
                   <div class="mh-card" id="cardLondon">
                     <div class="mh-head">
                       <div class="mh-name">London</div>
@@ -1101,24 +1277,51 @@
                     <div class="mh-dotrow"><span class="dot" id="dotAsia"></span><span class="mh-time" id="timeAsia">—</span></div>
                     <div class="mh-bar"><div class="mh-fill" id="fillAsia"></div></div>
                   </div>
-                </div><p class="nr-source-note"><span id="mhUpdated">—</span> · Indicative weekday FX sessions. Local holidays may vary.</p></section>
+                </div><p class="nr-source-note"><span id="mhUpdated">—</span> · Indicative weekday FX sessions. Local holidays may vary.</p>
+                <div class="nr-session-planning"><a href="/tools/market-hours#fx-overlap">Plan a session overlap</a><a href="/tools/market-holidays">Check market holidays</a></div>
+            </section>
+            <section class="hd-fill hd-news-section" aria-labelledby="hdNewsTitle"><div class="nr-section-head"><h2 id="hdNewsTitle">Your watchlist in the news</h2><a href="/news">All news →</a></div><div id="hdNews" aria-live="polite"><p class="hd-muted">Matching headlines to your watchlist…</p></div></section>
           </aside>
         </div>
+        <section class="nr-tv" aria-labelledby="homeTvTitle"><div class="nr-section-head"><h2 id="homeTvTitle">FYNX TV · Watch &amp; listen</h2><a href="/news#watch-listen">All videos, live &amp; podcasts →</a></div>
+          <p class="nr-tv-label">Live &amp; latest broadcasts</p><div data-fynx-tv-row="watch"></div>
+          <p class="nr-tv-label">Markets podcasts</p><div data-fynx-tv-row="listen"></div>
+          <p class="nr-source-note">Videos and live streams from CNBC, Bloomberg, Yahoo Finance and Schwab Network play here in YouTube's privacy-enhanced player. Podcasts play from each publisher's own feed.</p>
+        </section>
         <div class="nr-middle">
-          <section class="nr-calendar"><div class="nr-section-head"><h2>Economic calendar</h2><a href="/calendar.html">Full calendar →</a></div><div id="homeEconomicCalendar" class="nr-calendar-widget"></div><p class="nr-source-note"><span id="homeCalendarScope">High and medium importance releases.</span> <a href="/tools/economic-calendar.html">Open the full calendar</a> for every country, filters and search.</p></section>
-          <section class="nr-journal"><div class="nr-section-head"><h2>Your journal</h2><a href="/journal.html">Open journal →</a></div><div class="nr-journal-grid"><div><span>Recorded trades</span><strong id="homeTrades">—</strong></div><div><span>Win rate</span><strong id="homeWinRate">—</strong></div><div class="nr-journal-pnl"><span>Net realized P/L</span><strong id="homePnl">—</strong></div></div><p id="homeStatsStatus" class="nr-source-note" role="status" aria-live="polite">Sign in to load your results.</p><div class="nr-actions"><button type="button" id="homeJournalRetry" class="nr-journal-retry" hidden>Retry journal sync</button><a class="nr-primary" href="/journal.html">Review your journal</a><a href="/calculator.html">Plan a position</a></div><div class="nr-process"><span>YOUR NEXT STEP</span><h3>Research. Plan. Review.</h3><p>Keep the source, define your risk, and return to your own trading record.</p><a href="/pro.html">Explore Pro tools &amp; plans →</a></div></section>
+          <section class="nr-calendar"><div class="nr-section-head"><h2>Economic calendar</h2><a href="/calendar">Full calendar →</a></div><div id="homeEconomicCalendar" class="nr-calendar-widget"></div><p class="nr-source-note"><span id="homeCalendarScope">High and medium importance releases.</span> <a href="/tools/economic-calendar">Open the full calendar</a> for every country, filters and search.</p></section>
+          <section class="nr-journal"><div class="nr-section-head"><h2>Your journal</h2><a href="/journal">Open journal →</a></div><div class="nr-journal-grid"><div><span>Recorded trades</span><strong id="homeTrades">—</strong></div><div><span>Win rate</span><strong id="homeWinRate">—</strong></div><div class="nr-journal-pnl"><span>Net realized P/L</span><strong id="homePnl">—</strong></div></div><p id="homeStatsStatus" class="nr-source-note" role="status" aria-live="polite">Sign in to load your results.</p><div class="nr-actions"><button type="button" id="homeJournalRetry" class="nr-journal-retry" hidden>Retry journal sync</button><a class="nr-primary" href="/journal">Review your journal</a><a class="nr-journal-example" href="/tools/trading-journal#worked-example">See a sample trade (no sign-in)</a><a href="/calculator">Plan a position</a></div><div class="nr-process"><span>YOUR NEXT STEP</span><h3>Research. Plan. Review.</h3><p>Keep the source, define your risk, and return to your own trading record.</p><a href="/pro">Explore Pro tools &amp; plans →</a></div></section>
+        </div>
+        <div class="hd-rails" id="hdRails">
+          <aside class="hd-rail hd-rail-left" aria-labelledby="hdDeskTitle"><div class="hd-rail-inner">
+            <h2 class="hd-rail-title" id="hdDeskTitle">Your desk <span>Saved in this browser</span></h2>
+            <section class="hd-card" aria-labelledby="hdWatchTitle"><div class="nr-section-head"><h2 id="hdWatchTitle">My watchlist</h2><button type="button" class="hd-head-btn" id="hdWatchEdit" aria-controls="hdWatchlist" aria-expanded="false">Edit</button></div><div id="hdWatchlist" aria-live="polite"><p class="hd-muted">Loading live quotes…</p></div></section>
+            <section class="hd-card" aria-labelledby="hdRiskTitle"><div class="nr-section-head"><h2 id="hdRiskTitle">Today's risk plan</h2><a href="/risk-management">Guide →</a></div>
+              <div class="hd-form"><label class="hd-field hd-field-wide"><span>Account balance</span><input id="hdAccount" type="text" inputmode="decimal" autocomplete="off" placeholder="Enter balance"></label><label class="hd-field"><span>Currency</span><select id="hdCurrency"><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>AUD</option><option>CAD</option><option>CHF</option></select></label><label class="hd-field"><span>Max daily loss %</span><input id="hdDailyPct" type="text" inputmode="decimal" autocomplete="off" placeholder="2"></label><label class="hd-field"><span>Risk per trade %</span><input id="hdTradePct" type="text" inputmode="decimal" autocomplete="off" placeholder="0.5"></label></div>
+              <div id="hdRiskOut" aria-live="polite"></div></section>
+            <section class="hd-card" aria-labelledby="hdCheckTitle"><div class="nr-section-head"><h2 id="hdCheckTitle">Pre-trade checklist</h2><button type="button" class="hd-head-btn" id="hdCheckEdit" aria-controls="hdChecklist" aria-expanded="false">Edit</button></div><div id="hdChecklist"></div></section>
+            <section class="hd-card" aria-labelledby="hdSizeTitle"><div class="nr-section-head"><h2 id="hdSizeTitle">Quick position size</h2><a href="/tools/position-size">Full calculator →</a></div>
+              <div class="hd-form"><label class="hd-field"><span>Entry price</span><input id="hdEntry" type="text" inputmode="decimal" autocomplete="off" placeholder="185.20"></label><label class="hd-field"><span>Stop price</span><input id="hdStop" type="text" inputmode="decimal" autocomplete="off" placeholder="182.50"></label></div>
+              <div id="hdSizeOut" aria-live="polite"></div></section>
+          </div></aside>
+          <aside class="hd-rail hd-rail-right" aria-labelledby="hdPulseTitle"><div class="hd-rail-inner">
+            <h2 class="hd-rail-title" id="hdPulseTitle">Market pulse <span>Live</span></h2>
+            <section class="hd-card" aria-labelledby="hdToneTitle"><div class="nr-section-head"><h2 id="hdToneTitle">FYNX risk tone</h2><a href="/tools/research-heatmap">Heat map →</a></div><div id="hdTone" aria-live="polite"><p class="hd-muted">Reading cross-asset moves…</p></div></section>
+            <section class="hd-card" aria-labelledby="hdEventsTitle"><div class="nr-section-head"><h2 id="hdEventsTitle">Next high-impact</h2><a href="/calendar">Calendar →</a></div><div id="hdEvents"><p class="hd-muted">Loading the economic calendar…</p></div></section>
+            <section class="hd-card" aria-labelledby="hdTermTitle"><div class="nr-section-head"><h2 id="hdTermTitle">Term of the day</h2><a href="/learn">Learn →</a></div><div id="hdTerm"><p class="hd-muted">Loading today's term…</p></div></section>
+          </div></aside>
         </div>
         <section class="nr-topic-coverage" aria-labelledby="homeTopicsTitle"><div class="nr-section-head"><h2 id="homeTopicsTitle">Across the newsroom</h2><span data-edition-label>Selected edition</span></div><p class="nr-source-note">Recent reporting by topic, with original sources and publication times. Each desk shows the photo its publisher attached to the top story; a context photograph appears only when no story photo is published.</p><div id="homeTopicSections" class="nr-topic-grid" aria-busy="true"><p class="nr-empty">Checking the latest topic coverage…</p></div></section>
         <div class="nr-resources">
-          <section><div class="nr-section-head"><h2>Quick access</h2><a href="/tools/research-desk.html">Research Desk · 7 free tools →</a></div><div class="nr-quick-links"><a href="/tools/position-size.html">Position size <span>→</span></a><a href="/tools/margin.html">Margin <span>→</span></a><a href="/tools/risk-reward.html">Risk / reward <span>→</span></a><a href="/tools/economic-calendar.html">Economic calendar <span>→</span></a><a href="/learn.html">Learning paths <span>→</span></a><a href="/tools/research-desk.html">Research Desk <span>→</span></a></div><details class="nr-saved"><summary>Saved in this browser</summary><div class="workspace-resource-list" data-workspace-saved><p>Save tools and lessons from the resource library to keep them here.</p></div></details></section>
-          <section><div class="nr-section-head"><h2>Recently opened</h2><a href="/explore.html">Explore resources →</a></div><div class="workspace-resource-list nr-recent" data-workspace-recent><p>Your recently opened resources will appear here.</p></div></section>
+          <section><div class="nr-section-head"><h2>Quick access</h2><a href="/tools/research-desk">Research Desk · 7 free tools →</a></div><div class="nr-quick-links"><a href="/tools/position-size">Position size <span>→</span></a><a href="/tools/margin">Margin <span>→</span></a><a href="/tools/risk-reward">Risk / reward <span>→</span></a><a href="/tools/economic-calendar">Economic calendar <span>→</span></a><a href="/learn">Learning paths <span>→</span></a><a href="/tools/research-desk">Research Desk <span>→</span></a></div><details class="nr-saved"><summary>Saved in this browser</summary><div class="nr-section-head"><a href="/explore?category=Saved">View all saved resources →</a></div><div class="workspace-resource-list" data-workspace-saved><p>Save tools and lessons from the resource library to keep them here.</p></div></details></section>
+          <section><div class="nr-section-head"><h2>Recently opened</h2><a href="/explore">Explore resources →</a></div><div class="workspace-resource-list nr-recent" data-workspace-recent><p>Your recently opened resources will appear here.</p></div></section>
         </div>
-        <section class="nr-learning"><div class="nr-section-head"><h2>Build your market knowledge</h2><a href="/learn.html">Learning center →</a></div><div class="nr-learning-grid"><a href="/learn/forex-howto.html"><span>01</span><h3>Forex</h3><p>Currencies, pips and position sizing</p><b>Start learning ↗︎</b></a><a href="/learn/stocks-howto.html"><span>02</span><h3>Stocks</h3><p>Shares, valuation and market structure</p><b>Start learning ↗︎</b></a><a href="/learn/crypto-howto.html"><span>03</span><h3>Crypto</h3><p>Digital assets, custody and volatility</p><b>Start learning ↗︎</b></a><a href="/learn/funds-howto.html"><span>04</span><h3>Funds</h3><p>Diversification, ETFs and fund costs</p><b>Start learning ↗︎</b></a><a href="/learn/futures-howto.html"><span>05</span><h3>Futures</h3><p>Contracts, margin and expiration</p><b>Start learning ↗︎</b></a><a href="/learn/indices-howto.html"><span>06</span><h3>Indices</h3><p>Benchmarks and market exposure</p><b>Start learning ↗︎</b></a></div></section>
+        <section class="nr-learning"><div class="nr-section-head"><h2>Build your market knowledge</h2><a href="/learn">Learning center →</a></div><div class="nr-learning-grid"><a href="/learn/forex-howto"><span>01</span><h3>Forex</h3><p>Currencies, pips and position sizing</p><b>Start learning ↗︎</b></a><a href="/learn/stocks-howto"><span>02</span><h3>Stocks</h3><p>Shares, valuation and market structure</p><b>Start learning ↗︎</b></a><a href="/learn/crypto-howto"><span>03</span><h3>Crypto</h3><p>Digital assets, custody and volatility</p><b>Start learning ↗︎</b></a><a href="/learn/funds-howto"><span>04</span><h3>Funds</h3><p>Diversification, ETFs and fund costs</p><b>Start learning ↗︎</b></a><a href="/learn/futures-howto"><span>05</span><h3>Futures</h3><p>Contracts, margin and expiration</p><b>Start learning ↗︎</b></a><a href="/learn/indices-howto"><span>06</span><h3>Indices</h3><p>Benchmarks and market exposure</p><b>Start learning ↗︎</b></a></div></section>
       </div>
     </main>
   </div>
 
-  <script src="demo-mode.js?v=20261114-consistency-2"></script>
+  <script src="demo-mode.js?v=20261206-clean-urls-1"></script>
   <script>
     // =========================
     // THEME (APPLY ONLY) — synced across pages via ONE key: fynx_theme
@@ -1494,13 +1697,14 @@
     initHome();
   </script>
 
-  <script src="fynx-nav.js?v=20261119-signout-1"></script>
+  <script src="fynx-nav.js?v=20261206-clean-urls-1"></script>
 
   <!-- ✅ CONNECT FX USER CARD (ONLY CHANGE) -->
   <script src="fynx-usercard.js?v=20260928-audit2"></script>
   <script src="assets/js/tradingview-fit.js?v=20260922-fit2"></script>
 
-<script type="module" src="assets/js/home-journal.js?v=20261117-journal-retry-2"></script>
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<script type="module" src="assets/js/home-journal.js?v=20261206-clean-urls-1"></script>
+<script type="module" src="/assets/js/home-poll.js?v=20261206-clean-urls-1"></script>
+<footer><style>.fynx-legal{box-sizing:border-box;width:100%;max-width:none;margin:24px 0 0;padding:20px 0 8px;border-top:1px solid rgba(127,127,127,.28);font:12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:inherit;text-align:left}.fynx-legal p{margin:0 0 10px;max-width:980px;color:inherit;opacity:.9}.fynx-legal strong{font-weight:700}.fynx-legal nav{display:flex!important;flex-wrap:wrap;gap:4px 16px;margin:0 0 10px!important;padding:0!important;background:none!important;position:static!important}.fynx-legal a,footer .fynx-legal a,footer .fynx-legal nav a{color:inherit!important;background:none!important;padding:0!important;margin:0!important;border:0!important;font:inherit!important;text-decoration:underline!important;text-underline-offset:3px;min-height:0!important}@media(max-width:640px){.fynx-legal{padding:18px 0 6px}.fynx-legal nav{gap:0 16px}.fynx-legal nav a,footer .fynx-legal nav a,.fynx-legal p a[href^=mailto],footer .fynx-legal p a[href^=mailto]{display:inline-flex;align-items:center;justify-content:center;min-height:44px!important;min-width:44px;padding:0!important}}</style><div class="fynx-legal" data-fynx-legal><p><strong>Risk warning:</strong> Trading forex, CFDs, futures, options, crypto and stocks carries a high risk of loss and is not suitable for everyone. Leveraged products can lose money quickly. FYNX provides education, research and tools only. Nothing on this site is financial, investment or tax advice, and FYNX is not a broker or a registered investment adviser.</p><p>Market data may be delayed or indicative and comes from third parties including Yahoo Finance, Nasdaq, Coinbase, FRED and SEC EDGAR. News stories credit and link their original publishers.</p><nav aria-label="Legal and company information"><a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/cookie-policy">Cookies</a><a href="/risk-disclosure">Risk disclosure</a><a href="/affiliate-disclosure">Affiliate disclosure</a><a href="/data-sources">Data sources</a></nav><p>FYNX Finance World is operated by Elham Amini, Idaho, USA · <a href="mailto:fynxteam5@gmail.com">fynxteam5@gmail.com</a></p></div></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

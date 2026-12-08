@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261011-discovery"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <style>
@@ -405,6 +405,31 @@
       color: var(--text-soft);
       max-width: 680px;
     }
+    /* [site-qa] run 118: drawdown recovery table */
+    .ddr-box{margin-top:18px;padding:20px;border-radius:22px;border:1px solid var(--line);background:var(--panel-strong);min-width:0}
+    .ddr-box h3{margin:0 0 8px}
+    .ddr-lead{margin:0 0 14px;color:var(--text-soft);line-height:1.6}
+    .ddr-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .ddr-fields label{display:flex;flex-direction:column;gap:6px;font-size:.88rem;font-weight:600;color:var(--text-soft)}
+    .ddr-fields label em{font-style:normal;font-weight:400;color:var(--muted)}
+    .ddr-fields .ddr-l{flex:1}
+    .ddr-fields input{font:inherit;font-size:16px;font-weight:400;min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg-soft);color:var(--text);width:100%;box-sizing:border-box}
+    .ddr-status{margin:12px 0 0;color:#b42318;font-weight:600}
+    .ddr-scroll{margin-top:14px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .ddr-scroll:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+    .ddr-table{display:table;width:100%;max-width:none;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}
+    .ddr-table th,.ddr-table td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+    .ddr-table thead th{font-size:.78rem;color:var(--muted);font-weight:600;white-space:normal;vertical-align:bottom}
+    .ddr-table th:first-child{text-align:left}
+    .ddr-table tr.ddr-yours th,.ddr-table tr.ddr-yours td{font-weight:700;background:var(--glow)}
+    .ddr-note{margin:12px 0 6px;line-height:1.6}
+    .ddr-mix{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+    .ddr-mix summary{cursor:pointer;font-weight:700}
+    .ddr-mix summary:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+    .ddr-mix .ddr-fields{grid-template-columns:repeat(2,minmax(0,1fr));max-width:360px;margin-top:10px}
+    @media (max-width:760px){.ddr-box{padding:16px}.ddr-fields{grid-template-columns:1fr 1fr}}
+    .ddr-table .ddr-tag{display:block;font-size:.74rem;font-weight:600;color:var(--muted)}
+    @media (max-width:420px){.ddr-box{padding:14px 8px}.ddr-table th,.ddr-table td{padding:8px 3px}.ddr-table{font-size:.84rem}.ddr-table thead th{font-size:.72rem}}
     .tiny{
       font-size: .88rem;
       color: var(--muted);
@@ -450,33 +475,52 @@
   </style>
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-<title>Trading Risk Management: Position Sizing &amp; Drawdown | FYNX</title>
-<meta name="description" content="Learn trading risk management concepts including position sizing, drawdown control, volatility and protecting trading capital.">
-<meta name="robots" content="index, follow, max-image-preview:large">
-<link rel="canonical" href="https://www.fynxfinanceworld.com/risk-management.html">
-<meta property="og:title" content="Trading Risk Management: Position Sizing &amp; Drawdown | FYNX">
-<meta property="og:description" content="Learn trading risk management concepts including position sizing, drawdown control, volatility and protecting trading capital.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/risk-management.html">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-resources.png">
-<meta property="og:image:alt" content="FYNX trading calculators, finance lessons and market research">
-<meta name="twitter:card" content="summary_large_image">
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script><!-- discovery-assets:end -->
-<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Learning","item":"https://www.fynxfinanceworld.com/explore.html?category=Learning"},{"@type":"ListItem","position":3,"name":"Trading Risk Management: Position Sizing & Drawdown","item":"https://www.fynxfinanceworld.com/risk-management.html"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/risk-management.html#webpage","url":"https://www.fynxfinanceworld.com/risk-management.html","name":"Trading Risk Management: Position Sizing & Drawdown | FYNX","description":"Learn trading risk management concepts including position sizing, drawdown control, volatility and protecting trading capital.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
+
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Learning","item":"https://www.fynxfinanceworld.com/explore?category=Learning"},{"@type":"ListItem","position":3,"name":"Trading Risk Management: Position Sizing & Drawdown","item":"https://www.fynxfinanceworld.com/risk-management"}]}</script><!-- discovery-schema:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/risk-management#webpage","url":"https://www.fynxfinanceworld.com/risk-management","name":"FYNX Finance World | Trading Risk Management: Position Sizing & Drawdown","description":"Learn trading risk management concepts including position sizing, drawdown control, volatility and protecting trading capital.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
 <!-- FYNX ADSENSE VERIFICATION START -->
 <script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
      crossorigin="anonymous"></script>
 <!-- FYNX ADSENSE VERIFICATION END -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Trading Risk Management: Position Sizing &amp; Drawdown</title>
+<meta name="description" content="Learn trading risk management concepts including position sizing, drawdown control, volatility and protecting trading capital.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/risk-management">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Trading Risk Management: Position Sizing &amp; Drawdown">
+<meta property="og:description" content="Learn trading risk management concepts including position sizing, drawdown control, volatility and protecting trading capital.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/risk-management">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-learn.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-learn.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Trading Risk Management: Position Sizing &amp; Drawdown">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Trading Risk Management: Position Sizing &amp; Drawdown">
+<meta name="twitter:description" content="Learn trading risk management concepts including position sizing, drawdown control, volatility and protecting trading capital.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/risk-management">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-learn.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Trading Risk Management: Position Sizing &amp; Drawdown">
+<!-- site-metadata:end -->
 </head>
-<body id="top" data-fynx-layout="standalone" data-fynx-section="FINANCE WORLD">
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
-<header class="site-resource-header"><a class="site-wordmark" href="/index.html">↗︎ FYNX</a><nav aria-label="Resource navigation"><a href="/calculator.html">Tools</a><a href="/learn.html">Learn</a><a href="/partners.html">Partners</a><button type="button" data-journal-theme aria-label="Switch theme">◐</button></nav></header>
+<body data-fynx-layout="standalone" data-fynx-section="FINANCE WORLD">
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<header id="top" class="site-resource-header" tabindex="-1"><a class="site-wordmark" href="/">↗︎ FYNX</a><nav aria-label="Resource navigation"><a href="/calculator">Tools</a><a href="/learn">Learn</a><a href="/partners">Partners</a><button type="button" data-journal-theme aria-label="Switch theme">◐</button></nav></header>
   <main class="page">
-<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore.html?category=Learning">Learning</a></nav><div><a href="/explore.html">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
+<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Learning">Learning</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <section class="hero">
       <div class="eyebrow">FYNX Learning Module</div>
       <h1>Risk Management</h1>
@@ -783,6 +827,36 @@
           </p>
         </div>
       </div>
+
+      <form class="ddr-box" id="ddrBox" aria-labelledby="ddrTitle" novalidate>
+        <h3 id="ddrTitle">How deep is the hole? Drawdown recovery table</h3>
+        <p class="ddr-lead">A loss needs a bigger gain to undo it: down 20% needs +25% to get back, down 50% needs +100%. Enter your own risk per trade to see how many consecutive losses reach or exceed each depth, and how many wins recover from exactly that depth.</p>
+        <div class="ddr-fields">
+          <label><span class="ddr-l">Risk per trade (%)</span><input id="ddrRisk" aria-describedby="ddrFormat" inputmode="decimal" autocomplete="off" value="1"></label>
+          <label><span class="ddr-l">Reward-to-risk (R)</span><input id="ddrRR" aria-describedby="ddrFormat" inputmode="decimal" autocomplete="off" value="2"></label>
+          <label><span class="ddr-l">Your drawdown (%) <em>optional</em></span><input id="ddrDepth" aria-describedby="ddrFormat" inputmode="decimal" autocomplete="off" placeholder="e.g. 12"></label>
+          <label><span class="ddr-l">Starting balance ($) <em>optional</em></span><input id="ddrBalance" aria-describedby="ddrFormat" inputmode="decimal" autocomplete="off" placeholder="e.g. 10,000"></label>
+        </div>
+        <p class="tiny" id="ddrFormat">Use a decimal point (1.5) and optional thousands commas (10,000.50).</p>
+        <p class="ddr-status" id="ddrStatus" role="alert" hidden></p>
+        <div class="ddr-scroll" tabindex="0" role="region" aria-label="Drawdown recovery results">
+          <table class="ddr-table">
+            <thead><tr><th scope="col">Draw&shy;down</th><th scope="col" id="ddrBalHead" hidden>Balance left</th><th scope="col" id="ddrLossHead" hidden>Amount lost</th><th scope="col">Gain to get back</th><th scope="col">Losses to reach</th><th scope="col">Wins from depth</th></tr></thead>
+            <tbody id="ddrBody"></tbody>
+          </table>
+        </div>
+        <p class="ddr-note" id="ddrNote" aria-live="polite"></p>
+        <details class="ddr-mix">
+          <summary>Try a mix of wins and losses</summary>
+          <p class="tiny" id="ddrMixHelp">Start at your drawdown above (20% if blank). Each trade risks the same share of current equity at the selected reward-to-risk ratio. Trade order changes the path, not the ending balance. No fees or forecasts.</p>
+          <div class="ddr-fields">
+            <label><span class="ddr-l">Wins</span><input id="ddrMixWins" aria-describedby="ddrMixHelp" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="e.g. 10"></label>
+            <label><span class="ddr-l">Losses</span><input id="ddrMixLosses" aria-describedby="ddrMixHelp" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="e.g. 5"></label>
+          </div>
+          <p class="ddr-note" id="ddrMixResult" role="status" aria-atomic="true"></p>
+        </details>
+        <p class="tiny">Fixed-fractional risk on the current balance: each loss takes your risk % of what is left, each win adds risk % x R. Counts round up to whole trades. Fees, slippage and changing size are left out; worked math, not a forecast.</p>
+      </form>
     </section>
 
     <section class="section">
@@ -982,10 +1056,10 @@
         <div class="tiny">FYNX • Risk Management Module</div>
       </div>
       <div class="hero-actions">
-        <a class="btn primary" href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'}); return false;">Back to Top</a>
+        <a class="btn primary" href="#top">Back to Top</a>
       </div>
     </section>
-  <!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/learn/lessons/stocks/a-beginners-guide-to-stock-market-structure.html"><strong>A Beginner’s Guide to Stock Market Structure</strong><span>How exchanges, sessions, and liquidity windows shape your entries.</span></a><a href="/learn/lessons/bonds/bond-prices-and-yields-explained.html"><strong>Bond Prices and Yields Explained</strong><span>The inverse relationship and practical trading implications.</span></a><a href="/learn/bonds-glossary.html"><strong>Bonds — Glossary</strong><span>Learn Bonds terminology with a practical glossary of market concepts and trading definitions.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+  <!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/learn/lessons/stocks/a-beginners-guide-to-stock-market-structure"><strong>A Beginner’s Guide to Stock Market Structure</strong><span>How exchanges, sessions, and liquidity windows shape your entries.</span></a><a href="/learn/lessons/bonds/bond-prices-and-yields-explained"><strong>Bond Prices and Yields Explained</strong><span>The inverse relationship and practical trading implications.</span></a><a href="/learn/bonds-glossary"><strong>Bonds — Glossary</strong><span>Learn Bonds terminology with a practical glossary of market concepts and trading definitions.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </main>
 
   <script>
@@ -1007,6 +1081,7 @@
     });
   </script>
 
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<script src="/assets/js/drawdown-recovery.js?v=20261206-clean-urls-1" defer></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

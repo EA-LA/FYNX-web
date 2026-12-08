@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
   "builds": [
     {
       "src": "package.json",
@@ -17,12 +18,28 @@
       "use": "@vercel/node"
     },
     {
+      "src": "fn/feed.js",
+      "use": "@vercel/node",
+      "config": {
+        "maxDuration": 60
+      }
+    },
+    {
+      "src": "fn/assistant.js",
+      "use": "@vercel/node",
+      "config": {
+        "maxDuration": 30
+      }
+    },
+    {
       "src": "fn/research.js",
       "use": "@vercel/node",
       "config": {
         "includeFiles": [
           "backend/research-data.cjs",
-          "backend/research-core.cjs"
+          "backend/research-core.cjs",
+          "backend/earnings-core.cjs",
+          "backend/investor-kit-core.cjs"
         ]
       }
     }

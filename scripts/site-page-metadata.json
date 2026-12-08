@@ -1,0 +1,287 @@
+{
+  "index.html": {
+    "name": "Markets, Research & Trading Tools",
+    "description": "Explore FYNX Finance World: market research, financial news, trading calculators and learning resources for a more informed trading process.",
+    "image": "home"
+  },
+  "home.html": {
+    "name": "Market Overview",
+    "description": "Follow market headlines, explore financial markets and open your research, trading tools and learning resources from the FYNX market overview.",
+    "image": "home",
+    "noindex": true
+  },
+  "terminal.html": {
+    "name": "Terminal",
+    "description": "Bring market charts, financial news, research and trading tools together in your customizable FYNX Terminal workspace.",
+    "image": "terminal"
+  },
+  "intelligence/index.html": {
+    "name": "Market Intelligence",
+    "description": "Explore FYNX market intelligence with source-linked reporting, dated market data, research context and upcoming catalysts.",
+    "image": "intelligence"
+  },
+  "intelligence/method.html": {
+    "name": "Intelligence Methodology",
+    "description": "Learn how FYNX selects sources, verifies market data and labels AI-assisted analysis, with its update and correction policies.",
+    "image": "intelligence"
+  },
+  "intelligence/story.html": {
+    "name": "Shared Market Intelligence",
+    "description": "Open a shared FYNX intelligence story with its reporting sources, market context and related research.",
+    "image": "intelligence",
+    "noindex": true
+  },
+  "journal.html": {
+    "name": "Trading Journal",
+    "description": "Record trades, review performance and reflect on your trading process in your personal FYNX trading journal.",
+    "image": "journal"
+  },
+  "trader-journal.html": {
+    "name": "Trader Journal",
+    "description": "Open your FYNX trading journal to review trades, performance statistics and lessons from your trading process.",
+    "image": "journal"
+  },
+  "calendar.html": {
+    "name": "Economic Calendar",
+    "description": "Prepare for economic releases and central bank decisions with the FYNX economic calendar, market hours and event planning tools.",
+    "image": "calendar"
+  },
+  "tools/economic-calendar.html": {
+    "name": "Economic Releases & Events",
+    "image": "calendar"
+  },
+  "tools/research-desk.html": {
+    "name": "Research",
+    "description": "Research company financials, screen businesses, test strategy assumptions and review portfolios with FYNX research tools.",
+    "image": "research"
+  },
+  "quant-analyst.html": {
+    "name": "Quant Analyst",
+    "description": "Explore quantitative research, backtests, portfolio analysis and hypothetical Monte Carlo scenarios using explicit assumptions.",
+    "image": "quant"
+  },
+  "macro-desk.html": {
+    "name": "Macro Desk",
+    "description": "Study central bank policy, yield curves and economic indicators with dated sources and macroeconomic research context.",
+    "image": "macro"
+  },
+  "edge-radar/index.html": {
+    "name": "Edge Radar",
+    "description": "Explore market scenarios, technical context and research signals across forex, indices, metals and crypto with FYNX Edge Radar.",
+    "image": "edge"
+  },
+  "pro.html": {
+    "name": "Pro",
+    "description": "Compare FYNX memberships and explore advanced research, risk planning and trading workspaces for your market workflow.",
+    "image": "pro"
+  },
+  "news.html": {
+    "name": "Financial News",
+    "description": "Explore financial headlines, market research and original reporting across stocks, currencies, crypto, commodities and the global economy.",
+    "image": "news"
+  },
+  "news/news.html": {
+    "name": "Market Headlines",
+    "image": "news"
+  },
+  "news/article.html": {
+    "name": "News Reader",
+    "description": "Read a source-linked market news brief and continue exploring related financial reporting and research.",
+    "image": "news",
+    "noindex": true
+  },
+  "news/your-news.html": {
+    "name": "Your News",
+    "image": "news",
+    "noindex": true
+  },
+  "market-analysis.html": {
+    "name": "Market Analysis",
+    "image": "markets"
+  },
+  "markets/index.html": {
+    "name": "Markets",
+    "image": "markets"
+  },
+  "calculator.html": {
+    "name": "Trading Calculators",
+    "image": "tools"
+  },
+  "learn.html": {
+    "name": "Finance Learning",
+    "description": "Build your understanding of financial markets with FYNX lessons, glossaries and quizzes covering stocks, forex, crypto, bonds and more.",
+    "image": "learn"
+  },
+  "explore.html": {
+    "name": "Explore Tools & Resources",
+    "description": "Find FYNX trading calculators, market research, financial guides and learning resources by topic and task.",
+    "image": "tools"
+  },
+  "about.html": {
+    "name": "About FYNX",
+    "description": "Discover FYNX Finance World, its mission and the connected tools it builds for financial research, learning and trading preparation.",
+    "image": "company"
+  },
+  "products.html": {
+    "name": "Company & Products",
+    "description": "Explore the FYNX ecosystem, including Finance World, the FYNX app, developer tools and connected research products.",
+    "image": "company"
+  },
+  "founder.html": {
+    "name": "Founder — Elham Amini",
+    "description": "Meet Elham Amini, founder of FYNX, and learn about the vision behind its financial research, trading and education tools.",
+    "image": "company"
+  },
+  "partners.html": {
+    "name": "Trading Platform Directory",
+    "image": "company"
+  },
+  "contact.html": {
+    "name": "Contact",
+    "description": "Contact FYNX Finance World for product questions, support, partnerships and feedback.",
+    "image": "company"
+  },
+  "api/index.html": {
+    "name": "API",
+    "image": "api"
+  },
+  "api/docs.html": {
+    "name": "API Documentation",
+    "image": "api"
+  },
+  "api/pricing.html": {
+    "name": "API Pricing",
+    "image": "api"
+  },
+  "api/access.html": {
+    "name": "API Access",
+    "image": "api"
+  },
+  "api/status.html": {
+    "name": "API Status",
+    "image": "api"
+  },
+  "api/workspace.html": {
+    "name": "Developer Workspace",
+    "description": "Manage your FYNX developer workspace, API credentials and integration settings.",
+    "image": "api",
+    "noindex": true
+  },
+  "profile.html": {
+    "name": "Profile",
+    "description": "Manage your FYNX profile and access your account preferences, saved resources and connected workspaces.",
+    "image": "accounts"
+  },
+  "profile/accounts/index.html": {
+    "name": "Connected Accounts",
+    "description": "Manage your connected trading accounts and review your read-only account snapshots in FYNX.",
+    "image": "accounts"
+  },
+  "dashboard.html": {
+    "name": "Dashboard",
+    "description": "Open your personal FYNX dashboard to continue your market research, trading preparation and learning.",
+    "image": "accounts"
+  },
+  "workspace.html": {
+    "name": "Saved Workspace",
+    "description": "Continue your saved FYNX research, news, watchlists and portfolios across your connected devices.",
+    "image": "accounts"
+  },
+  "views.html": {
+    "name": "Saved Market Views",
+    "description": "Organize and return to your saved market views in your personal FYNX workspace.",
+    "image": "accounts"
+  },
+  "account-settings.html": {
+    "name": "Account Settings",
+    "description": "Manage your FYNX account details and personal settings.",
+    "image": "accounts"
+  },
+  "preferences.html": {
+    "name": "Preferences",
+    "description": "Manage the FYNX preferences that shape your market research and workspace experience.",
+    "image": "accounts"
+  },
+  "notifications.html": {
+    "name": "Notifications",
+    "description": "Review your FYNX notifications and manage alerts for your account and market workspace.",
+    "image": "accounts"
+  },
+  "security.html": {
+    "name": "Security",
+    "description": "Review your FYNX account security settings, sign-in options and active sessions.",
+    "image": "accounts"
+  },
+  "profile/security/index.html": {
+    "name": "Account Security",
+    "description": "Manage sign-in security and protection for your FYNX account.",
+    "image": "accounts"
+  },
+  "owner.html": {
+    "name": "Owner Workspace",
+    "description": "Open the restricted FYNX owner administration workspace.",
+    "image": "accounts",
+    "noindex": true
+  },
+  "auth/login.html": {
+    "name": "Sign In",
+    "description": "Sign in to FYNX Finance World to continue your saved research, trading journal and personal workspaces.",
+    "image": "accounts"
+  },
+  "auth/signup.html": {
+    "name": "Create an Account",
+    "description": "Create your FYNX Finance World account to save research and personalize your financial workspace.",
+    "image": "accounts"
+  },
+  "auth/forgot.html": {
+    "name": "Reset Password",
+    "description": "Request a password reset for your FYNX account.",
+    "image": "accounts"
+  },
+  "auth/action.html": {
+    "name": "Account Recovery",
+    "description": "Complete a secure account recovery or email action for your FYNX account.",
+    "image": "accounts"
+  },
+  "auth/verify.html": {
+    "name": "Verify Email",
+    "description": "Verify your email address to continue setting up your FYNX account.",
+    "image": "accounts"
+  },
+  "app-return.html": {
+    "name": "Return to Your Account",
+    "description": "Complete your FYNX sign-in and return to your account workspace.",
+    "image": "accounts"
+  },
+  "open-app.html": {
+    "name": "Open the FYNX App",
+    "description": "Continue your FYNX experience in the app or return to Finance World on the web.",
+    "image": "accounts"
+  },
+  "welcome.html": {
+    "name": "Welcome",
+    "description": "Review your FYNX membership and continue to your research and trading workspaces.",
+    "image": "pro"
+  },
+  "waitlist.html": {
+    "name": "Open Your Workspace",
+    "description": "Continue to your FYNX workspace and explore financial research, news and trading tools.",
+    "image": "home"
+  },
+  "shared-profile.html": {
+    "name": "Shared Trader Profile",
+    "description": "View a trader profile explicitly shared with you. Private account details and journal statistics are not published.",
+    "image": "accounts"
+  },
+  "directory.html": {
+    "name": "Resource Directory",
+    "description": "Browse a lightweight directory of FYNX tools, financial learning resources and market research pages.",
+    "image": "tools"
+  },
+  "404.html": {
+    "name": "Page Not Found",
+    "description": "Find your way back to FYNX Finance World tools, market research and learning resources.",
+    "image": "home",
+    "noindex": true
+  }
+}

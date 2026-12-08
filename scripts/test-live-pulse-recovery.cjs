@@ -8,14 +8,15 @@ const source = fs.readFileSync(path.join(__dirname, '../assets/js/live-pulse.js'
 const tick = () => new Promise(resolve => setImmediate(resolve));
 async function settle() { await tick(); await tick(); }
 
-function setup(mode = 'ok') {
+function setup(mode = 'ok', {withoutAbort = false} = {}) {
   const dom = new JSDOM('<!doctype html><html><head></head><body><main></main></body></html>', {
     url: 'https://www.fynxfinanceworld.com/learn.html', runScripts: 'outside-only'
   });
   const w = dom.window;
+  if (withoutAbort) w.AbortController = undefined;
   Object.defineProperty(w.document, 'hidden', {configurable: true, value: false});
   const intervals = [], timeouts = new Map();
-  let sequence = 0, requests = 0, pendingSignal = null;
+  let sequence = 0, requests = 0, pendingSignal = null, resolveLateBody;
   const quote = {
     generatedAt: new Date(Date.now() - 10 * 60000).toISOString(), stale: false,
     items: [{symbol: '^GSPC', label: 'S&P 500', price: 7515.05,
@@ -28,7 +29,14 @@ function setup(mode = 'ok') {
   w.fetch = (_url, options) => {
     requests++;
     assert.equal(options.cache, 'no-store');
-    assert.ok(options.signal, 'requests must support cancellation');
+    if (withoutAbort) assert.equal(options.signal, undefined);
+    else assert.ok(options.signal, 'requests must support cancellation');
+    if (mode === 'body-stall') return Promise.resolve({ok: true, json: () => new Promise(resolve => {
+      pendingSignal = options.signal;
+      resolveLateBody = () => resolve({...quote, items: [{...quote.items[0], price: 9999}]});
+    })});
+    if (mode === 'different-symbol') return Promise.resolve({ok: true, json: async () => ({...quote,
+      items: [{...quote.items[0], symbol: 'BTC-USD', label: 'Bitcoin'}]})});
     if (mode === 'fail') return Promise.reject(new Error('offline'));
     if (mode === 'empty') return Promise.resolve({ok: true, json: async () => ({items: []})});
     if (mode === 'stall') return new Promise((_, reject) => {
@@ -63,6 +71,7 @@ function setup(mode = 'ok') {
     w, intervals, timeouts, setMode: value => { mode = value; },
     get requests() { return requests; },
     get pendingSignal() { return pendingSignal; },
+    finishLateBody: () => resolveLateBody(),
     strip: () => w.document.querySelector('.lp-strip'),
     close: () => w.close()
   };
@@ -142,7 +151,7 @@ test('an empty response never produces estimated quotes, and source stale flags 
     await settle();
     assert.match(app.strip().querySelector('.lp-asof').textContent, /Stale/);
     assert.equal(app.strip().querySelector('.lp-tag-sub').textContent, 'Stale');
-    assert.equal(app.strip().querySelector('.lp-item').getAttribute('href'), '/terminal.html?sym=%5EGSPC');
+    assert.equal(app.strip().querySelector('.lp-item').getAttribute('href'), '/terminal?sym=%5EGSPC');
   } finally { app.close(); }
 });
 
@@ -181,7 +190,7 @@ test('quotes missing a symbol or label never create broken Terminal destinations
     await settle();
     const links = [...app.strip().querySelectorAll('.lp-item')];
     assert.equal(links.length, 2);
-    assert.ok(links.every(link => link.getAttribute('href') === '/terminal.html?sym=%5EGSPC'));
+    assert.ok(links.every(link => link.getAttribute('href') === '/terminal?sym=%5EGSPC'));
   } finally { app.close(); }
 });
 
@@ -262,5 +271,133 @@ test('invalid or future underlying quote timestamps are never displayed as verif
     assert.equal(app.strip().querySelector('.lp-tag-sub').textContent, 'Partial');
     assert.match(app.strip().querySelector('.lp-asof').textContent, /timestamps could not be verified/);
     assert.doesNotMatch(app.strip().innerHTML, /Bitcoin/);
+  } finally { app.close(); }
+});
+
+test('fresh canonical ticker quote does not inherit an older source-batch badge', async () => {
+  const app = setup('stale');
+  try {
+    await settle();
+    assert.equal(app.strip().querySelectorAll('.lp-age').length, 2, 'stale source rows are visibly marked older');
+    app.w.document.dispatchEvent(new app.w.CustomEvent('fynx:terminal-quotes', {
+      detail: {status: 'ok', quotes: {
+        '^GSPC': {price: 7520.25, changePercent: 0.25, asOf: new Date(Date.now() - 60000).toISOString()}
+      }}
+    }));
+    const strip = app.strip(), links = [...strip.querySelectorAll('.lp-item')];
+    assert.equal(links.length, 2, 'the ticker duplication remains stable');
+    assert.match(links[0].textContent, /7,520/, 'a newer canonical quote replaces the old batch price');
+    assert.doesNotMatch(links[0].textContent, /7,515/, 'old snapshot price is no longer displayed');
+    assert.match(links[0].title, /Same quote as the market ticker as of/, 'quote provenance remains visible');
+    assert.equal(strip.querySelectorAll('.lp-age').length, 0, 'fresh canonical observations must not inherit batch staleness');
+    assert.match(strip.querySelector('.lp-asof').textContent, /Stale snapshot/, 'the older source batch remains disclosed');
+  } finally { app.close(); }
+});
+
+test('a stalled JSON body releases retry even without AbortController and a late body cannot overwrite recovery', async () => {
+  for (const withoutAbort of [false, true]) {
+    const app = setup('body-stall', {withoutAbort});
+    try {
+      await settle();
+      assert.equal(app.requests, 1);
+      assert.equal(app.timeouts.size, 1);
+      app.intervals[0]();
+      assert.equal(app.requests, 1);
+      [...app.timeouts.values()][0]();
+      await settle();
+      if (!withoutAbort) assert.equal(app.pendingSignal.aborted, true);
+      assert.match(app.strip().textContent, /Market pulse unavailable/);
+      assert.equal(app.strip().querySelector('.lp-retry').disabled, false);
+      assert.equal(app.timeouts.size, 0);
+      app.setMode('ok');
+      app.strip().querySelector('.lp-retry').click();
+      await settle();
+      assert.match(app.strip().querySelector('.lp-item').textContent, /7,515/);
+      app.finishLateBody();
+      await settle();
+      assert.match(app.strip().querySelector('.lp-item').textContent, /7,515/);
+      assert.doesNotMatch(app.strip().textContent, /9,999/);
+      assert.equal(app.strip().querySelector('.lp-feedback').hidden, true);
+    } finally { app.close(); }
+  }
+});
+
+
+test('quote refresh preserves keyboard focus on the real matching market link', async () => {
+  const app = setup();
+  try {
+    await settle();
+    const strip = app.strip(), original = strip.querySelector('.lp-item');
+    original.focus();
+    assert.equal(app.w.document.activeElement, original);
+    app.w.document.dispatchEvent(new app.w.CustomEvent('fynx:terminal-quotes', {
+      detail: {status: 'ok', quotes: {
+        '^GSPC': {price: 7520.25, asOf: new Date(Date.now() - 60000).toISOString()}
+      }}
+    }));
+    const updated = strip.querySelector('.lp-item');
+    assert.notEqual(updated, original);
+    assert.equal(app.w.document.activeElement, updated);
+    assert.equal(updated.hasAttribute('aria-hidden'), false);
+    assert.match(updated.textContent, /7,520/);
+  } finally { app.close(); }
+});
+
+test('a removed market retains focus within the strip without selecting another instrument', async () => {
+  const app = setup();
+  try {
+    await settle();
+    const strip = app.strip();
+    strip.querySelector('.lp-item').focus();
+    app.setMode('different-symbol'); app.intervals[0]();
+    await settle();
+    assert.equal(app.w.document.activeElement, strip);
+    assert.equal(strip.getAttribute('tabindex'), '-1');
+    assert.match(strip.querySelector('.lp-item').textContent, /Bitcoin/);
+  } finally { app.close(); }
+});
+
+test('automatic refresh does not steal focus from outside the market strip', async () => {
+  const app = setup();
+  try {
+    await settle();
+    const button = app.w.document.createElement('button');
+    app.w.document.body.append(button);
+    button.focus();
+    app.intervals[0]();
+    await settle();
+    assert.equal(app.w.document.activeElement, button);
+  } finally { app.close(); }
+});
+
+
+test('ticker events cannot dismiss a failed pulse refresh or its retry action', async () => {
+  const app = setup();
+  try {
+    await settle();
+    const strip = app.strip();
+    app.setMode('fail');
+    app.intervals[0]();
+    await settle();
+    const retry = strip.querySelector('.lp-retry');
+    const feedback = strip.querySelector('.lp-feedback');
+    retry.focus();
+    for (const detail of [
+      {status: 'ok', quotes: {'^GSPC': {price: 7520.25, asOf: new Date(Date.now() - 60000).toISOString()}}},
+      {status: 'unavailable'}
+    ]) {
+      app.w.document.dispatchEvent(new app.w.CustomEvent('fynx:terminal-quotes', {detail}));
+      assert.equal(feedback.hidden, false);
+      assert.equal(retry.disabled, false);
+      assert.equal(app.w.document.activeElement, retry);
+      assert.match(feedback.textContent, /Update failed/);
+      assert.match(strip.querySelector('.lp-asof').textContent, /Stale/);
+      assert.match(strip.querySelector('.lp-item').textContent, /7,515/);
+    }
+    app.setMode('ok');
+    retry.click();
+    await settle();
+    assert.equal(feedback.hidden, true);
+    assert.equal(strip.classList.contains('is-stale'), false);
   } finally { app.close(); }
 });

@@ -3,11 +3,13 @@ const vm = require('node:vm');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const root = path.resolve(__dirname, '..');
-const urls = [...fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]);
+const urls = [...new Set(['sitemap.xml', 'intelligence/sitemap.xml'].flatMap(file =>
+  [...fs.readFileSync(path.join(root, file), 'utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1])))];
 const titles = new Set();
 for (const url of urls) {
   const pathname = new URL(url).pathname;
-  const file = path.join(root, pathname.endsWith('/') ? pathname + 'index.html' : pathname);
+  if (/\.html(?:$|[?#])/.test(url)) throw new Error(`${url}: sitemap must use clean public URLs`);
+  const file = path.join(root, pathname.endsWith('/') ? pathname + 'index.html' : pathname + '.html');
   const dom = new JSDOM(fs.readFileSync(file, 'utf8'), { url, runScripts: 'outside-only' });
   const doc = dom.window.document;
   dom.window.FynxPreferences = {getItem: () => 'light', setItem: () => {}};
@@ -16,7 +18,8 @@ for (const url of urls) {
   for (const script of doc.querySelectorAll("script:not([src])")) {
     if (!script.type || script.type === "text/javascript") new vm.Script(script.textContent, {filename: file});
   }
-  for (const selector of ['title','meta[name="description"]','link[rel="canonical"]']) {
+  // The document title only: an inline SVG may carry its own <title> for accessibility.
+  for (const selector of ['head > title','meta[name="description"]','link[rel="canonical"]']) {
     if (doc.querySelectorAll(selector).length !== 1) throw new Error(`${file}: expected exactly one ${selector}`);
   }
   if (doc.querySelector('link[rel="canonical"]').href !== url) throw new Error(`${file}: incorrect canonical`);

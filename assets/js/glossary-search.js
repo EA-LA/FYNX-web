@@ -41,8 +41,11 @@
   const moreList = more && more.querySelector('ul');
   const moreNote = more && more.querySelector('[data-glossary-more-note]');
   const retry = finder.querySelector('[data-glossary-retry]');
+  const moreToggle = more && more.querySelector('[data-glossary-more-toggle]');
   const MARKETS = [['stocks', 'Stocks'], ['funds', 'Funds'], ['futures', 'Futures'], ['options', 'Options'], ['forex', 'Forex'], ['crypto', 'Crypto'], ['indices', 'Indices'], ['bonds', 'Bonds'], ['economy', 'Economy']];
   const MORE_LIMIT = 8;
+  let expanded = false;
+  let lastFilter = '';
   const EXTRA_TIMEOUT_MS = 8000;
   let extra = null;
   let extraLoading = null;
@@ -60,7 +63,7 @@
     // Keep each finished market result even if another glossary stalls until timeout.
     const completed = Array(pendingMarkets.length).fill(null);
     const requests = Promise.all(pendingMarkets.map(([slug, market], index) => {
-      const href = `/learn/${slug}-glossary.html`;
+      const href = `/learn/${slug}-glossary`;
       const options = controller ? { credentials: 'same-origin', signal: controller.signal } : { credentials: 'same-origin' };
       return fetch(href, options)
         .then(res => {
@@ -77,7 +80,12 @@
               // Run 80: market glossary terms carry ids (#term-pip), so a result opens on the term itself.
               const link = node.id && /^term-[a-z0-9-]+$/.test(node.id) ? `${href}#${node.id}` : href;
               return { term, def, market, href: link, title: fold(term), text: fold(term + ' ' + market + ' ' + def) };
-            }).filter(item => item.term);
+            });
+            // Every published market glossary contains definitions. An empty shell
+            // or incomplete term markup is not verified search coverage.
+            if (!items.length || items.some(item => !item.term || !item.def)) {
+              return { items: [], failed: true };
+            }
             return { items, failed: false };
           });
         })
@@ -104,17 +112,41 @@
   }
   function renderExtra(words, topic) {
     if (!more) return 0;
-    if (!words.length || topic || !extra) { more.hidden = true; return 0; }
+    if (!words.length || topic || !extra) {
+      const focusWasInResults = more.contains(document.activeElement);
+      more.hidden = true;
+      if (moreToggle) {
+        moreToggle.hidden = true;
+        moreToggle.setAttribute('aria-expanded', 'false');
+      }
+      if (focusWasInResults) input.focus({ preventScroll: true });
+      return 0;
+    }
     // Whole-term matches first, then matches in the definition.
     const hits = extra.filter(item => words.every(w => item.text.includes(w)))
       .sort((a, b) => Number(!words.every(w => a.title.includes(w))) - Number(!words.every(w => b.title.includes(w))));
+    // Async retries rebuild the list. Preserve a keyboard user's current result.
+    const active = document.activeElement;
+    const focusedResult = active && moreList.contains(active) && active.tagName === 'A'
+      ? { href: active.getAttribute('href'), term: active.textContent } : null;
+    let restoredFocus = null;
     moreList.textContent = '';
-    for (const item of hits.slice(0, MORE_LIMIT)) {
+    const canExpand = !!moreToggle && hits.length > MORE_LIMIT;
+    const showAll = canExpand && expanded;
+    const visible = showAll ? hits : hits.slice(0, MORE_LIMIT);
+    const focusedToggle = !!moreToggle && active === moreToggle && !canExpand;
+    if (moreToggle) {
+      moreToggle.hidden = !canExpand;
+      moreToggle.setAttribute('aria-expanded', String(showAll));
+      moreToggle.textContent = showAll ? `Show first ${MORE_LIMIT} results` : `Show all ${hits.length} results`;
+    }
+    for (const item of visible) {
       const li = document.createElement('li');
       const head = document.createElement('div');
       const link = document.createElement('a');
       link.href = item.href;
       link.textContent = item.term;
+      if (focusedResult && item.href === focusedResult.href && item.term === focusedResult.term) restoredFocus = link;
       const tag = document.createElement('span');
       tag.textContent = `${item.market} glossary`;
       head.append(link, tag);
@@ -123,15 +155,22 @@
       li.append(head, def);
       moreList.append(li);
     }
-    moreNote.textContent = hits.length > MORE_LIMIT ? `Showing ${MORE_LIMIT} of ${hits.length}. Add another word to narrow the list.` : '';
+    moreNote.textContent = hits.length > MORE_LIMIT
+      ? (showAll ? `Showing all ${hits.length} results.` : `Showing ${MORE_LIMIT} of ${hits.length}. ${canExpand ? 'Show all results or add another word to narrow the list.' : 'Add another word to narrow the list.'}`)
+      : '';
     moreNote.hidden = !moreNote.textContent;
     more.hidden = !hits.length;
+    if (focusedResult) (restoredFocus || input).focus({ preventScroll: true });
+    else if (focusedToggle) input.focus({ preventScroll: true });
     return hits.length;
   }
 
   function apply(save) {
     const words = fold(input.value).split(' ').filter(Boolean);
     const topic = select.value.toLowerCase();
+    const filterKey = JSON.stringify([words, topic]);
+    if (filterKey !== lastFilter) expanded = false;
+    lastFilter = filterKey;
     let shown = 0;
     for (const item of cards) {
       const ok = (!topic || item.topics.includes(topic)) && words.every(w => item.text.includes(w));
@@ -155,13 +194,19 @@
     const extraLabel = extraCount ? ` Also ${plural(extraCount)} in the market glossaries below.` : '';
     const pendingLabel = searchingMarkets ? ' Checking other market glossaries…' : '';
     const incompleteLabel = incompleteMarkets && !searchingMarkets ? ' Some market glossaries could not be checked; retry for complete results.' : '';
-    if (retry) retry.hidden = !incompleteMarkets || searchingMarkets;
+    if (retry) {
+      const hideRetry = !incompleteMarkets || searchingMarkets;
+      if (hideRetry && document.activeElement === retry) input.focus({ preventScroll: true });
+      retry.hidden = hideRetry;
+    }
     if (!filtering) status.textContent = `${plural(total)} from A to Z.`;
     else if (shown) status.textContent = `Showing ${plural(shown)}${query ? ` for “${query}”` : ''}${topicLabel}.${extraLabel}${pendingLabel}${incompleteLabel}`;
     else if (extraCount) status.textContent = `No terms on this page match “${query}”. Found ${plural(extraCount)} in the market glossaries below.${pendingLabel}${incompleteLabel}`;
     else if (searchingMarkets) status.textContent = `No terms on this page match “${query}”. Checking the market glossaries…`;
     else if (incompleteMarkets) status.textContent = `No terms on this page match “${query}”. Some market glossaries are unavailable; retry before treating this as no results.`;
     else status.textContent = `No terms match${query ? ` “${query}”` : ''}${topicLabel}. Try a shorter word${select.value ? ' or All topics' : ''}.`;
+    // History navigation may hide a focused control without a click handler.
+    if (!filtering && document.activeElement === clear) input.focus({ preventScroll: true });
     clear.hidden = !filtering;
     finder.classList.toggle('is-empty', filtering && !shown && !extraCount);
     if (save) {
@@ -187,16 +232,30 @@
   });
   select.addEventListener('change', () => apply(true));
   clear.addEventListener('click', () => { input.value = ''; select.value = ''; apply(true); input.focus(); });
-  if (retry) retry.addEventListener('click', () => { loadExtra(true); apply(false); });
-  finder.addEventListener('submit', event => { event.preventDefault(); input.blur(); });
+  if (retry) retry.addEventListener('click', () => {
+    // Retry hides while loading. Keep keyboard focus on a visible status, without
+    // reopening the mobile keyboard or stealing focus from another control.
+    if (document.activeElement === retry) status.focus({ preventScroll: true });
+    loadExtra(true);
+    apply(false);
+  });
+  if (moreToggle) moreToggle.addEventListener('click', () => { expanded = !expanded; apply(false); });
+  finder.addEventListener('submit', event => {
+    event.preventDefault();
+    // Dismiss the mobile keyboard without dropping keyboard focus to the page body.
+    if (document.activeElement === input) status.focus({ preventScroll: true });
+  });
   for (const link of document.querySelectorAll('[data-glossary-topic]')) {
     link.addEventListener('click', event => {
+      // Preserve native link activation (new tabs/windows and cancelled events).
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const name = topicFrom(link.getAttribute('data-glossary-topic'));
       if (!name) return;
       event.preventDefault();
       input.value = '';
       select.value = name;
       apply(true);
+      if (event.detail === 0) input.focus({ preventScroll: true });
       finder.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     });
   }

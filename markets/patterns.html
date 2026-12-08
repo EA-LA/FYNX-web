@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261011-discovery"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
   <style>
@@ -25,57 +25,102 @@
     .pattern p{color:var(--muted);line-height:1.6;font-size:.95rem}
     @media (max-width:1050px){.grid{grid-template-columns:1fr}}
   .pattern{font:inherit;text-align:left;color:var(--text);cursor:pointer}.pattern:hover,.pattern[aria-pressed="true"]{border-color:#467761;background:color-mix(in srgb,#467761 10%,var(--panel))}.pattern:focus-visible{outline:3px solid #467761;outline-offset:3px}.pattern-example{margin-top:24px;padding:24px;border:1px solid var(--border);border-radius:16px;scroll-margin-top:170px}.pattern-example svg{width:100%;height:auto;display:block;margin:16px 0;background:var(--panel-2);border-radius:12px}.pattern-example p{line-height:1.7;color:var(--muted)}.pattern-example h2{font-size:24px}.pattern-example svg text{font-family:inherit;fill:var(--muted);font-size:14px}
+    #patternCompare[hidden],#patternCompareLink[hidden]{display:none}
+    @media (max-width:760px){#patternCompareLink:not([hidden]){display:inline-flex;align-items:center;min-height:44px}}
+    #patternCompare{scroll-margin-top:6rem;margin-top:1.1rem}
+    .pattern-compare-fields{display:flex;flex-wrap:wrap;gap:.75rem;margin:.8rem 0}
+    .pattern-compare-field{display:grid;gap:.3rem;min-width:0;width:min(100%,19rem)}
+    .pattern-compare-fields select{font:inherit;min-height:44px;max-width:100%;padding:.6rem;border:1px solid var(--border);border-radius:.65rem;background:var(--panel);color:inherit}
+    .pattern-compare-fields select:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+    .pattern-compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+    .pattern-compare-card{min-width:0;border:1px solid var(--border);border-radius:.75rem;padding:1rem;overflow-wrap:anywhere}
+    .pattern-compare-card svg{display:block;width:100%;height:auto;margin:.35rem 0}
+    .pattern-compare-card svg text{fill:currentColor;font-size:18px}
+    #patternShare[hidden]{display:none}
+    #patternShare label{display:grid;gap:.3rem;margin:.7rem 0;max-width:40rem}
+    #patternShare input{min-width:0;width:100%;min-height:44px;box-sizing:border-box;padding:.55rem;border:1px solid var(--border);border-radius:.55rem;background:var(--panel);color:inherit;font:inherit}
+    #patternShare button{min-height:44px}
+    @media(max-width:650px){.pattern-compare-grid{grid-template-columns:minmax(0,1fr)}}
+    #patternPractice,#patternPracticeChart{scroll-margin-top:6rem}
+    #patternPractice{margin-top:1.1rem}
+    #patternPractice[hidden],#patternPracticeLink[hidden]{display:none}
+    #patternPracticeChart:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+    #patternPracticeChart svg{display:block;width:min(100%,38rem);height:auto}
+    #patternPracticeChart svg text{fill:currentColor;font-size:18px}
+    .pattern-practice-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:.6rem 0}
+    .pattern-practice-actions button,#patternPracticeLink:not([hidden]){min-height:44px}
+    #patternPracticeLink:not([hidden]){display:inline-flex;align-items:center}
+    #patternPracticeCheck[aria-disabled="true"]{opacity:.55;cursor:default}
 </style>
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-<title>Trading Chart Patterns: Reference Guide | FYNX</title>
-<meta name="description" content="Browse chart pattern references to study market structure and trading setups. Use patterns alongside risk management and market context.">
-<meta name="robots" content="index, follow, max-image-preview:large">
-<link rel="canonical" href="https://www.fynxfinanceworld.com/markets/patterns.html">
-<meta property="og:title" content="Trading Chart Patterns: Reference Guide | FYNX">
-<meta property="og:description" content="Browse chart pattern references to study market structure and trading setups. Use patterns alongside risk management and market context.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/markets/patterns.html">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-resources.png">
-<meta property="og:image:alt" content="FYNX trading calculators, finance lessons and market research">
-<meta name="twitter:card" content="summary_large_image">
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script><!-- discovery-assets:end -->
-<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Markets","item":"https://www.fynxfinanceworld.com/explore.html?category=Markets"},{"@type":"ListItem","position":3,"name":"Trading Chart Patterns: Reference Guide","item":"https://www.fynxfinanceworld.com/markets/patterns.html"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/markets/patterns.html#webpage","url":"https://www.fynxfinanceworld.com/markets/patterns.html","name":"Trading Chart Patterns: Reference Guide | FYNX","description":"Browse chart pattern references to study market structure and trading setups. Use patterns alongside risk management and market context.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
+
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Markets","item":"https://www.fynxfinanceworld.com/explore?category=Markets"},{"@type":"ListItem","position":3,"name":"Trading Chart Patterns: Reference Guide","item":"https://www.fynxfinanceworld.com/markets/patterns"}]}</script><!-- discovery-schema:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/markets/patterns#webpage","url":"https://www.fynxfinanceworld.com/markets/patterns","name":"FYNX Finance World | Trading Chart Patterns: Reference Guide","description":"Browse chart pattern references to study market structure and trading setups. Use patterns alongside risk management and market context.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
 <!-- FYNX ADSENSE VERIFICATION START -->
 <script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
      crossorigin="anonymous"></script>
 <!-- FYNX ADSENSE VERIFICATION END -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Trading Chart Patterns: Reference Guide</title>
+<meta name="description" content="Browse chart pattern references to study market structure and trading setups. Use patterns alongside risk management and market context.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/markets/patterns">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Trading Chart Patterns: Reference Guide">
+<meta property="og:description" content="Browse chart pattern references to study market structure and trading setups. Use patterns alongside risk management and market context.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/markets/patterns">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-markets.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-markets.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Trading Chart Patterns: Reference Guide">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Trading Chart Patterns: Reference Guide">
+<meta name="twitter:description" content="Browse chart pattern references to study market structure and trading setups. Use patterns alongside risk management and market context.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/markets/patterns">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-markets.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Trading Chart Patterns: Reference Guide">
+<!-- site-metadata:end -->
 </head>
 <body data-fynx-layout="standalone" data-fynx-section="MARKETS">
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <header>
   <div class="nav">
     <div class="brand"><i class="fas fa-shapes"></i> Patterns</div>
     <div class="tabbar">
-      <a class="tab" href="currencies.html">Currencies</a>
-      <a class="tab" href="crypto.html">Crypto</a>
-      <a class="tab" href="indicators.html">Indicators</a>
-      <a class="tab active" href="patterns.html">Patterns</a>
-      <a class="tab" href="volatility.html">Volatility</a>
-      <a class="tab" href="correlation.html">Correlation</a>
-      <a class="tab" href="cot.html">COT</a>
-      <a class="tab" href="liquidity.html">Liquidity</a>
-      <a class="tab" href="historical-data.html">Historical Data</a>
+      <a class="tab" href="currencies">Currencies</a>
+      <a class="tab" href="crypto">Crypto</a>
+      <a class="tab" href="indicators">Indicators</a>
+      <a class="tab active" href="patterns">Patterns</a>
+      <a class="tab" href="volatility">Volatility</a>
+      <a class="tab" href="correlation">Correlation</a>
+      <a class="tab" href="cot">COT</a>
+      <a class="tab" href="liquidity">Liquidity</a>
+      <a class="tab" href="historical-data">Historical Data</a>
     </div>
     <div class="actions">
       <button class="btn" id="themeToggle"><i class="fas fa-circle-half-stroke"></i> <span id="themeLabel">Theme</span></button>
-      <a class="btn" href="../index.html"><i class="fas fa-arrow-left"></i> Home</a>
+      <a class="btn" href="../"><i class="fas fa-arrow-left"></i> Home</a>
     </div>
   </div>
 </header>
 
 <main>
-<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore.html?category=Markets">Markets</a></nav><div><a href="/explore.html">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
+<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Markets">Markets</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <div class="card">
     <h1>Pattern recognition reference for traders.</h1>
     <p class="desc">Review common chart structures and their confirmation conditions. This is an educational reference, not an automated pattern scanner.</p>
@@ -92,10 +137,43 @@
       <button type="button" class="pattern"><h3>Range / Box</h3><p>Useful for liquidity sweeps, support-resistance trading, and breakout strategies.</p></button>
     </div>
     <section id="patternExample" class="pattern-example" aria-live="polite" tabindex="-1"></section>
+    <p><a id="patternCompareLink" href="#patternCompare" hidden>Compare two patterns ↓</a></p>
+    <p><a id="patternPracticeLink" href="#patternPractice" hidden>Practice spotting a pattern ↓</a></p>
+    <section id="patternCompare" class="card" aria-labelledby="patternCompareTitle" hidden>
+      <h2 id="patternCompareTitle">Compare two chart patterns</h2>
+      <p class="desc">Compare the shapes and confirmation cues on the same page. These are educational illustrations, not live signals or guaranteed outcomes.</p>
+      <div class="pattern-compare-fields">
+        <div class="pattern-compare-field"><label for="patternCompareFirst">First pattern</label><select id="patternCompareFirst"></select></div>
+        <div class="pattern-compare-field"><label for="patternCompareSecond">Second pattern</label><select id="patternCompareSecond"></select></div>
+      </div>
+      <p id="patternCompareStatus" class="desc" role="status" aria-live="polite" aria-atomic="true"></p>
+      <div id="patternCompareGrid" class="pattern-compare-grid"></div>
+      <details id="patternShare" hidden>
+        <summary>Share this pattern comparison</summary>
+        <label for="patternShareUrl">Link to these two patterns
+          <input id="patternShareUrl" type="url" readonly>
+        </label>
+        <button type="button" class="btn" id="patternShareCopy">Copy comparison link</button>
+        <p id="patternShareStatus" class="desc" role="status" aria-atomic="true"></p>
+      </details>
+    </section>
+    <section class="card" id="patternPractice" aria-labelledby="patternPracticeTitle" hidden>
+      <h2 id="patternPracticeTitle">Practice spotting a pattern</h2>
+      <p class="desc">Identify the pattern in each unlabeled example, then check its confirmation cue. These illustrations are not live trade signals.</p>
+      <div id="patternPracticeChart" tabindex="-1" role="group" aria-label="Practice chart"></div>
+      <div class="pattern-compare-fields">
+        <div class="pattern-compare-field"><label for="patternPracticeAnswer">Your answer</label><select id="patternPracticeAnswer"></select></div>
+      </div>
+      <div class="pattern-practice-actions">
+        <button type="button" class="btn" id="patternPracticeCheck" aria-disabled="true">Check answer</button>
+        <button type="button" class="btn" id="patternPracticeNext">Next example</button>
+      </div>
+      <p id="patternPracticeStatus" class="desc" role="status" aria-atomic="true"></p>
+    </section>
   </div>
-<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/markets/cot.html"><strong>CFTC Commitments of Traders: Weekly Positions</strong><span>Explore the latest published CFTC Legacy Futures Only positions, including net commercial and non-commercial positions and open interest.</span></a><a href="/markets/liquidity.html"><strong>Crypto Liquidity: Coinbase Bid, Ask &amp; Spread</strong><span>View Coinbase BTC/USD and ETH/USD best bid, ask, spread and displayed size, refreshed every 15 seconds while visible.</span></a><a href="/markets/crypto.html"><strong>Crypto Market Overview: Bitcoin, Ethereum &amp; Altcoins</strong><span>Explore Bitcoin, Ethereum and other cryptocurrency markets with charts and market context for your research.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/markets/cot"><strong>CFTC Commitments of Traders: Weekly Positions</strong><span>Explore the latest published CFTC Legacy Futures Only positions, including net commercial and non-commercial positions and open interest.</span></a><a href="/markets/liquidity"><strong>Crypto Liquidity: Coinbase Bid, Ask &amp; Spread</strong><span>View Coinbase BTC/USD and ETH/USD best bid, ask, spread and displayed size, refreshed every 15 seconds while visible.</span></a><a href="/markets/crypto"><strong>Crypto Market Overview: Bitcoin, Ethereum &amp; Altcoins</strong><span>Explore Bitcoin, Ethereum and other cryptocurrency markets with charts and market context for your research.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </main>
-<script src="../assets/js/pattern-examples.js" defer></script>
+<script src="../assets/js/pattern-examples.js?v=20261207-compare-share" defer></script>
 
 <script>
   const THEME_KEY="fynx_theme";
@@ -110,6 +188,6 @@
   window.addEventListener("storage",e=>{if(e.key===THEME_KEY)applyTheme(getTheme());});
 </script>
 
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

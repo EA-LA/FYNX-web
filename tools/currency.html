@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261011-discovery"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
@@ -338,6 +338,55 @@
       font-size: .95rem;
       line-height: 1.65;
     }
+    .cx-card {
+      margin-top: 1rem;
+      padding-top: .9rem;
+      border-top: 1px solid var(--border);
+    }
+    .cx-card h3 {
+      font-size: 1rem;
+      margin: 0 0 .4rem;
+      color: var(--text);
+    }
+    .cx-card p {
+      color: var(--text-muted);
+      line-height: 1.55;
+      font-size: .95rem;
+      margin: .35rem 0;
+    }
+    .cx-card p strong { color: var(--text); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .cx-warn { color: var(--text) !important; font-weight: 600; }
+    .cx-table-wrap { overflow-x: auto; max-width: 100%; }
+    .cx-table-wrap:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+    .cx-table {
+      /* Keep one scroll region; the global mobile stylesheet makes tables scroll themselves. */
+      display: table;
+      overflow: visible;
+      width: 100%;
+      max-width: none;
+      border-collapse: collapse;
+      font-size: .92rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .cx-table th,
+    .cx-table td {
+      text-align: right;
+      padding: .45rem .5rem;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .cx-table th:first-child,
+    .cx-table td:first-child { text-align: left; }
+    .cx-table th { color: var(--text-muted); font-weight: 700; font-size: .82rem; }
+    .cx-table tr.cx-yours td { font-weight: 800; background: var(--panel-bg); }
+    .cx-tag { font-size: .75rem; font-weight: 700; color: var(--text-muted); margin-left: .3rem; }
+    @media (max-width: 400px) {
+      .cx-table { font-size: .82rem; }
+      .cx-table th, .cx-table td { padding: .4rem .2rem; }
+      .cx-table th { white-space: normal; }
+      .cx-tag { display: block; margin-left: 0; }
+    }
     .mini-note {
       margin-top: .5rem;
       color: var(--text-muted);
@@ -354,32 +403,55 @@
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-<title>Currency Conversion Calculator: Manual Rates | FYNX</title>
-<meta name="description" content="Convert currencies using a verified exchange rate you enter. The calculator does not provide live exchange rates.">
-<meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
+
 <style>.scenario-link-status{margin:10px 0 0;font-size:13px;line-height:1.5;color:inherit;opacity:.85}.scenario-link-status:empty{display:none}.scenario-link-box{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:16px;padding:10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit}</style>
+<script src="/assets/js/currency-check.js?v=20261202-finite-results" defer></script>
+<script src="/assets/vendor/decimal.js" defer></script>
+<script src="/assets/js/currency-offer-compare.js?v=20261206-receive-target-1" defer></script>
 <script src="/assets/js/scenario-link.js?v=20261111-scenario-privacy-4" defer></script>
-<link rel="canonical" href="https://www.fynxfinanceworld.com/tools/currency.html">
-<meta property="og:title" content="Currency Conversion Calculator: Manual Rates | FYNX">
-<meta property="og:description" content="Convert currencies using a verified exchange rate you enter. The calculator does not provide live exchange rates.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/tools/currency.html">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-resources.png">
-<meta property="og:image:alt" content="FYNX trading calculators, finance lessons and market research">
-<meta name="twitter:card" content="summary_large_image">
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script><!-- discovery-assets:end -->
-<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore.html?category=Tools"},{"@type":"ListItem","position":3,"name":"Currency Conversion Calculator: Manual Rates","item":"https://www.fynxfinanceworld.com/tools/currency.html"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/currency.html#webpage","url":"https://www.fynxfinanceworld.com/tools/currency.html","name":"Currency Conversion Calculator: Manual Rates | FYNX","description":"Convert currencies using a verified exchange rate you enter. The calculator does not provide live exchange rates.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/currency.html#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/currency.html#tool","url":"https://www.fynxfinanceworld.com/tools/currency.html","name":"Currency Conversion Calculator: Manual Rates","description":"Convert currencies using a verified exchange rate you enter. The calculator does not provide live exchange rates.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
+
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore?category=Tools"},{"@type":"ListItem","position":3,"name":"Currency Conversion Calculator: Manual Rates","item":"https://www.fynxfinanceworld.com/tools/currency"}]}</script><!-- discovery-schema:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/currency#webpage","url":"https://www.fynxfinanceworld.com/tools/currency","name":"FYNX Finance World | Currency Conversion Calculator: Manual Rates","description":"Convert currencies using a verified exchange rate you enter. The calculator does not provide live exchange rates.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/currency#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/currency#tool","url":"https://www.fynxfinanceworld.com/tools/currency","name":"Currency Conversion Calculator: Manual Rates","description":"Convert currencies using a verified exchange rate you enter. The calculator does not provide live exchange rates.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
 <!-- FYNX ADSENSE VERIFICATION START -->
 <script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
      crossorigin="anonymous"></script>
 <!-- FYNX ADSENSE VERIFICATION END -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Currency Conversion Calculator: Manual Rates</title>
+<meta name="description" content="Convert currencies using a verified exchange rate you enter. The calculator does not provide live exchange rates.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/tools/currency">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Currency Conversion Calculator: Manual Rates">
+<meta property="og:description" content="Convert currencies using a verified exchange rate you enter. The calculator does not provide live exchange rates.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/tools/currency">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Currency Conversion Calculator: Manual Rates">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Currency Conversion Calculator: Manual Rates">
+<meta name="twitter:description" content="Convert currencies using a verified exchange rate you enter. The calculator does not provide live exchange rates.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/tools/currency">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Currency Conversion Calculator: Manual Rates">
+<!-- site-metadata:end -->
 </head>
 <body data-fynx-layout="standalone" data-fynx-section="TOOLS">
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <div class="animated-bg">
     <div class="grid-overlay"></div>
     <div class="gradient-orb orb-1"></div>
@@ -390,14 +462,14 @@
     <div class="nav">
       <div class="brand"><i class="fas fa-chart-line"></i> FYNX Tools</div>
       <div class="nav-actions">
-        <a href="../index.html#tools"><i class="fas fa-arrow-left"></i> Back</a>
-        <a href="../index.html"><i class="fas fa-house"></i> Home</a>
+        <a href="../#tools"><i class="fas fa-arrow-left"></i> Back</a>
+        <a href="../"><i class="fas fa-house"></i> Home</a>
       </div>
     </div>
   </header>
 
   <main>
-<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore.html?category=Tools">Tools</a></nav><div><a href="/explore.html">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
+<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Tools">Tools</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <section class="hero">
       <h1>Currency Calculator</h1><p class="site-data-notice">Manual calculation · Enter a verified exchange rate. No live exchange-rate feed is connected.</p>
       <p class="subtitle">
@@ -408,6 +480,7 @@
       <div class="panel-grid">
         <div class="panel">
           <h2>INPUTS</h2>
+          <p class="mini-note"><a href="#currency-offers">Compare two offers including fees ↓</a></p>
           <div class="muted">
             Enter the amount, choose the base and target currencies, and enter the destination currency received for one unit of the base currency.
           </div>
@@ -444,10 +517,16 @@
               <div class="mini-note">Example: if 1 USD = 0.92 EUR, enter 0.92</div>
             </div>
 
+            <div class="field-group">
+              <label for="referenceRate">Reference Rate (optional)</label>
+              <input id="referenceRate" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. a mid-market rate you checked" />
+              <div class="mini-note">Same direction as above. Shows how much the exchange rate you were offered costs you compared with this rate.</div>
+            </div>
+
             <div class="actions">
               <button type="button" id="calculateBtn"><i class="fas fa-calculator"></i> Calculate</button>
               <button type="button" id="clearBtn"><i class="fas fa-broom"></i> Clear</button>
-              <button type="button" id="shareScenarioBtn" data-scenario-fields="amount,fromCurrency,toCurrency,customRate" data-scenario-run="calculateBtn" data-scenario-optional="customRate" data-scenario-opened="Opened a shared conversion. The rate is the one the sender entered, not a live quote; check it with your provider."><i class="fas fa-link"></i> Copy scenario link</button>
+              <button type="button" id="shareScenarioBtn" data-scenario-fields="amount,fromCurrency,toCurrency,customRate,referenceRate" data-scenario-run="calculateBtn" data-scenario-optional="customRate,referenceRate" data-scenario-opened="Opened a shared conversion. The rate is the one the sender entered, not a live quote; check it with your provider."><i class="fas fa-link"></i> Copy scenario link</button>
             </div>
           </div>
         </div>
@@ -466,8 +545,55 @@
         Logic: source amount × your entered rate. Results exclude provider fees and spreads. The calculator does not supply or verify market rates.
       </div>
     </section>
+  <section id="currency-offers" class="tool-explainer" aria-labelledby="currency-offers-title" style="scroll-margin-top:6rem">
+    <div class="discovery-kicker">MANUAL OFFER COMPARISON</div>
+    <h2 id="currency-offers-title">Compare what two offers would deliver</h2>
+    <p>Compare two provider quotes with a fixed fee deducted before conversion. Use the amount above as a sending budget, or enter a receiving target below.</p>
+    <form id="currency-offer-form" aria-describedby="currency-offer-basis">
+      <p id="currency-offer-basis"></p>
+      <div class="form-grid" style="margin:.8rem 0">
+        <fieldset style="border:0;padding:0;min-width:0;display:grid;gap:.5rem" id="currency-offer-a" disabled>
+          <legend>Offer A</legend>
+          <div class="field-group"><label for="offer-a-rate">Offer A rate</label><input id="offer-a-rate" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 0.93"></div>
+          <div class="field-group"><label for="offer-a-fee">Offer A fee</label><input id="offer-a-fee" type="text" inputmode="decimal" autocomplete="off" placeholder="Enter 0 if none"></div>
+        </fieldset>
+        <fieldset style="border:0;padding:0;min-width:0;display:grid;gap:.5rem" id="currency-offer-b" disabled>
+          <legend>Offer B</legend>
+          <div class="field-group"><label for="offer-b-rate">Offer B rate</label><input id="offer-b-rate" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 0.92"></div>
+          <div class="field-group"><label for="offer-b-fee">Offer B fee</label><input id="offer-b-fee" type="text" inputmode="decimal" autocomplete="off" placeholder="Enter 0 if none"></div>
+        </fieldset>
+      </div>
+      <div class="actions"><button type="submit" id="currency-offer-run" disabled>Compare offers</button></div>
+      <fieldset id="currency-target-fields" style="border:0;padding:0;min-width:0;margin-top:1rem" disabled>
+        <legend>Work backward from a receiving target</legend>
+        <div class="field-group">
+          <label id="currency-target-label" for="currency-target">Amount to receive</label>
+          <input id="currency-target" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 500">
+        </div>
+        <div class="actions"><button type="button" id="currency-target-run">Compare required budgets</button></div>
+      </fieldset>
+    </form>
+    <div role="status" aria-live="polite" aria-atomic="true" style="margin:.7rem 0;overflow-wrap:anywhere">
+      <p id="currency-offer-status"></p>
+      <dl id="currency-offer-results" hidden>
+        <div><dt>Offer A delivery</dt><dd id="offer-a-net"></dd></div>
+        <div><dt>Offer B delivery</dt><dd id="offer-b-net"></dd></div>
+        <div id="currency-offer-switch-row" hidden><dt>Break-even sending budget</dt><dd id="currency-offer-switch"></dd></div>
+      </dl>
+    </div>
+    <div role="status" aria-live="polite" aria-atomic="true" style="margin:.7rem 0;overflow-wrap:anywhere">
+      <p id="currency-target-status"></p>
+      <dl id="currency-target-results" hidden>
+        <div><dt>Offer A sending budget</dt><dd id="currency-target-a"></dd></div>
+        <div><dt>Offer B sending budget</dt><dd id="currency-target-b"></dd></div>
+      </dl>
+    </div>
+    <p class="mini-note">Required budgets include the entered fixed fee and round up to 8 decimal places. Your provider may round differently or use a different rate.</p>
+    <p class="mini-note">Use fees in the sending currency and enter 0 for no fee. Only the entered rates and fees are included; receiving fees, rate changes, rounding by providers and other charges may differ. Offer inputs stay on this page until it’s closed or reloaded and are not included in scenario links.</p>
+    <noscript><p>This comparison requires JavaScript.</p></noscript>
+  </section>
   <!-- tool-guide:start --><section class="tool-explainer" aria-labelledby="tool-guide-title"><div class="discovery-kicker">HOW TO USE THIS TOOL</div><h2 id="tool-guide-title">Convert with a rate you can verify</h2><div class="tool-explainer-grid"><div><h3>Start with your inputs</h3><p>Enter a manual rate from your chosen provider and verify its direction. Fixed examples in this tool are not current quotes.</p><h3>The calculation or concept</h3><p>Converted amount = source amount × exchange rate when the rate is expressed as destination currency per source unit.</p></div><div class="tool-example"><h3>Worked example</h3><p>At an illustrative rate of 1.10 USD per EUR, €250 converts to $275 before provider fees. The inverse rate is needed to convert in the opposite direction.</p><small>Hypothetical example, not a current quote.</small></div></div><details><summary>Assumptions and limitations</summary><p>Banks and brokers may apply spreads, fees and different execution rates. Recheck the rate and timestamp before making a real conversion.</p></details></section><!-- tool-guide:end -->
-<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/pip.html"><strong>Forex Pip Value Calculator</strong><span>Estimate forex pip value using the currency pair, position size and account currency inputs for trade planning.</span></a><a href="/tools/forex.html"><strong>Forex Trade Planning Calculators</strong><span>Plan a forex trade with links to position sizing and pip value calculators using your account and risk inputs.</span></a><a href="/tools/margin.html"><strong>Forex Margin &amp; Leverage Calculator</strong><span>Estimate required margin, notional position size, free margin and margin level for a leveraged forex trade.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/pip"><strong>Forex Pip Value Calculator</strong><span>Estimate forex pip value using the currency pair, position size and account currency inputs for trade planning.</span></a><a href="/tools/forex"><strong>Forex Trade Planning Calculators</strong><span>Plan a forex trade with links to position sizing and pip value calculators using your account and risk inputs.</span></a><a href="/tools/margin"><strong>Forex Margin &amp; Leverage Calculator</strong><span>Estimate required margin, notional position size, free margin and margin level for a leveraged forex trade.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </main>
 
   <script>
@@ -513,12 +639,14 @@
     const fromCurrency = document.getElementById("fromCurrency");
     const toCurrency = document.getElementById("toCurrency");
     const customRateInput = document.getElementById("customRate");
+    const referenceRateInput = document.getElementById("referenceRate");
     const calculateBtn = document.getElementById("calculateBtn");
     const clearBtn = document.getElementById("clearBtn");
     const swapBtn = document.getElementById("swapBtn");
     const resultArea = document.getElementById("resultArea");
 
     function formatNumber(value, max = 6) {
+      if (value !== 0 && Math.abs(value) < 0.5 * 10 ** -max) return value.toExponential(3);
       return new Intl.NumberFormat("en-US", {
         minimumFractionDigits: 0,
         maximumFractionDigits: max
@@ -526,6 +654,7 @@
     }
 
     function formatMoney(value) {
+      if (value !== 0 && Math.abs(value) < 0.5e-6) return value.toExponential(3);
       return new Intl.NumberFormat("en-US", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 6
@@ -563,7 +692,60 @@
         <div class="result-line"><strong>Reverse:</strong> 1 ${to} = ${formatNumber(reverseRate, 8)} ${from}</div>
         <div class="result-line"><strong>Source:</strong> ${sameCurrency ? "Same currency (1:1)" : "Your manually entered rate · not a live quote"}</div>
         <div class="rate-badge"><i class="fas fa-coins"></i> Fast currency conversion ready</div>
+        ${sameCurrency ? "" : providerCostHtml(amount, from, to, rate) + quickAmountsHtml(amount, from, to, rate)}
       `;
+    }
+
+    // Converted amounts in the cost card and table: 2 decimals, up to 4 below 1, 4 significant digits below 0.01.
+    function formatAmount(value) {
+      if (Math.abs(value) >= 1 || value === 0) {
+        return new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+      }
+      if (Math.abs(value) >= 0.01) {
+        return new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(value);
+      }
+      return new Intl.NumberFormat("en-US", { maximumSignificantDigits: 4 }).format(value);
+    }
+
+    function providerCostHtml(amount, from, to, rate) {
+      const raw = referenceRateInput.value.trim();
+      if (!raw) return "";
+      const reference = Number(raw);
+      const check = window.FynxCurrencyCheck && window.FynxCurrencyCheck.providerCost(amount, rate, reference);
+      if (!check) {
+        return `<div class="cx-card"><h3>Cost of your rate</h3><p>Enter a reference rate greater than 0 (${to} per 1 ${from}) to compare, or leave it blank. Check that the conversion is within the calculator’s numeric range.</p></div>`;
+      }
+      const pct = formatNumber(Math.abs(check.markupPct), 2);
+      let body;
+      if (check.farApart) {
+        body = "";
+      } else if (check.same) {
+        body = `<p>Your rate matches the reference rate, so the rate itself costs you nothing extra. Fixed fees, if any, are not included.</p>`;
+      } else if (check.better) {
+        body = `<p>Your rate is <strong>${pct}% better</strong> than the reference: you would receive <strong>${formatAmount(-check.shortfall)} ${to}</strong> more than at ${formatNumber(reference, 8)}.</p>
+          <p>That is unusual for a provider's rate. Check that both rates are for the same direction and time.</p>`;
+      } else {
+        body = `<p>You receive <strong>${formatAmount(check.received)} ${to}</strong>. At the reference rate you would receive <strong>${formatAmount(check.atReference)} ${to}</strong>.</p>
+          <p>The rate costs you <strong>${formatAmount(check.shortfall)} ${to}</strong> (about ${formatAmount(check.shortfallSource)} ${from}), a <strong>${pct}% markup</strong>, before any fixed fees.</p>`;
+      }
+      let warn = "";
+      if (check.looksInverted) {
+        warn = `<p class="cx-warn">The two rates may be quoted opposite ways round. If the reference is ${from} per 1 ${to}, enter ${formatNumber(1 / reference, 8)} instead.</p>`;
+      } else if (check.farApart) {
+        warn = `<p class="cx-warn">The two rates are more than 50% apart. Check both are ${to} per 1 ${from} and that neither has a typo.</p>`;
+      }
+      return `<div class="cx-card"><h3>Cost of your rate</h3>${body}${warn}<p>Reference rate: 1 ${from} = ${formatNumber(reference, 8)} ${to} (as you entered it, not a live quote).</p></div>`;
+    }
+
+    function quickAmountsHtml(amount, from, to, rate) {
+      const rows = window.FynxCurrencyCheck ? window.FynxCurrencyCheck.quickAmounts(amount, rate) : [];
+      if (!rows.length) return `<div class="cx-card"><h3>Quick amounts at this rate</h3><p>The comparison table is unavailable because the calculations could not be completed safely.</p></div>`;
+      const body = rows.map(r => `<tr${r.yours ? ' class="cx-yours"' : ""}><td>${formatNumber(r.amount, 6)}${r.yours ? '<span class="cx-tag">yours</span>' : ""}</td><td>${formatAmount(r.forward)}</td><td>${formatAmount(r.backward)}</td></tr>`).join("");
+      return `<div class="cx-card"><h3 id="currency-quick-amounts-title">Quick amounts at this rate</h3>
+        <div class="cx-table-wrap" role="region" aria-labelledby="currency-quick-amounts-title" tabindex="0"><table class="cx-table"><caption class="sr-only">Amounts converted both ways at your rate</caption>
+        <thead><tr><th scope="col">Amount</th><th scope="col">${from} to ${to}</th><th scope="col">${to} to ${from}</th></tr></thead>
+        <tbody>${body}</tbody></table></div>
+        <p>Same rate both ways (${to} to ${from} uses 1 ÷ your rate). Real providers usually quote a worse rate for the return trip.</p></div>`;
     }
 
     function calculateConversion() {
@@ -594,9 +776,14 @@
       }
 
       const rate = Number(customRateRaw);
-      if (!customRateRaw || !Number.isFinite(rate) || rate <= 0 || !Number.isFinite(amount * rate) || !Number.isFinite(1 / rate)) {
+      if (!customRateRaw || !Number.isFinite(rate) || rate <= 0) {
         resultArea.className = "result-box";
         resultArea.textContent = "Enter a valid exchange rate greater than 0 from your chosen provider. No rate is supplied automatically.";
+        return;
+      }
+      if (!Number.isFinite(amount * rate) || amount * rate <= 0 || !Number.isFinite(1 / rate) || 1 / rate <= 0) {
+        resultArea.className = "result-box";
+        resultArea.textContent = "This conversion is outside the calculator’s numeric range. Check the amount and rate.";
         return;
       }
       renderResult(amount, from, to, rate);
@@ -613,6 +800,7 @@
     function clearForm() {
       amountInput.value = "";
       customRateInput.value = "";
+      referenceRateInput.value = "";
       fromCurrency.value = "USD";
       toCurrency.value = "EUR";
       resultArea.className = "result-placeholder";
@@ -626,6 +814,8 @@
 
       const enteredRate = Number(customRateInput.value);
       customRateInput.value = Number.isFinite(enteredRate) && enteredRate > 0 && Number.isFinite(1 / enteredRate) ? String(1 / enteredRate) : "";
+      const enteredReference = Number(referenceRateInput.value);
+      referenceRateInput.value = referenceRateInput.value.trim() !== "" && Number.isFinite(enteredReference) && enteredReference > 0 && Number.isFinite(1 / enteredReference) ? String(1 / enteredReference) : "";
       if (resultArea.className === "result-box" && amountInput.value.trim() !== "") {
         calculateConversion();
       }
@@ -633,10 +823,11 @@
 
     function resetRateForPair() {
       customRateInput.value = "";
+      referenceRateInput.value = "";
       resultArea.className = "result-placeholder";
       resultArea.textContent = "Enter the exchange rate for the selected currency pair.";
     }
-    for (const field of [amountInput, customRateInput]) {
+    for (const field of [amountInput, customRateInput, referenceRateInput]) {
       field.addEventListener("input", invalidateConversion);
       field.addEventListener("change", invalidateConversion);
     }
@@ -654,9 +845,13 @@
       if (e.key === "Enter") calculateConversion();
     });
 
+    referenceRateInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") calculateConversion();
+    });
+
     populateCurrencies();
   </script>
 
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

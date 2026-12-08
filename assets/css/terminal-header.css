@@ -379,9 +379,21 @@ html body[data-fynx-terminal].terminal-masthead-ready #header .terminal-category
   html body[data-fynx-terminal].terminal-masthead-ready .terminal-public-masthead > .terminal-header-search { grid-column: 1 / -1; grid-row: 2; }
   html body[data-fynx-terminal].terminal-masthead-ready .terminal-public-masthead > nav { grid-column: 1 / -1; grid-row: 3; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
   html body[data-fynx-terminal].terminal-masthead-ready #header .fynx-top-actions { display: none; }
-  html body[data-fynx-terminal].terminal-masthead-ready #header .nav-container > [data-theme-control] { grid-column: 2; grid-row: 1; margin-right: 144px; }
-  html body[data-fynx-terminal].terminal-masthead-ready #header .mobile-header-actions { grid-column: 2; grid-row: 1; justify-self: end; margin: 0 !important; }
+  /* Theme toggle gets its own column left of Resources / Sign in / menu (site-qa run 110): a fixed margin hid it
+     under Resources once the home header gained a Sign in button. */
+  html body[data-fynx-terminal].terminal-masthead-ready #header.terminal-public-masthead,
+  html body[data-fynx-terminal].terminal-masthead-ready #header .terminal-public-masthead { grid-template-columns: minmax(96px, 1fr) auto auto; }
+  html body[data-fynx-terminal].terminal-masthead-ready #header .nav-container > [data-theme-control] { grid-column: 2; grid-row: 1; margin-right: 0; }
+  html body[data-fynx-terminal].terminal-masthead-ready #header .mobile-header-actions { grid-column: 3; grid-row: 1; justify-self: end; margin: 0 !important; }
   html body[data-fynx-terminal].terminal-masthead-ready #header .mobile-resources-btn { padding-inline: 8px; font-size: 10px; }
+}
+@media (max-width: 430px) {
+  /* No room for brand + theme + Resources + Sign in + menu in one row on iPhones: the theme toggle sits beside search. */
+  html body[data-fynx-terminal].terminal-masthead-ready #header.terminal-public-masthead,
+  html body[data-fynx-terminal].terminal-masthead-ready #header .terminal-public-masthead { grid-template-columns: minmax(96px, 1fr) auto 44px; }
+  html body[data-fynx-terminal].terminal-masthead-ready #header .terminal-public-masthead > .terminal-header-search { grid-column: 1 / 3; grid-row: 2; }
+  html body[data-fynx-terminal].terminal-masthead-ready #header .nav-container > [data-theme-control] { grid-column: 3; grid-row: 2; align-self: center; justify-self: center; }
+  html body[data-fynx-terminal].terminal-masthead-ready #header .mobile-header-actions { grid-column: 2 / 4; }
 }
 
 .terminal-ticker-inner { display: flex; align-items: stretch; max-width: 1320px; margin: auto; overflow-x: auto; scrollbar-width: thin; color: var(--terminal-text); }
@@ -608,8 +620,8 @@ html body[data-fynx-terminal]:not(#fx-boost) .terminal-edition-face { display:no
   html body[data-fynx-terminal]:not(#fx-boost) #publicAccountLinks a { position:relative; overflow:visible; }
   html body[data-fynx-terminal]:not(#fx-boost) :is(.top-bar,.terminal-public-masthead,.terminal-masthead) :is(.icon-btn,[data-theme-control],.fynx-network-theme,.user-avatar)::after { content:""; position:absolute; inset:-7px; }
   html body[data-fynx-terminal]:not(#fx-boost) :is(.top-bar,.terminal-public-masthead,.terminal-masthead) :is(.icon-btn,[data-theme-control],.fynx-network-theme,.user-avatar) { margin-inline:6px !important; }
-  /* Home masthead: the theme button sits in the same grid cell as Resources, held left of it by a 144px margin. */
-  html body[data-fynx-terminal]:not(#fx-boost).terminal-masthead-ready #header .nav-container > [data-theme-control] { margin-left:0 !important; margin-right:154px !important; }
+  /* Home masthead: the theme button has its own grid column left of Resources (run 110), 6px margins keep hit boxes apart. */
+  html body[data-fynx-terminal]:not(#fx-boost).terminal-masthead-ready #header .nav-container > [data-theme-control] { margin-left:6px !important; margin-right:6px !important; }
   html body[data-fynx-terminal]:not(#fx-boost) :is(.top-bar,.terminal-public-masthead,.terminal-masthead) :is(.mobile-resources-btn,.terminal-all-together,a.terminal-go-key,a[href*="auth"],a[href*="sign"],a[href*="profile"])::after,
   html body[data-fynx-terminal]:not(#fx-boost) #publicAccountLinks a::after { content:""; position:absolute; inset:-7px -1px; }
   html body[data-fynx-terminal]:not(#fx-boost) .terminal-header-search { min-height:44px !important; }
@@ -701,3 +713,29 @@ html body[data-fynx-terminal].terminal-masthead-ready .terminal-public-masthead 
    Intelligence) or "Sign in" (Pro) link was a duplicate, and on iPhone SE it pushed Sign in off the screen (sideways scroll). */
 html body[data-fynx-terminal]:not(#fx-boost).terminal-masthead-ready .terminal-public-masthead > nav:has(> .terminal-account) > a:is([href="/profile.html"],[href^="/auth/login"],[href^="/auth/signup"]) { display:none !important; }
 html body[data-fynx-terminal].terminal-masthead-ready .terminal-account > .terminal-account-profile { font-size:13px !important; height:33px; }
+
+/* Audit H2: phones keep a visible Plans entry point in the top bar (the full "Pro tools & plans" label is hidden at
+   this width to save space; the short label is decorative so screen readers still read the full link text). */
+@media (max-width: 600px) {
+  html body[data-fynx-terminal] .terminal-utility-actions > a[href="/pro.html"] { display: inline-flex !important; align-items: center; min-height: 44px; padding: 0 2px !important; font-size: 0 !important; letter-spacing: 0; color: #ffb000 !important; white-space: nowrap; }
+  html body[data-fynx-terminal] .terminal-utility-actions > a[href="/pro.html"]::before { content: "Plans" / ""; font: 700 10px/1 Inter, Arial, sans-serif; letter-spacing: .02em; }
+}
+@media (max-width: 360px) {
+  html body[data-fynx-terminal] .terminal-header-clock { display: none !important; }
+}
+/* [site-qa] run 109: the phone "Plans" link above asked for a 44px height, but the base `.terminal-utility-actions > a`
+   rule sets min-height:25px !important, so it stayed 25px tall and 32px wide. Give it a real 44px touch target. */
+@media (max-width: 600px) {
+  html body[data-fynx-terminal] .terminal-utility-actions > a[href="/pro.html"] { min-height: 44px !important; min-width: 44px; justify-content: center; }
+}
+@media (max-width:360px) and (hover:none) and (pointer:coarse){
+  /* iPhone SE: Resources is a 32px chevron with free space on its left (theme moved beside search), so a full 46px hit box (run 110). */
+  html body[data-fynx-terminal]:not(#fx-boost).terminal-masthead-ready #header .mobile-header-actions .mobile-resources-btn::after { inset:-7px; }
+}
+
+/* One masthead everywhere: the account controls built for public pages (Explore, Research, Quant Analyst,
+   Edge Radar, Macro Desk) match the workspace pages' Profile button exactly. */
+@media (max-width:600px){
+  html body[data-fynx-terminal].terminal-masthead-ready .terminal-account > .terminal-account-profile { height:32px; padding:0 10px !important; font:600 11px/1 Inter,Arial,sans-serif !important; }
+  html body[data-fynx-terminal].terminal-masthead-ready .terminal-public-masthead > nav > .terminal-account { gap:8px; }
+}

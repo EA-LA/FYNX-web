@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261011-discovery"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
   <style>
@@ -25,57 +25,92 @@
     .result{margin-top:1rem;padding:1rem;border:1px solid var(--border);border-radius:18px;background:var(--panel-2)}
     @media (max-width:1050px){.grid,.tool{grid-template-columns:1fr}}
   .grid,.grid-2{align-items:start}
+  .grid > .card,.tool > *{min-width:0}
+  .tool select:focus-visible,.tool button:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+  .tool button{justify-content:center}
+  .hist-chart-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.35rem .8rem;margin-bottom:1rem}
+  .hist-chart-skip{display:inline-flex;align-items:center;min-height:44px;color:var(--text);font-size:.9rem;text-decoration:underline;text-underline-offset:.18em}
+  .hist-chart-skip:focus-visible,#histRelated:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+  #histRelated{scroll-margin-top:8rem}
+  @media (max-width:600px){#histRelated{scroll-margin-top:16rem}}
+  #histWidget{height:clamp(320px,65vh,560px);border:1px solid var(--border);border-radius:20px;overflow:hidden;background:var(--panel-2)}
+  #histPending{margin-top:.6rem;color:var(--muted);font-size:.9rem;line-height:1.5}
+  .hist-share{margin-top:1rem}
+  .hist-share .btn{min-height:44px}
+  .hist-share p{margin-block:.45rem;color:var(--muted);line-height:1.5}
+  #histShareURL{width:100%;min-width:0;margin-top:.45rem;font:inherit}
+  #histShareURL:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+  #histShareBtn:disabled,#histShareBtn[aria-disabled="true"]{opacity:.6;cursor:default}
 </style>
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-<title>Historical Market Charts: Forex, Bitcoin, Gold &amp; Indices | FYNX</title>
-<meta name="description" content="Explore historical forex, Bitcoin, gold and S&amp;P 500 charts by market and timeframe with TradingView charts.">
-<meta name="robots" content="index, follow, max-image-preview:large">
-<link rel="canonical" href="https://www.fynxfinanceworld.com/markets/historical-data.html">
-<meta property="og:title" content="Historical Market Charts: Forex, Bitcoin, Gold &amp; Indices | FYNX">
-<meta property="og:description" content="Explore historical forex, Bitcoin, gold and S&amp;P 500 charts by market and timeframe with TradingView charts.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/markets/historical-data.html">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-resources.png">
-<meta property="og:image:alt" content="FYNX trading calculators, finance lessons and market research">
-<meta name="twitter:card" content="summary_large_image">
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script><!-- discovery-assets:end -->
-<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Markets","item":"https://www.fynxfinanceworld.com/explore.html?category=Markets"},{"@type":"ListItem","position":3,"name":"Historical Market Charts: Forex, Bitcoin, Gold & Indices","item":"https://www.fynxfinanceworld.com/markets/historical-data.html"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/markets/historical-data.html#webpage","url":"https://www.fynxfinanceworld.com/markets/historical-data.html","name":"Historical Market Charts: Forex, Bitcoin, Gold & Indices | FYNX","description":"Explore historical forex, Bitcoin, gold and S&P 500 charts by market and timeframe with TradingView charts.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
+
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Markets","item":"https://www.fynxfinanceworld.com/explore?category=Markets"},{"@type":"ListItem","position":3,"name":"Historical Market Charts: Forex, Bitcoin, Gold & Indices","item":"https://www.fynxfinanceworld.com/markets/historical-data"}]}</script><!-- discovery-schema:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/markets/historical-data#webpage","url":"https://www.fynxfinanceworld.com/markets/historical-data","name":"FYNX Finance World | Historical Market Charts: Forex, Bitcoin, Gold & Indices","description":"Explore historical forex, Bitcoin, gold and S&P 500 charts by market and timeframe with TradingView charts.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
 <!-- FYNX ADSENSE VERIFICATION START -->
 <script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
      crossorigin="anonymous"></script>
 <!-- FYNX ADSENSE VERIFICATION END -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Historical Market Charts: Forex, Bitcoin, Gold &amp; Indices</title>
+<meta name="description" content="Explore historical forex, Bitcoin, gold and S&amp;P 500 charts by market and timeframe with TradingView charts.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/markets/historical-data">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Historical Market Charts: Forex, Bitcoin, Gold &amp; Indices">
+<meta property="og:description" content="Explore historical forex, Bitcoin, gold and S&amp;P 500 charts by market and timeframe with TradingView charts.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/markets/historical-data">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-markets.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-markets.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Historical Market Charts: Forex, Bitcoin, Gold &amp; Indices">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Historical Market Charts: Forex, Bitcoin, Gold &amp; Indices">
+<meta name="twitter:description" content="Explore historical forex, Bitcoin, gold and S&amp;P 500 charts by market and timeframe with TradingView charts.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/markets/historical-data">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-markets.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Historical Market Charts: Forex, Bitcoin, Gold &amp; Indices">
+<!-- site-metadata:end -->
 </head>
 <body data-fynx-layout="standalone" data-fynx-section="MARKETS">
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <header>
   <div class="nav">
     <div class="brand"><i class="fas fa-database"></i> Historical Data</div>
     <div class="tabbar">
-      <a class="tab" href="currencies.html">Currencies</a>
-      <a class="tab" href="crypto.html">Crypto</a>
-      <a class="tab" href="indicators.html">Indicators</a>
-      <a class="tab" href="patterns.html">Patterns</a>
-      <a class="tab" href="volatility.html">Volatility</a>
-      <a class="tab" href="correlation.html">Correlation</a>
-      <a class="tab" href="cot.html">COT</a>
-      <a class="tab" href="liquidity.html">Liquidity</a>
-      <a class="tab active" href="historical-data.html">Historical Data</a>
+      <a class="tab" href="currencies">Currencies</a>
+      <a class="tab" href="crypto">Crypto</a>
+      <a class="tab" href="indicators">Indicators</a>
+      <a class="tab" href="patterns">Patterns</a>
+      <a class="tab" href="volatility">Volatility</a>
+      <a class="tab" href="correlation">Correlation</a>
+      <a class="tab" href="cot">COT</a>
+      <a class="tab" href="liquidity">Liquidity</a>
+      <a class="tab active" href="historical-data">Historical Data</a>
     </div>
     <div class="actions">
       <button class="btn" id="themeToggle"><i class="fas fa-circle-half-stroke"></i> <span id="themeLabel">Theme</span></button>
-      <a class="btn" href="../index.html"><i class="fas fa-arrow-left"></i> Home</a>
+      <a class="btn" href="../"><i class="fas fa-arrow-left"></i> Home</a>
     </div>
   </div>
 </header>
 
 <main>
-<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore.html?category=Markets">Markets</a></nav><div><a href="/explore.html">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
+<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Markets">Markets</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <div class="grid">
     <div class="card">
       <h1>Historical market charts.</h1>
@@ -84,9 +119,13 @@
       <div class="tool">
         <select id="asset" aria-label="Market">
           <option>EUR/USD</option>
+          <option>GBP/USD</option>
+          <option>USD/JPY</option>
           <option>BTC/USD</option>
+          <option>ETH/USD</option>
           <option>Gold</option>
           <option>S&P 500</option>
+          <option>Apple (AAPL)</option>
         </select>
         <select id="period" aria-label="Historical period">
           <option>1 Week</option>
@@ -94,56 +133,172 @@
           <option>3 Months</option>
           <option>1 Year</option>
         </select>
-        <button class="btn" onclick="lookup()">Show chart</button>
+        <button class="btn" type="button" id="histApply">Show chart</button>
       </div>
 
-      <div class="result" id="histResult">Choose an asset and period, then click Search.</div>
+      <div class="result" id="histResult" role="status" aria-live="polite" aria-atomic="true">Preparing the default historical chart.</div>
+      <p id="histPending" role="status" aria-live="polite" hidden>Selection changed. Choose Show chart to apply it.</p>
+      <div class="hist-share">
+        <button class="btn" type="button" id="histShareBtn" aria-describedby="histShareHelp" disabled>Copy chart view link</button>
+        <p id="histShareHelp">Links contain only the market and period you last applied. Opening one requests a new chart, not a saved price snapshot.</p>
+        <p id="histShareStatus" role="status" aria-atomic="true"></p>
+        <input class="input" id="histShareURL" type="url" aria-label="Chart view link to copy manually" readonly hidden>
+      </div>
     </div>
 
-    <div class="card">
-      <h2 style="margin-bottom:1rem">Historical Chart</h2>
-      <div style="height:560px;border:1px solid var(--border);border-radius:20px;overflow:hidden;background:var(--panel-2)" id="histWidget"></div>
-    </div>
+    <section class="card" aria-labelledby="histChartTitle">
+      <div class="hist-chart-heading">
+        <h2 id="histChartTitle">Historical Chart</h2>
+        <a class="hist-chart-skip" href="#histRelated">Skip chart to related research</a>
+      </div>
+      <div id="histWidget"></div>
+    </section>
   </div>
-<!-- discovery-network:start --><details class="network-help"><summary>Chart or live data unavailable?</summary><p>Some networks restrict embedded providers. You can still use <a href="/explore.html?category=Tools">local calculators</a>, read <a href="/learn.html">learning guides</a>, or open the <a href="/directory.html">lightweight directory</a>. For release times, check the <a href="https://www.bls.gov/schedule/">BLS</a> and <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">Federal Reserve</a> calendars. <a href="/accessibility.html">Connection help →</a></p></details><!-- discovery-network:end -->
-<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/markets/cot.html"><strong>CFTC Commitments of Traders: Weekly Positions</strong><span>Explore the latest published CFTC Legacy Futures Only positions, including net commercial and non-commercial positions and open interest.</span></a><a href="/markets/liquidity.html"><strong>Crypto Liquidity: Coinbase Bid, Ask &amp; Spread</strong><span>View Coinbase BTC/USD and ETH/USD best bid, ask, spread and displayed size, refreshed every 15 seconds while visible.</span></a><a href="/markets/crypto.html"><strong>Crypto Market Overview: Bitcoin, Ethereum &amp; Altcoins</strong><span>Explore Bitcoin, Ethereum and other cryptocurrency markets with charts and market context for your research.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+<div id="histRelated" tabindex="-1" role="group" aria-label="Related market research">
+<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/markets/cot"><strong>CFTC Commitments of Traders: Weekly Positions</strong><span>Explore the latest published CFTC Legacy Futures Only positions, including net commercial and non-commercial positions and open interest.</span></a><a href="/markets/liquidity"><strong>Crypto Liquidity: Coinbase Bid, Ask &amp; Spread</strong><span>View Coinbase BTC/USD and ETH/USD best bid, ask, spread and displayed size, refreshed every 15 seconds while visible.</span></a><a href="/markets/crypto"><strong>Crypto Market Overview: Bitcoin, Ethereum &amp; Altcoins</strong><span>Explore Bitcoin, Ethereum and other cryptocurrency markets with charts and market context for your research.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+</div>
 </main>
 
-<script>
-const THEME_KEY="fynx_theme";
-function getTheme(){return window.FynxPreferences?.getItem(THEME_KEY)==="dark"?"dark":"light";}
-function applyTheme(theme){
-  document.body.classList.toggle("dark-mode",theme==="dark");
-  document.getElementById("themeLabel").textContent=theme==="dark"?"Dark":"Light";
-  renderWidget();
-}
-function toggleTheme(){const next=getTheme()==="dark"?"light":"dark";window.FynxPreferences?.setItem(THEME_KEY,next);applyTheme(next);}
-function lookup(){
-  const asset=document.getElementById("asset").value;
-  const period=document.getElementById("period").value;
-  document.getElementById("histResult").textContent=`Showing ${period} view for ${asset}. Chart data provided by TradingView.`;
-  renderWidget();
-}
-function renderWidget(){
-  const symbols={"EUR/USD":"FX:EURUSD","BTC/USD":"BITSTAMP:BTCUSD","Gold":"OANDA:XAUUSD","S&P 500":"FOREXCOM:SPXUSD"};
+<script data-historical-chart>
+(function(){
+  'use strict';
+  const THEME_KEY="fynx_theme";
+  const symbols={"EUR/USD":"FX:EURUSD","GBP/USD":"FX:GBPUSD","USD/JPY":"FX:USDJPY","BTC/USD":"BITSTAMP:BTCUSD","ETH/USD":"BITSTAMP:ETHUSD","Gold":"OANDA:XAUUSD","S&P 500":"FOREXCOM:SPXUSD","Apple (AAPL)":"NASDAQ:AAPL"};
   const ranges={"1 Week":"5D","1 Month":"1M","3 Months":"3M","1 Year":"12M"};
+  const marketIds=new Map([["eurusd","EUR/USD"],["gbpusd","GBP/USD"],["usdjpy","USD/JPY"],["btcusd","BTC/USD"],["ethusd","ETH/USD"],["gold","Gold"],["sp500","S&P 500"],["aapl","Apple (AAPL)"]]);
+  const periodIds=new Map([["1w","1 Week"],["1m","1 Month"],["3m","3 Months"],["1y","1 Year"]]);
+  const asset=document.getElementById("asset"), period=document.getElementById("period");
+  const result=document.getElementById("histResult"), pending=document.getElementById("histPending");
   const wrap=document.getElementById("histWidget");
-  wrap.innerHTML='<div class="tradingview-widget-container" style="height:100%;width:100%"><div id="hist_inner" style="height:100%;width:100%"></div></div>';
-  const s=document.createElement("script");
-  s.src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
-  s.async=true;
-  s.innerHTML=JSON.stringify({
-    autosize:true,symbol:symbols[document.getElementById("asset").value],range:ranges[document.getElementById("period").value],interval:"D",timezone:"Etc/UTC",
-    theme:getTheme(),style:"1",locale:"en",enable_publishing:false,hide_legend:false,save_image:false,support_host:"https://www.tradingview.com"
-  });
-  wrap.querySelector('.tradingview-widget-container').appendChild(s);
-}
-applyTheme(getTheme());
-document.getElementById("themeToggle").addEventListener("click",toggleTheme);
-window.addEventListener("storage",e=>{if(e.key===THEME_KEY)applyTheme(getTheme());});
+  let applied={asset:"EUR/USD",period:"1 Week"}, generation=0;
+  let frameObserver=null, frameTimer=null;
+  const shareBtn=document.getElementById("histShareBtn"),shareStatus=document.getElementById("histShareStatus"),shareURL=document.getElementById("histShareURL");
+  let shareRevision=0, copying=false;
+  function restoreChartLink(){
+    if(!window.location?.search)return;
+    const query=new URLSearchParams(window.location.search);
+    const markets=query.getAll("market"),periods=query.getAll("period");
+    if(markets.length!==1||periods.length!==1)return;
+    const market=marketIds.get(markets[0]),timeframe=periodIds.get(periods[0]);
+    if(!market||!timeframe)return;
+    asset.value=market;
+    period.value=timeframe;
+  }
+  function clearShare(){
+    shareRevision++;
+    if(shareStatus)shareStatus.textContent="";
+    if(shareURL){shareURL.hidden=true;shareURL.value="";}
+  }
+  function chartLink(selection){
+    const market=[...marketIds].find(([,label])=>label===selection.asset)?.[0];
+    const time=[...periodIds].find(([,label])=>label===selection.period)?.[0];
+    if(!market||!time)return null;
+    const url=new URL(window.location.pathname,window.location.origin);
+    url.searchParams.set("market",market);
+    url.searchParams.set("period",time);
+    return url.href;
+  }
+  if(shareBtn&&shareStatus&&shareURL&&/^https?:$/.test(window.location?.protocol||"")){
+    shareBtn.disabled=false;
+    shareBtn.addEventListener("click",async()=>{
+      if(copying)return;
+      const selection=applied;
+      const url=chartLink(selection);
+      if(!url)return;
+      clearShare();
+      const revision=shareRevision, description=selection.period+" view for "+selection.asset;
+      const startedWithFocus=document.activeElement===shareBtn;
+      copying=true;
+      shareBtn.setAttribute("aria-disabled","true");
+      shareStatus.textContent="Copying "+description+"…";
+      try{
+        if(!window.navigator?.clipboard?.writeText)throw new Error("Clipboard unavailable");
+        await window.navigator.clipboard.writeText(url);
+        if(revision===shareRevision)shareStatus.textContent="Link copied: "+description+".";
+      }catch{
+        if(revision!==shareRevision)return;
+        shareURL.value=url;
+        shareURL.hidden=false;
+        // Reveal the fallback without interrupting a user who moved on while copying.
+        const selectNow=startedWithFocus&&document.activeElement===shareBtn&&document.hasFocus();
+        if(selectNow){shareURL.focus();shareURL.select();}
+        shareStatus.textContent=(selectNow?"Copy the selected link manually: ":"Copy the link below manually: ")+description+".";
+      }finally{
+        copying=false;
+        shareBtn.removeAttribute("aria-disabled");
+      }
+    });
+  }
+  function stopFrameWatch(){
+    if(frameTimer!==null){clearTimeout(frameTimer);frameTimer=null;}
+    if(frameObserver){frameObserver.disconnect();frameObserver=null;}
+  }
+  function getTheme(){return window.FynxPreferences?.getItem(THEME_KEY)==="dark"?"dark":"light";}
+  function applyTheme(theme){
+    document.body.classList.toggle("dark-mode",theme==="dark");
+    document.getElementById("themeLabel").textContent=theme==="dark"?"Dark":"Light";
+    renderWidget(theme);
+  }
+  function toggleTheme(){const next=getTheme()==="dark"?"light":"dark";window.FynxPreferences?.setItem(THEME_KEY,next);applyTheme(next);}
+  function updatePending(){pending.hidden=asset.value===applied.asset&&period.value===applied.period;}
+  function lookup(){
+    if(!Object.hasOwn(symbols,asset.value)||!Object.hasOwn(ranges,period.value))return;
+    if(asset.value!==applied.asset||period.value!==applied.period)clearShare();
+    applied={asset:asset.value,period:period.value};
+    updatePending();
+    renderWidget(getTheme());
+  }
+  function renderWidget(theme){
+    const request=++generation;
+    stopFrameWatch();
+    const selection=applied.period+" view for "+applied.asset;
+    result.textContent="Requested "+selection+". TradingView chart data may be delayed.";
+    wrap.innerHTML='<div class="tradingview-widget-container" style="height:100%;width:100%"><div class="tradingview-widget-container__widget" id="hist_inner" style="height:100%;width:100%"></div></div>';
+    // Script success alone does not mean that the external chart frame exists.
+    // A cross-origin frame also cannot prove that price data loaded successfully.
+    function checkFrame(){
+      if(request!==generation||!wrap.querySelector("iframe"))return false;
+      stopFrameWatch();
+      result.textContent="Chart frame opened for "+selection+". TradingView data may be delayed. If the chart is blank, choose Show chart to retry.";
+      return true;
+    }
+    if(typeof MutationObserver==="function"){
+      frameObserver=new MutationObserver(checkFrame);
+      frameObserver.observe(wrap,{childList:true,subtree:true});
+    }
+    frameTimer=setTimeout(()=>{
+      if(request!==generation)return;
+      frameTimer=null;
+      if(!checkFrame())result.textContent="The TradingView chart for "+selection+" has not appeared yet. Choose Show chart to retry, or see connection help below.";
+    },15000);
+    const s=document.createElement("script");
+    s.src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
+    s.async=true;
+    s.onerror=()=>{
+      if(request!==generation)return;
+      stopFrameWatch();
+      result.textContent="Could not load the TradingView chart for "+selection+". Choose Show chart to retry, or see connection help below.";
+    };
+    s.textContent=JSON.stringify({
+      autosize:true,symbol:symbols[applied.asset],range:ranges[applied.period],interval:"D",timezone:"Etc/UTC",
+      theme,style:"1",locale:"en",enable_publishing:false,hide_legend:false,save_image:false,support_host:"https://www.tradingview.com"
+    });
+    wrap.querySelector('.tradingview-widget-container').appendChild(s);
+  }
+  asset.addEventListener("change",updatePending);
+  period.addEventListener("change",updatePending);
+  document.getElementById("histApply").addEventListener("click",lookup);
+  document.getElementById("themeToggle").addEventListener("click",toggleTheme);
+  window.addEventListener("storage",e=>{if(e.key===THEME_KEY)applyTheme(getTheme());});
+  // An explicit, valid view link takes precedence over browser-restored controls.
+  restoreChartLink();
+  if(Object.hasOwn(symbols,asset.value)&&Object.hasOwn(ranges,period.value))applied={asset:asset.value,period:period.value};
+  updatePending();
+  applyTheme(getTheme());
+})();
 </script>
   <script src="../assets/js/tradingview-fit.js?v=20260922-fit2"></script>
 
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

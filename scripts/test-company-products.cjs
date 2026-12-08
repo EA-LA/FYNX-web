@@ -161,3 +161,97 @@ test('injection is idempotent and leaves lightweight, authentication, and privat
     for (const [file,source] of first) assert.equal(fs.readFileSync(path.join(temporary,file),'utf8'),source,'Second injection changed: '+file);
   } finally {fs.rmSync(temporary,{recursive:true,force:true});}
 });
+
+test('failed modal activation retains the static products link and can be retried', async () => {
+  const {dom,w,errors} = await page();
+  try {
+    const trigger = w.document.querySelector('[data-company-products-open]');
+    const dialog = w.document.querySelector('#fynx-products-dialog');
+    const show = dialog.showModal;
+    dialog.showModal = function () { throw new w.DOMException('Modal unavailable', 'InvalidStateError'); };
+    let intercepted;
+    trigger.addEventListener('click', event => {
+      intercepted = event.defaultPrevented;
+      event.preventDefault(); // Suppress actual navigation in JSDOM only.
+    }, {once:true});
+    trigger.click(); await tick();
+    assert.equal(intercepted, false, 'The normal products link must remain navigable');
+    assert.equal(trigger.getAttribute('href'), '/products.html');
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+    assert.equal(dialog.open, false);
+    assert.equal(w.document.documentElement.classList.contains('fp-menu-open'), false);
+    assert.deepEqual(errors, []);
+    dialog.showModal = show;
+    openDirectory(w); await tick();
+    assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+  } finally {dom.window.close();}
+});
+
+test('directory search combines words across fields and keeps the featured duplicate consistent', async () => {
+  const {dom,w} = await page();
+  try {
+    const {dialog} = openDirectory(w); await tick();
+    const input = dialog.querySelector('[data-company-products-search]');
+    const featured = dialog.querySelector('.fp-featured');
+    const search = value => {
+      input.value = value;
+      input.dispatchEvent(new w.Event('input', {bubbles:true}));
+      return [...dialog.querySelectorAll('[data-product-item]')].filter(item => !item.closest('[hidden]')).map(item => item.querySelector('a').getAttribute('href'));
+    };
+    const wallet = search('wallet waitlist');
+    assert(wallet.includes('https://ea-la.github.io/FYNX-Wallet/'));
+    assert.deepEqual(search('WAITLIST   wallet'), wallet);
+    assert.equal(featured.hidden, true);
+    assert(search('forex flagship').includes('/terminal'));
+    assert.equal(featured.hidden, false);
+    assert(!search('open terminal').includes('/terminal'));
+    assert.equal(featured.hidden, true, 'Preview-only call to action cannot create a false result');
+    assert.equal(search('zzq-unmatched').length, 0);
+    assert.equal(featured.hidden, true);
+  } finally {dom.window.close();}
+});
+
+test('static products page searches across catalog fields as well', async () => {
+  const dom = new JSDOM(read('products.html'), {url:'https://www.fynxfinanceworld.com/products.html',runScripts:'outside-only'});
+  try {
+    const w = dom.window;
+    await new Promise(resolve => w.addEventListener('load',resolve,{once:true}));
+    w.eval(read('assets/js/company-products.js'));
+    const input = w.document.querySelector('main [data-company-products-search]');
+    input.value='wallet waitlist';
+    input.dispatchEvent(new w.Event('input',{bubbles:true}));
+    const row=w.document.querySelector('main [data-product-item] a[href="https://ea-la.github.io/FYNX-Wallet/"]').closest('[data-product-item]');
+    assert.equal(row.closest('[hidden]'),null);
+  } finally {dom.window.close();}
+});
+
+test('modified product link clicks preserve the open directory and native link behavior', async () => {
+  const {dom,w} = await page();
+  try {
+    const {trigger,dialog} = openDirectory(w);
+    const link = dialog.querySelector('[data-product-item] a');
+    let intercepted;
+    // Run after the directory handler; prevent actual navigation only in the fixture.
+    dialog.addEventListener('click', event => { intercepted = event.defaultPrevented; event.preventDefault(); });
+    for (const modifiers of [{ctrlKey:true},{metaKey:true},{shiftKey:true},{altKey:true},{button:1}]) {
+      link.dispatchEvent(new w.MouseEvent('click', {bubbles:true,cancelable:true,...modifiers}));
+      assert.equal(intercepted,false,'Native link activation must not be cancelled');
+      assert.equal(dialog.open,true,'Modified activation must not close the directory');
+      assert.equal(trigger.getAttribute('aria-expanded'),'true');
+    }
+    link.target='_blank';
+    link.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true}));
+    assert.equal(dialog.open,true);
+    link.removeAttribute('target');
+    link.setAttribute('download','');
+    link.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true}));
+    assert.equal(dialog.open,true);
+    link.removeAttribute('download');
+    link.addEventListener('click',event=>event.preventDefault(),{once:true});
+    link.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true}));
+    assert.equal(dialog.open,true,'Already handled links must not close the directory');
+    link.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true}));
+    assert.equal(dialog.open,false,'Ordinary same-tab navigation closes the directory');
+    assert.equal(trigger.getAttribute('aria-expanded'),'false');
+  } finally {dom.window.close();}
+});

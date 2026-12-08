@@ -1,4 +1,4 @@
-import {sync, subscribe, save, requireSync} from './account-sync.js?v=20261115-intelligence-1';
+import {sync, subscribe, save, requireSync} from './account-sync.js?v=20261206-clean-urls-1';
 
 const host = document.getElementById('intelligence-preferences');
 if (host) {

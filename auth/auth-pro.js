@@ -3,6 +3,11 @@
    unchanged; this file only rearranges and labels the markup. */
 (function () {
   'use strict';
+  // Clickjacking protection: sign-in pages may only be framed by FYNX itself.
+  if (window.top !== window) {
+    let sameOrigin = false; try { sameOrigin = window.top.location.origin === location.origin; } catch (_) {}
+    if (!sameOrigin) { document.documentElement.style.display = 'none'; try { window.top.location = location.href; } catch (_) {} return; }
+  }
   const params = new URLSearchParams(location.search);
   const embed = params.get('embed') === '1' && window.parent !== window;
   const page = /signup/.test(location.pathname) ? 'signup' : /forgot/.test(location.pathname) ? 'forgot' : 'login';
@@ -25,13 +30,13 @@
     const lead = {login: 'Your journal, Your News, alerts and saved research, on every device.', signup: 'Free. Save your journal, follow markets and sync across devices.', forgot: 'Enter your account email and we’ll send a secure reset link.'}[page];
     card.append(el('div', 'fx-card-brand', '<strong>FYNX</strong><span>FINANCE WORLD</span>'), el('h1', '', title)); card.querySelector('h1').id = 'fx-card-title';
     card.append(el('p', 'fx-card-lead', lead));
-    if (page !== 'forgot') card.append(el('p', 'fx-card-terms', 'By continuing, I agree to the FYNX <a href="https://ea-la.github.io/FYNX-Site/terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://ea-la.github.io/FYNX-Site/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.'));
+    if (page !== 'forgot') card.append(el('p', 'fx-card-terms', 'By continuing, I agree to the FYNX <a href="/terms">Terms of Service</a> and <a href="/privacy">Privacy Policy</a>.'));
     if (status) card.append(status);
     if (form) {
       form.querySelectorAll('.foot, .row').forEach(n => n.remove());
       const btn = form.querySelector('[type=submit]');
       if (btn) { btn.classList.add('btn', 'primary'); btn.textContent = page === 'login' ? 'Sign in' : page === 'signup' ? 'Create account' : 'Send reset link'; }
-      if (page === 'login') { const pw = form.querySelector('#password'); const f = el('a', 'fx-forgot', 'Forgot password?'); f.href = keep('./forgot.html'); (pw?.closest('.field') || pw)?.after(f); }
+      if (page === 'login') { const pw = form.querySelector('#password'); const f = el('a', 'fx-forgot', 'Forgot password?'); f.href = keep('./forgot'); (pw?.closest('.field') || pw)?.after(f); }
       card.append(form);
     }
     if (providers.length) {
@@ -45,10 +50,10 @@
       card.append(box);
     }
     const alt = el('p', 'fx-alt');
-    if (page === 'login') alt.innerHTML = `Don’t have an account? <a href="${keep('./signup.html')}">Create one</a>`;
-    else if (page === 'signup') alt.innerHTML = `Already have an account? <a href="${keep('./login.html')}">Sign in</a>`;
-    else alt.innerHTML = `Remembered it? <a href="${keep('./login.html')}">Back to sign in</a>`;
-    card.append(alt, el('p', 'fx-help', '<a href="/contact.html" target="_top">Need help?</a>'));
+    if (page === 'login') alt.innerHTML = `Don’t have an account? <a href="${keep('./signup')}">Create one</a>`;
+    else if (page === 'signup') alt.innerHTML = `Already have an account? <a href="${keep('./login')}">Sign in</a>`;
+    else alt.innerHTML = `Remembered it? <a href="${keep('./login')}">Back to sign in</a>`;
+    card.append(alt, el('p', 'fx-help', '<a href="/contact" target="_top">Need help?</a>'));
     main.replaceChildren(card);
     document.querySelector('.bg')?.remove();
     if (!embed && !document.querySelector('.fx-auth-bar')) document.body.prepend(el('header', 'fx-auth-bar', '<a class="fx-auth-logo" href="/" aria-label="FYNX Finance World home"><strong>FYNX</strong><span>FINANCE WORLD</span></a><a class="fx-auth-back" href="/">Back to FYNX</a>'));

@@ -9,7 +9,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const route=item=>'/news/article.html?'+new URLSearchParams({id:item.articleId||item.id,edition:item.edition||'us',category:item.category||'all'});
 const item=(id=ID,extra={})=>({articleId:id,title:'Fixture company reports results',source:'Fixture publisher',publishedAt:new Date(NOW-3600000).toISOString(),edition:'us',category:'stocks',rank:1,...extra});
 const result=(items,extra={})=>({items,status:'fresh',stale:false,fetchedAt:new Date(NOW).toISOString(),...extra});
-function harness({stored,blocked=false,load,account}={}){
+function harness({stored,blocked=false,load,account,href=route,source=pageScript}={}){
  const dom=new JSDOM(html,{url:'https://www.fynxfinanceworld.com/news/your-news.html',runScripts:'outside-only'}),w=dom.window;
  let now=NOW,edition='us',hidden=false;const timers=new Map(),calls=[];let timerID=0;
  w.Date.now=()=>now;Object.defineProperty(w.document,'hidden',{get:()=>hidden});
@@ -17,12 +17,12 @@ function harness({stored,blocked=false,load,account}={}){
  if(blocked)Object.defineProperty(w,'localStorage',{get(){throw new Error('Storage blocked');}});
  w.setTimeout=(fn,ms)=>{timers.set(++timerID,{fn,ms});return timerID;};w.clearTimeout=id=>timers.delete(id);
  w.FynxEdition={get:()=>edition,editions:[{id:'us',label:'US'},{id:'uk',label:'UK'}]};
- w.FYNXNewsReaderData={href:route,prefetch:()=>{}};
+ w.FYNXNewsReaderData={href,prefetch:()=>{}};
  w.FYNXMarketIntelligenceData={loadHeadlines:(category,options)=>{calls.push({category,...options});return load?load(category,options):Promise.resolve(result([item(category[0].charCodeAt(0).toString(16).repeat(32),{category,edition:options.edition,title:'Fixture '+category+' report'})]));}};
- if(account){w.__account={sync:{uid:'A',ready:true,status:'synced',records:domain=>(account.records||[]).filter(r=>r.domain===domain)},accountData:()=>account.interests,subscribe:fn=>fn(w.__account.sync),offerImport:()=>{},save:async()=>{}};}
+ if(account){w.__account={sync:{uid:'A',ready:account.ready!==false,status:account.ready===false?'loading':'synced',records:domain=>(account.records||[]).filter(r=>r.domain===domain)},accountData:()=>account.interests,subscribe:fn=>fn(w.__account.sync),offerImport:()=>{},save:account.save||(async()=>{})};}
  w.eval(account?preferenceScript.replace(/import\('\/assets\/js\/account-sync\.js[^']*'\)/,'Promise.resolve(window.__account)'):preferenceScript);
  const fire=type=>w.document.dispatchEvent(new w.CustomEvent(type));
- return {w,dom,calls,timers,api:w.FYNXYourNews,start:()=>w.eval(pageScript),advance:ms=>{now+=ms;},edition:value=>{edition=value;fire('fynx:edition-change');},visible:value=>{hidden=!value;fire('visibilitychange');},fire,close:()=>dom.window.close()};
+ return {w,dom,calls,timers,api:w.FYNXYourNews,start:()=>w.eval(source),advance:ms=>{now+=ms;},edition:value=>{edition=value;fire('fynx:edition-change');},visible:value=>{hidden=!value;fire('visibilitychange');},fire,close:()=>dom.window.close()};
 }
 
 test('topic preferences persist only valid unique desks, allow an empty selection, and fall back when storage is blocked',()=>{
@@ -46,7 +46,7 @@ test('malformed storage cannot inject routes or markup into reading history',()=
 
 test('current feeds deduplicate reports and reject stale, future and different-edition stories',async()=>{
  const h=harness({load:async category=>result([item(ID,{category}),item('b'.repeat(64),{category,publishedAt:new Date(NOW-25*3600000).toISOString()}),item('c'.repeat(64),{category,edition:'uk'}),item('d'.repeat(64),{category,publishedAt:new Date(NOW+600000).toISOString()})])});h.start();await tick();await tick();
- assert.equal(h.w.document.querySelectorAll('.your-news-story').length,1);assert.match(h.w.document.querySelector('.your-news-story a').href,/\/news\/article\.html\?id=/);assert.match(h.w.document.querySelector('[data-your-status]').textContent,/Past 24 hours/);h.close();
+ assert.equal(h.w.document.querySelectorAll('.your-news-story').length,1);assert.match(h.w.document.querySelector('.your-news-story a').href,/\/news\/article\?id=/);assert.match(h.w.document.querySelector('[data-your-status]').textContent,/Past 24 hours/);h.close();
 });
 
 test('search, topic and unread controls act on real current records without requesting another feed',async()=>{
@@ -168,7 +168,7 @@ test('native detailed follows are editable and filter reports with phrase bounda
 });
 test('native recent history and older bookmarks show without web reader metadata',async()=>{
  const oldDate=new Date(NOW-100*86400000).toISOString(),record={domain:'readingRecords',id:ID,data:{id:ID,title:'Saved on iPhone',source:'Native publisher',url:'https://publisher.example/old-story',publishedAt:oldDate,openedAt:new Date(NOW-60000).toISOString(),saved:true}};
- const h=harness({account:{interests:{topics:[]},records:[record]}});await tick();h.start();await tick();assert.equal(h.api.getHistory().length,1);assert.equal(h.api.getSaved().length,1);assert.equal(h.w.document.querySelector('[data-your-history] a').href,'https://publisher.example/old-story');assert.equal(h.w.document.querySelector('[data-your-saved] a').href,'https://publisher.example/old-story');h.close();
+ const h=harness({account:{interests:{topics:[]},records:[record]}});await tick();h.start();await tick();assert.equal(h.api.getHistory().length,1);assert.equal(h.api.getSaved().length,1);assert.equal(h.w.document.querySelector('[data-your-history] a').href,'https://www.fynxfinanceworld.com/news/article?url='+encodeURIComponent('https://publisher.example/old-story'));assert.equal(h.w.document.querySelector('[data-your-saved] a').href,'https://www.fynxfinanceworld.com/news/article?url='+encodeURIComponent('https://publisher.example/old-story'));h.close();
 });
 
 test('native saved stories with unknown publication dates remain visible',async()=>{const h=harness({account:{interests:{topics:[]},records:[{domain:'readingRecords',id:ID,data:{title:'Undated saved link',url:'https://publisher.example/story',saved:true}}]}});await tick();h.start();await tick();assert.equal(h.api.getSaved().length,1);assert.equal(h.api.getSaved()[0].publishedAt,null);assert.match(h.w.document.querySelector('[data-your-saved]').textContent,/Undated saved link/);h.close();});
@@ -220,4 +220,42 @@ test('expired reports and successful empty refreshes do not resurrect old covera
  assert.equal(d.querySelectorAll('.your-news-story').length,0);
  assert.doesNotMatch(d.querySelector('[data-your-status]').textContent,/Earlier sourced reports remain visible/);
  h.close();
+});
+
+
+const restoreBackup=topics=>JSON.stringify({format:'fynx-your-news-topics',version:1,topics});
+test('signed-in topic restore refuses to claim success before account preferences load',async()=>{
+ const writes=[],h=harness({account:{ready:false,interests:{topics:['stocks']},save:async(...args)=>writes.push(args)}});
+ await tick();const before=h.api.getTopics(),outcome=await h.api.importTopicBackup(restoreBackup(['world']));
+ assert.equal(outcome.ok,false);assert.match(outcome.error,/still loading/i);
+ assert.deepEqual([...h.api.getTopics()],[...before]);assert.equal(writes.length,0);h.close();
+});
+test('failed signed-in topic restore reports failure and retains visible interests',async()=>{
+ const writes=[],h=harness({account:{interests:{topics:['stocks']},save:async(...args)=>{writes.push(args);throw Error('offline');}}});
+ await tick();const outcome=await h.api.importTopicBackup(restoreBackup(['world']));
+ assert.equal(outcome.ok,false);assert.match(outcome.error,/could not confirm/i);
+ assert.deepEqual([...h.api.getTopics()],['stocks']);assert.equal(writes.length,1);h.close();
+});
+test('confirmed account topic restore preserves native-only follows and changes view after save',async()=>{
+ let finish;const writes=[],h=harness({account:{interests:{topics:['stocks','native-only-desk']},save:(...args)=>{writes.push(args);return new Promise(resolve=>{finish=resolve;});}}});
+ await tick();const pending=h.api.importTopicBackup(restoreBackup(['economics']));
+ await tick();assert.deepEqual([...h.api.getTopics()],['stocks'],'keep current topics while confirmation is outstanding');
+ assert.equal(writes.length,1);assert.equal(writes[0][0],'newsInterests');assert.deepEqual([...writes[0][2].topics],['native-only-desk','economics']);
+ finish();const outcome=await pending;
+ assert.equal(outcome.ok,true);assert.equal(outcome.saved,true);assert.equal(outcome.scope,'account');
+ assert.deepEqual([...h.api.getTopics()],['economics']);h.close();
+});
+
+test('legacy cached reader helpers and clean helpers both render clean links after the URL build pass', async()=>{
+ const {cleanText,routeManifest}=require('./url-routing.cjs');
+ const rewritten=cleanText(pageScript,'assets/js/your-news.js',routeManifest(root));
+ for(const source of [pageScript,rewritten])for(const href of [route,item=>route(item).replace('/news/article.html?','/news/article?')]){
+  const h=harness({source,href,load:async category=>result([item(ID,{category})])});
+  try{
+   h.start();await tick();await tick();
+   const links=[...h.w.document.querySelectorAll('.your-news-story a')];
+   assert.ok(links.length>0,'legacy report remains visible');
+   for(const link of links){const url=new URL(link.href);assert.equal(url.pathname,'/news/article');assert.equal(url.searchParams.get('id'),ID);}
+  }finally{h.close();}
+ }
 });

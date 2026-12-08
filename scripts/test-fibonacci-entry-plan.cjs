@@ -61,3 +61,172 @@ assert.deepEqual(marksOf(plan({ high: 120, low: 100, entry: 120, eps: 0.005 })),
 assert.deepEqual(marksOf(plan({ high: 120, low: 100, entry: 125 })), []);
 assert.equal(entryMarks(null).size, 0);
 console.log('fibonacci entry marks: ok');
+
+    
+// A blank optional field is not the same as a browser number field with badInput.
+// Exercise the production controller using a small DOM double that models the
+// native number-input state (value="", valueAsNumber=NaN, validity.badInput=true).
+{
+  for (const entry of [undefined, null, NaN, 0, -1]) {
+    assert.throws(() => plan({ high: 120, low: 100, direction: 'down', entry }), /positive entry price/);
+  }
+  const nodes = new Map();
+  function node() {
+    return {
+      value: '', valueAsNumber: NaN, validity: { badInput: false }, hidden: false,
+      removeAttribute(k) { delete this[k]; },
+      textContent: '', children: [], listeners: {},
+      addEventListener(event, cb) { this.listeners[event] = cb; },
+      append(...items) { this.children.push(...items); },
+      replaceChildren(...items) { this.children = items; }
+    };
+  }
+  const get = id => { if (!nodes.has(id)) nodes.set(id, node()); return nodes.get(id); };
+  function set(id, value, badInput = false) {
+    Object.assign(get(id), { value, valueAsNumber: value === '' ? NaN : Number(value), validity: { badInput } });
+  }
+  set('swingHigh', '120'); set('swingLow', '100');
+  set('trendDirection', 'up'); set('pricePrecision', '4'); set('entryPrice', '110');
+  const document = { getElementById: id => id === 'customPullback' || id === 'customPullbackResult' ? null : get(id), createElement: node };
+  const source = fs.readFileSync(path.join(__dirname, '../assets/js/fibonacci-calculator.js'), 'utf8');
+  require('node:vm').runInNewContext(source, { document });
+  const change = (id, value, badInput = false) => { set(id, value, badInput); get(id).listeners.input(); };
+  assert.equal(get('fibPlanTable').hidden, false, 'blank stop uses swing start');
+  change('stopPrice', '', true);
+  assert.equal(get('fibPlanTable').hidden, true, 'invalid stop must not silently use swing start');
+  assert.match(get('fibPlanError').textContent, /positive stop price/);
+  change('stopPrice', '105');
+  assert.equal(get('fibPlanTable').hidden, false, 'valid stop recovers');
+  assert.equal(get('fibPlanError').hidden, true);
+  change('entryPrice', '', true);
+  assert.equal(get('fibError').hidden, false, 'invalid entry must not be treated as omitted');
+  assert.equal(get('fibPlan').hidden, true);
+  assert.equal(get('fibLevels').children.length, 0);
+  change('entryPrice', '');
+  assert.equal(get('fibError').hidden, true, 'genuinely blank entry is allowed');
+  assert.equal(get('fibPlan').hidden, true);
+  assert.equal(get('fibLevels').children.length, 8);
+  change('entryPrice', '110');
+  assert.equal(get('fibPlan').hidden, false);
+  assert.equal(get('fibPlanTable').hidden, false);
+}
+console.log('Fibonacci optional number input and entry plan validation: ok');
+
+
+// Custom pullback is a preview until the user explicitly applies the displayed price.
+{
+  const nodes = new Map();
+  function node() {
+    return {
+      value: '', get valueAsNumber() { return this.value === '' ? NaN : Number(this.value); },
+      validity: { badInput: false }, disabled: false, hidden: false, textContent: '', children: [], listeners: {}, attrs: {},
+      setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; delete this[k]; },
+      addEventListener(event, cb) { this.listeners[event] = cb; },
+      append(...items) { this.children.push(...items); }, replaceChildren(...items) { this.children = items; }
+    };
+  }
+  const get = id => { if (!nodes.has(id)) nodes.set(id, node()); return nodes.get(id); };
+  const set = (id, value) => { get(id).value = value; };
+  for (const [id, value] of Object.entries({ swingHigh: '120', swingLow: '100', trendDirection: 'up', pricePrecision: '2', entryPrice: '110', stopPrice: '101' })) set(id, value);
+  const document = { getElementById: get, createElement: node };
+  const source = fs.readFileSync(path.join(__dirname, '../assets/js/fibonacci-calculator.js'), 'utf8');
+  require('node:vm').runInNewContext(source, { document });
+  const button = get('useCustomEntry');
+  const change = (id, value, event = 'input') => { set(id, value); get(id).listeners[event](); };
+  const click = () => button.listeners.click();
+  assert.equal(button.disabled, true);
+  change('customPullback', '70.5');
+  assert.equal(button.disabled, false);
+  assert.equal(get('entryPrice').value, '110', 'preview must not replace an existing entry');
+  click();
+  assert.equal(get('entryPrice').value, '105.90');
+  assert.equal(get('stopPrice').value, '101');
+  assert.equal(get('fibPlanTable').hidden, false);
+  assert.match(get('customPullbackResult').textContent, /Entry price updated/);
+  change('trendDirection', 'down', 'change');
+  assert.equal(get('entryPrice').value, '105.90', 'direction change must not reapply entry');
+  change('stopPrice', '119');
+  click();
+  assert.equal(get('entryPrice').value, '114.10');
+  assert.equal(get('stopPrice').value, '119');
+  assert.equal(get('fibPlanTable').hidden, false);
+  change('pricePrecision', '3', 'change');
+  click();
+  assert.equal(get('entryPrice').value, '114.100');
+  for (const value of ['', '101', '-1', '70.1234']) {
+    change('customPullback', value);
+    assert.equal(button.disabled, true);
+    click(); // even a synthetic click must not apply invalid or empty input
+    assert.equal(get('entryPrice').value, '114.100');
+  }
+  get('customPullback').validity.badInput = true;
+  change('customPullback', '');
+  assert.equal(button.disabled, true);
+  get('customPullback').validity.badInput = false;
+  change('customPullback', '50');
+  change('swingHigh', '90');
+  assert.equal(button.disabled, true);
+  change('swingLow', '0.0001');
+  change('swingHigh', '0.0002');
+  change('pricePrecision', '2', 'change');
+  assert.equal(button.disabled, true, 'do not apply a displayed zero');
+  assert.match(get('customPullbackResult').textContent, /Increase price precision/);
+  change('pricePrecision', '5', 'change');
+  assert.equal(button.disabled, false);
+  click();
+  assert.equal(get('entryPrice').value, '0.00015');
+  get('resetBtn').listeners.click();
+  assert.equal(button.disabled, true);
+  assert.equal(get('customPullback').value, '');
+  assert.equal(get('entryPrice').value, '1.1124');
+  assert.match(html, /<button\b[^>]*id="useCustomEntry"[^>]*type="button"[^>]*disabled>/);
+  assert.match(html, /#useCustomEntry:focus-visible/);
+}
+console.log('Fibonacci custom pullback to entry: preview, explicit application, precision, validation and reset passed.');
+
+
+// Export uses the current displayed levels, never the account or entry/stop data.
+{
+  const nodes = new Map();
+  const node = () => ({
+    value: '', get valueAsNumber() { return this.value === '' ? NaN : Number(this.value); },
+    validity: { badInput: false }, hidden: false, textContent: '', children: [], listeners: {},
+    addEventListener(event, cb) { this.listeners[event] = cb; },
+    append(...items) { this.children.push(...items); }, replaceChildren(...items) { this.children = items; },
+    removeAttribute(k) { delete this[k]; }, setAttribute(k, v) { this[k] = v; }
+  });
+  const get = id => { if (!nodes.has(id)) nodes.set(id, node()); return nodes.get(id); };
+  for (const [id, value] of Object.entries({ swingHigh: '120', swingLow: '100', trendDirection: 'up', pricePrecision: '2', entryPrice: '110', stopPrice: '101' })) get(id).value = value;
+  const document = { getElementById: get, createElement: node };
+  const source = fs.readFileSync(path.join(__dirname, '../assets/js/fibonacci-calculator.js'), 'utf8');
+  require('node:vm').runInNewContext(source, { document });
+  const link = get('fibLevelsExport');
+  const csv = () => decodeURIComponent(link.href.split(',')[1]).trim().split('\r\n');
+  const change = (id, value, event = 'input') => { get(id).value = value; get(id).listeners[event](); };
+  assert.match(html, /<a\b[^>]*id="fibLevelsExport"[^>]*download="fynx-fibonacci-levels.csv"[^>]*hidden>/);
+  assert.match(html, /#fibLevelsExport\[hidden\]\{display:none\}/);
+  assert.equal(link.hidden, false);
+  assert.equal(csv()[0], 'Type,Ratio (%),Price');
+  assert.equal(csv().length, 9);
+  assert.equal(csv()[1], 'Retracement,23.6,115.28');
+  assert.equal(csv()[8], 'Extension,200,140.00');
+  const initial = link.href;
+  change('stopPrice', '102');
+  assert.equal(link.href, initial, 'stop is not exported');
+  change('entryPrice', '111');
+  assert.equal(link.href, initial, 'entry is not exported');
+  change('trendDirection', 'down', 'change');
+  assert.equal(csv()[1], 'Retracement,23.6,104.72');
+  assert.equal(csv()[8], 'Extension,200,80.00');
+  change('pricePrecision', '3', 'change');
+  assert.equal(csv()[8], 'Extension,200,80.000');
+  change('swingHigh', '90');
+  assert.equal(link.hidden, true);
+  assert.equal(link.href, undefined, 'invalid input must remove stale download');
+  change('swingHigh', '130');
+  assert.equal(link.hidden, false);
+  assert.equal(csv()[8], 'Extension,200,70.000');
+  get('resetBtn').listeners.click();
+  assert.equal(csv()[8], 'Extension,200,1.1400');
+}
+console.log('Fibonacci CSV: displayed prices, precision, privacy, invalidation and reset passed.');

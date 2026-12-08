@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'tools/options.html'
+      - 'assets/js/options-profit-target.js'
+      - 'scripts/test-options-profit-target.cjs'
       - 'scripts/test-options-result-freshness.cjs'
       - '.github/workflows/options-result-freshness.yml'
   workflow_dispatch:
@@ -21,6 +23,6 @@ jobs:
         with:
           node-version: '22'
       - name: JavaScript syntax
-        run: node --check scripts/test-options-result-freshness.cjs
+        run: node --check scripts/test-options-result-freshness.cjs && node --check assets/js/options-profit-target.js
       - name: Options controller behavioral regressions
-        run: node --test scripts/test-options-result-freshness.cjs
+        run: node --test scripts/test-options-result-freshness.cjs scripts/test-options-profit-target.cjs

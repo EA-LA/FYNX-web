@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261011-discovery"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
@@ -118,7 +118,21 @@
     @media(max-width:420px){.be-moves th,.be-moves td{padding:.45rem .25rem;font-size:.85rem}.be-moves{padding:.6rem}}
     .be-moves th{font-size:.78rem;font-weight:600;color:var(--muted)}
     .be-moves .be-row td{font-weight:700}
+    .be-moves tbody th{font-size:inherit;font-weight:400;color:inherit;text-align:left;white-space:nowrap}
+    .be-moves .be-row th{font-weight:700}
+    #beSpreads thead th{white-space:normal}
+    @media(max-width:430px){#beSpreads th:nth-child(5),#beSpreads td:nth-child(5){display:none}}
+    @media(max-width:360px){#beSpreads th,#beSpreads td{padding-left:.18rem;padding-right:.18rem}}
     .be-note{margin-top:.5rem;font-size:.8rem;line-height:1.45;color:var(--muted)}
+    .be-custom-exit{margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--panel-border);min-width:0}
+    .be-custom-exit label{display:block;font-weight:600}
+    .be-custom-exit input{min-width:0;min-height:44px;font:inherit}
+    #customExitResult{margin-top:.5rem;line-height:1.5;overflow-wrap:anywhere;color:var(--text)}
+    @media(max-width:420px){
+      main,.hero{padding-inline:clamp(12px,4vw,20px)}
+      .panel-grid>.panel{padding-inline:clamp(10px,3vw,16px)}
+      .be-moves{padding-inline:clamp(8px,2.5vw,12px)}
+    }
     @media(max-width:800px){
       .panel-grid{grid-template-columns:1fr}
     }
@@ -126,33 +140,53 @@
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-<title>Trading Break-Even Price Calculator | FYNX</title>
-<meta name="description" content="Calculate a trade's estimated break-even price using position size, fees and spread assumptions.">
-<meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
+
 <link rel="stylesheet" href="/assets/css/api-calculator-pilot.css">
 <style>.scenario-link-status{margin:10px 0 0;font-size:13px;line-height:1.5;color:inherit;opacity:.85}.scenario-link-status:empty{display:none}.scenario-link-box{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:16px;padding:10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit}</style>
 <script src="/assets/js/scenario-link.js?v=20261111-scenario-privacy-4" defer></script>
-<link rel="canonical" href="https://www.fynxfinanceworld.com/tools/breakeven.html">
-<meta property="og:title" content="Trading Break-Even Price Calculator | FYNX">
-<meta property="og:description" content="Calculate a trade&#39;s estimated break-even price using position size, fees and spread assumptions.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/tools/breakeven.html">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-resources.png">
-<meta property="og:image:alt" content="FYNX trading calculators, finance lessons and market research">
-<meta name="twitter:card" content="summary_large_image">
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script><!-- discovery-assets:end -->
-<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore.html?category=Tools"},{"@type":"ListItem","position":3,"name":"Trading Break-Even Price Calculator","item":"https://www.fynxfinanceworld.com/tools/breakeven.html"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/breakeven.html#webpage","url":"https://www.fynxfinanceworld.com/tools/breakeven.html","name":"Trading Break-Even Price Calculator | FYNX","description":"Calculate a trade's estimated break-even price using position size, fees and spread assumptions.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/breakeven.html#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/breakeven.html#tool","url":"https://www.fynxfinanceworld.com/tools/breakeven.html","name":"Trading Break-Even Price Calculator","description":"Calculate a trade's estimated break-even price using position size, fees and spread assumptions.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
+
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore?category=Tools"},{"@type":"ListItem","position":3,"name":"Trading Break-Even Price Calculator","item":"https://www.fynxfinanceworld.com/tools/breakeven"}]}</script><!-- discovery-schema:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/breakeven#webpage","url":"https://www.fynxfinanceworld.com/tools/breakeven","name":"FYNX Finance World | Trading Break-Even Price Calculator","description":"Calculate a trade's estimated break-even price using position size, fees and spread assumptions.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/breakeven#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/breakeven#tool","url":"https://www.fynxfinanceworld.com/tools/breakeven","name":"Trading Break-Even Price Calculator","description":"Calculate a trade's estimated break-even price using position size, fees and spread assumptions.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
 <!-- FYNX ADSENSE VERIFICATION START -->
 <script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
      crossorigin="anonymous"></script>
 <!-- FYNX ADSENSE VERIFICATION END -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Trading Break-Even Price Calculator</title>
+<meta name="description" content="Calculate a trade&#39;s estimated break-even price using position size, fees and spread assumptions.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/tools/breakeven">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Trading Break-Even Price Calculator">
+<meta property="og:description" content="Calculate a trade&#39;s estimated break-even price using position size, fees and spread assumptions.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/tools/breakeven">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Trading Break-Even Price Calculator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Trading Break-Even Price Calculator">
+<meta name="twitter:description" content="Calculate a trade&#39;s estimated break-even price using position size, fees and spread assumptions.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/tools/breakeven">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Trading Break-Even Price Calculator">
+<!-- site-metadata:end -->
 </head>
 <body data-fynx-layout="standalone" data-fynx-section="TOOLS">
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <header>
   <div class="nav">
     <div><i class="fas fa-chart-line"></i> FYNX Tools</div>
@@ -160,7 +194,7 @@
 </header>
 
 <main>
-<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore.html?category=Tools">Tools</a></nav><div><a href="/explore.html">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
+<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Tools">Tools</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <section class="hero">
     <h1>Break Even Calculator</h1>
     <p>Calculate the exact price where your trade becomes profitable after fees, spread, and position size.</p>
@@ -191,7 +225,7 @@
 
         <label for="pipValue">Pip value per 1 lot ($)</label>
         <input id="pipValue" aria-label="Pip value per 1 lot in dollars" type="number" value="10" min="0" step="any">
-        <div class="be-hint">$10 for pairs quoted in USD (EURUSD, GBPUSD). For USDJPY it is 1,000 ÷ price (about $6.67 at 150.00). The <a href="/tools/pip.html">Pip calculator</a> works it out for other pairs.</div>
+        <div class="be-hint">$10 for pairs quoted in USD (EURUSD, GBPUSD). For USDJPY it is 1,000 ÷ price (about $6.67 at 150.00). The <a href="/tools/pip">Pip calculator</a> works it out for other pairs.</div>
 
         <label>Spread (pips)</label>
         <input id="spread" aria-label="Spread in pips" type="number" value="1">
@@ -236,20 +270,46 @@
             </table>
           </div>
           <div class="be-note">Example moves from your entry, not forecasts. Net = pips moved × pip value × lots − spread − commission. Swaps and slippage are not included.</div>
+          <div class="be-custom-exit">
+            <label for="targetProfit">Target net profit ($)</label>
+            <input id="targetProfit" type="number" inputmode="decimal" min="0" step="any" autocomplete="off" placeholder="e.g. 100" aria-describedby="targetProfitHelp">
+            <p class="be-note" id="targetProfitHelp">Optional hypothetical target after the modeled spread and commission. The exit price is approximate and rounded to the displayed precision; not an executable quote or part of the shared scenario link.</p>
+            <p id="targetProfitResult" role="status" aria-live="polite" aria-atomic="true">Enter a profit target to estimate the required exit price.</p>
+          </div>
+          <div class="be-custom-exit">
+            <label for="customExit">Test your own exit price</label>
+            <input id="customExit" type="number" inputmode="decimal" min="0" step="any" autocomplete="off" placeholder="e.g. 1.10200" aria-describedby="customExitHelp">
+            <p class="be-note" id="customExitHelp">Optional hypothetical exit, using the calculated trade and the same spread and commission. Not a live quote or part of the shared scenario link.</p>
+            <p id="customExitResult" role="status" aria-live="polite" aria-atomic="true">Enter an exit price to estimate your net result.</p>
+          </div>
+        </div>
+        <div id="beSpreads" class="be-moves" hidden>
+          <h4>Same trade, other spreads</h4>
+          <div class="be-table-wrap">
+            <table>
+              <thead><tr><th scope="col">Spread (pips)</th><th scope="col">Pips needed</th><th scope="col">Break-even</th><th scope="col">Cost</th><th scope="col">vs yours</th></tr></thead>
+              <tbody id="beSpreadsBody"></tbody>
+            </table>
+          </div>
+          <div class="be-note">Spreads often widen around news releases, the daily rollover and quiet hours. Check your broker’s typical and peak spread for this pair. Same entry, lots and commission; example spreads, not quotes.</div>
         </div>
 
       </div>
 
     </div>
   </section>
-<section class="fynx-api-check" aria-label="Optional Risk API verification"><h2>Check this calculation with FYNX Risk API</h2><p>Uses this calculator’s USD-quoted Forex model: 100,000 units per lot and 0.0001 pip size. Position commission is converted to per-lot commission, rounded to 12 decimals.</p><p>Optional: one successful request uses your free test allowance. Your inputs are sent to your FYNX developer workspace only when you select Check. No trade is placed.</p><button id="api-check" type="button">Check with FYNX Risk API</button> <a href="/api/workspace.html">Developer sign in</a><p id="api-check-result" role="status" aria-live="polite"></p></section>
+<section class="fynx-api-check" aria-label="Optional Risk API verification"><h2>Check this calculation with FYNX Risk API</h2><p>Uses this calculator’s USD-quoted Forex model: 100,000 units per lot and 0.0001 pip size. Position commission is converted to per-lot commission, rounded to 12 decimals.</p><p>Optional: one successful request uses your free test allowance. Your inputs are sent to your FYNX developer workspace only when you select Check. No trade is placed.</p><button id="api-check" type="button">Check with FYNX Risk API</button> <a href="/api/workspace">Developer sign in</a><p id="api-check-result" role="status" aria-live="polite"></p></section>
 <!-- tool-guide:start --><section class="tool-explainer" aria-labelledby="tool-guide-title"><div class="discovery-kicker">HOW TO USE THIS TOOL</div><h2 id="tool-guide-title">Account for the costs of entering and exiting</h2><div class="tool-explainer-grid"><div><h3>Start with your inputs</h3><p>Enter the direction, entry, lot size, spread and commission. Choose a 0.01 pip size for JPY pairs and enter the pip value per lot for your pair ($10 for pairs quoted in USD). The table under the result shows the net result after costs for example moves.</p><h3>The calculation or concept</h3><p>Break-even is the exit price where net proceeds equal the entry cost plus modeled trading costs.</p></div><div class="tool-example"><h3>Worked example</h3><p>Buying 1 lot of EURUSD at 1.10000 with a 1-pip spread and $7 round-trip commission costs $17, or 1.7 pips at $10 a pip, so the trade breaks even at 1.10017. A 10-pip move in your favour then nets $83.</p><small>Hypothetical example, not a current quote.</small></div></div><details><summary>Assumptions and limitations</summary><p>Borrow charges, funding, tax and changing spreads may be outside the model. A displayed break-even level only includes the costs you enter.</p></details></section><!-- tool-guide:end -->
-<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/stock.html"><strong>Stock Position Sizing Calculator</strong><span>Calculate a stock trade&#39;s position size and risk from account size, risk percentage, entry price and stop price.</span></a><a href="/tools/crypto.html"><strong>Crypto Position Size &amp; Profit Calculator</strong><span>Estimate crypto position size, trading costs, exit value, profit or loss and break-even price using your own assumptions.</span></a><a href="/tools/risk-reward.html"><strong>Risk-to-Reward Ratio Calculator</strong><span>Compare potential trade risk and reward using entry, stop-loss and target prices before planning a position.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/stock"><strong>Stock Position Sizing Calculator</strong><span>Calculate a stock trade&#39;s position size and risk from account size, risk percentage, entry price and stop price.</span></a><a href="/tools/crypto"><strong>Crypto Position Size &amp; Profit Calculator</strong><span>Estimate crypto position size, trading costs, exit value, profit or loss and break-even price using your own assumptions.</span></a><a href="/tools/risk-reward"><strong>Risk-to-Reward Ratio Calculator</strong><span>Compare potential trade risk and reward using entry, stop-loss and target prices before planning a position.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </main>
 
 <script src="/assets/vendor/decimal.js"></script>
+<script src="/assets/js/breakeven-spreads.js?v=20261205-spread-precision" defer></script>
 <script>
 function clearResults(message = "Inputs changed. Calculate again."){
+  customExitPlan = null;
+  document.getElementById("targetProfitResult").textContent = "Enter a profit target to estimate the required exit price.";
+  document.getElementById("customExitResult").textContent = "Enter an exit price to estimate your net result.";
   for(const id of ["be", "cost", "pips"]){
     document.getElementById(id).textContent = "—";
   }
@@ -265,6 +325,72 @@ function moneyText(v){
   return sign + "$" + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
+let customExitPlan = null;
+
+function renderCustomExit(){
+  const field = document.getElementById("customExit");
+  const result = document.getElementById("customExitResult");
+  if(!customExitPlan || (!field.value && !field.validity.badInput)){
+    result.textContent = "Enter an exit price to estimate your net result.";
+    return;
+  }
+  const exit = Number(field.value);
+  if(field.validity.badInput || !Number.isFinite(exit) || exit <= 0){
+    result.textContent = "Enter a positive, finite exit price.";
+    return;
+  }
+  const {type, entry, pipSize, pipValue, totalCost} = customExitPlan;
+  const moved = (exit - entry) / pipSize * (type === "buy" ? 1 : -1);
+  const net = moved * pipValue - totalCost;
+  if(!Number.isFinite(moved) || !Number.isFinite(net)){
+    result.textContent = "This exit is outside the supported calculation range.";
+    return;
+  }
+  const rounded = Math.abs(net) <= Number.MAX_VALUE / 100 ? Math.round(net * 100) / 100 : net;
+  const sign = rounded < 0 ? "−" : rounded > 0 ? "+" : "";
+  const amount = Math.abs(rounded).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+  result.textContent = "Net result after costs: " + sign + "$" + amount + " (" + (rounded > 0 ? "profit" : rounded < 0 ? "loss" : "break-even at cent precision") + ").";
+  const absoluteMove = Math.abs(moved);
+  const formattedMove = absoluteMove < 0.01 ? "less than 0.01" : absoluteMove.toLocaleString("en-US", {maximumFractionDigits: 2});
+  const moveText = moved === 0 ? "0 pips (unchanged)" :
+    formattedMove + (formattedMove === "1" ? " pip " : " pips ") +
+    (moved > 0 ? "in your favor" : "against your trade");
+  result.textContent += " Price move: " + moveText + ".";
+}
+
+document.getElementById("customExit").addEventListener("input", renderCustomExit);
+
+function renderTargetProfit(){
+  const field = document.getElementById("targetProfit");
+  const result = document.getElementById("targetProfitResult");
+  if(!customExitPlan || (!field.value && !field.validity.badInput)){
+    result.textContent = "Enter a profit target to estimate the required exit price.";
+    return;
+  }
+  const target = Number(field.value);
+  if(field.validity.badInput || !Number.isFinite(target) || target <= 0){
+    result.textContent = "Enter a positive, finite profit target.";
+    return;
+  }
+  const {type, entry, pipSize, pipValue, totalCost} = customExitPlan;
+  const pips = (target + totalCost) / pipValue;
+  const exit = entry + (type === "buy" ? 1 : -1) * pips * pipSize;
+  if(!Number.isFinite(pips) || !Number.isFinite(exit) || pips <= 0){
+    result.textContent = "This target is outside the supported calculation range.";
+    return;
+  }
+  const digits = pipSize === 0.01 ? 3 : 5;
+  const roundedExit = exit.toFixed(digits);
+  if(exit <= 0 || Number(roundedExit) <= 0){
+    result.textContent = "This target requires an exit at or below the supported positive price range.";
+    return;
+  }
+  const move = pips < 0.0001 ? "less than 0.0001" : pips.toLocaleString("en-US", {maximumFractionDigits:4});
+  result.textContent = "Approximate exit price: " + roundedExit + " (" + move + " favorable pips from entry).";
+}
+
+document.getElementById("targetProfit").addEventListener("input", renderTargetProfit);
+
 function renderMoves(type, entry, pipSize, pipValue, totalCost, pipsNeeded, digits){
   const body = document.getElementById("beMovesBody");
   body.textContent = "";
@@ -277,16 +403,22 @@ function renderMoves(type, entry, pipSize, pipValue, totalCost, pipsNeeded, digi
     const net = r.be ? 0 : r.pips * pipValue - totalCost;
     const tr = document.createElement("tr");
     if(r.be) tr.className = "be-row";
-    const cells = [r.label, exit > 0 ? exit.toFixed(digits) : "below 0", r.be ? "$0.00" : moneyText(Math.round(net * 100) / 100)];
+    const validExit = Number.isFinite(exit) && exit > 0;
+    const roundedNet = Math.abs(net) <= Number.MAX_VALUE / 100 ? Math.round(net * 100) / 100 : net;
+    const validNet = validExit && Number.isFinite(net);
+    const cells = [r.label, validExit ? exit.toFixed(digits) : Number.isFinite(exit) ? "below 0" : "out of range", validNet ? (r.be ? "$0.00" : moneyText(roundedNet)) : "—"];
     cells.forEach((text, i) => {
       const td = document.createElement("td");
       td.textContent = text;
-      if(i === 2 && !r.be) td.className = net >= 0 ? "good" : "bad";
+      if(i === 2 && !r.be && validNet) td.className = net >= 0 ? "good" : "bad";
       tr.appendChild(td);
     });
     body.appendChild(tr);
   }
   document.getElementById("beMoves").hidden = false;
+  customExitPlan = {type, entry, pipSize, pipValue, totalCost};
+  renderCustomExit();
+  renderTargetProfit();
 }
 
 for(const id of ["type", "entry", "lot", "spread", "commission", "pipSize", "pipValue"]){
@@ -331,6 +463,10 @@ function calc(){
     bePrice = entry - (pipsNeeded * pipSize);
   }
 
+  if(pipValue <= 0 || ![pipValue, totalCost, pipsNeeded, bePrice].every(Number.isFinite)){
+    clearResults("Trade inputs are outside the supported calculation range. Reduce extreme values and try again.");
+    return;
+  }
   if(bePrice <= 0){ clearResults("Calculated break-even price must be positive. Review the short setup costs."); return; }
   document.getElementById("be").innerText = bePrice.toFixed(digits);
   document.getElementById("cost").innerText = "$" + totalCost.toFixed(2);
@@ -358,6 +494,8 @@ function resetCalc(){
   document.getElementById("pipSize").value = "0.0001";
   document.getElementById("pipValue").value = "10";
 
+  document.getElementById("customExit").value = "";
+  document.getElementById("targetProfit").value = "";
   clearResults("Inputs reset. Calculate to update results.");
 }
 
@@ -373,7 +511,7 @@ if(['entry','lot','pipValue'].some(id=>!(Number(value(id))>0))||['spread','commi
 </script>
 
 
-<script type="module" src="/assets/js/api-calculator-pilot.js"></script>
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<script type="module" src="/assets/js/api-calculator-pilot.js?v=20261206-clean-urls-1"></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

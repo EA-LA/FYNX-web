@@ -2,7 +2,9 @@
 // scoring events stay limited, and malformed rows are dropped.
 const assert = require('assert');
 const {parseCalendar, publicRows} = require('./refresh-public-research.cjs');
-const now = new Date(), sunday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - now.getUTCDay(), 12));
+// Use a fixed UTC Sunday that is still Saturday in New York. Deriving fixture dates
+// from the UTC day would select the following week and fail around this boundary.
+const now = new Date('2026-11-29T02:00:00Z'), sunday = new Date('2026-11-22T12:00:00Z');
 const at = h => new Date(sunday.getTime() + h * 3600000).toISOString();
 const rows = [
   {title: 'CPI m/m', country: 'USD', date: at(30), impact: 'High', forecast: '0.3%', previous: '0.2%'},
@@ -17,6 +19,8 @@ assert.deepEqual(all.map(r => [r.currency, r.impact]), [['JPY', 'holiday'], ['AU
 assert.equal(all.find(r => r.currency === 'USD').forecast, '0.3%'); assert.equal(all.find(r => r.currency === 'AUD').previous, null);
 assert.ok(all.every(r => /^[0-9a-f]{64}$/.test(r.id)));
 const cal = parseCalendar(rows.filter(r => r.title && r.date !== 'soon'), now.toISOString());
+assert.equal(cal.from, '2026-11-22', 'UTC Sunday before New York midnight still belongs to the preceding week');
+assert.throws(() => parseCalendar(rows.filter(r => r.title && r.date !== 'soon'), '2026-11-29T05:00:00Z'), /does not cover the current week/, 'old rows are rejected once the New York week actually changes');
 assert.equal(cal.all.length, 4, 'public list has every country and importance');
 assert.ok(cal.events.every(e => ['high', 'medium'].includes(e.impact)), 'scoring list stays high/medium');
 const reported = publicRows([{...rows[0], actual: 0, unit: '%', reference: 'October', revised: '0.1%'}])[0];

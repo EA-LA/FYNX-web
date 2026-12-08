@@ -95,6 +95,7 @@ function harness(t, options = {}) {
   }
   if (options.terminal) doc.body.setAttribute('data-fynx-terminal','');
   if (options.media) win.eval(fs.readFileSync(path.join(root,'assets/js/newsroom-media.js'),'utf8'));
+  if (options.tv) { win.localStorage.setItem('fynx_tv_videos_v2', JSON.stringify({savedAt:new Date().toISOString(),data:{items:Array.from({length:12},(_,i)=>({id:('vid'+String(i).padStart(8,'0')).slice(0,11),title:'Video '+i,publisher:'CNBC',show:'CNBC Television',publishedAt:new Date().toISOString()}))}})); win.fetch = () => new Promise(() => {}); win.eval(fs.readFileSync(path.join(root,'assets/js/fynx-tv.js'),'utf8')); }
   if (!options.missingData) win.FYNXMarketIntelligenceData = D;
   if (!options.missingMembership) win.FYNXNewsMembership = { saveResearch: item => calls.saved.push(item), openPlans: () => calls.plans++ };
   win.FYNXNewsReaderData = {
@@ -125,7 +126,7 @@ test('source libraries and institutions render synchronously while both public f
   assert.equal(h.query('[data-news-intelligence]').dataset.newsReady, 'true');
   assert.equal(h.all('.fn-media-card').length, 2);
   assert.equal(h.all('.fn-institution').length, 6);
-  assert.equal(h.all('.fn-release-sources a').length, 3);
+  assert.equal(h.all('.fn-release-sources .fn-release-source').length, 3);
   assert.equal(h.calls.headlines.length, 1); assert.equal(h.calls.releases.length, 1);
   assert.equal(h.calls.headlines[0].timeoutMs, 6500); assert.equal(h.calls.releases[0].timeoutMs, 6500);
   assert.equal(h.calls.network, 0); assert.equal(h.calls.saved.length, 0); assert.equal(h.calls.plans, 0);
@@ -144,12 +145,11 @@ test('headlines show original source/date and search source names or titles with
   h.input('[data-news-search]', ''); assert.equal(h.all('.fn-story').length, 3); assert.equal(h.calls.headlines.length, 1);
 });
 
-test('headline pagination adds ten rows and searching resets the visible limit', async t => {
+test('headline pagination starts with twenty rows and adds ten and searching resets the visible limit', async t => {
   const h = harness(t, { headlines: () => Promise.resolve(result(Array.from({ length: 23 }, (_, i) => story(String(i))))) }); await tick();
-  assert.equal(h.all('.fn-story').length, 10); assert.equal(h.query('[data-news-more]').hidden, false);
-  h.click('[data-news-more]'); assert.equal(h.all('.fn-story').length, 20);
-  h.click('[data-news-more]'); assert.equal(h.all('.fn-story').length, 23); assert.equal(h.query('[data-news-more]').hidden, true);
-  h.input('[data-news-search]', 'Market story'); assert.equal(h.all('.fn-story').length, 10);
+  assert.equal(h.all('.fn-story').length, 20); assert.equal(h.query('[data-news-more]').hidden, false);
+    h.click('[data-news-more]'); assert.equal(h.all('.fn-story').length, 23); assert.equal(h.query('[data-news-more]').hidden, true);
+  h.input('[data-news-search]', 'Market story'); assert.equal(h.all('.fn-story').length, 20);
 });
 
 test('top-story order survives rendering and each story opens its own internal reader', async t => {
@@ -212,7 +212,7 @@ test('media category, publisher and topic filters combine and can recover from a
 test('region controls filter institutions and dated releases together, including Japan fallback', async t => {
   const h = harness(t); await tick();
   assert.equal(h.all('.fn-release').length, 3);
-  h.click('[data-region="us"]'); assert.equal(h.all('.fn-institution').length, 3); assert.equal(h.all('.fn-release').length, 2); assert.equal(h.all('.fn-release-sources a').length, 2);
+  h.click('[data-region="us"]'); assert.equal(h.all('.fn-institution').length, 3); assert.equal(h.all('.fn-release').length, 2); assert.equal(h.all('.fn-release-sources .fn-release-source').length, 2);
   h.click('[data-region="europe"]'); assert.equal(h.all('.fn-institution').length, 2); assert.equal(h.all('.fn-release').length, 1); assert.match(h.query('.fn-release').textContent, /Euro area policy/);
   h.click('[data-region="japan"]'); assert.equal(h.all('.fn-institution').length, 1); assert.match(h.query('.fn-institution').textContent, /Bank of Japan/); assert.equal(h.all('.fn-release').length, 0);
   assert.match(h.query('[data-release-list]').textContent, /Japan’s official policy calendar/);
@@ -373,8 +373,8 @@ test('regional publisher filters and official source links rebuild without retai
   h.input('[data-media-publisher]','cnbc');assert.match(h.query('.fn-media-card').textContent,/CNBC/);
   h.win.FynxEdition.set('uk');await tick();
   assert.equal(h.query('[data-media-publisher]').value,'all');assert.doesNotMatch(h.query('[data-media-grid]').textContent,/CNBC/);assert.match(h.query('.fn-media-edition').textContent,/UK edition · Global publisher libraries/);
-  assert.deepEqual(h.all('.fn-institution h3').map(el=>el.textContent),['Bank of England']);assert.deepEqual(h.all('.fn-release-sources a').map(el=>el.textContent),['Bank of England ↗︎']);
-  h.click('[data-region="us"]');assert.equal(h.all('.fn-release-sources a').length,0);assert.equal(h.all('.fn-institution').length,0);
+  assert.deepEqual(h.all('.fn-institution h3').map(el=>el.textContent),['Bank of England']);assert.deepEqual(h.all('.fn-release-sources .fn-release-source').map(el=>el.textContent),['Bank of England']);
+  h.click('[data-region="us"]');assert.equal(h.all('.fn-release-sources .fn-release-source').length,0);assert.equal(h.all('.fn-institution').length,0);
   h.win.FynxEdition.set('canada');await tick();assert.match(h.query('.fn-terminal-sources').textContent,/Bank of Canada/);assert.match(h.query('.fn-institution').textContent,/Bank of Canada/);assert.equal(h.query('[data-region="all"]').getAttribute('aria-pressed'),'true');
 });
 
@@ -454,4 +454,16 @@ test('unsafe and noncommercial source images fall back to labeled context rather
   const item={...story('bad-image'),image:{url:'javascript:alert(1)',sourceURL:'https://publisher.example/story',credit:'<img onerror=alert(2)>',license:'CC BY-NC 4.0',licenseURL:'https://creativecommons.org/licenses/by-nc/4.0/'}};
   const h=harness(t,{media:true,headlines:()=>Promise.resolve(result([item]))});await tick();
   assert.equal(h.all('.fn-source-image').length,0);assert.equal(h.all('.newsroom-context-image').length,1);assert.equal(h.all('[onerror]').length,0);assert.match(h.query('.fn-lead-image figcaption').textContent,/Context:/);
+});
+
+test('with FYNX TV running, media plays in FYNX: no publisher directory cards, no off-site links, and more videos on demand', t => {
+  const h = harness(t, {tv: true});
+  assert.equal(h.all('.fn-media-card').length, 0, 'publisher library cards are not shown');
+  assert.equal(h.all('[data-media-grid] .ftv-card').length, 9, 'a full 3 x 3 grid of videos');
+  assert.equal(h.all('[data-media-grid] a[href^="http"]').length, 0, 'nothing in the media grid sends visitors away');
+  h.click('[data-media-more]');
+  assert.equal(h.all('[data-media-grid] .ftv-card').length, 12);
+  assert.equal(h.query('[data-media-more]'), null, 'the button goes away when every video is shown');
+  h.click('[data-media-category="live"]'); assert.equal(h.all('.fn-media-card').length, 0);
+  h.click('[data-media-category="podcasts"]'); assert.equal(h.all('.fn-media-card').length, 0);
 });

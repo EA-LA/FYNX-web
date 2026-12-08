@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261011-discovery"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
@@ -211,11 +211,11 @@
     }
     .tabs {
       position: sticky;
-      top: 71px;
+      top: 0;
       z-index: 999;
       background: rgba(0, 0, 0, .75);
       backdrop-filter: blur(16px);
-      border-bottom: 1px solid rgba(255, 255, 255, .1);
+      border-bottom: 1px solid rgba(255, 255, 255, .10);
     }
     body:not(.dark-mode) .tabs{
       background: rgba(243, 243, 243, .82);
@@ -227,16 +227,8 @@
       padding: .75rem 1.25rem;
       display: flex;
       gap: .75rem;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .tabs-inner::-webkit-scrollbar { height: 6px; }
-    .tabs-inner::-webkit-scrollbar-thumb {
-      background: var(--border-strong, rgba(255, 255, 255, .18));
-      border-radius: 999px;
-    }
-    body:not(.dark-mode) .tabs-inner::-webkit-scrollbar-thumb{
-      background: rgba(0, 0, 0, .18);
+      flex-wrap: wrap;
+      overflow: visible;
     }
     .tab {
       display: inline-flex;
@@ -246,8 +238,17 @@
       font-weight: 700;
       padding: .62rem .95rem;
       border-radius: 999px;
-      white-space: nowrap;
-      flex-shrink: 0;
+      min-height: 44px;
+      min-width: 0;
+      max-width: 100%;
+      white-space: normal;
+      flex-shrink: 1;
+    }
+    .tab i { flex: none; }
+    .tab span { min-width: 0; overflow-wrap: anywhere; }
+    .tab:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -3px;
     }
     .tab.active {
       background: var(--surface-2, rgba(255, 255, 255, .08));
@@ -625,8 +626,18 @@
       .nav {
         padding: .85rem 1rem;
       }
-      .tabs {
-        top: 67px;
+      /* Keep all four destinations visible without a horizontal swipe,
+         and avoid a tall sticky strip when text is enlarged. */
+      .tabs { position: static; }
+      .tabs-inner {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .5rem;
+        padding: .75rem 1rem;
+      }
+      .tab {
+        justify-content: center;
+        padding: .62rem .5rem;
       }
       main {
         padding: 1.15rem 1rem 3rem;
@@ -654,30 +665,49 @@
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-<title>Stock, Crypto &amp; Forex Market Heatmaps | FYNX</title>
-<meta name="description" content="Compare relative strength and weakness across stock, crypto and forex markets with embedded market heatmaps.">
-<meta name="robots" content="index, follow, max-image-preview:large">
-<link rel="canonical" href="https://www.fynxfinanceworld.com/news/heatmap.html">
-<meta property="og:title" content="Stock, Crypto &amp; Forex Market Heatmaps | FYNX">
-<meta property="og:description" content="Compare relative strength and weakness across stock, crypto and forex markets with embedded market heatmaps.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/news/heatmap.html">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-resources.png">
-<meta property="og:image:alt" content="FYNX trading calculators, finance lessons and market research">
-<meta name="twitter:card" content="summary_large_image">
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script><!-- discovery-assets:end -->
-<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"News & events","item":"https://www.fynxfinanceworld.com/explore.html?category=News%20%26%20events"},{"@type":"ListItem","position":3,"name":"Stock, Crypto & Forex Market Heatmaps","item":"https://www.fynxfinanceworld.com/news/heatmap.html"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/news/heatmap.html#webpage","url":"https://www.fynxfinanceworld.com/news/heatmap.html","name":"Stock, Crypto & Forex Market Heatmaps | FYNX","description":"Compare relative strength and weakness across stock, crypto and forex markets with embedded market heatmaps.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
+
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"News & events","item":"https://www.fynxfinanceworld.com/explore?category=News%20%26%20events"},{"@type":"ListItem","position":3,"name":"Stock, Crypto & Forex Market Heatmaps","item":"https://www.fynxfinanceworld.com/news/heatmap"}]}</script><!-- discovery-schema:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/news/heatmap#webpage","url":"https://www.fynxfinanceworld.com/news/heatmap","name":"FYNX Finance World | Stock, Crypto & Forex Market Heatmaps","description":"Compare relative strength and weakness across stock, crypto and forex markets with embedded market heatmaps.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
 <!-- FYNX ADSENSE VERIFICATION START -->
 <script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
      crossorigin="anonymous"></script>
 <!-- FYNX ADSENSE VERIFICATION END -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Stock, Crypto &amp; Forex Market Heatmaps</title>
+<meta name="description" content="Compare relative strength and weakness across stock, crypto and forex markets with embedded market heatmaps.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/news/heatmap">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Stock, Crypto &amp; Forex Market Heatmaps">
+<meta property="og:description" content="Compare relative strength and weakness across stock, crypto and forex markets with embedded market heatmaps.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/news/heatmap">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-news.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-news.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Stock, Crypto &amp; Forex Market Heatmaps">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Stock, Crypto &amp; Forex Market Heatmaps">
+<meta name="twitter:description" content="Compare relative strength and weakness across stock, crypto and forex markets with embedded market heatmaps.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/news/heatmap">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-news.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Stock, Crypto &amp; Forex Market Heatmaps">
+<!-- site-metadata:end -->
 </head>
 <body data-fynx-layout="standalone" data-fynx-section="NEWS">
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <div class="animated-bg">
     <div class="grid-overlay"></div>
     <div class="gradient-orb orb-1"></div>
@@ -692,7 +722,7 @@
       </div>
 
       <div class="nav-right">
-        <a class="nav-btn" href="../index.html">
+        <a class="nav-btn" href="../">
           <i class="fas fa-house"></i>
           <span>Home</span>
         </a>
@@ -701,16 +731,16 @@
   </header>
 
   <div class="tabs">
-    <div class="tabs-inner">
-      <a class="tab" href="news.html"><i class="fas fa-newspaper"></i> News</a>
-      <a class="tab active" href="heatmap.html"><i class="fas fa-fire"></i> Heat Map</a>
-      <a class="tab" href="sentiment.html"><i class="fas fa-face-smile"></i> Sentiment</a>
-      <a class="tab" href="challenges.html"><i class="fas fa-trophy"></i> Challenges</a>
+    <div class="tabs-inner" role="navigation" aria-label="Market news sections">
+      <a class="tab" href="news"><i class="fas fa-newspaper" aria-hidden="true"></i><span>News</span></a>
+      <a class="tab active" href="heatmap" aria-current="page"><i class="fas fa-fire" aria-hidden="true"></i><span>Heat Map</span></a>
+      <a class="tab" href="sentiment"><i class="fas fa-face-smile" aria-hidden="true"></i><span>Sentiment</span></a>
+      <a class="tab" href="challenges"><i class="fas fa-trophy" aria-hidden="true"></i><span>Challenges</span></a>
     </div>
   </div>
 
   <main>
-<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore.html?category=News%20%26%20events">News &amp; events</a></nav><div><a href="/explore.html">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
+<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=News%20%26%20events">News &amp; events</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <section class="hero-card">
       <div>
         <div class="eyebrow">
@@ -756,11 +786,11 @@
     </section>
 
     <div class="controls">
-      <div class="toggle-group" id="viewButtons">
-        <button class="toggle-btn active" data-view="stocks">Stocks</button>
-        <button class="toggle-btn" data-view="crypto">Crypto</button>
-        <button class="toggle-btn" data-view="forex">Forex</button>
-        <button class="toggle-btn" data-view="etf">ETF</button>
+      <div class="toggle-group" id="viewButtons" role="group" aria-label="Heatmap market">
+        <button type="button" class="toggle-btn active" data-view="stocks" aria-pressed="true" aria-controls="stocksPanel">Stocks</button>
+        <button type="button" class="toggle-btn" data-view="crypto" aria-pressed="false" aria-controls="cryptoPanel">Crypto</button>
+        <button type="button" class="toggle-btn" data-view="forex" aria-pressed="false" aria-controls="forexPanel">Forex</button>
+        <button type="button" class="toggle-btn" data-view="etf" aria-pressed="false" aria-controls="etfPanel">ETF</button>
       </div>
 
       <div class="update-note">
@@ -925,8 +955,7 @@
         </div>
       </aside>
     </div>
-  <!-- discovery-network:start --><details class="network-help"><summary>Chart or live data unavailable?</summary><p>Some networks restrict embedded providers. You can still use <a href="/explore.html?category=Tools">local calculators</a>, read <a href="/learn.html">learning guides</a>, or open the <a href="/directory.html">lightweight directory</a>. For release times, check the <a href="https://www.bls.gov/schedule/">BLS</a> and <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">Federal Reserve</a> calendars. <a href="/accessibility.html">Connection help →</a></p></details><!-- discovery-network:end -->
-<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/news/sentiment.html"><strong>Bitcoin Fear &amp; Greed and Market Sentiment</strong><span>Track the dated daily Bitcoin Fear &amp; Greed index from Alternative.me and explore weekly CFTC positioning and market volatility.</span></a><a href="/calendar.html"><strong>Economic Calendar &amp; Market Event Tools</strong><span>Browse economic calendar tools, event reminders, market hours and holiday references to prepare for scheduled market events.</span></a><a href="/news/economics.html"><strong>Economics News &amp; Research</strong><span>Growth, inflation, jobs and central banks. Read the release, check the revision and keep the timeline in view.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/news/sentiment"><strong>Bitcoin Fear &amp; Greed and Market Sentiment</strong><span>Track the dated daily Bitcoin Fear &amp; Greed index from Alternative.me and explore weekly CFTC positioning and market volatility.</span></a><a href="/calendar"><strong>Economic Calendar &amp; Market Event Tools</strong><span>Browse economic calendar tools, event reminders, market hours and holiday references to prepare for scheduled market events.</span></a><a href="/news/economics"><strong>Economics News &amp; Research</strong><span>Growth, inflation, jobs and central banks. Read the release, check the revision and keep the timeline in view.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </main>
 
   <script>
@@ -972,13 +1001,20 @@
       themeStatus.textContent = getSiteTheme() === 'light' ? 'Light' : 'Dark';
     }
 
+    let activeView = 'stocks';
+    const renderedThemes = new Map();
+
     function setActiveView(view) {
+      if (!Object.prototype.hasOwnProperty.call(panels, view)) return;
+      activeView = view;
       Object.keys(panels).forEach(key => {
         panels[key].style.display = key === view ? 'block' : 'none';
       });
 
       document.querySelectorAll('#viewButtons .toggle-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.view === view);
+        const selected = btn.dataset.view === view;
+        btn.classList.toggle('active', selected);
+        btn.setAttribute('aria-pressed', String(selected));
       });
 
       const labelMap = {
@@ -989,6 +1025,7 @@
       };
 
       currentViewLabel.textContent = labelMap[view] || 'Stocks';
+      buildWidgets(view);
     }
 
     document.getElementById('viewButtons').addEventListener('click', (e) => {
@@ -1010,8 +1047,12 @@
       container.replaceChildren(frame);
     }
 
-    function buildWidgets() {
-      injectTradingViewWidget('tv-stock-heatmap', {
+    // Defer third-party embeds until their panel is actually visible. Reuse
+    // an already visited panel until its theme changes.
+    function buildWidgets(view) {
+      const theme = getTradingViewTheme();
+      if (renderedThemes.get(view) === theme) return;
+      if (view === 'stocks') injectTradingViewWidget('tv-stock-heatmap', {
         widgetName: 'stock-heatmap',
         payload: {
           "exchanges": [],
@@ -1030,7 +1071,7 @@
         }
       });
 
-      injectTradingViewWidget('tv-crypto-heatmap', {
+      else if (view === 'crypto') injectTradingViewWidget('tv-crypto-heatmap', {
         widgetName: 'crypto-coins-heatmap',
         payload: {
           "dataSource": "Crypto",
@@ -1047,7 +1088,7 @@
         }
       });
 
-      injectTradingViewWidget('tv-forex-cross', {
+      else if (view === 'forex') injectTradingViewWidget('tv-forex-cross', {
         widgetName: 'forex-cross-rates',
         payload: {
           "width": "100%",
@@ -1068,7 +1109,7 @@
         }
       });
 
-      injectTradingViewWidget('tv-etf-heatmap', {
+      else if (view === 'etf') injectTradingViewWidget('tv-etf-heatmap', {
         widgetName: 'etf-heatmap',
         payload: {
           "dataSource": "AllUSEtf",
@@ -1084,17 +1125,15 @@
           "height": "100%"
         }
       });
+      else return;
+      renderedThemes.set(view, theme);
     }
 
     let pendingRebuild;
-    let renderedTheme = getTradingViewTheme();
     function rebuildWidgets() {
       clearTimeout(pendingRebuild);
       pendingRebuild = setTimeout(() => {
-        const theme = getTradingViewTheme();
-        if (theme === renderedTheme) return;
-        renderedTheme = theme;
-        buildWidgets();
+        buildWidgets(activeView);
       }, 150);
     }
 
@@ -1110,10 +1149,9 @@
 
     updateThemeLabel();
     setActiveView('stocks');
-    buildWidgets();
   </script>
   <script src="../assets/js/tradingview-fit.js?v=20260922-fit2"></script>
 
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

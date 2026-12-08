@@ -41,8 +41,9 @@
     if (document.getElementById('fx-movers-style')) return;
     const st = document.createElement('style'); st.id = 'fx-movers-style';
     st.textContent = '.fx-movers{margin-top:18px;padding-top:16px;border-top:1px solid var(--terminal-line,rgba(127,127,127,.25))}'
-      + '.fx-movers-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.fx-movers-head h2{margin:0;font-size:15px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}'
+      + '.fx-movers-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px}.fx-movers-head h2{margin:0;font-size:15px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}'
       + '.fx-movers-head a{font-size:12px;text-decoration:none;color:inherit;opacity:.8}.fx-movers-head a:hover{opacity:1;text-decoration:underline}@media (pointer:coarse){.fx-movers-head a{display:inline-flex;align-items:center;min-height:44px;padding:0 2px}}'
+      + '.fx-movers-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}.fx-movers-refresh{min-height:44px;border:1px solid var(--terminal-line,rgba(127,127,127,.3));border-radius:6px;background:transparent;color:inherit;padding:0 10px;font:inherit;font-size:12px;cursor:pointer}.fx-movers-refresh:focus-visible{outline:2px solid currentColor;outline-offset:2px}.fx-movers-refresh[aria-disabled=true]{opacity:.6;cursor:wait}'
       + '.fx-live{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.65}'
       + '.fx-movers-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}.fx-movers-tabs::-webkit-scrollbar{display:none}'
       + '.fx-movers-tabs button{flex:0 0 auto;font-family:inherit;font-weight:700;font-size:11px;line-height:1;letter-spacing:.02em;padding:0 14px;min-height:44px;border-radius:999px;border:1px solid var(--terminal-line,rgba(127,127,127,.3));background:transparent;color:inherit;cursor:pointer}'
@@ -60,8 +61,8 @@
       + '.fx-mv-skel{height:44px;border-radius:6px;margin:4px 0;background:linear-gradient(100deg,rgba(127,127,127,.10) 30%,rgba(127,127,127,.2) 50%,rgba(127,127,127,.10) 70%);background-size:300% 100%;animation:fynx-photo-wait 1.4s ease-in-out infinite}'
       + '@keyframes fynx-photo-wait{0%{background-position:100% 0}100%{background-position:0 0}}'
       + '.fx-live.is-stale{opacity:.3}'
-      + '.fx-movers-error{font-size:12px;line-height:1.6;opacity:.85;padding:12px 4px}.fx-movers-retry{border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;padding:7px 12px;margin-left:8px;min-height:36px;cursor:pointer;font:inherit}'
-      + '.fx-movers-retry:disabled{opacity:.5;cursor:wait}'
+      + '.fx-movers-error{font-size:12px;line-height:1.6;opacity:.85;padding:12px 4px}.fx-movers-retry{border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;padding:7px 12px;margin-left:8px;min-height:44px;cursor:pointer;font:inherit}'
+      + '.fx-movers-retry[aria-disabled=true]{opacity:.5;cursor:wait}'
       + '@media (prefers-reduced-motion:reduce){.fx-live,.fx-mv-skel{animation:none}}';
     document.head.append(st);
   }
@@ -71,11 +72,29 @@
     const ch = r.changePct, cls = num(ch) ? (ch > 0 ? 'fx-mv-up' : ch < 0 ? 'fx-mv-down' : '') : '';
     const sym = String(r.symbol || ''), open = kind === 'crypto' ? (r.open || sym + '-USD') : sym;
     const extra = kind === 'active' ? (num(r.volume) && num(r.price) ? '$' + big(r.volume * r.price) + ' traded' : '') : kind === 'crypto' ? (num(r.marketCap) ? 'Cap $' + big(r.marketCap) : '') : kind === 'aiUnder3' ? (num(r.volume) ? big(r.volume) + ' sh' : '') : (num(r.marketCap) ? 'Cap $' + big(r.marketCap) : '');
-    return '<a class="fx-mv ' + cls + '" href="/terminal.html?sym=' + encodeURIComponent(open) + '" title="Open ' + esc(sym) + ' in FYNX Terminal">'
+    return '<a class="fx-mv ' + cls + '" href="/terminal?sym=' + encodeURIComponent(open) + '" title="Open ' + esc(sym) + ' in FYNX Terminal">'
       + '<span class="fx-mv-logo" aria-hidden="true">' + esc(sym.replace(/-USD$/,'').replace(/[^A-Za-z0-9]/g,'').slice(0, 4)) + '</span>'
       + '<span class="fx-mv-id"><b>' + esc(sym.replace(/-USD$/,'')) + '</b><span>' + esc(r.name || '') + '</span></span>'
       + '<span class="fx-mv-px">' + (kind === 'crypto' ? '$' : '') + price(r.price) + (extra ? '<small>' + esc(extra) + '</small>' : '') + '</span>'
       + '<span class="fx-mv-ch">' + (num(ch) ? (ch > 0 ? '+' : '') + ch.toFixed(2) + '%' : '—') + '</span></a>';
+  }
+  // Scheduled refreshes replace rows. Keep a keyboard user's instrument or
+  // retry action focused, falling back to the stable panel if it disappears.
+  function replaceBody(body, html) {
+    const active = document.activeElement;
+    const wasInside = active && active !== body && body.contains(active);
+    const href = wasInside && active.matches('a.fx-mv') ? active.getAttribute('href') : null;
+    const wasRetry = wasInside && active.matches('[data-movers-retry]');
+    body.innerHTML = html;
+    if (!wasInside) return;
+    const replacement = href !== null
+      ? Array.from(body.querySelectorAll('a.fx-mv')).find(link => link.getAttribute('href') === href)
+      : wasRetry ? body.querySelector('[data-movers-retry]') : null;
+    (replacement || body).focus({preventScroll:true});
+  }
+  function retryMarkup() {
+    return '<button type="button" class="fx-movers-retry" data-movers-retry' +
+      (loading ? ' aria-disabled="true">Retrying…' : '>Retry') + '</button>';
   }
   function render(host) {
     const meta = TABS.find(t => t[0] === tab), list = (data && Array.isArray(data[tab]) ? data[tab] : []).filter(usableMover).slice(0, 6);
@@ -93,31 +112,55 @@
     // A verified stock snapshot must not unlock unverified crypto (or vice versa).
     if (!data || !verifiedTime(asOf)) {
       const label = !data ? 'Market' : cryptoTab ? 'Crypto' : 'Stock';
-      body.innerHTML = (loadFailed || data)
-        ? '<p class="fx-movers-error" role="status">' + label + ' movers are temporarily unavailable. No market prices are estimated. <button type="button" class="fx-movers-retry" data-movers-retry>Retry</button></p>'
-        : '<div class="fx-mv-skel"></div>'.repeat(5);
+      replaceBody(body, (loadFailed || data)
+        ? '<p class="fx-movers-error" role="status">' + label + ' movers are temporarily unavailable. No market prices are estimated. ' + retryMarkup() + '</p>'
+        : '<p class="fx-movers-desc" role="status">Loading market movers…</p>' + '<div class="fx-mv-skel" aria-hidden="true"></div>'.repeat(5));
       return;
     }
     const src = cryptoTab ? 'CoinGecko' : 'Nasdaq screener';
     // Recovery is source-specific: keep a healthy feed current while its peer fails.
     const peerFailure = !loadFailed && !sourceFailed && (cryptoTab ? partialFailure.stocks : partialFailure.crypto);
-    body.innerHTML = '<p class="fx-movers-desc">' + esc(meta[2]) + '</p>'
+    replaceBody(body, '<p class="fx-movers-desc">' + esc(meta[2]) + '</p>'
       + (list.length ? list.map(r => row(r, tab)).join('') : '<p class="fx-movers-desc">No verified movers are available for this category. Open the scanner for additional coverage.</p>')
       + '<p class="fx-movers-foot"><span class="fx-movers-quality" role="status">' + esc(quality.label) + '</span> · Source: ' + src + (ago(asOf) ? ' · as of ' + esc(ago(asOf)) : '') + ' · Stock data may be delayed. Not a recommendation.'
-      + (showingPrior ? ' <span role="status">Update failed. Showing the previous snapshot.</span> <button type="button" class="fx-movers-retry" data-movers-retry>Retry</button>' : peerFailure ? ' <span role="status">Update failed for ' + (cryptoTab ? 'stock' : 'crypto') + ' movers. This snapshot remains verified.</span> <button type="button" class="fx-movers-retry" data-movers-retry>Retry</button>' : '') + '</p>';
+      + (showingPrior ? ' <span role="status">Update failed. Showing the previous snapshot.</span> ' + retryMarkup() + '' : peerFailure ? ' <span role="status">Update failed for ' + (cryptoTab ? 'stock' : 'crypto') + ' movers. This snapshot remains verified.</span> ' + retryMarkup() + '' : '') + '</p>');
   }
   async function load(host) {
     if (loading) return;
     loading = true;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
+    const refresh = host.querySelector('[data-movers-refresh]');
+    refresh.setAttribute('aria-disabled', 'true');
+    refresh.textContent = 'Refreshing…';
+    const retry = host.querySelector('[data-movers-retry]');
+    if (retry) {
+      retry.setAttribute('aria-disabled', 'true');
+      retry.textContent = 'Retrying…';
+    }
+    // Keep the widget usable in webviews without AbortController and bound
+    // the full request, including response-body parsing, to the same timeout.
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    let timeout;
     try {
-      const res = await fetch(URL_ + '?t=' + Math.floor(Date.now() / 300000), {cache: 'no-store', signal: controller.signal});
-      if (!res.ok) throw new Error(res.status);
-      const j = await res.json();
+      const request = (async () => {
+        const options = controller ? {cache: 'no-store', signal: controller.signal} : {cache: 'no-store'};
+        const res = await fetch(URL_ + '?t=' + Math.floor(Date.now() / 300000), options);
+        if (!res.ok) throw new Error(res.status);
+        return res.json();
+      })();
+      const j = await Promise.race([
+        request,
+        new Promise((_, reject) => {
+          timeout = setTimeout(() => {
+            if (controller) controller.abort();
+            reject(new Error('Market movers request timed out'));
+          }, 12000);
+        })
+      ]);
       const stockKeys = ['gainers', 'losers', 'active', 'aiUnder3'];
-      const validStocks = verifiedTime(j?.stocksAsOf) && stockKeys.every(key => Array.isArray(j[key]));
-      const validCrypto = verifiedTime(j?.cryptoAsOf) && Array.isArray(j?.crypto);
+      // A cached or out-of-order response must not replace a newer verified snapshot.
+      const notOlder = (incoming, retained) => !verifiedTime(retained) || Date.parse(incoming) >= Date.parse(retained);
+      const validStocks = verifiedTime(j?.stocksAsOf) && stockKeys.every(key => Array.isArray(j[key])) && notOlder(j.stocksAsOf, data?.stocksAsOf);
+      const validCrypto = verifiedTime(j?.cryptoAsOf) && Array.isArray(j?.crypto) && notOlder(j.cryptoAsOf, data?.cryptoAsOf);
       if (!validStocks && !validCrypto) throw new Error('unverified snapshot');
       const previous = data;
       const keepStocks = !validStocks && previous && verifiedTime(previous.stocksAsOf);
@@ -131,21 +174,22 @@
       partialFailure = {stocks: !validStocks, crypto: !validCrypto};
       loadFailed = false;
       host.hidden = false;
-      render(host);
     } catch (_) {
       // Keep already sourced rows visible, and always provide recovery from a first-load failure.
       loadFailed = true;
-      render(host);
     } finally {
       clearTimeout(timeout);
       loading = false;
+      refresh.setAttribute('aria-disabled', 'false');
+      refresh.textContent = 'Refresh snapshot';
+      render(host);
     }
   }
   function init() {
     const anchor = document.getElementById('homeSecondaryStories'); if (!anchor || document.querySelector('.fx-movers')) return;
     style();
     const host = document.createElement('section'); host.className = 'fx-movers'; host.setAttribute('aria-labelledby', 'fx-movers-title');
-    host.innerHTML = '<div class="fx-movers-head"><h2 id="fx-movers-title"><span class="fx-live" aria-hidden="true"></span>Market movers</h2><a href="/terminal.html#scan">Full scanner →</a></div>'
+    host.innerHTML = '<div class="fx-movers-head"><h2 id="fx-movers-title"><span class="fx-live" aria-hidden="true"></span>Market movers</h2><div class="fx-movers-actions"><button type="button" class="fx-movers-refresh" data-movers-refresh aria-controls="fx-movers-panel" aria-disabled="false" title="Check for a newly published market snapshot">Refresh snapshot</button><a href="/terminal#scan">Full scanner →</a></div></div>'
       + '<div class="fx-movers-tabs" role="tablist" aria-label="Market mover categories">' + TABS.map(t => '<button type="button" role="tab" id="fx-movers-tab-' + t[0] + '" aria-controls="fx-movers-panel" tabindex="-1" data-tab="' + t[0] + '" aria-selected="false">' + t[1] + '</button>').join('') + '</div>'
       + '<div class="fx-movers-body" id="fx-movers-panel" role="tabpanel" aria-labelledby="fx-movers-tab-gainers" tabindex="0"></div>';
     anchor.after(host);
@@ -165,10 +209,8 @@
       buttons[next].focus();
     });
     host.addEventListener('click', e => {
-      const retry = e.target.closest('[data-movers-retry]');
-      if (!retry || loading) return;
-      retry.disabled = true;
-      retry.textContent = 'Retrying…';
+      const action = e.target.closest('[data-movers-retry], [data-movers-refresh]');
+      if (!action || loading) return;
       load(host);
     });
     render(host); load(host);

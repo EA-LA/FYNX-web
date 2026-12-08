@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261011-discovery"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
@@ -299,7 +299,8 @@
     .pill strong{color:var(--text-strong); transition:color .25s ease;}
     .mono{font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}
     .toggle{
-      display:flex; align-items:center; justify-content:space-between;
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      width:100%; min-height:44px; text-align:left; cursor:pointer; font:inherit;
       padding: 10px 12px;
       border-radius: 12px;
       border: 1px solid var(--border2);
@@ -307,6 +308,7 @@
       margin-bottom: 10px;
       transition:border-color .25s ease,background .25s ease;
     }
+    .toggle:focus-visible{outline:2px solid var(--text-strong);outline-offset:3px}
     .toggle .t-left{display:flex; flex-direction:column; gap:2px}
     .toggle .t-left strong{font-size: 13px; color:var(--text-strong); transition:color .25s ease;}
     .toggle .t-left small{color: var(--muted2); font-size: 12px; transition:color .25s ease;}
@@ -326,11 +328,11 @@
       background: var(--switch-knob);
       transition: left .12s ease, background .25s ease;
     }
-    .switch.on{
+    .toggle.on .switch{
       background: var(--switch-on-bg);
       border-color: var(--switch-on-border);
     }
-    .switch.on::after{ left:25px; }
+    .toggle.on .switch::after{ left:25px; }
     .actions{
       display:flex; gap:10px; flex-wrap:wrap;
       margin-top: 12px;
@@ -411,6 +413,9 @@
     .streakTable td{color:var(--text-strong);font-size:13px;font-weight:800;text-align:right;padding:6px 3px;border-top:1px solid var(--border2);white-space:nowrap}
     .streakTable th:first-child,.streakTable td:first-child{text-align:left}
     .streakTable td[colspan]{text-align:left;color:var(--muted2);font-weight:700}
+    .streakTable tr.yours td{color:var(--text-strong);font-weight:900;background:var(--border2)}
+    #stopsBox[hidden]{display:none}
+    @media (max-width:380px){ .streakTable th{font-size:10.5px;padding:4px 2px} .streakTable td{font-size:12px;padding:6px 2px} }
     .note{
       color: var(--muted2);
       font-size: 12px;
@@ -446,36 +451,57 @@
     .chip .preset-label{min-width:0;overflow-wrap:anywhere}
     .chip:focus-visible{outline:2px solid currentColor;outline-offset:3px}
     .chip i{opacity:.85}
+    @media (max-width:760px){.ps-jump-link{display:inline-flex;align-items:center;min-height:44px}}
   </style>
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-<title>Forex Position Size &amp; Risk Calculator | FYNX</title>
-<meta name="description" content="Calculate forex position size using account balance, risk percentage and stop distance to plan risk before entering a trade.">
-<meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
+
 <link rel="stylesheet" href="/assets/css/api-calculator-pilot.css">
-<link rel="canonical" href="https://www.fynxfinanceworld.com/tools/position-size.html">
-<meta property="og:title" content="Forex Position Size &amp; Risk Calculator | FYNX">
-<meta property="og:description" content="Calculate forex position size using account balance, risk percentage and stop distance to plan risk before entering a trade.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/tools/position-size.html">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-resources.png">
-<meta property="og:image:alt" content="FYNX trading calculators, finance lessons and market research">
-<meta name="twitter:card" content="summary_large_image">
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script><!-- discovery-assets:end -->
-<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore.html?category=Tools"},{"@type":"ListItem","position":3,"name":"Forex Position Size & Risk Calculator","item":"https://www.fynxfinanceworld.com/tools/position-size.html"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/position-size.html#webpage","url":"https://www.fynxfinanceworld.com/tools/position-size.html","name":"Forex Position Size & Risk Calculator | FYNX","description":"Calculate forex position size using account balance, risk percentage and stop distance to plan risk before entering a trade.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/position-size.html#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/position-size.html#tool","url":"https://www.fynxfinanceworld.com/tools/position-size.html","name":"Forex Position Size & Risk Calculator","description":"Calculate forex position size using account balance, risk percentage and stop distance to plan risk before entering a trade.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
+
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore?category=Tools"},{"@type":"ListItem","position":3,"name":"Forex Position Size & Risk Calculator","item":"https://www.fynxfinanceworld.com/tools/position-size"}]}</script><!-- discovery-schema:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/position-size#webpage","url":"https://www.fynxfinanceworld.com/tools/position-size","name":"FYNX Finance World | Forex Position Size & Risk Calculator","description":"Calculate forex position size using account balance, risk percentage and stop distance to plan risk before entering a trade.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/position-size#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/position-size#tool","url":"https://www.fynxfinanceworld.com/tools/position-size","name":"Forex Position Size & Risk Calculator","description":"Calculate forex position size using account balance, risk percentage and stop distance to plan risk before entering a trade.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
 <!-- FYNX ADSENSE VERIFICATION START -->
 <script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
      crossorigin="anonymous"></script>
 <!-- FYNX ADSENSE VERIFICATION END -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Forex Position Size &amp; Risk Calculator</title>
+<meta name="description" content="Calculate forex position size using account balance, risk percentage and stop distance to plan risk before entering a trade.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/tools/position-size">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Forex Position Size &amp; Risk Calculator">
+<meta property="og:description" content="Calculate forex position size using account balance, risk percentage and stop distance to plan risk before entering a trade.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/tools/position-size">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Forex Position Size &amp; Risk Calculator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Forex Position Size &amp; Risk Calculator">
+<meta name="twitter:description" content="Calculate forex position size using account balance, risk percentage and stop distance to plan risk before entering a trade.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/tools/position-size">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Forex Position Size &amp; Risk Calculator">
+<!-- site-metadata:end -->
 </head>
 
 <body data-fynx-layout="standalone" data-fynx-section="TOOLS">
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <div class="animated-bg">
     <div class="grid-overlay"></div>
     <div class="gradient-orb orb-1"></div>
@@ -487,13 +513,13 @@
       <div class="brand"><i class="fa-solid fa-chart-line"></i> FYNX Tools</div>
       <div class="nav-actions">
         <a class="btn" href="javascript:history.back()"><i class="fa-solid fa-arrow-left"></i> Back</a>
-        <a class="btn" href="../index.html"><i class="fa-solid fa-house"></i> Home</a>
+        <a class="btn" href="../"><i class="fa-solid fa-house"></i> Home</a>
       </div>
     </div>
   </header>
 
   <main>
-<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore.html?category=Tools">Tools</a></nav><div><a href="/explore.html">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
+<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Tools">Tools</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <div class="shell">
       <h1 class="title">Forex Position Size Calculator</h1>
       <div class="subtitle">
@@ -526,7 +552,7 @@
             <input id="manualPrice" class="field mono" type="text" inputmode="decimal" placeholder="e.g. 2042.50" />
           </div>
 
-          <div class="row"><label for="quoteUsdRate">Quote currency → USD rate</label><input class="field" id="quoteUsdRate" type="number" min="0" step="any" placeholder="For cross pairs: USD per 1 quote unit" /></div>
+          <div class="row"><label for="quoteUsdRate">Quote currency → USD rate</label><input class="field" id="quoteUsdRate" type="text" inputmode="decimal" placeholder="For cross pairs: USD per 1 quote unit" /></div>
           <div class="divider"></div>
 
           <div class="row">
@@ -534,13 +560,13 @@
             <input id="balance" class="field mono" type="text" inputmode="decimal" value="1000" />
           </div>
 
-          <div class="toggle">
-            <div class="t-left">
-              <strong>Risk as %</strong>
-              <small>ON = percent risk, OFF = fixed dollars</small>
-            </div>
-            <div id="riskSwitch" class="switch on" role="switch" aria-checked="true" tabindex="0"></div>
-          </div>
+          <button id="riskSwitch" class="toggle on" type="button" role="switch" aria-checked="true" aria-labelledby="riskSwitchLabel" aria-describedby="riskSwitchHint">
+            <span class="t-left">
+              <strong id="riskSwitchLabel">Risk as %</strong>
+              <small id="riskSwitchHint">ON = percent risk, OFF = fixed dollars</small>
+            </span>
+            <span class="switch" aria-hidden="true"></span>
+          </button>
 
           <div class="row" id="riskPercentRow">
             <label for="riskPercent">Risk %</label>
@@ -567,7 +593,7 @@
 
           <div class="actions">
             <button id="calcBtn" class="primary"><i class="fa-solid fa-calculator"></i> Calculate</button>
-            <button id="refreshBtn" class="ghost"><i class="fa-solid fa-rotate"></i> Refresh Price</button>
+            <button id="refreshBtn" class="ghost" type="button" data-no-auto-refresh title="Load the latest reference price (replaces a price you typed)"><i class="fa-solid fa-rotate"></i> Refresh Price</button>
           </div>
 
           <div class="presetRow">
@@ -586,6 +612,7 @@
         <div class="card">
           <h3>Results</h3>
           <div class="hint">Lot results round down to 0.01. Confirm your broker’s minimum and lot step. Units use the same rounded quantity.</div>
+          <p class="hint"><a class="ps-jump-link" href="#broker-lot-check">Check a different broker lot step or minimum ↓</a></p>
 
           <div class="resultsBox">
             <div class="kv">
@@ -629,6 +656,15 @@
               </table>
             </div>
 
+            <div class="streakBox" id="stopsBox" aria-live="polite" hidden>
+              <div class="k">SAME RISK, OTHER STOPS</div>
+              <small id="stopsMode">Lots that keep the same dollar risk if you choose a different stop.</small>
+              <table class="streakTable">
+                <thead><tr><th scope="col">Stop (pips)</th><th scope="col">Lots</th><th scope="col">Loss at stop</th><th scope="col">Unused risk</th></tr></thead>
+                <tbody id="stopsRows"></tbody>
+              </table>
+            </div>
+
             <div class="note" id="notes">
               Notes:
               <br/>• Pip size = 0.0001 (most FX), 0.01 (JPY pairs), 0.1 (XAU/USD).
@@ -643,12 +679,34 @@
         Rates are daily reference observations, not live bid/ask quotes. Use Manual Price for current broker prices.
       </div>
     </div>
-  <section class="fynx-api-check" aria-label="Optional Risk API verification"><h2>Check this calculation with FYNX Risk API</h2><p>Uses the calculator’s Forex contract model and 0.01-lot increment. The stop is modeled below entry by your stop distance. Supply an explicit cross-currency conversion rate. Broker specifications remain unverified.</p><p>Optional: one successful request uses your free test allowance. Your inputs are sent to your FYNX developer workspace only when you select Check. No trade is placed.</p><button id="api-check" type="button">Check with FYNX Risk API</button> <a href="/api/workspace.html">Developer sign in</a><p id="api-check-result" role="status" aria-live="polite"></p></section>
+  <section class="fynx-api-check" aria-label="Optional Risk API verification"><h2>Check this calculation with FYNX Risk API</h2><p>Uses the calculator’s Forex contract model and 0.01-lot increment. The stop is modeled below entry by your stop distance. Supply an explicit cross-currency conversion rate. Broker specifications remain unverified.</p><p>Optional: one successful request uses your free test allowance. Your inputs are sent to your FYNX developer workspace only when you select Check. No trade is placed.</p><button id="api-check" type="button">Check with FYNX Risk API</button> <a href="/api/workspace">Developer sign in</a><p id="api-check-result" role="status" aria-live="polite"></p></section>
+  <section class="tool-explainer" id="broker-lot-check" aria-labelledby="broker-lot-title" style="scroll-margin-top:6rem">
+    <div class="discovery-kicker">OPTIONAL BROKER CHECK</div>
+    <h2 id="broker-lot-title">Check your broker’s lot step and minimum</h2>
+    <p>Check whether your risk budget fits a different lot increment. Use your broker’s settings and enter all values below. This check does not change or reuse the calculator’s results.</p>
+    <form id="broker-lot-form" aria-describedby="broker-lot-limits">
+      <fieldset id="broker-lot-fields" disabled style="border:0;padding:0;min-width:0;margin:1rem 0">
+        <legend class="discovery-kicker">Your planned order</legend>
+        <div class="tool-explainer-grid" style="margin:.65rem 0">
+          <div class="row"><label for="broker-risk">Maximum planned loss (USD)</label><input id="broker-risk" class="field mono" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 70"></div>
+          <div class="row"><label for="broker-stop">Stop distance (pips)</label><input id="broker-stop" class="field mono" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 20"></div>
+          <div class="row"><label for="broker-pip-value">Pip value for 1 lot (USD)</label><input id="broker-pip-value" class="field mono" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 10"></div>
+          <div class="row"><label for="broker-step">Broker lot increment</label><input id="broker-step" class="field mono" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 0.05"></div>
+          <div class="row"><label for="broker-minimum">Broker minimum (lots, optional)</label><input id="broker-minimum" class="field mono" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 0.10"></div>
+        </div>
+      </fieldset>
+      <button class="primary" id="broker-lot-run" type="submit" disabled>Check lot size</button>
+    </form>
+    <p id="broker-lot-result" role="status" aria-live="polite" aria-atomic="true" style="margin:.75rem 0;overflow-wrap:anywhere"></p>
+    <p id="broker-lot-limits">The size must be a multiple of your increment, at or above the minimum. Leave the minimum blank to check from one increment. The modeled loss assumes an exact stop fill and excludes costs, margin, maximum-order rules, and other broker restrictions. Nothing is placed, saved, or shared.</p>
+    <noscript><p>This check requires JavaScript.</p></noscript>
+  </section>
 <!-- tool-guide:start --><section class="tool-explainer" aria-labelledby="tool-guide-title"><div class="discovery-kicker">HOW TO USE THIS TOOL</div><h2 id="tool-guide-title">Size a position from the loss you can plan for</h2><div class="tool-explainer-grid"><div><h3>Start with your inputs</h3><p>Choose the currency pair or gold contract, enter your account value and risk budget, then enter the stop distance in pips. Check the price and account-currency conversion; a manual-price mode is available.</p><h3>The calculation or concept</h3><p>Risk budget = account equity × risk percentage. Units = risk budget ÷ loss per unit at the stop.</p></div><div class="tool-example"><h3>Worked example</h3><p>A hypothetical $10,000 account with a 1% risk budget allows $100 of planned risk. For a USD-quoted forex pair with a $10 pip value per standard lot and a 20-pip stop, that budget gives 0.5 standard lots before costs.</p><small>Hypothetical example, not a current quote.</small></div></div><details><summary>Assumptions and limitations</summary><p>Stops can slip or gap. Round down to a tradable size and allow for commissions, spread and other positions; a calculated size is not a guaranteed loss cap.</p></details></section><!-- tool-guide:end -->
-<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/margin.html"><strong>Forex Margin &amp; Leverage Calculator</strong><span>Estimate required margin, notional position size, free margin and margin level for a leveraged forex trade.</span></a><a href="/tools/risk-reward.html"><strong>Risk-to-Reward Ratio Calculator</strong><span>Compare potential trade risk and reward using entry, stop-loss and target prices before planning a position.</span></a><a href="/tools/atr-stop.html"><strong>ATR Stop-Loss Calculator</strong><span>Estimate a volatility-based stop-loss distance using average true range and a chosen multiplier before planning a trade.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/margin"><strong>Forex Margin &amp; Leverage Calculator</strong><span>Estimate required margin, notional position size, free margin and margin level for a leveraged forex trade.</span></a><a href="/tools/risk-reward"><strong>Risk-to-Reward Ratio Calculator</strong><span>Compare potential trade risk and reward using entry, stop-loss and target prices before planning a position.</span></a><a href="/tools/atr-stop"><strong>ATR Stop-Loss Calculator</strong><span>Estimate a volatility-based stop-loss distance using average true range and a chosen multiplier before planning a trade.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </main>
 
   <script src="/assets/vendor/decimal.js"></script>
+  <script src="/assets/js/calculator-decimal-input.js?v=20261129-1"></script>
   <script>
     /* =========================
        CONFIG / PAIRS
@@ -698,6 +756,7 @@
     let currentPrice = 0;
     let referenceDate = "";
     let priceRequest = 0;
+    let resultRevision = 0;
     let isLoading = false;
     let timer = null;
 
@@ -705,12 +764,11 @@
        UTIL
     ========================== */
     const fmt = (n, d=2) => (Number.isFinite(n) ? n.toFixed(d) : "—");
-    const clampNumber = (str) => {
-      const filtered = String(str ?? "").replace(/[^0-9.]/g,"");
-      const parts = filtered.split(".");
-      if (parts.length > 2) return parts[0] + "." + parts.slice(1).join("");
-      return filtered;
-    };
+    const normalizeNum = window.FynxDecimalInput.normalize;
+    function readNumber(raw){
+      const value = normalizeNum(raw);
+      return value === null || !Number.isFinite(Number(value)) ? 0 : Number(value);
+    }
 
     const isGoldPair = (pair) => pair === "XAU/USD";
     const isJPYPair = (pair) => pair.endsWith("/JPY") || pair.startsWith("JPY/") || pair.includes("JPY");
@@ -778,10 +836,15 @@
     }
 
     function computeAccountRiskUSD(){
-      const bal = parseFloat(els.balance.value) || 0;
-      const rp = parseFloat(els.riskPercent.value) || 0;
-      const rd = parseFloat(els.riskDollars.value) || 0;
+      const bal = readNumber(els.balance.value);
+      const rp = readNumber(els.riskPercent.value);
+      const rd = readNumber(els.riskDollars.value);
 
+      if (!(bal > 0 && (usePercentRisk ? rp > 0 && rp <= 100 : rd > 0))){
+        els.riskComputed.textContent = "—";
+        renderStreaks(0, 0);
+        return 0;
+      }
       const risk = usePercentRisk ? riskAmountFromPercent(bal, rp) : rd;
       els.riskComputed.textContent = "$" + fmt(risk, 2);
       renderStreaks(bal, risk);
@@ -819,7 +882,7 @@
         setLoading(false);
         els.manualPriceRow.style.display = "grid";
         els.priceStatus.textContent = "Manual";
-        currentPrice = parseFloat(els.manualPrice.value) || 0;
+        currentPrice = readNumber(els.manualPrice.value);
         els.priceValue.textContent = displayedPrice(pair, currentPrice);
         return;
       }
@@ -842,7 +905,7 @@
         manualMode = true;
         stopAutoUpdates();
         els.manualPriceRow.style.display = "grid";
-        currentPrice = parseFloat(els.manualPrice.value) || 0;
+        currentPrice = readNumber(els.manualPrice.value);
         els.priceValue.textContent = displayedPrice(pair, currentPrice);
         els.priceStatus.textContent = "Manual";
         setMessage("External rates unavailable. Enter a current manual price; cross pairs also need a quote-to-USD rate.");
@@ -876,7 +939,7 @@
       if (quote === "USD") return pipValueQuote;
 
       if (base === "USD") return pipValueQuote / price;
-      const manualRate = Number(document.getElementById("quoteUsdRate").value);
+      const manualRate = readNumber(document.getElementById("quoteUsdRate").value);
       const qToUsd = manualRate > 0 ? manualRate : await fxConvert(quote, "USD");
       return pipValueQuote * qToUsd;
     }
@@ -894,19 +957,55 @@
     }
 
     /* =========================
+       SAME RISK, OTHER STOPS ([site-qa] run 111)
+       Lots for common stop distances at the same dollar risk and pip value, rounded
+       down to 0.01 like the main result. Loss at stop = lots x stop x pip value.
+    ========================== */
+    function renderStopTable(riskUSD, stopPips, pvUSD){
+      const box = document.getElementById("stopsBox");
+      const body = document.getElementById("stopsRows");
+      if (!box || !body) return;
+      if (!(riskUSD > 0) || !(stopPips > 0) || !(pvUSD > 0)){ box.hidden = true; body.innerHTML = ""; return; }
+      const stops = [10, 15, 20, 25, 30, 40, 50, 75, 100];
+      if (!stops.includes(stopPips)) stops.push(stopPips);
+      stops.sort((a, b) => a - b);
+      const money = n => "$" + n.toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+      body.innerHTML = stops.map(sp => {
+        const lots = positionSizeLots(riskUSD, sp, pvUSD);
+        const yours = sp === stopPips;
+        const label = (Number.isInteger(sp) ? String(sp) : fmt(sp, 2)) + (yours ? " (yours)" : "");
+        if (!lots) return `<tr${yours ? ' class="yours"' : ""}><td>${label}</td><td>0.00</td><td colspan="2">Below 0.01 lot</td></tr>`;
+        const loss = Math.round(lots * sp * pvUSD * 100) / 100;
+        const unused = Math.max(0, Math.round((riskUSD - loss) * 100) / 100);
+        return `<tr${yours ? ' class="yours"' : ""}><td>${label}</td><td>${fmt(lots, 2)}</td><td>${money(loss)}</td><td>${money(unused)}</td></tr>`;
+      }).join("");
+      document.getElementById("stopsMode").textContent =
+        "Keeping $" + fmt(riskUSD, 2) + " of risk at $" + fmt(pvUSD, 2) + " per pip per lot. Lots round down to 0.01, before costs.";
+      box.hidden = false;
+    }
+
+    function clearResults(){
+      ++resultRevision;
+      ["lotsOut", "unitsOut", "pipOut", "usedPriceOut"].forEach(k => { els[k].textContent = "—"; });
+      renderStopTable(0, 0, 0);
+    }
+
+    /* =========================
        CALCULATE
     ========================== */
     async function calculate(){
+      if (isLoading) return;
       setMessage("");
+      clearResults();
 
       const pair = els.pair.value;
-      const bal = parseFloat(els.balance.value) || 0;
-      const rp = parseFloat(els.riskPercent.value) || 0;
-      const rd = parseFloat(els.riskDollars.value) || 0;
-      const stopPips = parseFloat(els.stopPips.value) || 0;
+      const bal = readNumber(els.balance.value);
+      const rp = readNumber(els.riskPercent.value);
+      const rd = readNumber(els.riskDollars.value);
+      const stopPips = readNumber(els.stopPips.value);
 
       if (isGoldPair(pair) || els.manualPriceRow.style.display !== "none"){
-        currentPrice = parseFloat(els.manualPrice.value) || 0;
+        currentPrice = readNumber(els.manualPrice.value);
         els.priceValue.textContent = displayedPrice(pair, currentPrice);
         els.priceStatus.textContent = "Manual";
       }
@@ -920,14 +1019,24 @@
       if (stopPips <= 0) return setMessage("Stop pips must be greater than 0.");
       if (!Number.isFinite(currentPrice) || currentPrice <= 0) return setMessage("Enter a positive manual price or refresh the external rate.");
 
+      const quoteRate = document.getElementById("quoteUsdRate").value.trim();
+      const {base, quote} = baseQuote(pair);
+      if (base !== "USD" && quote !== "USD" && quoteRate && !(readNumber(quoteRate) > 0)) {
+        return setMessage("Enter a positive quote-to-USD conversion rate or leave it blank.");
+      }
+
       const riskUSD = computeAccountRiskUSD();
       const usedPrice = currentPrice;
       const request = priceRequest;
+      const revision = resultRevision;
+      // Clearing a result on input must also invalidate any cross-rate still in flight.
+      const isCurrent = () => request === priceRequest && revision === resultRevision &&
+        pair === els.pair.value && usedPrice === currentPrice;
 
       setLoading(true);
       try{
         const pvUSD = await pipValuePerLotUSD(pair, usedPrice);
-        if (request !== priceRequest || pair !== els.pair.value || usedPrice !== currentPrice) return;
+        if (!isCurrent()) return;
         if (!pvUSD || pvUSD <= 0) return setMessage(`Could not compute pip value for ${pair}.`);
 
         const lots = positionSizeLots(riskUSD, stopPips, pvUSD);
@@ -947,8 +1056,9 @@
 
         els.pipOut.textContent = fmt(pvUSD, 2);
         els.usedPriceOut.textContent = displayedPrice(pair, usedPrice);
+        renderStopTable(riskUSD, stopPips, pvUSD);
       } catch (e){
-        if (request === priceRequest && pair === els.pair.value) setMessage("Could not compute pip value (conversion failed).");
+        if (isCurrent()) setMessage("Could not compute pip value (conversion failed).");
       } finally{
         if (request === priceRequest) setLoading(false);
       }
@@ -977,7 +1087,7 @@
       if(sharedPresets?.sync.uid){const old=loadPresets(),next=list.map(p=>({...p,id:p.id||crypto.randomUUID(),calculator:'position-size'}));const changes=[...next.map(p=>({domain:'calculatorPresets',id:p.id,data:p})),...old.filter(p=>!next.some(n=>n.id===p.id)).map(p=>({domain:'calculatorPresets',id:p.id,deleted:true}))];sharedPresets.saveMany(changes).then(()=>renderPresets()).catch(error=>setMessage(error.message));return;}
       localStorage.setItem(PRESET_KEY, JSON.stringify(list));
     }
-    import('/assets/js/account-sync.js?v=20261115-intelligence-1').then(api=>{sharedPresets=api;api.subscribe(()=>renderPresets());}).catch(()=>{});
+    import('/assets/js/account-sync.js?v=20261206-clean-urls-1').then(api=>{sharedPresets=api;api.subscribe(()=>renderPresets());}).catch(()=>{});
 
 
     function renderPresets(){
@@ -1046,6 +1156,7 @@
       els.manualPrice.value = p.manualPrice ?? "";
       document.getElementById("quoteUsdRate").value = "";
 
+      clearResults();
       computeAccountRiskUSD();
       startAutoUpdates();
       setMessage("");
@@ -1095,26 +1206,6 @@
       els.pair.value = "GBP/CAD";
     }
 
-    function enforceNumeric(el, maxDecimals){
-      el.addEventListener("input", () => {
-        const cleaned = clampNumber(el.value);
-        if (!cleaned.includes(".")){
-          el.value = cleaned;
-          return;
-        }
-        const [a,b] = cleaned.split(".");
-        el.value = a + "." + (b || "").slice(0, maxDecimals);
-      });
-      el.addEventListener("blur", () => {
-        const v = parseFloat(el.value);
-        if (!Number.isFinite(v) || v < 0){
-          el.value = "0";
-          return;
-        }
-        el.value = v.toFixed(maxDecimals);
-      });
-    }
-
     function setStopPipsDecimals(){
       const pair = els.pair.value;
       if (isGoldPair(pair)){
@@ -1127,32 +1218,25 @@
     function init(){
       setupPairs();
 
-      enforceNumeric(els.balance, 2);
-      enforceNumeric(els.riskPercent, 2);
-      enforceNumeric(els.riskDollars, 2);
-      enforceNumeric(els.manualPrice, 5);
-      enforceNumeric(els.stopPips, 2);
-
       const toggleRisk = () => {
         usePercentRisk = !usePercentRisk;
         syncRiskUI();
+        clearResults();
       };
       els.riskSwitch.addEventListener("click", toggleRisk);
-      els.riskSwitch.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleRisk(); }
-      });
 
       els.pair.addEventListener("change", () => {
         els.manualPrice.value = "";
         document.getElementById("quoteUsdRate").value = "";
         setMessage("");
         setStopPipsDecimals();
-        els.lotsOut.textContent = "—";
-        els.unitsOut.textContent = "—";
-        els.pipOut.textContent = "—";
-        els.usedPriceOut.textContent = "—";
+        clearResults();
         startAutoUpdates();
       });
+
+      // A result no longer matches once an input is edited: clear it until Calculate is pressed again.
+      [els.balance, els.riskPercent, els.riskDollars, els.stopPips, els.manualPrice, document.getElementById("quoteUsdRate")]
+        .forEach(el => el.addEventListener("input", clearResults));
 
       ["input","blur"].forEach(evt => {
         els.balance.addEventListener(evt, computeAccountRiskUSD);
@@ -1162,14 +1246,14 @@
 
       els.manualPrice.addEventListener("input", () => {
         if (els.manualPriceRow.style.display !== "none"){
-          currentPrice = parseFloat(els.manualPrice.value) || 0;
+          currentPrice = readNumber(els.manualPrice.value);
           els.priceValue.textContent = displayedPrice(els.pair.value, currentPrice);
         }
       });
 
       document.getElementById("manualModeBtn").addEventListener("click", () => {
         manualMode = true; stopAutoUpdates();
-        ++priceRequest; referenceDate = ""; currentPrice = parseFloat(els.manualPrice.value) || 0;
+        ++priceRequest; referenceDate = ""; currentPrice = readNumber(els.manualPrice.value);
         els.priceValue.textContent = displayedPrice(els.pair.value, currentPrice);
         els.priceStatus.title = ""; setLoading(false);
         els.manualPriceRow.style.display = "grid";
@@ -1207,17 +1291,22 @@
       };
       const usingManual = () => isGoldPair(els.pair.value) || els.manualPriceRow.style.display !== "none";
 
+      const shareNum = (raw, max) => {
+        const normalized = normalizeNum(raw);
+        if (normalized === null) return null;
+        return num(normalized, max);
+      };
       function buildLink(){
         const q = new URLSearchParams();
         q.set("pair", els.pair.value);
         q.set("mode", usePercentRisk ? "pct" : "usd");
-        const bal = num(els.balance.value, 1e12); if (bal) q.set("balance", bal);
-        const risk = usePercentRisk ? num(els.riskPercent.value, 100) : num(els.riskDollars.value, 1e12);
+        const bal = shareNum(els.balance.value, 1e12); if (bal) q.set("balance", bal);
+        const risk = usePercentRisk ? shareNum(els.riskPercent.value, 100) : shareNum(els.riskDollars.value, 1e12);
         if (risk) q.set(usePercentRisk ? "riskPercent" : "riskDollars", risk);
-        const stop = num(els.stopPips.value, 1e6); if (stop) q.set("stopPips", stop);
+        const stop = shareNum(els.stopPips.value, 1e6); if (stop) q.set("stopPips", stop);
         if (usingManual()){
-          const price = num(els.manualPrice.value, 1e7); if (price) q.set("price", price);
-          const rate = num(quoteRate.value, 1e6); if (rate) q.set("quoteUsdRate", rate);
+          const price = shareNum(els.manualPrice.value, 1e7); if (price) q.set("price", price);
+          const rate = shareNum(quoteRate.value, 1e6); if (rate) q.set("quoteUsdRate", rate);
         }
         return location.origin + location.pathname + "?" + q.toString();
       }
@@ -1276,13 +1365,13 @@
 
 // Opt-in first-party adapter; all network access stays in the shared controller.
 window.fynxRiskPilot=async()=>{
- const value=id=>document.getElementById(id).value.trim();
+ const value=id=>normalizeNum(document.getElementById(id).value);
  const number=(raw,digits)=>{const cleaned=String(raw).replace(/[^0-9.+-]/g,'');if(!cleaned||!Number.isFinite(Number(cleaned)))throw new Error('Calculate valid inputs first.');return Number(cleaned).toFixed(digits);};
  const meta={instrument_type:'forex',symbol:'FOREX.MODEL',account_currency:'USD',contract_size:'100000',quote_to_account_rate:'1'};
 const selected=els.pair.value;if(isGoldPair(selected))throw new Error('Gold contract verification is outside this Forex beta.');
  const {base,quote}=baseQuote(selected);
  if(base!=='USD'&&quote!=='USD'&&!(Number(value('quoteUsdRate'))>0))throw new Error('Enter an explicit quote-to-USD rate before API verification.');
- if(!(Number(els.balance.value)>0)||!(Number(els.stopPips.value)>0)||!(Number(usePercentRisk?els.riskPercent.value:els.riskDollars.value)>0)||(usePercentRisk&&Number(els.riskPercent.value)>100))throw new Error('Correct the balance, risk and stop inputs first.');
+ if(!(readNumber(els.balance.value)>0)||!(readNumber(els.stopPips.value)>0)||!(readNumber(usePercentRisk?els.riskPercent.value:els.riskDollars.value)>0)||(usePercentRisk&&readNumber(els.riskPercent.value)>100))throw new Error('Correct the balance, risk and stop inputs first.');
  await calculate();if(!(currentPrice>0))throw new Error('Enter a valid price first.');
  const price=String(currentPrice),stop=new Decimal(price).minus(new Decimal(value('stopPips')).mul(String(pipSizeForPair(selected))));
  if(!stop.gt(0))throw new Error('The modeled stop must remain above zero for API verification.');
@@ -1308,7 +1397,8 @@ const selected=els.pair.value;if(isGoldPair(selected))throw new Error('Gold cont
     });
   </script>
 
-<script type="module" src="/assets/js/api-calculator-pilot.js"></script>
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<script type="module" src="/assets/js/api-calculator-pilot.js?v=20261206-clean-urls-1"></script>
+<script src="/assets/js/broker-lot-check.js?v=20261125"></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

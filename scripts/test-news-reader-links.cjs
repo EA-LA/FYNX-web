@@ -12,22 +12,23 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const baseOptions={id:ID,edition:'us',category:'all'};
 function article(extra={}){return {id:ID,edition:'us',category:'all',title:'Fixture publisher reports quarterly results',source:'Fixture Publisher',sourceUrl:'https://publisher.example/report',publishedAt:iso(-3600000),preparedAt:iso(-60000),updatedAt:iso(-60000),coverageLevel:'publisher-excerpt',coverageNote:'The publisher excerpt is available.',summary:'The test company reported higher revenue.',keyPoints:[{text:'Revenue increased.',evidence:'Revenue grew.'}],numbers:[],context:[],questions:[],terms:[],related:[],sources:[],isCurrent:true,...extra};}
 const response=value=>({ok:true,status:200,text:async()=>JSON.stringify({kind:'article',article:value})});
-function harness({fetch,stored,hostname='www.fynxfinanceworld.com',intelMap}={}){
- let now=NOW,hidden=false;const calls=[],listeners={},storage=new Map(stored?[['fynx_reader_cache_v1',stored]]:[]);
- if(intelMap)storage.set('fynx_intel_map_v1',JSON.stringify({at:NOW,map:intelMap}));
+function harness({fetch,stored,hostname='www.fynxfinanceworld.com',intelMap,intelCacheAt=NOW,intelResponse,noAbort=false,manualTimers=false}={}){
+ let now=NOW,hidden=false;const calls=[],listeners={},storage=new Map(stored?[['fynx_reader_cache_v2',stored]]:[]);
+ if(intelMap!==undefined)storage.set('fynx_intel_map_v1',JSON.stringify({at:intelCacheAt,map:intelMap}));
  class Clock extends Date{static now(){return now;}}
  const origin=hostname==='127.0.0.1'?'http://127.0.0.1:8765':'https://'+hostname;
  const window={location:{hostname,origin,pathname:'/news/markets.html',href:origin+'/news/markets.html'},FynxEdition:{get:()=> 'us'},document:{get hidden(){return hidden;},addEventListener:(name,fn)=>{(listeners[name]??=[]).push(fn);}},sessionStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)}};
- window.fetch=(url,options)=>{if(String(url).includes('/intelligence/data/map.json'))return Promise.resolve({ok:false,status:404,json:async()=>null});calls.push({url,options});if(fetch)return fetch(url,options);const query=new URL(url,window.location.origin).searchParams;return Promise.resolve(response(article({id:query.get('id'),edition:query.get('edition'),category:query.get('category')})));};
- const context=vm.createContext({window,URL,URLSearchParams,AbortController,Date:Clock,setTimeout:(fn,ms)=>{const timer=setTimeout(fn,ms);timer.unref();return timer;},clearTimeout,console});
+ window.fetch=(url,options)=>{if(String(url).includes('/intelligence/data/map.json'))return Promise.resolve(intelResponse===undefined?{ok:false,status:404,json:async()=>null}:{ok:true,status:200,json:async()=>intelResponse});calls.push({url,options});if(fetch)return fetch(url,options);const query=new URL(url,window.location.origin).searchParams;return Promise.resolve(response(article({id:query.get('id'),edition:query.get('edition'),category:query.get('category')})));};
+ const timers=new Map();let nextTimer=0;
+ const context=vm.createContext({window,URL,URLSearchParams,AbortController:noAbort?undefined:AbortController,Date:Clock,setTimeout:(fn,ms)=>{if(manualTimers){const id=++nextTimer;timers.set(id,{fn,ms});return id;}const timer=setTimeout(fn,ms);timer.unref();return timer;},clearTimeout:id=>manualTimers?timers.delete(id):clearTimeout(id),console});
  vm.runInContext(script,context);
- return {api:window.FYNXNewsReaderData,calls,storage,advance:ms=>{now+=ms;},hidden:value=>{hidden=value;},emit:(name,event={})=>{for(const fn of listeners[name]||[])fn(event);}};
+ return {api:window.FYNXNewsReaderData,calls,storage,expire:()=>{for(const [id,{fn,ms}] of [...timers]){assert.equal(ms,14000);timers.delete(id);fn();}},timerCount:()=>timers.size,advance:ms=>{now+=ms;},hidden:value=>{hidden=value;},emit:(name,event={})=>{for(const fn of listeners[name]||[])fn(event);}};
 }
 
 test('a cached Intelligence map redirects dynamically rendered report links without an intermediate reader page',()=>{
  const h=harness({intelMap:{[ID.slice(0,16)]:'verified-research-story'}});
  const link={
-   href:'/news/article.html?id='+ID+'&edition=us&category=all',
+   href:'/news/article?id='+ID+'&edition=us&category=all',
    getAttribute(name){assert.equal(name,'href');return this.href;},
    setAttribute(name,value){assert.equal(name,'href');this.href=value;}
  };
@@ -36,7 +37,7 @@ test('a cached Intelligence map redirects dynamically rendered report links with
 });
 
 test('internal reader URL keeps its edition, category and symbol through links, cache and requests',async()=>{
- const h=harness(),route='/news/article.html?id='+ID+'&edition=uk&category=technology&symbol=NVDA';
+ const h=harness(),route='/news/article?id='+ID+'&edition=uk&category=technology&symbol=NVDA';
  const item={articleId:ID,edition:'us',category:'stocks',symbol:'MSFT',readerUrl:route,reader:article({edition:'uk',category:'technology'})};
  assert.equal(h.api.href(item),route);
  h.api.remember([item]);assert.equal(h.api.getCachedArticle({id:ID,edition:'uk',category:'technology',symbol:'NVDA'}).edition,'uk');
@@ -47,19 +48,19 @@ test('internal reader URL keeps its edition, category and symbol through links, 
 
 test('invalid identity, context and external routes cannot become external article destinations',()=>{
  const h=harness();
- assert.equal(h.api.href({articleId:ID,readerUrl:'/news/article.html?id='+SECOND+'&edition=us&category=all'}),'/news/article.html');
- assert.equal(h.api.href({readerUrl:'https://attacker.example/news/article.html?id='+ID}),'/news/article.html');
- assert.equal(h.api.href({articleId:'not-an-id'}),'/news/article.html');
- assert.equal(h.api.href({...baseOptions,edition:'unsupported'}),'/news/article.html');
- assert.equal(h.api.href({...baseOptions,symbol:'<script>'}),'/news/article.html');
- assert.equal(h.api.href({readerUrl:'/news/article.html?id='+ID+'&id='+SECOND}),'/news/article.html');
- assert.equal(h.api.href({...baseOptions,readerUrl:'https://attacker.example/news/article.html?id='+ID}),'/news/article.html?id='+ID+'&edition=us&category=all');
- assert.equal(h.api.href({articleId:ID,kind:'official-release'}),'/news/article.html?id='+ID+'&edition=us&category=official');
+ assert.equal(h.api.href({articleId:ID,readerUrl:'/news/article?id='+SECOND+'&edition=us&category=all'}),'/news/article');
+ assert.equal(h.api.href({readerUrl:'https://attacker.example/news/article?id='+ID}),'/news/article');
+ assert.equal(h.api.href({articleId:'not-an-id'}),'/news/article');
+ assert.equal(h.api.href({...baseOptions,edition:'unsupported'}),'/news/article');
+ assert.equal(h.api.href({...baseOptions,symbol:'<script>'}),'/news/article');
+ assert.equal(h.api.href({readerUrl:'/news/article?id='+ID+'&id='+SECOND}),'/news/article');
+ assert.equal(h.api.href({...baseOptions,readerUrl:'https://attacker.example/news/article?id='+ID}),'/news/article?id='+ID+'&edition=us&category=all');
+ assert.equal(h.api.href({articleId:ID,kind:'official-release'}),'/news/article?id='+ID+'&edition=us&category=official');
 });
 
 test('local and canonical reader routes resolve internally and local requests use the proxy',async()=>{
- const h=harness({hostname:'127.0.0.1'}),url='https://fynxfinanceworld.com/news/article.html?id='+ID+'&edition=us&category=all&symbol=BRK.B';
- assert.equal(h.api.href({readerUrl:url}),'/news/article.html?id='+ID+'&edition=us&category=all&symbol=BRK.B');
+ const h=harness({hostname:'127.0.0.1'}),url='https://fynxfinanceworld.com/news/article?id='+ID+'&edition=us&category=all&symbol=BRK.B';
+ assert.equal(h.api.href({readerUrl:url}),'/news/article?id='+ID+'&edition=us&category=all&symbol=BRK.B');
  await h.api.loadArticle({readerUrl:url});assert.match(h.calls[0].url,/^\/api\/market-feed\?/);assert.equal(h.calls[0].options.credentials,'omit');
 });
 
@@ -120,10 +121,10 @@ test('source validation rejects mismatches, local URLs, missing dates and future
 });
 
 test('payload normalization limits source content and preserves a related story route context',async()=>{
- const related={articleId:SECOND,title:'<b>Related fixture</b>',source:'Second fixture',edition:'us',category:'stocks',readerUrl:'/news/article.html?id='+SECOND+'&edition=canada&category=finance&symbol=SHOP',publishedAt:iso(-60000)};
+ const related={articleId:SECOND,title:'<b>Related fixture</b>',source:'Second fixture',edition:'us',category:'stocks',readerUrl:'/news/article?id='+SECOND+'&edition=canada&category=finance&symbol=SHOP',publishedAt:iso(-60000)};
  const h=harness({fetch:async()=>response(article({title:'<script>unsafe markup</script> source title',summary:'a'.repeat(4000),related:[related]}))});
  const result=await h.api.loadArticle(baseOptions);assert.doesNotMatch(result.title,/<script>/);assert.equal(result.summary.length,2400);
- assert.equal(result.related[0].readerUrl,'/news/article.html?id='+SECOND+'&edition=canada&category=finance&symbol=SHOP');
+ assert.equal(result.related[0].readerUrl,'/news/article?id='+SECOND+'&edition=canada&category=finance&symbol=SHOP');
 });
 
 test('failed refresh returns an explicit recent cache fallback, and an expired cache cannot mask failure',async()=>{
@@ -157,5 +158,162 @@ test('cache storage remains bounded to eighty validated article records',()=>{
  h.api.remember(rows.slice(0,60));h.api.remember(rows.slice(60));
  assert.equal(h.api.getCachedArticle({...baseOptions,id:rows[0].id}),null);
  assert.equal(h.api.getCachedArticle({...baseOptions,id:rows[89].id}).id,rows[89].id);
- assert.equal(JSON.parse(h.storage.get('fynx_reader_cache_v1')).length,80);
+ assert.equal(JSON.parse(h.storage.get('fynx_reader_cache_v2')).length,80);
+});
+
+test('invalid Intelligence map destinations preserve the verified quick-reader route',()=>{
+ const key=ID.slice(0,16), route='/news/article?id='+ID+'&edition=us&category=all';
+ for(const slug of ['../profile','%2e%2e','story?other=1','story#fragment','foo/bar','',42,{},'a'.repeat(121)]){
+  const h=harness({intelMap:{[key]:slug}});
+  assert.equal(h.api.href(baseOptions),route);
+  const link={href:route,getAttribute(){return this.href;},setAttribute(_,value){this.href=value;}};
+  h.emit('click',{target:{closest:()=>link}});
+  assert.equal(link.href,route);
+ }
+ const h=harness({intelMap:{[key]:'verified-story'}});
+ const invalid='/news/article?id='+key+'&edition=us';
+ const link={href:invalid,getAttribute(){return this.href;},setAttribute(_,value){this.href=value;}};
+ h.emit('click',{target:{closest:()=>link}});
+ assert.equal(link.href,invalid);
+});
+
+test('malformed or future-dated cached maps recover from the current downloaded map',async()=>{
+ const key=ID.slice(0,16), response={map:{[key]:'fresh-story'}};
+ for(const config of [{intelMap:null},{intelMap:[]},{intelMap:{[key]:'old-story'},intelCacheAt:NOW+1}]){
+  const h=harness({...config,intelResponse:response});
+  await tick();
+  assert.equal(h.api.href(baseOptions),'/intelligence/fresh-story/');
+ }
+ for(const map of [null,[],'bad']){
+  const h=harness({intelResponse:{map}});
+  await tick();
+  assert.equal(h.api.href(baseOptions),'/news/article?id='+ID+'&edition=us&category=all');
+  assert.equal(h.storage.has('fynx_intel_map_v1'),false);
+ }
+});
+
+test('reader without AbortController recovers from stalled headers and ignores late cache writes',async()=>{
+ let finish;let attempts=0;
+ const h=harness({noAbort:true,manualTimers:true,fetch:()=>++attempts===1?new Promise(resolve=>{finish=resolve;}):response(article({title:'Recovered report'}))});
+ const first=h.api.loadArticle(baseOptions);await tick();assert.equal(h.calls[0].options.signal,undefined);
+ const rejected=assert.rejects(first,/timed out/);h.expire();await rejected;
+ assert.equal(h.timerCount(),0);assert.equal(h.api.getCachedArticle(baseOptions),null);
+ await h.api.loadArticle(baseOptions);assert.equal(h.api.getCachedArticle(baseOptions).title,'Recovered report');
+ finish(response(article({title:'Expired response'})));await tick();
+ assert.equal(h.api.getCachedArticle(baseOptions).title,'Recovered report');
+ assert.equal(h.timerCount(),0);
+});
+test('reader times out a stalled response body, marks cached fallback and releases pending request',async()=>{
+ let finish;let attempts=0;
+ const h=harness({manualTimers:true,fetch:()=>++attempts===1?{ok:true,text:()=>new Promise(resolve=>{finish=resolve;})}:response(article({title:'Refreshed report'}))});
+ h.api.remember([{...baseOptions,reader:article()}]);
+ const first=h.api.loadArticle(baseOptions);await tick();h.expire();
+ assert.equal((await first).refreshUnavailable,true);assert.equal(h.calls[0].options.signal.aborted,true);
+ await h.api.loadArticle(baseOptions);
+ finish(JSON.stringify({kind:'article',article:article({title:'Expired body'})}));await tick();
+ assert.equal(h.api.getCachedArticle(baseOptions).title,'Refreshed report');assert.equal(h.timerCount(),0);
+});
+test('shared story lookup without AbortController times out and retries without changing HTTP status errors',async()=>{
+ let attempts=0;
+ const h=harness({noAbort:true,manualTimers:true,fetch:()=>{attempts++;return attempts===1?{ok:true,text:()=>new Promise(()=>{})}:attempts===2?response(article()):{ok:false,status:410};}});
+ const first=h.api.resolveArticle({id:ID});const rejected=assert.rejects(first,/timed out/);await tick();h.expire();await rejected;
+ assert.equal((await h.api.resolveArticle({id:ID})).id,ID);
+ await assert.rejects(h.api.resolveArticle({id:ID}),err=>err.status===410);
+ assert.equal(h.timerCount(),0);
+});
+
+test('older feed previews cannot downgrade a fresh complete report or extend its cache lifetime',async()=>{
+ const h=harness({fetch:async()=>response(article({title:'Complete report'}))});
+ await h.api.loadArticle(baseOptions);
+ h.advance(200000);
+ h.api.remember([{...baseOptions,reader:article({title:'Older preview',updatedAt:iso(-120000)})}]);
+ assert.equal(h.api.getCachedArticle(baseOptions).title,'Complete report');
+ await h.api.loadArticle(baseOptions);assert.equal(h.calls.length,1);
+ h.advance(100001);assert.equal(h.api.getCachedArticle(baseOptions),null);
+});
+
+test('older previews cannot replace newer previews, but new revisions can invalidate complete reports',async()=>{
+ const h=harness();
+ h.api.remember([{...baseOptions,reader:article({title:'New preview',updatedAt:iso(-10000)})}]);
+ h.api.remember([{...baseOptions,reader:article({title:'Old preview',updatedAt:iso(-120000)})}]);
+ assert.equal(h.api.getCachedArticle(baseOptions).title,'New preview');
+ await h.api.loadArticle(baseOptions);
+ h.api.remember([{...baseOptions,reader:article({title:'Same revision preview'})}]);
+ assert.notEqual(h.api.getCachedArticle(baseOptions).title,'Same revision preview');
+ h.api.remember([{...baseOptions,reader:article({title:'New revision preview',updatedAt:iso(-10000)})}]);
+ assert.equal(h.api.getCachedArticle(baseOptions).title,'New revision preview');
+ await h.api.loadArticle(baseOptions);assert.equal(h.calls.length,2);
+});
+
+test('feed previews without update timestamps compare their verified preparation times',async()=>{
+ const h=harness({fetch:async()=>response(article({title:'Complete report',updatedAt:undefined}))});
+ await h.api.loadArticle(baseOptions);
+ h.api.remember([{...baseOptions,reader:article({title:'Older preview',updatedAt:undefined,preparedAt:iso(-120000)})}]);
+ assert.equal(h.api.getCachedArticle(baseOptions).title,'Complete report');
+ h.api.remember([{...baseOptions,reader:article({title:'Newer preview',updatedAt:undefined,preparedAt:iso(-10000)})}]);
+ assert.equal(h.api.getCachedArticle(baseOptions).title,'Newer preview');
+});
+
+
+test('a failed reader request can recover a verified preview cached while it was in flight',async()=>{
+ let rejectRequest;const h=harness({fetch:()=>new Promise((_,reject)=>{rejectRequest=reject;})});
+ const pending=h.api.loadArticle(baseOptions);await tick();
+ h.api.remember([{...baseOptions,reader:article({title:'Late verified preview'})}]);
+ rejectRequest(new Error('offline'));
+ const fallback=await pending;
+ assert.equal(fallback.title,'Late verified preview');
+ assert.equal(fallback.refreshUnavailable,true);
+ assert.equal(h.api.getCachedArticle(baseOptions).refreshUnavailable,undefined);
+});
+
+test('failed refresh uses a newer in-flight preview without extending its original cache lifetime',async()=>{
+ let rejectRequest;const h=harness({fetch:()=>new Promise((_,reject)=>{rejectRequest=reject;})});
+ h.api.remember([{...baseOptions,reader:article({title:'Old preview'})}]);
+ const pending=h.api.loadArticle(baseOptions);await tick();
+ h.advance(1000);
+ h.api.remember([{...baseOptions,reader:article({title:'New preview',updatedAt:iso(-10000)})}]);
+ h.advance(2000);rejectRequest(new Error('offline'));
+ const fallback=await pending;
+ assert.equal(fallback.title,'New preview');
+ assert.equal(fallback.refreshUnavailable,true);
+ h.advance(298001);
+ assert.equal(h.api.getCachedArticle(baseOptions),null);
+});
+
+test('canonical feed images update an equal-revision complete reader without replacing its body or extending cache age',async()=>{
+ const originalPhoto='https://images.example.com/original.jpg';
+ const h=harness({fetch:async()=>response(article({schemaVersion:2,title:'  Exact title &amp; punctuation  ',summary:'  Exact summary  ',imageUrl:originalPhoto,imageWidth:1200,imageHeight:800}))});
+ const complete=await h.api.loadArticle(baseOptions);
+ assert.equal(complete.title,'  Exact title &amp; punctuation  ');assert.equal(complete.summary,'  Exact summary  ');
+ h.advance(200000);
+ h.api.remember([{...baseOptions,imageUrl:null,imageWidth:null,imageHeight:null,reader:article({title:'Short feed preview',summary:'Short preview'})}]);
+ const saved=h.api.getCachedArticle(baseOptions);
+ assert.equal(saved.imageUrl,null);assert.equal(saved.title,complete.title);assert.equal(saved.summary,complete.summary);
+ await h.api.loadArticle(baseOptions);assert.equal(h.calls.length,1);
+ h.advance(100001);assert.equal(h.api.getCachedArticle(baseOptions),null);
+});
+
+test('Intelligence click routing leaves explicit publisher and ambiguous reader links intact',()=>{
+ const h=harness({intelMap:{[ID.slice(0,16)]:'verified-research-story'}});
+ const base='/news/article?id='+ID+'&edition=us&category=all';
+ for(const href of [base+'&url='+encodeURIComponent('https://publisher.example/another-report'),base+'&id='+SECOND,base+'&edition=uk',base+'&category=technology',base.replace('edition=us','edition=unsupported'),base.replace('edition=us','edition='),base+'&symbol=%3Cscript%3E']){
+  const link={href,getAttribute(){return this.href;},setAttribute(name,value){this.href=value;}};
+  h.emit('click',{target:{closest:()=>link}});
+  assert.equal(link.href,href);
+ }
+});
+
+// Previously saved reader URLs and new clean links carry exactly the same identity/context.
+test('legacy and clean reader links remain compatible after URL publication', async () => {
+ const h=harness();
+ for (const suffix of ['', '.html']) {
+   const readerUrl='/news/article'+suffix+'?id='+ID+'&edition=uk&category=technology&symbol=NVDA';
+   assert.equal(h.api.href({readerUrl}),'/news/article?id='+ID+'&edition=uk&category=technology&symbol=NVDA');
+   await h.api.loadArticle({readerUrl});
+ }
+ assert.equal(h.calls.length,1,'equivalent aliases use the same validated cache identity');
+ const redirect=harness({intelMap:{[ID.slice(0,16)]:'verified-legacy-story'}});
+ const link={href:'/news/article'+'.html?id='+ID+'&edition=us&category=all',getAttribute(){return this.href;},setAttribute(_,value){this.href=value;}};
+ redirect.emit('click',{target:{closest:()=>link}});
+ assert.equal(link.href,'/intelligence/verified-legacy-story/');
 });

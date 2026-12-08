@@ -6,6 +6,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { runInNewContext } = require('node:vm');
 
+const inputs = require('../assets/js/options-inputs.js');
 const page = readFileSync(join(__dirname, '../tools/options.html'), 'utf8');
 const match = page.match(/<script>\s*(const THEME_KEY[\s\S]*?)<\/script>/);
 assert.ok(match, 'Execute the actual shipped Options Calculator controller');
@@ -44,7 +45,7 @@ function boot() {
   };
   const fields = Object.keys(defaults);
   const controls = Object.fromEntries(
-    [...fields, 'calculateBtn', 'clearBtn', 'resultArea']
+    [...fields, 'calculateBtn', 'clearBtn', 'resultArea', 'optionPayoffAnnouncement']
       .map(id => [id, element(defaults[id] || '')])
   );
   controls.resultArea.className = 'result-placeholder';
@@ -57,6 +58,7 @@ function boot() {
     body: { classList: { add() {}, remove() {} } }
   };
   const window = {
+    FynxOptionsInputs: inputs,
     FynxPreferences: { getItem() { return null; } },
     addEventListener() {}
   };
@@ -150,7 +152,7 @@ test('Enter still recalculates after edits', () => {
 });
 
 test('result status is accessible and shared scenario still recalculates', () => {
-  assert.match(page, /id="resultArea"[^>]*role="status" aria-live="polite" aria-atomic="true"/);
+  assert.match(page, /id="optionPayoffAnnouncement"[^>]*role="status" aria-atomic="true"/);
   assert.match(page, /data-scenario-fields="optionType,positionType,strikePrice,premium,stockPrice,contracts"/);
   assert.match(page, /data-scenario-run="calculateBtn"/);
 });

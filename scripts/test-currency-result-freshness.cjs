@@ -16,6 +16,7 @@ function setup() {
     <input id="amount" type="number">
     <select id="fromCurrency"></select><select id="toCurrency"></select>
     <input id="customRate" type="number">
+    <input id="referenceRate" type="number">
     <button id="calculateBtn">Calculate</button>
     <button id="clearBtn">Clear</button>
     <button id="swapBtn">Swap</button>
@@ -101,4 +102,28 @@ test('old validation errors clear when amount or rate is corrected; Clear still 
   assert.equal(el('customRate').value, '');
   assert.equal(el('resultArea').className, 'result-placeholder');
   dom.window.close();
+});
+
+test('quick conversion table is a named keyboard stop only while numeric results exist', () => {
+  const {dom, el, change, calculate} = setup();
+  try {
+    dom.window.eval(fs.readFileSync(path.join(__dirname,'../assets/js/currency-check.js'),'utf8'));
+    const result = el('resultArea');
+    assert.equal(result.querySelector('.cx-table-wrap'), null);
+    change('amount','250'); change('customRate','0.92'); calculate();
+    const wrapper = result.querySelector('.cx-table-wrap'), title = el(wrapper.getAttribute('aria-labelledby'));
+    assert.equal(wrapper.getAttribute('tabindex'),'0');
+    assert.equal(wrapper.getAttribute('role'),'region');
+    assert.equal(title.textContent,'Quick amounts at this rate');
+    assert.deepEqual([...wrapper.querySelectorAll('th')].map(el=>el.textContent), ['Amount','USD to EUR','EUR to USD']);
+    wrapper.focus();
+    assert.equal(dom.window.document.activeElement,wrapper);
+    change('amount','200');
+    assert.equal(result.querySelector('.cx-table-wrap'),null);
+    calculate();
+    assert.ok(result.querySelector('.cx-table-wrap[tabindex="0"]'));
+    change('toCurrency','USD','change');
+    calculate();
+    assert.equal(result.querySelector('.cx-table-wrap'),null,'same-currency results do not need the reciprocal table');
+  } finally {dom.window.close();}
 });
