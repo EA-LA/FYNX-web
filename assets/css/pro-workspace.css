@@ -93,3 +93,16 @@
     #workbench #result [aria-labelledby="journal-snapshot-title"] .table-wrap th:first-child{width:min(7rem,42cqi)}
   }
 }
+
+/* Keep trade labels visible while subscribers scroll a narrow path table. */
+#workbench #result .path-inspector .table-wrap:focus-visible{outline-offset:-3px}
+@media screen and (max-width:600px){
+  #workbench #result .path-inspector .table-wrap > table{
+    width:clamp(100%,28rem,185%);table-layout:fixed;border-collapse:separate;border-spacing:0;
+  }
+  #workbench #result .path-inspector .table-wrap :is(th,td){padding-inline:6px;overflow-wrap:anywhere}
+  #workbench #result .path-inspector .table-wrap th:first-child{
+    position:sticky;inset-inline-start:0;z-index:1;width:18%;
+    background:var(--bg);border-inline-end:1px solid var(--line);
+  }
+}
