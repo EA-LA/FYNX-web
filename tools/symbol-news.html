@@ -304,6 +304,16 @@
       transition:color .25s ease;
       flex-wrap:wrap;
     }
+    .publicationWindow{
+      display:flex; align-items:center; flex-wrap:wrap; gap:8px;
+      color:var(--muted2); font-size:12px; font-weight:850;
+    }
+    .publicationWindow select{
+      max-width:100%; min-height:44px; padding:6px 10px;
+      border-radius:10px; border:1px solid var(--border2);
+      color:var(--text-strong); background:var(--chip-bg); font:inherit;
+    }
+    .publicationWindow select:focus-visible{outline:2px solid currentColor; outline-offset:2px}
     .loadingRow{
       display:none;
       gap:10px;
@@ -508,6 +518,12 @@
       </div>
 
       <div class="statusBar">
+        <label class="publicationWindow" for="publicationWindow">Publication window
+          <select id="publicationWindow">
+            <option value="24">Last 24 hours</option>
+            <option value="3">Last 3 hours</option>
+          </select>
+        </label>
         <div id="statusLeft" aria-live="polite">No articles yet. Try searching a symbol.</div>
         <div id="statusRight">Published in the last 24 hours · Refreshes every 5 minutes</div>
       </div>
@@ -542,18 +558,20 @@
       errorText: document.getElementById("errorText"),
       statusLeft: document.getElementById("statusLeft"),
       statusRight: document.getElementById("statusRight"),
+      publicationWindow: document.getElementById("publicationWindow"),
       list: document.getElementById("list"),
       empty: document.getElementById("empty"),
       tapDismiss: document.getElementById("tapDismiss"),
     };
 
     const REFRESH_MS = 5 * 60 * 1000;
-    const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+    const HOUR_MS = 60 * 60 * 1000, MAX_AGE_MS = 24 * HOUR_MS;
     const FEED_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
       ? "/api/market-feed"
       : "https://us-central1-fynx-c7a28.cloudfunctions.net/webMarketFeed";
     let searchSequence = 0, activeQuery = "", renderedItems = [], fetchedAt = "";
     let lastAttempt = 0, requestController = null, refreshUnavailable = false;
+    let hasResult = false, visibleCount = 0;
 
     const QUICK_PRESETS = [
       "XAUUSD","XAGUSD","EURUSD","GBPUSD","USDJPY","USDCHF","USDCAD","AUDUSD","NZDUSD",
@@ -578,11 +596,14 @@
       el.errorText.textContent = "";
     }
 
+    const publicationHours = () => el.publicationWindow.value === "3" ? 3 : 24;
+
     function setStatus(count, query){
       const q = (query || "").trim().toUpperCase();
+      const hours = publicationHours();
       el.statusLeft.textContent = count
-        ? `${count} current ${count === 1 ? "article" : "articles"} for ${q}`
-        : q ? (refreshUnavailable ? `Could not verify current reporting for ${q}` : `No articles published in the last 24 hours for ${q}`) : "Search a symbol to find current reporting.";
+        ? `${count} ${count === 1 ? "article" : "articles"} in the last ${hours} hours for ${q}`
+        : q ? (refreshUnavailable ? `Could not verify current reporting for ${q}` : `No articles published in the last ${hours} hours for ${q}`) : "Search a symbol to find current reporting.";
       el.statusRight.textContent = `${refreshUnavailable ? "Refresh unavailable · " : ""}${fetchedAt ? "Feed checked " + formatDate(fetchedAt) + " · " : ""}Published within 24 hours · Refreshes every 5 minutes`;
     }
 
@@ -676,20 +697,36 @@
       return a;
     }
 
-    function renderItems(items, query){
-      renderedItems = currentItems(items, query);
+    function itemsInWindow(items){
+      if (publicationHours() === 24) return items;
+      const cutoff = Date.now() - 3 * HOUR_MS;
+      return items.filter(item => Date.parse(item.pubDate) >= cutoff);
+    }
+
+    function renderVisible(query, items = itemsInWindow(renderedItems)){
+      visibleCount = items.length;
       clearList();
-      setStatus(renderedItems.length, query);
-      if (!renderedItems.length){
+      setStatus(visibleCount, query);
+      if (!visibleCount){
         el.empty.textContent = refreshUnavailable
           ? "Current reporting could not be verified. Retry with Search or wait for the next automatic check."
-          : "No current reporting was returned for this search. Try another instrument or return shortly; older stories are not substituted.";
+          : publicationHours() === 3 && renderedItems.length
+            ? "No returned articles were published in the last 3 hours. Switch to Last 24 hours to see earlier reporting."
+            : "No current reporting was returned for this search. Try another instrument or return shortly; older stories are not substituted.";
         el.empty.style.display = "block";
         return;
       }
-      for (const item of renderedItems) el.list.appendChild(buildArticleCard(item));
-      window.FYNXNewsReaderData?.remember(renderedItems);
-      window.FYNXNewsReaderData?.prefetch(renderedItems);
+      for (const item of items) el.list.appendChild(buildArticleCard(item));
+    }
+
+    function renderItems(items, query){
+      renderedItems = currentItems(items, query);
+      hasResult = true;
+      renderVisible(query);
+      if (renderedItems.length){
+        window.FYNXNewsReaderData?.remember(renderedItems);
+        window.FYNXNewsReaderData?.prefetch(renderedItems);
+      }
     }
 
     async function fetchNews(userQuery){
@@ -699,11 +736,13 @@
       requestController = null;
       if (raw.toUpperCase() !== activeQuery.toUpperCase()){
         renderedItems = []; fetchedAt = ""; refreshUnavailable = false;
+        hasResult = false; visibleCount = 0;
         clearList();
       }
       activeQuery = raw;
       if (!raw){
         renderedItems = []; fetchedAt = ""; refreshUnavailable = false;
+        hasResult = false; visibleCount = 0;
         clearList(); setStatus(0, ""); hideError(); setLoading(false);
         return;
       }
@@ -746,11 +785,20 @@
     function checkFreshness(){
       if (document.hidden || !activeQuery) return;
       const current = currentItems(renderedItems, activeQuery);
-      if (current.length !== renderedItems.length) renderItems(current, activeQuery);
+      const changed = current.length !== renderedItems.length;
+      renderedItems = current;
+      const visible = itemsInWindow(current);
+      if (hasResult && (changed || visible.length !== visibleCount)) renderVisible(activeQuery, visible);
       if (!requestController && Date.now() - lastAttempt >= REFRESH_MS) fetchNews(activeQuery);
     }
     setInterval(checkFreshness, 60 * 1000);
     document.addEventListener("visibilitychange", checkFreshness);
+
+    el.publicationWindow.addEventListener("change", () => {
+      if (!hasResult || !activeQuery) return;
+      renderedItems = currentItems(renderedItems, activeQuery);
+      renderVisible(activeQuery);
+    });
 
     el.searchBtn.addEventListener("click", () => fetchNews(el.q.value));
 
