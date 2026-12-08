@@ -158,6 +158,18 @@ let fail = 0; const ok = (c, m) => { if (!c || process.env.VERBOSE) console.log(
     'PAIRS: later view uses the existing strict 5% threshold');
   ok([undefined, NaN, Infinity, -.1, 1.1, '0.01'].every(p => L.pairValidationStatus(p) === 'unavailable'),
     'PAIRS: unavailable later-test observations do not look like failed or passed results');
+  const screened = {sig: [
+    {bh: true, pTest: 0.01}, {bh: true, pTest: 0.05}, {bh: false, pTest: NaN}, {bh: false, pTest: 0}
+  ]};
+  ok(L.pairValidationIndices?.(screened, 'all', 'all').join() === '0,1,2,3',
+    'PAIRS: default retains every nominal formation survivor');
+  ok(L.pairValidationIndices?.(screened, 'bh-pass', 'confirmed').join() === '0' &&
+    L.pairValidationIndices?.(screened, 'bh-pass', 'not-confirmed').join() === '1',
+    'PAIRS: formation correction and the strict later test are independent');
+  ok(L.pairValidationIndices?.(screened, 'bh-miss', 'unavailable').join() === '2' &&
+    L.pairValidationIndices?.(screened, 'bh-miss', 'confirmed').join() === '3' &&
+    L.pairValidationIndices?.(screened, 'bh-pass', 'unavailable').length === 0,
+    'PAIRS: the intersection distinguishes unknown, zero, and empty later data');
   const partial = await L.pairsRun(['FROZENA', 'FROZENB', 'XOM', 'FLAT']);
   const frozen = partial.sig.find(pair => pair.a === 'FROZENA' && pair.b === 'FROZENB');
   ok(partial.pairs.length === 6 && partial.m === 3 && partial.untested === 3 &&

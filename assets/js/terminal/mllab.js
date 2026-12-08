@@ -666,20 +666,30 @@
       note('Only pairs that passed the initial 5% screen are available here. The spread is scaled by its formation-period standard deviation and clipped to ±6 for display. A later p-value of 5% or higher does not confirm the earlier result. The existing simulation uses ±2 for entries and exits at zero, beyond ±4 or after its holding limit.'));
     return {node, setPairs};
   }
+  function pairValidationIndices(r, formation, later) {
+    return r.sig.map((pair, i) => {
+      const formationMatch = formation === 'all' || (formation === 'bh-pass' ? pair.bh === true : pair.bh === false);
+      return formationMatch && (later === 'all' || pairValidationStatus(pair.pTest) === later) ? i : -1;
+    }).filter(i => i >= 0);
+  }
   function pairValidationCard(r, spread) {
     const title = 'Significant pairs: formation vs later history', controls = el('div', 'fx-ql-row'), status = note(''), out = el('div');
     status.setAttribute('role', 'status'); out.style.minWidth = '0';
+    let formation = 'all', later = 'all';
+    const formationFilter = sel('Formation correction', 'all', [
+      ['all', 'All formation survivors'], ['bh-pass', 'Passed 10% FDR (BH)'], ['bh-miss', 'Did not pass 10% FDR (BH)']
+    ], mode => { formation = mode; update(); });
     const filter = sel('Later test result', 'all', [
       ['all', 'All formation survivors'], ['confirmed', 'Passed later test (p < 5%)'],
       ['not-confirmed', 'Did not pass later test'], ['unavailable', 'Later result unavailable']
-    ], update);
-    filter.querySelector('select').style.cssText = 'min-height:44px;max-width:100%';
-    controls.append(filter);
-    function update(mode) {
-      const indices = r.sig.map((pair, i) => mode === 'all' || pairValidationStatus(pair.pTest) === mode ? i : -1).filter(i => i >= 0);
+    ], mode => { later = mode; update(); });
+    for (const control of [formationFilter, filter]) control.querySelector('select').style.cssText = 'min-height:44px;max-width:100%';
+    controls.append(formationFilter, filter);
+    function update() {
+      const indices = pairValidationIndices(r, formation, later);
       status.textContent = `Showing ${indices.length} of ${r.sig.length} formation survivors.`;
       spread.setPairs(indices);
-      if (!indices.length) { out.replaceChildren(note('No pairs match this later-test result.')); return; }
+      if (!indices.length) { out.replaceChildren(note('No pairs match these filters.')); return; }
       const display = table(['Pair', 'p (formation)', 'Half-life', 'p (later)', 'Trades', 'Return'],
         indices.map(i => { const x = r.sig[i]; return [`${x.a}/${x.b}`, pv(x.p), finite(x.half) ? x.half.toFixed(0) + 'd' : '∞',
           pairLaterP(x.pTest), String(x.trades), spct(x.ret)]; }),
@@ -690,8 +700,8 @@
       for (const th of display.firstChild.rows[0].cells) th.scope = 'col';
       out.replaceChildren(display);
     }
-    update('all');
-    return card(title, controls, status, out, note('Filters the results already calculated and the spread picker. Passing the historical later test does not predict future behavior.'));
+    update();
+    return card(title, controls, status, out, note('Both filters narrow the table and spread picker without rerunning the test. Benjamini–Hochberg (BH) controls the false-discovery rate (FDR) across the formation tests. This table starts with pairs that passed the initial 5% screen. The later test uses a separate, unadjusted 5% cutoff and does not predict future behavior.'));
   }
   async function renderPairs(host) {
     const {ic, out, rerun} = shell(host, 'PAIRS', 'Pairs trading and the multiple-testing trap', 'Engle–Granger on every pair, how many “cointegrated” pairs chance alone produces, and whether the survivors still work later');
@@ -894,5 +904,5 @@
       grid: {cols: '1fr 1fr 1fr', areas: ['s1 s2 s3', 's4 s5 s6']}};
     const si = T.DESK_ORDER.indexOf('strategy'), qi = T.DESK_ORDER.indexOf('quant'), at = si >= 0 ? si + 1 : qi >= 0 ? qi + 1 : 1; T.DESK_ORDER.splice(at, 0, 'ailab');
   }
-  T.MLLab = {pairSpreadSeries, pairValidationStatus, pairLaterP, regimeForwardStats, regimeHoldout, regimeTransitions, probabilityCalibration, probabilityError, directionCallCounts, dirFeatures, mlpredRun, gbmHeldoutBias, volatilityForecastSides, volmlRun, regimeRun, pcaRun, pairsRun, anomalyRun, anomalyOutcomeStats, rlRun};
+  T.MLLab = {pairSpreadSeries, pairValidationStatus, pairLaterP, pairValidationIndices, regimeForwardStats, regimeHoldout, regimeTransitions, probabilityCalibration, probabilityError, directionCallCounts, dirFeatures, mlpredRun, gbmHeldoutBias, volatilityForecastSides, volmlRun, regimeRun, pcaRun, pairsRun, anomalyRun, anomalyOutcomeStats, rlRun};
 });
