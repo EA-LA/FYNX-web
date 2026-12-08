@@ -35,7 +35,11 @@ async function readPublished() {
       });
       if (!response.ok) continue;
       // raw.githubusercontent.com may serve JSON files as text/plain.
-      return validate(await response.json());
+      const data = validate(await response.json());
+      // A bundled release may lag the scheduled snapshot. Never replace a
+      // newer in-memory snapshot with older research during a mirror outage.
+      if (cached && Date.parse(data.asOf) < Date.parse(cached.asOf)) continue;
+      return data;
     } catch { /* The release includes a second, independently hosted snapshot. */ }
   }
   if (cached) return cached;

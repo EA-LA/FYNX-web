@@ -69,6 +69,43 @@ function response(body = nonmatchingMarkup) {
   assert.equal(b.more.hidden, false, 'retry returns matching market entries');
   b.dom.window.close();
 
+  // History can hide Retry or Clear without activating either control.
+  const focusRecovery = open(() => Promise.reject(new Error('offline')));
+  focusRecovery.search('uniquemarketterm');
+  await flush();
+  const focusWin = focusRecovery.dom.window;
+  const focusDoc = focusWin.document;
+  const clearControl = focusDoc.querySelector('[data-glossary-clear]');
+  const focusTopic = focusDoc.getElementById('glossaryTopic');
+  const restore = suffix => {
+    focusWin.history.pushState(null, '', '/trading-glossary' + suffix);
+    focusWin.dispatchEvent(new focusWin.PopStateEvent('popstate'));
+  };
+  assert.equal(focusRecovery.retry.hidden, false);
+  focusRecovery.retry.focus();
+  restore('');
+  assert.equal(focusRecovery.retry.hidden, true);
+  assert.equal(focusDoc.activeElement, focusRecovery.input, 'clearing history restores focus from Retry');
+  restore('?q=uniquemarketterm');
+  focusRecovery.retry.focus();
+  restore('?q=uniquemarketterm&topic=' + encodeURIComponent(focusTopic.options[1].value));
+  assert.equal(focusRecovery.retry.hidden, true);
+  assert.equal(focusDoc.activeElement, focusRecovery.input, 'topic history restores focus from Retry');
+  restore('?q=drawdown');
+  clearControl.focus();
+  restore('');
+  assert.equal(clearControl.hidden, true);
+  assert.equal(focusDoc.activeElement, focusRecovery.input, 'clearing history restores focus from Clear');
+  restore('?q=uniquemarketterm');
+  focusRecovery.retry.focus();
+  restore('?q=another');
+  assert.equal(focusRecovery.retry.hidden, false);
+  assert.equal(focusDoc.activeElement, focusRecovery.retry, 'visible Retry retains focus');
+  focusRecovery.status.focus();
+  restore('');
+  assert.equal(focusDoc.activeElement, focusRecovery.status, 'unrelated focus remains unchanged');
+  focusRecovery.dom.window.close();
+
   // Partial failures must not imply that the collection of results is exhaustive.
   const c = open(href => href.includes('/futures-') ? Promise.resolve({ ok: false }) : Promise.resolve(response(markup)));
   c.search('uniquemarketterm');

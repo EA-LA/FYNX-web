@@ -22,7 +22,7 @@ test('Firebase ticket verification progress is announced to assistive technology
 });
 
 test('users can recover from stalled scripts or disabled JavaScript', () => {
-  assert.match(html, /Taking too long\? <a href="\/auth\/login\.html">Return to sign in<\/a>/);
+  assert.match(html, /Taking too long\? <a href="\/auth\/login">Return to sign in<\/a>/);
   assert.match(html, /<noscript><p class="text retry">JavaScript is required/);
 });
 

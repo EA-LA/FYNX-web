@@ -32,8 +32,9 @@
   const has = (v) => v !== null && v !== undefined;
 
   function parseNumber(text) {
-    let raw = String(text == null ? '' : text).trim().replace(/−/g, '-').replace(/\s+/g, '');
-    if (raw.startsWith('$')) raw = raw.slice(1);
+    let raw = String(text == null ? '' : text).trim().replace(/−/g, '-');
+    // Allow whitespace around the currency prefix, not inside a number.
+    if (raw.startsWith('$')) raw = raw.slice(1).trim();
     if (!/^(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)$/.test(raw)) return NaN;
     return Number(raw.replace(/,/g, ''));
   }

@@ -86,7 +86,7 @@ test('A sourced Macro Desk note preserves the dated snapshot and never fabricate
   assert.ok(note.includes(new Date(desk.generatedAt).toISOString()), 'snapshot time is explicit');
   assert.ok(note.includes(story.title));
   for (const line of story.lines) assert.ok(note.includes(line), 'share reflects rendered research');
-  assert.ok(note.includes('Sources: ') && note.includes('https://www.fynxfinanceworld.com/macro-desk.html'));
+  assert.ok(note.includes('Sources: ') && note.includes('https://www.fynxfinanceworld.com/macro-desk'));
   assert.ok(note.includes('not a live alert'));
   assert.equal(M.composeResearchNote({available: false, lines: ['Do not share']}, {generatedAt: desk.generatedAt}), null);
   assert.equal(M.composeResearchNote(story, {}), null, 'missing timestamp disables copying');

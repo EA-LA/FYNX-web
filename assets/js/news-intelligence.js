@@ -4,7 +4,7 @@
   const app = document.querySelector('[data-news-intelligence]');
   if (!app) return;
   function positionNewsHeading() {
-    if (location.pathname !== '/news.html' || !document.body.hasAttribute('data-fynx-terminal')) return;
+    if (location.pathname !== '/news' || !document.body.hasAttribute('data-fynx-terminal')) return;
     const shell = app.closest('.fn-news-page'), heading = app.querySelector('.fn-heading');
     const tabs = shell?.querySelector('.news-mode-toggle');
     if (heading && tabs && tabs.parentElement === shell) shell.insertBefore(heading,tabs);
@@ -96,7 +96,7 @@
     $('[data-news-more]').textContent = matched.some(isOfficial) ? 'Show more coverage' : 'Show more headlines';
     const noteHTML = fallbackNote && !query ? '<p class="fn-fallback-note" role="status">'+esc(fallbackNote)+'</p>' : '';
     $('[data-news-stories]').innerHTML = noteHTML + (matched.length ? matched.slice(0,limit).map((item,index) => {
-      const url = window.FYNXNewsReaderData?.href(item) || '/news/article.html'; if (!link(item.url)) return '';
+      const url = window.FYNXNewsReaderData?.href(item) || '/news/article'; if (!link(item.url)) return '';
       const official = isOfficial(item), saved = item.status === 'cached' || item.stale === true;
       return (index===1?'<div class="fn-following-heading"><span>Latest coverage</span><span>Source · publication date</span></div>':'')+'<article class="fn-story '+(index===0?'fn-lead':'')+'" data-article-id="'+esc(item.articleId||item.id)+'" data-story-kind="'+(official?'official-release':item.kind==='analysis'?'analysis':'headline')+'"'+(index>0?' data-thumb-index="'+index+'"':'')+'><div class="fn-story-content"><div class="fn-story-topline">'+(index===0?'<span class="fn-lead-flag">'+(official?'OFFICIAL RELEASE':'TOP STORY')+'</span>':'')+'<span class="fn-story-source">'+esc(item.source)+'</span><span class="fn-story-category">'+esc(official?'Official release':category==='all'?'Market news':category)+'</span></div><h3><a class="fn-story-link" href="'+esc(url)+'">'+esc(item.title)+' <span aria-hidden="true">→</span></a></h3><div class="fn-story-date"><time datetime="'+esc(item.publishedAt)+'">'+esc(date(item.publishedAt))+'</time>'+(item.via?' · via '+esc(item.via):'')+(saved?'<span class="fn-story-saved">Saved coverage</span>':'')+'</div></div>'+saveButton(item,'headline:')+'</article>';
     }).join('') : empty(query?'No headlines match your search.':headlineState==='loading'?'Checking the latest coverage.':headlineState==='unavailable'?'Loading the latest coverage.':'Fresh coverage for this desk is on its way.',query?'Try another phrase or choose a different market.':'Sources refresh every few minutes. Meanwhile, the official video, audio and institution libraries below are ready to explore.'));
@@ -225,7 +225,7 @@
       const state = sources.find(row => row.id === source.id);
       return '<span class="fn-release-source">'+esc(source.name)+'</span>'+(state?'<span> '+esc(state.status==='fresh'?'Refreshed':state.status==='cached'?'Saved releases':'Website available')+(state.fetchedAt?' · '+esc(date(state.fetchedAt)):'')+'</span>':'');
     });
-    $('[data-release-list]').innerHTML = (items.length ? items.slice(0,12).map(item => '<article class="fn-release"><div class="fn-story-topline"><span class="fn-story-source">'+esc(item.source)+'</span>'+saveButton(item,'release:')+'</div><h4><a href="'+esc(window.FYNXNewsReaderData?.href(item)||'/news/article.html')+'">'+esc(item.title)+' →</a></h4><time datetime="'+esc(item.publishedAt)+'">'+esc(date(item.publishedAt))+'</time></article>').join('') : '<div class="fn-empty"><h3>'+(region==='japan'?'Explore Japan’s official policy calendar.':'Open the original releases.')+'</h3><p>'+(region==='japan'?'The Bank of Japan website includes scheduled meetings, decisions and minutes.':sourceLinks.length?'Recent dated releases will appear when the selected institutions publish them.':'No official release feed matches this edition and regional filter.')+'</p></div>')+(sourceLinks.length?'<div class="fn-release-sources">'+sourceLinks.map(source => '<p>'+source+'</p>').join('')+'</div>':'');
+    $('[data-release-list]').innerHTML = (items.length ? items.slice(0,12).map(item => '<article class="fn-release"><div class="fn-story-topline"><span class="fn-story-source">'+esc(item.source)+'</span>'+saveButton(item,'release:')+'</div><h4><a href="'+esc(window.FYNXNewsReaderData?.href(item)||'/news/article')+'">'+esc(item.title)+' →</a></h4><time datetime="'+esc(item.publishedAt)+'">'+esc(date(item.publishedAt))+'</time></article>').join('') : '<div class="fn-empty"><h3>'+(region==='japan'?'Explore Japan’s official policy calendar.':'Open the original releases.')+'</h3><p>'+(region==='japan'?'The Bank of Japan website includes scheduled meetings, decisions and minutes.':sourceLinks.length?'Recent dated releases will appear when the selected institutions publish them.':'No official release feed matches this edition and regional filter.')+'</p></div>')+(sourceLinks.length?'<div class="fn-release-sources">'+sourceLinks.map(source => '<p>'+source+'</p>').join('')+'</div>':'');
   }
   async function loadReleases(force=false) {
     const run = ++releaseRun, code = edition;
@@ -273,7 +273,7 @@
     const jump=event.target.closest('a[data-source-jump]');
     if (jump&&D) { const source=editionSources(edition).find(item=>item.id===jump.dataset.sourceJump); if (source) { region=institutionRegion(source); if (!['us','europe','japan'].includes(region)) region='all'; renderInstitutions(); } return; }
     const button=event.target.closest('button'); if (!button) return;
-    if (button.hasAttribute('data-news-plan')) { if(window.FYNXNewsMembership) window.FYNXNewsMembership.openPlans(); else location.href='/pro.html?tool=watchlist#plans'; }
+    if (button.hasAttribute('data-news-plan')) { if(window.FYNXNewsMembership) window.FYNXNewsMembership.openPlans(); else location.href='/pro?tool=watchlist#plans'; }
     if (button.hasAttribute('data-save-source')) { $('[data-news-announcement]').textContent=''; const item=savedItems.get(button.dataset.saveSource); if(item&&window.FYNXNewsMembership) Promise.resolve(window.FYNXNewsMembership.saveResearch(item)).catch(error=>{ $('[data-news-announcement]').textContent=error.message||'This source could not be saved. Please try again.'; }); else $('[data-news-announcement]').textContent='Research saving is temporarily unavailable. Your source remains free to read.'; }
     if (button.hasAttribute('data-news-category')&&D) { category=button.dataset.newsCategory; $$('[data-news-category]').forEach(b=>b.setAttribute('aria-pressed',String(b===button))); loadNews(); }
     if (button.hasAttribute('data-news-refresh')&&D) loadNews(true);

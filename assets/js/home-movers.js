@@ -72,7 +72,7 @@
     const ch = r.changePct, cls = num(ch) ? (ch > 0 ? 'fx-mv-up' : ch < 0 ? 'fx-mv-down' : '') : '';
     const sym = String(r.symbol || ''), open = kind === 'crypto' ? (r.open || sym + '-USD') : sym;
     const extra = kind === 'active' ? (num(r.volume) && num(r.price) ? '$' + big(r.volume * r.price) + ' traded' : '') : kind === 'crypto' ? (num(r.marketCap) ? 'Cap $' + big(r.marketCap) : '') : kind === 'aiUnder3' ? (num(r.volume) ? big(r.volume) + ' sh' : '') : (num(r.marketCap) ? 'Cap $' + big(r.marketCap) : '');
-    return '<a class="fx-mv ' + cls + '" href="/terminal.html?sym=' + encodeURIComponent(open) + '" title="Open ' + esc(sym) + ' in FYNX Terminal">'
+    return '<a class="fx-mv ' + cls + '" href="/terminal?sym=' + encodeURIComponent(open) + '" title="Open ' + esc(sym) + ' in FYNX Terminal">'
       + '<span class="fx-mv-logo" aria-hidden="true">' + esc(sym.replace(/-USD$/,'').replace(/[^A-Za-z0-9]/g,'').slice(0, 4)) + '</span>'
       + '<span class="fx-mv-id"><b>' + esc(sym.replace(/-USD$/,'')) + '</b><span>' + esc(r.name || '') + '</span></span>'
       + '<span class="fx-mv-px">' + (kind === 'crypto' ? '$' : '') + price(r.price) + (extra ? '<small>' + esc(extra) + '</small>' : '') + '</span>'
@@ -189,7 +189,7 @@
     const anchor = document.getElementById('homeSecondaryStories'); if (!anchor || document.querySelector('.fx-movers')) return;
     style();
     const host = document.createElement('section'); host.className = 'fx-movers'; host.setAttribute('aria-labelledby', 'fx-movers-title');
-    host.innerHTML = '<div class="fx-movers-head"><h2 id="fx-movers-title"><span class="fx-live" aria-hidden="true"></span>Market movers</h2><div class="fx-movers-actions"><button type="button" class="fx-movers-refresh" data-movers-refresh aria-controls="fx-movers-panel" aria-disabled="false" title="Check for a newly published market snapshot">Refresh snapshot</button><a href="/terminal.html#scan">Full scanner →</a></div></div>'
+    host.innerHTML = '<div class="fx-movers-head"><h2 id="fx-movers-title"><span class="fx-live" aria-hidden="true"></span>Market movers</h2><div class="fx-movers-actions"><button type="button" class="fx-movers-refresh" data-movers-refresh aria-controls="fx-movers-panel" aria-disabled="false" title="Check for a newly published market snapshot">Refresh snapshot</button><a href="/terminal#scan">Full scanner →</a></div></div>'
       + '<div class="fx-movers-tabs" role="tablist" aria-label="Market mover categories">' + TABS.map(t => '<button type="button" role="tab" id="fx-movers-tab-' + t[0] + '" aria-controls="fx-movers-panel" tabindex="-1" data-tab="' + t[0] + '" aria-selected="false">' + t[1] + '</button>').join('') + '</div>'
       + '<div class="fx-movers-body" id="fx-movers-panel" role="tabpanel" aria-labelledby="fx-movers-tab-gainers" tabindex="0"></div>';
     anchor.after(host);

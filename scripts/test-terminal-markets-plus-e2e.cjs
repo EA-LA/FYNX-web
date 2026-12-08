@@ -890,7 +890,7 @@ test('follow ★: saves to the account watchlist, adds a ★ tab, alerts for fol
   assert.ok(keys.some(k => /^move:\^VIX:2026-11-26:down$/.test(k)), 'VIX −5% is a big move');
   assert.equal(new Set(keys).size, keys.length, 'never twice');
   const r = emits.find(e => e.dedupeKey === 'rule:r1:2026-11-26');
-  assert.equal(r.category, 'market_alerts'); assert.equal(r.priority, 'high'); assert.equal(r.sourceUrl, '/terminal.html?sym=AAPL'); assert.deepEqual(r.metadata, {symbol: 'AAPL', kind: 'rule'});
+  assert.equal(r.category, 'market_alerts'); assert.equal(r.priority, 'high'); assert.equal(r.sourceUrl, '/terminal?sym=AAPL'); assert.deepEqual(r.metadata, {symbol: 'AAPL', kind: 'rule'});
   // Turning market alerts off stops new ones.
   await page.click('.fx-bell'); await page.click('.fx-bellpref >> text=Market alerts');
   assert.equal(await page.evaluate(() => window.__bridge.prefs.marketAlerts), false);
@@ -1314,7 +1314,7 @@ test('FOCUS regression: META, BFLR and ANT never show EUR/USD, Apple’s stateme
     assert.doesNotMatch(b.opt.text, /AAPL|SPY/, `${label}: no other underlying's options`);
     assert.equal(await page.$eval('#tp-tools select', n => n.value), sym, `${label}: the position-size tool starts on ${sym}`);
     for (const id of ['committee', 'earnprev']) assert.doesNotMatch(b[id].text + b[id].title, /\b(MSFT|NVDA|AAPL)\b/, `${label}: ${id} reviews ${sym}`);
-    assert.equal(await page.title(), `FYNX Terminal · ${sym}`, label + ': page title');
+    assert.equal(await page.title(), `FYNX Finance World | Terminal · ${sym}`, label + ': page title');
     assert.deepEqual(errors, [], label);
     await ctx.close();
   }
@@ -2050,4 +2050,31 @@ test('OPTLAB held-out misses stay behind exhausted AI gate at ' + width + 'px', 
 });
 
 }
+}
+
+for (const width of [1365, 390]) {
+ test(`MLPRED Brier scores follow the calibration model at ${width}px`, async () => {
+  const phone = width === 390, f = mlpredDirectionFixture();
+  const {ctx, page, errors} = await boot({width, phone, plan: {tier: 'pro'}, blockSockets: true, intercept: f.intercept, seed: {'fx-term-mlpred': JSON.stringify({sym: 'SPY', step: 252})}});
+  try {
+   await command(page, phone ? 'PREDICT' : 'MLPRED');
+   const box = page.locator('.fx-ql-card').filter({has: page.getByRole('heading', {name: 'HOW WELL DID FORECAST PROBABILITIES MATCH?'})});
+   await box.waitFor({timeout: 20000});
+   const status=box.getByRole('status'), picker=box.getByLabel('Calibration model'), scores=[];
+   const charges=await usageCharges(page);
+   for (const model of ['Logistic regression','Random forest','Neural net']) {
+    await picker.selectOption({label:model});
+    const output=await status.innerText();
+    assert.match(output,new RegExp(model+' · 348 usable test days'));
+    const match=output.match(/Brier score\): (0\.\d{3}|1\.000) · Fixed 50% forecast: 0\.250/);
+    assert.ok(match, output);scores.push(match[1]);
+    assert.equal(await box.getByRole('row').count(),6);
+   }
+   assert.ok(new Set(scores).size>1, 'different models can score differently');
+   assert.equal(await box.locator('.fx-ml-probability-error').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
+   assert.deepEqual(f.calls,['SPY']);
+   assert.deepEqual(await usageCharges(page),charges);
+   assert.deepEqual(errors,[]);
+  } finally {await ctx.close();}
+ });
 }

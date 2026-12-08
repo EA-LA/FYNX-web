@@ -16,7 +16,7 @@
     try {
       const u = new URL(value, root.location?.origin || 'https://www.fynxfinanceworld.com');
       const allowed = new Set(['https://www.fynxfinanceworld.com','https://fynxfinanceworld.com',root.location?.origin]);
-      if (!allowed.has(u.origin) || u.username || u.password || u.pathname !== '/news/article.html') return null;
+      if (!allowed.has(u.origin) || u.username || u.password || !/^\/news\/article(?:\.html)?$/.test(u.pathname)) return null;
       const allowedKeys = ['id','edition','category','symbol'];
       if (allowedKeys.some(k => u.searchParams.getAll(k).length > 1)) return null;
       return Object.fromEntries(allowedKeys.filter(k => u.searchParams.has(k)).map(k => [k,u.searchParams.get(k)]));
@@ -36,7 +36,7 @@
     return {id,edition,category,...(symbol ? {symbol} : {})};
   }
   const key = value => [value.id,value.edition,value.category,value.symbol || ''].join('|');
-  function route(value) { const o = options(value); return o ? '/news/article.html?' + new URLSearchParams(o) : null; }
+  function route(value) { const o = options(value); return o ? '/news/article?' + new URLSearchParams(o) : null; }
   /* FYNX Intelligence: stories with an analysis page open there instead of the quick reader. */
   let intelMap = null;
   function intelPath(id) {
@@ -64,16 +64,16 @@
     const KEY = 'fynx_intel_map_v1';
     const apply = map => {
       intelMap = map;
-      if (root.location.pathname === '/news/article.html') { const to = intelFromReader(root.location.href); if (to) { root.location.replace(to); return; } }
-      root.document?.querySelectorAll?.('a[href*="/news/article.html?"]').forEach(a => { const to = intelFromReader(a.getAttribute('href')); if (to) a.setAttribute('href', to); });
+      if (/^\/news\/article(?:\.html)?$/.test(root.location.pathname)) { const to = intelFromReader(root.location.href); if (to) { root.location.replace(to); return; } }
+      root.document?.querySelectorAll?.('a[href*="/news/article"]').forEach(a => { const to = intelFromReader(a.getAttribute('href')); if (to) a.setAttribute('href', to); });
     };
     // Register before the cached-map fast path: dynamically loaded feed links need the same route.
-    root.document?.addEventListener?.('click', event => { const a = event.target?.closest?.('a[href*="/news/article.html?"]'); if (!a) return; const to = intelFromReader(a.getAttribute('href')); if (to) a.setAttribute('href', to); }, true);
+    root.document?.addEventListener?.('click', event => { const a = event.target?.closest?.('a[href*="/news/article"]'); if (!a) return; const to = intelFromReader(a.getAttribute('href')); if (to) a.setAttribute('href', to); }, true);
     try { const c = JSON.parse(root.sessionStorage?.getItem(KEY) || 'null'); if (c && Number.isFinite(c.at) && c.at <= Date.now() && Date.now() - c.at < 600000 && validIntelMap(c.map)) { apply(c.map); return; } } catch {}
     if (typeof root.fetch !== 'function') return;
     root.fetch('/intelligence/data/map.json', {credentials: 'omit', cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => { if (!d || !validIntelMap(d.map)) return; try { root.sessionStorage?.setItem(KEY, JSON.stringify({at: Date.now(), map: d.map})); } catch {} apply(d.map); }).catch(() => {});
   })();
-  function href(item) { const o = options(item); return (o && intelPath(o.id)) || route(item) || '/news/article.html'; }
+  function href(item) { const o = options(item); return (o && intelPath(o.id)) || route(item) || '/news/article'; }
   function canonicalImage(value) {
     if(!value||!Object.prototype.hasOwnProperty.call(value,'imageUrl'))return {};
     return {imageUrl:typeof value.imageUrl==='string'&&safeURL(value.imageUrl)?value.imageUrl:null,imageWidth:value.imageWidth??null,imageHeight:value.imageHeight??null,imageOrigin:value.imageOrigin??null,imageStatus:value.imageStatus??null,imageCheckedAt:value.imageCheckedAt??null,...Object.fromEntries(['imageError','imageKind','imageProvider','imageCredit','imagePhotographerURL','imageProviderURL','editorialType','sourceFetchedAt','sourceCached'].filter(key=>value[key]!==undefined).map(key=>[key,value[key]]))};
@@ -228,7 +228,7 @@
     drain();
   }
   root.document?.addEventListener('visibilitychange',drain);
-  root.document?.addEventListener('pointerover',event=>{const a=event.target.closest?.('a[href*="/news/article.html?"]');if(!a)return;try{prefetch([Object.fromEntries(new URL(a.href).searchParams)]);}catch{}},{passive:true});
-  root.document?.addEventListener('focusin',event=>{const a=event.target.closest?.('a[href*="/news/article.html?"]');if(!a)return;try{prefetch([Object.fromEntries(new URL(a.href).searchParams)]);}catch{}});
+  root.document?.addEventListener('pointerover',event=>{const a=event.target.closest?.('a[href*="/news/article"]');if(!a)return;try{prefetch([Object.fromEntries(new URL(a.href).searchParams)]);}catch{}},{passive:true});
+  root.document?.addEventListener('focusin',event=>{const a=event.target.closest?.('a[href*="/news/article"]');if(!a)return;try{prefetch([Object.fromEntries(new URL(a.href).searchParams)]);}catch{}});
   root.FYNXNewsReaderData=Object.freeze({href,remember,prefetch,loadArticle,getCachedArticle,resolveArticle});
 })(typeof window==='undefined'?globalThis:window);

@@ -215,3 +215,49 @@ test('mixed recovery uses the custom drawdown, explains broken assumptions and l
     set('ddrMixWins','');set('ddrMixLosses','');assert.equal(result.textContent,'');
   } finally { window.close(); }
 });
+
+
+test('recovery CSV exports validated assumptions, exact custom depth and optional dollar amounts', () => {
+  const { recoveryCSV } = require('../assets/js/drawdown-recovery.js');
+  const base = { riskPct: 1, rr: 2, drawdown: 12 };
+  const lines = recoveryCSV(base).trim().split('\r\n');
+  assert.equal(lines.length, 11);
+  assert.equal(lines[0], 'Drawdown (%),Your drawdown,Gain to recover (%),Consecutive losses to reach,Consecutive wins from depth,Risk per trade (%),Reward-to-risk (R)');
+  assert.ok(lines.includes('12,Yes,13.636364,13,7,1,2'));
+  assert.ok(!lines[0].includes('USD'));
+  const funded = recoveryCSV({...base, balance: 10000}).trim().split('\r\n');
+  assert.match(funded[0], /Starting balance \(USD\),Balance left \(USD\),Amount lost \(USD\)$/);
+  assert.ok(funded.includes('12,Yes,13.636364,13,7,1,2,10000.00,8800.00,1200.00'));
+  assert.ok(recoveryCSV({...base,drawdown:20.01}).includes('20.01,Yes,'));
+  assert.equal(recoveryCSV({...base, riskPct: NaN}), null);
+  assert.equal(recoveryCSV({...base, balance: -1}), null);
+});
+
+test('recovery download updates with table inputs and removes stale results on validation failure', () => {
+  const { JSDOM } = require('jsdom');
+  const root = join(__dirname, '..');
+  const dom = new JSDOM(readFileSync(join(root,'risk-management.html'),'utf8'), {runScripts:'outside-only'});
+  const {window} = dom, doc = window.document, get = id => doc.getElementById(id);
+  const link = get('ddrExport');
+  const set = (id,value) => {const field=get(id); field.value=value; field.dispatchEvent(new window.Event('input',{bubbles:true}));};
+  const csv = () => decodeURIComponent(link.getAttribute('href').split(',').slice(1).join(','));
+  try {
+    assert.equal(link.hidden, true);
+    window.eval(readFileSync(join(root,'assets/js/drawdown-recovery.js'),'utf8'));
+    if (doc.readyState === 'loading') doc.dispatchEvent(new window.Event('DOMContentLoaded'));
+    assert.equal(link.hidden, false);
+    assert.equal(link.download, 'fynx-drawdown-recovery.csv');
+    assert.ok(!csv().includes('USD'));
+    set('ddrDepth','12'); set('ddrBalance','10000');
+    assert.match(csv(), /12,Yes,13\.636364,13,7,1,2,10000\.00,8800\.00,1200\.00/);
+    set('ddrMixWins','4');
+    assert.match(csv(), /12,Yes,13\.636364,13,7,1,2,10000\.00,8800\.00,1200\.00/);
+    set('ddrRisk','invalid');
+    assert.equal(link.hidden,true);
+    assert.equal(link.hasAttribute('href'),false);
+    set('ddrRisk','2'); set('ddrBalance','');
+    assert.equal(link.hidden,false);
+    assert.ok(!csv().includes('USD'));
+    assert.match(csv(), /12,Yes,[^\r\n]+,2,2\r\n/);
+  } finally { window.close(); }
+});

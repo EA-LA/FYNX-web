@@ -118,3 +118,25 @@ test('tiny positive distance and loss are not displayed as zero', () => {
   assert.match(run({worseFillPrice:'90.50000001'}).worseFill, /^<0\.0001 price units/);
   assert.match(run({worseFillPrice:'95.999999'}).worseFill, /<\$0\.01/);
 });
+
+test('never suggests leverage below 1x or tags an entry when the lowest leverage cannot clear the stop', () => {
+  const fixtures=[
+    {positionSide:'long',entryPrice:'100',stopPrice:'0.5'},
+    {positionSide:'long',entryPrice:'100',stopPrice:'0.25'},
+    {positionSide:'short',entryPrice:'100',stopPrice:'199.5'},
+    {positionSide:'short',entryPrice:'100',stopPrice:'210'}
+  ];
+  for(const fixture of fixtures){
+    const {pill,rows}=run({...fixture,maintenanceMargin:'0.5'});
+    assert.equal(pill,'Max leverage for this stop: None at 1x or higher');
+    assert.ok(!rows.some(([label])=>label.includes('max for your stop')));
+    assert.match(rows.find(([label])=>label==='1x').at(-1),/^Liquidated/);
+  }
+});
+
+test('still marks 1x as the highest supported leverage when it clears the stop', () => {
+  const {pill,rows}=run({positionSide:'long',entryPrice:'100',stopPrice:'0.6',maintenanceMargin:'0.5'});
+  assert.equal(pill,'Max leverage for this stop: 1x');
+  assert.match(rows[0][0],/^1x max for your stop$/);
+  assert.doesNotMatch(rows[0].at(-1),/Liquidated/);
+});

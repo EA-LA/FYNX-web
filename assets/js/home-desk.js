@@ -349,7 +349,7 @@
       if (notes.length) out.append(el('p','hd-note',notes.join(' · ') + '.'));
     } else if (journal.state === 'signed-out') {
       const p = el('p','hd-note','');
-      const a = el('a','','Sign in'); a.href = '/auth/login.html?returnTo=%2Fhome.html';
+      const a = el('a','','Sign in'); a.href = '/auth/login?returnTo=%2Fhome.html';
       p.append(a, doc.createTextNode(' to include today\'s journal results.')); out.append(p);
     } else if (journal.state === 'unavailable') out.append(el('p','hd-note','Journal sync is unavailable, so today\'s results are not included.'));
     else if (journal.state === 'waiting') out.append(el('p','hd-note','Checking your journal…'));
@@ -500,7 +500,7 @@
       const li = el('li'), at = Date.parse(e.time), hit = affects(e.currency);
       const top = el('div','hd-event-top'); top.append(el('span','hd-ccy',e.currency), el('time','hd-countdown',until(at - now)));
       top.lastChild.dateTime = new Date(at).toISOString();
-      const title = el('a','hd-event-title',String(e.title || 'Economic release').slice(0,90)); title.href = '/calendar.html';
+      const title = el('a','hd-event-title',String(e.title || 'Economic release').slice(0,90)); title.href = '/calendar';
       const meta = el('p','hd-event-meta', new Date(at).toLocaleString(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit'}) + (e.forecast ? ` · Forecast ${e.forecast}` : '') + (e.previous ? ` · Prev ${e.previous}` : ''));
       li.append(top, title, meta);
       if (hit.length) li.append(el('p','hd-affects','Moves your ' + hit.slice(0,3).map(short).join(', ') + (hit.length > 3 ? ` +${hit.length - 3}` : '')));
@@ -525,8 +525,8 @@
       const term = terms[((dayNumber * 37) % terms.length + terms.length) % terms.length];
       host.replaceChildren(el('h3','hd-term',term.term.slice(0,80)), el('p','hd-term-def',term.definition.slice(0,400)));
       const links = el('p','hd-links');
-      const a = el('a','','Forex glossary →'); a.href = '/learn/forex-glossary.html';
-      const b = el('a','','Test yourself →'); b.href = '/learn/forex-quizzes.html';
+      const a = el('a','','Forex glossary →'); a.href = '/learn/forex-glossary';
+      const b = el('a','','Test yourself →'); b.href = '/learn/forex-quizzes';
       links.append(a, b); host.append(links);
     } catch { host.replaceChildren(el('p','hd-muted','Today\'s term is unavailable. Browse the glossary instead.')); }
   }
@@ -556,7 +556,7 @@
       const grid = el('ul','hd-map');
       for (const r of items) {
         const li = el('li'), a = el('a','hd-tile');
-        a.href = '/tools/research-heatmap.html';
+        a.href = '/tools/research-heatmap';
         a.style.background = tileColor(r.q.changePercent);
         if (Math.abs(r.q.changePercent) >= 1.2) a.classList.add('is-strong');
         a.title = `${r.name} · ${price(r.q.price)} · ${pct(r.q.changePercent)} · ${r.q.source || 'Source'} · as of ${new Date(r.q.asOf).toLocaleString()}`;

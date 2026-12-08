@@ -111,7 +111,7 @@
     return null;
   }
   const publicEventID = e => /^[a-f0-9]{64}$/.test(String(e.stableEventID || '')) ? e.stableEventID : e.id;
-  const urlForEventID = id => /^[a-f0-9]{64}$/.test(String(id || '')) ? 'https://www.fynxfinanceworld.com/tools/economic-calendar.html?event=' + id : null;
+  const urlForEventID = id => /^[a-f0-9]{64}$/.test(String(id || '')) ? 'https://www.fynxfinanceworld.com/tools/economic-calendar?event=' + id : null;
   const eventURL = e => urlForEventID(publicEventID(e));
   function comparison(e, now = Date.now()) {
     if (phase(e, now) !== 'Result reported') return null;
@@ -136,7 +136,7 @@
       const allDay = isAllDay(e), country = CCY[e.currency]?.[0] || e.currency, imp = IMPACT[e.impact]?.[1] || '';
       const uid = (e.id ? String(e.id) : `${e.time}-${e.currency}-${e.title}`.replace(/[^A-Za-z0-9-]/g, '')).slice(0, 80) + '@fynxfinanceworld.com';
       const desc = [`${country} · ${imp}`, supplied(e.forecast) !== null ? `Forecast: ${e.forecast}` : '', supplied(e.previous) !== null ? `Previous: ${e.previous}` : '',
-        'Schedule from Forex Factory via FYNX research. Release times can change: check the source before trading.', 'https://www.fynxfinanceworld.com/tools/economic-calendar.html'].filter(Boolean).join('\n');
+        'Schedule from Forex Factory via FYNX research. Release times can change: check the source before trading.', 'https://www.fynxfinanceworld.com/tools/economic-calendar'].filter(Boolean).join('\n');
       lines.push('BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${icsStamp(now)}`);
       if (allDay) lines.push(`DTSTART;VALUE=DATE:${icsDate(t)}`, `DTEND;VALUE=DATE:${icsDate(t + 86400000)}`);
       else lines.push(`DTSTART:${icsStamp(t)}`, `DTEND:${icsStamp(t + 15 * 60000)}`);
@@ -278,7 +278,7 @@
       else if (url) { const share = el('button', 'fc-chip', 'Share event'); share.type = 'button'; share.addEventListener('click', async () => { try { if (navigator.share) await navigator.share({title: e.title, url}); else { await navigator.clipboard.writeText(url); expNote.textContent = 'Event link copied.'; } } catch (error) { if (error?.name !== 'AbortError') expNote.textContent = 'Sharing is unavailable. Copy this page’s address to share the event.'; } }); actions.append(share); }
       const releaseSource = phase(e) === 'Result not in feed' ? beaResultSource(e) : null;
       if (releaseSource) {
-        const archive = el('a', 'fc-chip', 'Official releases in FYNX'); archive.href = '/news.html#official-sources';
+        const archive = el('a', 'fc-chip', 'Official releases in FYNX'); archive.href = '/news#official-sources';
         const original = el('a', 'fc-chip', releaseSource[0] + ' ↗'); original.href = releaseSource[1]; original.target = '_blank'; original.rel = 'noopener noreferrer';
         actions.append(archive, original);
         detail.append(el('p', '', 'Match the release date and reporting period before comparing the publisher’s figure with this schedule.'));
@@ -287,7 +287,7 @@
       if (focusLink) actions.querySelector('[data-fc-share="link"]:not([hidden])')?.focus({preventScroll: true});
       const nextEvents = data.list.filter(row => eventKey(row) !== eventKey(e) && row.currency === e.currency && laterThan(row, e)).slice(0, 5);
       if (nextEvents.length) { detail.append(el('h3', '', 'Following this release')); for (const nextEvent of nextEvents) { const b = el('button', 'fc-detail-related', nextEvent.title + ' · ' + (officialDay(nextEvent) ? detailDate(nextEvent) + ' · Time unconfirmed' : new Date(nextEvent.time).toLocaleString())); b.type = 'button'; b.addEventListener('click', () => selectEvent(nextEvent)); detail.append(b); } }
-      const follow = el('a', '', 'Follow market coverage in the FYNX newsroom ▸'); follow.href = '/news.html'; detail.append(follow);
+      const follow = el('a', '', 'Follow market coverage in the FYNX newsroom ▸'); follow.href = '/news'; detail.append(follow);
       detail.append(el('p', 'fc-foot', `Source: ${data.source || 'Forex Factory via FYNX research'} · Checked ${Number.isFinite(Date.parse(data.updatedAt)) ? new Date(data.updatedAt).toLocaleString() : 'at an unknown time'}.`));
     }
     function fullShare(actions, title, url) {

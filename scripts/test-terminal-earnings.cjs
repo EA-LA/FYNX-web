@@ -34,6 +34,24 @@ ok(near(st.avgMove, (0.06 + 0.05 + 0.08 + 0.03 + 0.04) / 5, 0.006) && st.ups ===
 ok(st.beats === 3 && st.beatN === 2 && byFiled['2026-01-26'].surprise?.surprisePct === 2 && near(st.beatReact, (0.08 + 0.03) / 2, 0.002) && near(st.missReact, -0.05, 0.002), 'surprises matched within four days; beat 2 of 3, reaction after beats vs misses');
 ok(st.rows.every(r => near(r.volx, 3, 1e-9)), 'reaction-day volume vs the prior 20 days = 3×');
 ok(Math.abs(st.avgPath[5] - mean5(st.rows.map(r => r.react))) < 0.004 && Math.abs(st.avgPath[4]) < 0.004, 'event-study path jumps at day 0, flat before');
+// A matched close pair is needed at both ends of each one-session return.
+const single = {releases: [d.releases[0]]}, iGap = st.rows[0].i0;
+const withGap = E.study(single, B, {
+  day: SPY.day.filter((_, i) => i !== iGap), c: SPY.c.filter((_, i) => i !== iGap)
+});
+const affected = withGap.rows[0];
+ok(Number.isNaN(affected.react) && Number.isNaN(affected.car3) && Number.isNaN(affected.drift),
+  'a missing benchmark close invalidates the adjacent one-session returns and any windows that require them');
+ok(affected.path.slice(0,5).every(Number.isFinite) && affected.path.slice(5).every(Number.isNaN),
+  'the cumulative curve ends at the gap instead of substituting a zero or resuming from an incomplete total');
+ok(withGap.avgPath.slice(5).every(Number.isNaN), 'an incomplete cumulative path contributes nothing to the affected horizons');
+const afterGap = E.study(single, B, {...SPY, c: SPY.c.map((v,i) => i === iGap - 3 ? 0 : v)}).rows[0];
+ok(Number.isFinite(afterGap.react) && Number.isFinite(afterGap.drift) && Number.isFinite(afterGap.path[1]) &&
+  afterGap.path.slice(2).every(Number.isNaN), 'independent fully matched windows remain available even when the cumulative chart ends earlier');
+const stockGap = {...B, day:B.day.filter((_,i)=>i!==iGap-1), c:B.c.filter((_,i)=>i!==iGap-1)};
+ok(Number.isNaN(E.study(single,stockGap,SPY).rows[0].react), 'different stock and benchmark starting dates are not compared');
+const flat = E.study(single, {...B,c:B.c.map(()=>100)}, {...SPY,c:SPY.c.map(()=>100)}).rows[0];
+ok(flat.react === 0 && flat.drift === 0 && flat.path.every(v=>v===0), 'a genuinely flat matched window still returns zero');
 const cohort = E.releaseReactionSummary([
   {react:.04,drift:-.01}, {react:-.02,drift:.03}, {react:0,drift:0},
   {react:-.01,drift:NaN}, {react:Infinity,drift:null}
@@ -46,6 +64,18 @@ ok(unpriced.reaction.n===0 && unpriced.reaction.median===null && unpriced.later.
 const filtered = E.releaseReactionSummary(st.rows.filter(r=>r.surprise?.surprisePct>0));
 ok(filtered.reaction.n===2 && near(filtered.reaction.median,st.beatReact),
   'the same historical rows can be summarized after the caller filters the EPS group');
+const continuation = E.releaseFollowThrough([
+  {react:.04, drift:.01}, {react:.03, drift:-.02}, {react:-.02, drift:0},
+  {react:1e-14, drift:-.02}, {react:0, drift:.015}, {react:-.01, drift:-.03},
+  {react:0, drift:NaN}, {react:Infinity, drift:.03}, {react:null, drift:0}, {react:.04}
+]);
+ok(continuation.paired===6 && JSON.stringify(continuation.split)===JSON.stringify({
+  above:{above:1,flat:0,below:1},flat:{above:1,flat:0,below:1},below:{above:0,flat:1,below:1}
+}), 'follow-through counts distinct periods, retains matched values and excludes incomplete or invalid pairs');
+ok(E.releaseFollowThrough([{react:.1,drift:NaN}]).paired===0 && E.releaseFollowThrough([]).paired===0,
+  'incomplete later periods are not measured follow-through');
+const historicalCount = st.rows.filter(r=>Number.isFinite(r.react)&&Number.isFinite(r.drift)).length;
+ok(E.releaseFollowThrough(st.rows).paired===historicalCount, 'follow-through reconciles with historical rows');
 function mean5(a) { return a.reduce((x, y) => x + y, 0) / a.length; }
 const outcomes = E.study({...d, surprises: [
   {date: '2025-04-24', consensus: 1, surprisePct: 0},

@@ -1,11 +1,11 @@
-import {$,toast} from './shared.js';
-import {store} from './store.js?v=20261114-consistency-2';
-import {initializeFinancials,renderScreen} from './financials.js?v=20261114-consistency-2';
-import {refreshHeatmap} from './markets.js?v=20261203-heat-search-1';
-import {renderAssistant,checkAI} from './assistant.js?v=20261114-consistency-2';
-import './strategy.js';
-import {renderPortfolio,refreshPortfolio,renderAlerts,checkAlerts} from './personal.js?v=20261114-consistency-2';
-import {currentRoute,updatePageIdentity,enableRouteNavigation} from './navigation.js';
+import {$,toast} from './shared.js?v=20261206-clean-urls-1';
+import {store} from './store.js?v=20261206-clean-urls-1';
+import {initializeFinancials,renderScreen} from './financials.js?v=20261206-clean-urls-1';
+import {refreshHeatmap} from './markets.js?v=20261206-clean-urls-1';
+import {renderAssistant,checkAI} from './assistant.js?v=20261206-clean-urls-1';
+import './strategy.js?v=20261206-clean-urls-1';
+import {renderPortfolio,refreshPortfolio,renderAlerts,checkAlerts} from './personal.js?v=20261206-clean-urls-1';
+import {currentRoute,updatePageIdentity,enableRouteNavigation} from './navigation.js?v=20261206-clean-urls-1';
 const names=['financials','screener','heatmap','assistant','strategy','portfolio','alerts'];let active=null;
 let lastPath=null;
 function navigate(){

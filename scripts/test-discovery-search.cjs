@@ -16,7 +16,7 @@ const sitemap = (paths, includeHub = true) => '<?xml version="1.0"?><urlset xmln
   + [...(includeHub ? ['/intelligence/'] : []), ...paths].map(url => '<url><loc>' + (url.startsWith('/') ? site + url : url) + '</loc></url>').join('') + '</urlset>';
 
 function search(query, { fixture = false, category, response = sitemap([testStoryPath]), initialURL, savedURLs } = {}) {
-  const dom = new JSDOM(html, { url: initialURL || 'https://www.fynxfinanceworld.com/explore.html?q=' + encodeURIComponent(query), runScripts: 'outside-only', pretendToBeVisual: true });
+  const dom = new JSDOM(html, { url: initialURL || 'https://www.fynxfinanceworld.com/explore?q=' + encodeURIComponent(query), runScripts: 'outside-only', pretendToBeVisual: true });
   const { window } = dom;
   window.fetch = url => {
     if (!fixture || url !== '/intelligence/sitemap.xml' || response === 'offline') return Promise.reject(new Error('offline'));
@@ -97,19 +97,55 @@ assert.ok(/for “forex”/.test(search('forx').status), 'forx is corrected to f
 for (const q of ['take profit', 'take-profit', 'tp', 's&p']) assert.ok(search(q).count > 0, `"${q}" should find resources`);
 // Regex characters in a query are harmless.
 assert.doesNotThrow(() => search('c++( [risk'));
+ 
+// Arbitrary query tokens must never resolve to inherited Object properties.
+for (const query of ['constructor', '__proto__', 'constructor cpi', 'forex __proto__']) {
+  assert.doesNotThrow(() => search(query), query + ' must remain a normal search');
+}
+assert.ok(search('cpi').count > 0, 'known synonym still matches');
+
+// Typing an arbitrary token must not leave the existing search stuck.
+{
+  const dom = new JSDOM(html, { url: site + '/explore?q=forex', runScripts: 'outside-only' });
+  const { window } = dom;
+  window.fetch = () => Promise.reject(new Error('offline'));
+  const errors = [];
+  window.addEventListener('error', event => { errors.push(event.error); event.preventDefault(); });
+  window.eval(code);
+  const input = window.document.getElementById('resource-query');
+  const status = window.document.getElementById('discovery-count');
+  const change = query => {
+    input.value = query;
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  };
+  change('__proto__');
+  change('constructor');
+  change('cpi');
+  assert.deepEqual(errors, [], 'search input events must not throw');
+  assert.match(status.textContent, /^\d+ resources? found$/);
+  assert.ok(parseInt(status.textContent, 10) > 0, 'search recovers to known matches');
+  window.close();
+}
+
 
 // Home previews six resources; its static link must open the complete Saved library.
 const home = JSDOM.fragment(fs.readFileSync(path.join(root, 'home.html'), 'utf8'));
 const savedLink = home.querySelector('details.nr-saved > .nr-section-head > a');
 assert.ok(savedLink, 'Home has a saved-library link outside the dynamically replaced preview');
 const savedURL = new URL(savedLink.getAttribute('href'), site);
-assert.equal(savedURL.href, site + '/explore.html?category=Saved');
+assert.equal(savedURL.href, site + '/explore?category=Saved');
 const savedURLs = ['/tools/position-size.html', '/tools/margin.html', '/tools/risk-reward.html',
   '/tools/economic-calendar.html', '/tools/basic-calculator.html', '/tools/atr-stop.html', '/tools/market-hours.html'];
 const fullSaved = search('', { initialURL: savedURL.href, savedURLs });
 assert.equal(fullSaved.activeCategory, 'Saved');
-assert.deepEqual([...fullSaved.links].sort(), [...savedURLs].sort(), 'all seven saved resources are visible');
+const cleanSavedURLs = savedURLs.map(url => url.replace(/\.html$/, ''));
+assert.deepEqual([...fullSaved.links].sort(), [...cleanSavedURLs].sort(), 'all seven legacy saved resources remain visible at clean links');
 assert.deepEqual(fullSaved.saved, savedURLs, 'opening the library does not modify saved resources');
+const cleanSaved = search('', { initialURL: savedURL.href, savedURLs: cleanSavedURLs });
+assert.deepEqual([...cleanSaved.links].sort(), [...cleanSavedURLs].sort(), 'new clean saved resources remain visible');
+assert.deepEqual(cleanSaved.saved, cleanSavedURLs, 'opening the library preserves clean saved resources');
+const legacyEntry = search('', { initialURL: site + '/explore.html?category=Saved', savedURLs });
+assert.deepEqual([...legacyEntry.links].sort(), [...cleanSavedURLs].sort(), 'legacy entry URLs still show saved resources');
 const emptySaved = search('', { initialURL: savedURL.href, savedURLs: [] });
 assert.equal(emptySaved.activeCategory, 'Saved');
 assert.equal(emptySaved.count, 0, 'empty saved filter does not expose unrelated resources');

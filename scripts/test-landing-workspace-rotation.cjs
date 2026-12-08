@@ -160,7 +160,7 @@ test('landing calculators: a working position-size calculator and a complete, de
     assert.equal(rows.length, 10);
     assert.equal(new Set(rows.map(row => row.getAttribute('href'))).size, rows.length);
     for (const row of rows) {
-      assert.match(row.getAttribute('href'), /^tools\/.+\.html$/);
+      assert.match(row.getAttribute('href'), /^tools\/[a-z0-9-]+$/);
       assert.ok(row.querySelector('strong')?.textContent.trim());
       assert.ok(row.querySelector('small')?.textContent.trim());
     }

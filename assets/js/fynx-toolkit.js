@@ -57,12 +57,12 @@
     const sec = el('section', 'fxk'); sec.setAttribute('aria-labelledby', 'fxk-h');
     const head = el('div', 'fxk-head'), titles = el('div');
     titles.append(el('p', 'fxk-kicker', 'From the FYNX Terminal · AI and quant tools'), Object.assign(el('h2', '', page[0]), {id: 'fxk-h'}));
-    const plans = el('a', 'fxk-plans', 'Compare plans →'); plans.href = '/pro.html#plans';
+    const plans = el('a', 'fxk-plans', 'Compare plans →'); plans.href = '/pro#plans';
     head.append(titles, plans);
     const grid = el('div', 'fxk-grid');
     for (const id of page[1]) {
       const t = TOOLS[id]; if (!t) continue;
-      const a = el('a', 'fxk-card'); a.href = '/terminal.html#' + id;
+      const a = el('a', 'fxk-card'); a.href = '/terminal#' + id;
       a.append(el('span', 'fxk-code', t[0]), el('b', '', t[1]), el('p', '', t[2]), el('span', 'fxk-meta', `${CAT[t[3]]} · Open in Terminal ▸`));
       grid.append(a);
     }

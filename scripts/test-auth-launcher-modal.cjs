@@ -72,7 +72,7 @@ test('the existing login link still opens an in-page dialog', () => {
     assert.equal(ev.defaultPrevented, true);
     assert.equal(dialog.hidden, false);
     assert.equal(ui.page.hasAttribute('inert'), true);
-    assert.match(dialog.querySelector('iframe').src, /\/auth\/login\.html\?embed=1/);
+    assert.match(dialog.querySelector('iframe').src, /\/auth\/login\?embed=1/);
     ui.window.FynxAuth.close();
   } finally { ui.close(); }
 });

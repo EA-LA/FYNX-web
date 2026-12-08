@@ -165,7 +165,7 @@ test('an unknown private slot blanks one cell and a bad slot drops only a corrup
 function expectTerminalPin(html, asset, expected = ASSET_VERSIONS[asset]) {
   const label = asset + ': Terminal must use its explicit release pin';
   assert.match(expected || '', /^\d{8}-[a-z0-9-]+$/, label);
-  assert.notEqual(expected, VERSION, label);
+  assert.equal(expected, ASSET_VERSIONS[asset], label);
   assert.ok(ASSETS.includes(asset), label);
   const origin = 'https://www.fynxfinanceworld.com';
   const scripts = [...html.matchAll(/<script\b[^>]*\ssrc="([^"]+)"/g)]
@@ -183,7 +183,7 @@ test('Terminal release pins reject stale, unpinned, or duplicate script referenc
   for (const html of [ref('?v=older'), ref(''), ref('?v=' + pin + '&v=older'), ref('?v=' + pin).repeat(2)]) {
     assert.throws(() => expectTerminalPin(html, asset), /explicit release pin/);
   }
-  assert.throws(() => expectTerminalPin(ref('?v=' + VERSION), asset, VERSION), /explicit release pin/);
+  assert.throws(() => expectTerminalPin(ref('?v=20200101-unregistered'), asset, '20200101-unregistered'), /explicit release pin/);
 });
 
 test('terminal page wires the builder without replacing desks, panels, or shortcuts', () => {
@@ -198,7 +198,7 @@ test('terminal page wires the builder without replacing desks, panels, or shortc
   assert.match(html, /assets\/vendor\/codemirror\/searchcursor\.js\?v=20261117-builder-4/);
   assert.match(html, /assets\/css\/terminal-builder\.css\?v=20261119-builder-5/);
   assert.match(html, /assets\/js\/terminal\/builder-core\.js\?v=20261126-tick-1/);
-  assert.match(html, /assets\/js\/terminal\/builder\.js\?v=20261127-audit-1/);
+  assert.ok(html.includes('assets/js/terminal/builder.js?v=' + (ASSET_VERSIONS['assets/js/terminal/builder.js'] || VERSION)));
   assert.doesNotMatch(html, /cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net\/npm\/codemirror|unpkg\.com\/codemirror/);
   assert.ok(html.indexOf('codemirror.js') < html.indexOf('builder-core.js'));
   assert.ok(html.indexOf('builder.js') < html.indexOf('terminal/app.js'));

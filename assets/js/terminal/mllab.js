@@ -117,19 +117,34 @@
     }
     return bins.map(({n, pSum, up}) => ({n, forecast: n ? pSum / n : null, observed: n ? up / n : null}));
   }
+  function probabilityError(probabilities, outcomes, test) {
+    let squaredError = 0, count = 0;
+    for (const i of test) {
+      const p = probabilities[i], y = outcomes[i];
+      if (!finite(p) || p < 0 || p > 1 || (y !== 0 && y !== 1)) continue;
+      squaredError += (p - y) ** 2;
+      count++;
+    }
+    return count ? squaredError / count : null;
+  }
   function calibrationCard(results) {
     const picker = el('select'); picker.style.minHeight = '44px';
     const label = el('label', '', 'Calibration model '); label.append(picker);
     for (const [i, model] of results.entries()) {
       const opt = el('option', '', model.name); opt.value = String(i); picker.append(opt);
     }
-    const status = note(''); status.setAttribute('role', 'status');
+    const summary = el('div'); summary.setAttribute('role', 'status'); summary.setAttribute('aria-atomic', 'true');
+    const status = note(''), score = note(''); score.classList.add('fx-ml-probability-error');
+    summary.append(status, score);
     const rows = el('div');
     const refresh = () => {
       const model = results[Number(picker.value)], bins = model.calibration;
       const labels = ['0–<20%', '20–<40%', '40–<60%', '60–<80%', '80–100%'];
       const n = bins.reduce((sum, b) => sum + b.n, 0);
       status.textContent = `${model.name} · ${n.toLocaleString('en-US')} usable test days`;
+      score.textContent = finite(model.probabilityError)
+        ? `Probability error (Brier score): ${model.probabilityError.toFixed(3)} · Fixed 50% forecast: 0.250`
+        : 'Probability error (Brier score): unavailable';
       const view = table(['Predicted up chance', 'Test days', 'Avg. prediction', 'Actual up-day rate'],
         bins.map((b, i) => [labels[i], String(b.n), pct(b.forecast, 1), b.n >= 20 ? pct(b.observed, 1) : b.n ? 'Too few days' : '—']));
       const tm = view.firstChild; tm.setAttribute('aria-label', 'Probability calibration by forecast range');
@@ -137,8 +152,9 @@
       rows.replaceChildren(view);
     };
     picker.addEventListener('change', refresh); refresh();
-    return card('HOW WELL DID FORECAST PROBABILITIES MATCH?', label, status, rows,
-      note('Compares predicted chances with how often the market actually closed higher on held-out days. Bins with fewer than 20 test days do not display an outcome rate. These historical rates do not adjust today’s forecast.'));
+    return card('HOW WELL DID FORECAST PROBABILITIES MATCH?', label, summary, rows,
+      note('Lower Brier scores mean smaller squared probability errors; zero is perfect. The 50% reference predicts the same odds each day, not the historical up-day rate. ' +
+        'Compares predicted chances with how often the market actually closed higher on held-out days. Bins with fewer than 20 test days do not display an outcome rate. These historical rates do not adjust today’s forecast.'));
   }
   function directionCallCounts(probabilities, outcomes, test) {
     const counts = {upRight: 0, upWrong: 0, notUpRight: 0, notUpWrong: 0, unavailable: 0};
@@ -192,7 +208,7 @@
       const longShare = test.filter(i => p[i] > 0.5).length / test.length;
       return {hits, acc, p: ML.binomTail(hits, test.length, Math.max(base, 1 - base)), strat, sharpe: ML.sharpe(strat), longShare};
     };
-    const res = MODELS.map((m, k) => ({name: m[0], color: m[1], ...evalModel(probs[k]), calibration: probabilityCalibration(probs[k], F.y, test), direction: directionCallCounts(probs[k], F.y, test)}));
+    const res = MODELS.map((m, k) => ({name: m[0], color: m[1], ...evalModel(probs[k]), calibration: probabilityCalibration(probs[k], F.y, test), probabilityError: probabilityError(probs[k], F.y, test), direction: directionCallCounts(probs[k], F.y, test)}));
     const bh = test.map(i => F.nxt[i]);
     // tomorrow: refit on everything
     const z = ML.standardizer(F.X), Xall = F.X.map(z), now = MODELS.map(m => m[2](Xall, F.y).predict(z(F.last)));
@@ -878,5 +894,5 @@
       grid: {cols: '1fr 1fr 1fr', areas: ['s1 s2 s3', 's4 s5 s6']}};
     const si = T.DESK_ORDER.indexOf('strategy'), qi = T.DESK_ORDER.indexOf('quant'), at = si >= 0 ? si + 1 : qi >= 0 ? qi + 1 : 1; T.DESK_ORDER.splice(at, 0, 'ailab');
   }
-  T.MLLab = {pairSpreadSeries, pairValidationStatus, pairLaterP, regimeForwardStats, regimeHoldout, regimeTransitions, probabilityCalibration, directionCallCounts, dirFeatures, mlpredRun, gbmHeldoutBias, volatilityForecastSides, volmlRun, regimeRun, pcaRun, pairsRun, anomalyRun, anomalyOutcomeStats, rlRun};
+  T.MLLab = {pairSpreadSeries, pairValidationStatus, pairLaterP, regimeForwardStats, regimeHoldout, regimeTransitions, probabilityCalibration, probabilityError, directionCallCounts, dirFeatures, mlpredRun, gbmHeldoutBias, volatilityForecastSides, volmlRun, regimeRun, pcaRun, pairsRun, anomalyRun, anomalyOutcomeStats, rlRun};
 });

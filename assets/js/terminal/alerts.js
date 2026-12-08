@@ -88,7 +88,7 @@
     function openItem(i) {
       if (A.bridge && !i.read) A.bridge.markRead(i.id).catch(() => {});
       i.read = true; paintBadge();
-      let u; try { u = new URL(i.sourceUrl || '/notifications.html', location.href); } catch { return; }
+      let u; try { u = new URL(i.sourceUrl || '/notifications', location.href); } catch { return; }
       if (u.origin !== location.origin) return;
       // Terminal destinations open inside this Terminal (no reload); FYNX articles and pages open in a new tab.
       if (/^\/terminal(\.html)?$/.test(u.pathname)) {
@@ -130,7 +130,7 @@
       }
       drop.append(head);
       if (!A.bridge) { drop.append(el('p', 'fx-bellnote', 'Notifications are loading…')); return; }
-      if (!A.user) { const p = el('p', 'fx-bellnote', 'Sign in to follow markets and get alerts for them here and on your desktop. '); const a = el('a', 'fx-belllink', 'Sign in'); a.href = '/auth/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search); focusKeys.set(a, 'login'); p.append(a); drop.append(p); return; }
+      if (!A.user) { const p = el('p', 'fx-bellnote', 'Sign in to follow markets and get alerts for them here and on your desktop. '); const a = el('a', 'fx-belllink', 'Sign in'); a.href = '/auth/login?returnTo=' + encodeURIComponent(location.pathname + location.search); focusKeys.set(a, 'login'); p.append(a); drop.append(p); return; }
       const list = el('div', 'fx-belllist');
       const shown = A.items.filter(i => !i.archived).slice(0, 30);
       if (!shown.length) list.append(el('p', 'fx-bellnote', A.followed.length ? `No alerts yet for the ${A.followed.length} markets you follow.` : 'Follow markets with ★ (focus a market, then ★ Follow) to get alerts for them.'));
@@ -170,7 +170,7 @@
         focusKeys.set(b, 'pref:' + key); return b;
       };
       row.append(toggleBtn('Market alerts', 'marketAlerts', pr.marketAlerts !== false), toggleBtn('Desktop', 'browserEnabled', !!pr.browserEnabled));
-      const center = el('a', 'fx-belllink', 'Notification Center ↗'); center.href = '/notifications.html'; center.target = '_blank'; center.rel = 'noopener'; focusKeys.set(center, 'center');
+      const center = el('a', 'fx-belllink', 'Notification Center ↗'); center.href = '/notifications'; center.target = '_blank'; center.rel = 'noopener'; focusKeys.set(center, 'center');
       row.append(center); drop.append(row);
       drop.append(el('p', 'fx-bellfoot', A.followed.length ? `Following ${A.followed.length}: ${A.followed.slice(0, 12).map(shortOf).join(', ')}${A.followed.length > 12 ? '…' : ''}` : 'Follow markets with ★ to personalise alerts.'));
     }
@@ -216,12 +216,12 @@
           // Only real, current quotes: never alert from a stale snapshot older than a day.
           const fresh = q && (!q.asOf || now - Date.parse(q.asOf) < 36 * 3600e3);
           const m = fresh ? C.moveSignal(sym, cls, q, now) : null;
-          if (m) out.push({sig: m, sym, title: `${shortOf(sym)} ${signed(m.change, 2, '%')} today`, message: `${nm !== shortOf(sym) ? nm + ' · ' : ''}${m.z ? m.z.toFixed(1) + '× its typical daily move · ' : ''}last ${fmt(q.price, digitsOf(sym))}${q.delayed || q.snapshot ? ' (delayed)' : ''}`, url: `/terminal.html?sym=${encodeURIComponent(sym)}`, type: 'market.move'});
-          for (const n of C.newsSignals(sym, nm, heads, now).slice(0, 2)) { const h = n.headline, link = /^https:\/\//.test(h.url || '') ? '/news/article.html?url=' + encodeURIComponent(h.url) : `/terminal.html?sym=${encodeURIComponent(sym)}`; out.push({sig: n, sym, title: h.title.slice(0, 180), message: `${shortOf(sym)} in the news · ${h.source || 'FYNX'}`, url: link, type: 'market.news'}); }
-          if (cls === 'stock') { const e = C.earningsSignal(sym, S.earn?.events, now); if (e) out.push({sig: e, sym, title: `${shortOf(sym)} reports earnings ${e.when}`, message: `${e.event.time || 'Time not confirmed'}${Number.isFinite(e.event.epsForecast) ? ` · EPS forecast $${e.event.epsForecast.toFixed(2)}` : ''}`, url: `/terminal.html?sym=${encodeURIComponent(sym)}`, type: 'market.earnings'}); }
-          if (cls === 'fx' || /^(GC|SI)=F$/.test(sym)) for (const c of C.calendarSignals(T.symCurrencies ? T.symCurrencies(sym) : [], S.calendar?.events, now)) out.push({sig: c, sym, title: `${c.event.currency} ${c.event.title} at ${new Date(c.event.time).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}`, message: `High impact for ${shortOf(sym)}${c.event.forecast ? ` · forecast ${c.event.forecast}` : ''}${c.event.previous ? ` · previous ${c.event.previous}` : ''}`, url: `/terminal.html?sym=${encodeURIComponent(sym)}`, type: 'market.calendar'});
+          if (m) out.push({sig: m, sym, title: `${shortOf(sym)} ${signed(m.change, 2, '%')} today`, message: `${nm !== shortOf(sym) ? nm + ' · ' : ''}${m.z ? m.z.toFixed(1) + '× its typical daily move · ' : ''}last ${fmt(q.price, digitsOf(sym))}${q.delayed || q.snapshot ? ' (delayed)' : ''}`, url: `/terminal?sym=${encodeURIComponent(sym)}`, type: 'market.move'});
+          for (const n of C.newsSignals(sym, nm, heads, now).slice(0, 2)) { const h = n.headline, link = /^https:\/\//.test(h.url || '') ? '/news/article?url=' + encodeURIComponent(h.url) : `/terminal?sym=${encodeURIComponent(sym)}`; out.push({sig: n, sym, title: h.title.slice(0, 180), message: `${shortOf(sym)} in the news · ${h.source || 'FYNX'}`, url: link, type: 'market.news'}); }
+          if (cls === 'stock') { const e = C.earningsSignal(sym, S.earn?.events, now); if (e) out.push({sig: e, sym, title: `${shortOf(sym)} reports earnings ${e.when}`, message: `${e.event.time || 'Time not confirmed'}${Number.isFinite(e.event.epsForecast) ? ` · EPS forecast $${e.event.epsForecast.toFixed(2)}` : ''}`, url: `/terminal?sym=${encodeURIComponent(sym)}`, type: 'market.earnings'}); }
+          if (cls === 'fx' || /^(GC|SI)=F$/.test(sym)) for (const c of C.calendarSignals(T.symCurrencies ? T.symCurrencies(sym) : [], S.calendar?.events, now)) out.push({sig: c, sym, title: `${c.event.currency} ${c.event.title} at ${new Date(c.event.time).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}`, message: `High impact for ${shortOf(sym)}${c.event.forecast ? ` · forecast ${c.event.forecast}` : ''}${c.event.previous ? ` · previous ${c.event.previous}` : ''}`, url: `/terminal?sym=${encodeURIComponent(sym)}`, type: 'market.calendar'});
         }
-        for (const rule of A.rules) { const q = quoteFor(rule.symbol), r = C.ruleSignal(rule, q, now); if (r) out.push({sig: r, sym: rule.symbol, title: `${shortOf(rule.symbol)} alert: ${({priceAbove: 'price at or above', priceBelow: 'price at or below', changeAbove: 'day change at or above', changeBelow: 'day change at or below'})[rule.kind]} ${rule.kind.startsWith('change') ? rule.threshold + '%' : fmt(rule.threshold, digitsOf(rule.symbol))}`, message: `Now ${rule.kind.startsWith('change') ? signed(r.value, 2, '%') : fmt(r.value, digitsOf(rule.symbol))} · Research Desk rule`, url: `/terminal.html?sym=${encodeURIComponent(rule.symbol)}`, type: 'market.price-alert'}); }
+        for (const rule of A.rules) { const q = quoteFor(rule.symbol), r = C.ruleSignal(rule, q, now); if (r) out.push({sig: r, sym: rule.symbol, title: `${shortOf(rule.symbol)} alert: ${({priceAbove: 'price at or above', priceBelow: 'price at or below', changeAbove: 'day change at or above', changeBelow: 'day change at or below'})[rule.kind]} ${rule.kind.startsWith('change') ? rule.threshold + '%' : fmt(rule.threshold, digitsOf(rule.symbol))}`, message: `Now ${rule.kind.startsWith('change') ? signed(r.value, 2, '%') : fmt(r.value, digitsOf(rule.symbol))} · Research Desk rule`, url: `/terminal?sym=${encodeURIComponent(rule.symbol)}`, type: 'market.price-alert'}); }
         for (const a of out.slice(0, 12)) {
           if (A.user !== owner || !A.prefs || A.prefs.marketAlerts === false) break;
           if (A.sent.has(a.sig.key)) continue; remember(a.sig.key);

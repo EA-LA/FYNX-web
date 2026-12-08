@@ -17,7 +17,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  let onAuth, failRead=false;
  Object.assign(w,{safeNotificationUrl:url,auth:{currentUser:{uid:'A'}},bootstrapAccount:async()=>{if(failRead)throw Error('offline');},listenNotifications:(_,callback)=>{callback([item]);return()=>{};},countUnread:rows=>rows.filter(r=>!r.read).length,markNotificationRead:async()=>{throw Error('offline');},onAuthStateChanged:(_,callback)=>onAuth=callback});
  w.eval(strip(fs.readFileSync('assets/js/account-ui.js','utf8')));await w.mountNotificationBell();await onAuth({uid:'A'});
- assert.equal(w.document.querySelectorAll('#bellList img').length,0);assert.equal(w.document.querySelector('#bellList strong').textContent,hostile);assert.equal(w.document.querySelector('.bell-item').dataset.link,'https://example.com/notifications.html');
+ assert.equal(w.document.querySelectorAll('#bellList img').length,0);assert.equal(w.document.querySelector('#bellList strong').textContent,hostile);assert.equal(w.document.querySelector('.bell-item').dataset.link,'https://example.com/notifications');
  const trigger=w.document.querySelector('.top-bar-right .icon-btn[title="Notifications"]');
  assert.equal(trigger.getAttribute('aria-expanded'),'false');
  trigger.click();

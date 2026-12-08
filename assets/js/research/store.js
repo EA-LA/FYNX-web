@@ -1,5 +1,5 @@
-import {sync,subscribe,connected,saveMany,accountData,offerImport} from '../account-sync.js?v=20261115-intelligence-1';
-import {C,$,escape,toast,download} from './shared.js';
+import {sync,subscribe,connected,saveMany,accountData,offerImport} from '../account-sync.js?v=20261206-clean-urls-1';
+import {C,$,escape,toast,download} from './shared.js?v=20261206-clean-urls-1';
 class ResearchStore extends EventTarget {
   state=C.defaultState();key=null;ready=false;readOnly=false;reason='';raw=null;
   async initialize() {

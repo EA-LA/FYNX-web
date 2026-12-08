@@ -27,7 +27,7 @@ function open(t, before) {
 test('public Explore links to the glossary and initial card uses just its core definitions',t=>{
   const explore=new JSDOM(read('explore.html'));
   t.after(()=>explore.window.close());
-  assert.ok(explore.window.document.querySelector('a[href="/trading-glossary.html"]'));
+  assert.ok(explore.window.document.querySelector('a[href="/trading-glossary"]'));
   const p=open(t);
   assert.equal(p.id().hidden,false);
   assert.equal(p.id('link').hidden,false);

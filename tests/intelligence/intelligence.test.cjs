@@ -59,7 +59,7 @@ test('published pages are crawlable, unique and credit their sources', {skip: !f
     const title = html.match(/<title>([^<]+)<\/title>/)[1], c = html.match(/<link rel="canonical" href="([^"]+)"/)[1], d = html.match(/<meta name="description" content="([^"]+)"/)[1];
     assert.ok(!titles.has(title), 'duplicate title ' + title); titles.add(title);
     assert.ok(!canon.has(c)); canon.add(c); assert.equal(c, `https://www.fynxfinanceworld.com/intelligence/${a.slug}/`);
-    descs.add(d); assert.match(html, /<meta name="robots" content="index,follow">/); assert.match(html, /"@type":"NewsArticle"/);
+    descs.add(d); assert.match(html, /<meta name="robots" content="index,follow(?:,max-image-preview:large)?">/); assert.match(html, /"@type":"NewsArticle"/);
     for (const s of a.sources) assert.ok(html.includes(s.publisher.replace(/&/g, '&amp;')), 'source credited ' + s.publisher);
     assert.ok(a.stats.length >= 1, 'every page measures at least one market');
     if (a.excerpt) assert.ok(a.excerpt.text.split(/\s+/).length <= 31, 'excerpts stay short');

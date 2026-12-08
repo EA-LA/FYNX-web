@@ -78,7 +78,7 @@
       const n = Store().localCount();
       if (n) { const b = el('button', 'mv-text-btn', `Move ${n} view${n === 1 ? '' : 's'} from this browser into your account`); b.type = 'button'; b.addEventListener('click', async () => { b.disabled = true; try { const moved = await Store().moveLocalToAccount(); setStatus(`Moved ${moved} view${moved === 1 ? '' : 's'} into your account.`); } catch (e) { setStatus(e.message); b.disabled = false; } }); host.append(b); }
     } else if (w === 'loading') host.append(el('span', 'mv-dot'), el('span', '', 'Connecting to your account…'));
-    else { host.append(el('span', 'mv-dot is-off'), el('span', '', 'Saved in this browser only. ')); const a = el('a', '', 'Sign in'); a.href = '/auth/login.html?returnTo=%2Fviews.html'; host.append(a, doc.createTextNode(' to timestamp views on the server and keep them on every device.')); }
+    else { host.append(el('span', 'mv-dot is-off'), el('span', '', 'Saved in this browser only. ')); const a = el('a', '', 'Sign in'); a.href = '/auth/login?returnTo=%2Fviews.html'; host.append(a, doc.createTextNode(' to timestamp views on the server and keep them on every device.')); }
   }
   function drawSummary(views) {
     const host = $('mvSummary'); if (!host) return;

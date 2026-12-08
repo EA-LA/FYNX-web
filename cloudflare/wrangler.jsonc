@@ -1,0 +1,13 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "fynx-finance-world-clean-urls",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "www.fynxfinanceworld.com/*", "zone_name": "fynxfinanceworld.com" },
+    { "pattern": "fynxfinanceworld.com/*", "zone_name": "fynxfinanceworld.com" }
+  ],
+  "observability": { "enabled": false }
+}

@@ -51,4 +51,8 @@ require('./build-company-products.cjs').inject(root);
 require('./build-account-sync.cjs').build(root);
 // Cache identities must be finalized after every HTML generator.
 require('./normalize-arrows.cjs').run(root);
+// Apply URL and document identity after every generator, then refresh browser
+// asset identities so cached navigation cannot reintroduce legacy URLs.
+require('./build-site-metadata.cjs').build(root);
+require('./build-clean-urls.cjs').build(root);
 require('./build-release-assets.cjs').build(root);

@@ -1,5 +1,5 @@
 /* FYNX sign-in window: any "Sign in" / "Create account" link on the site opens a centered window
-   over the current page (the same card as /auth/login.html). After signing in, the reader stays on
+   over the current page (the same card as /auth/login). After signing in, the reader stays on
    the page they were reading. Modifier-clicks and no-JS still go to the full sign-in page. */
 (function () {
   'use strict';
@@ -21,7 +21,7 @@
     }
     outsideInert.clear();
   }
-  const PAGES = {login: '/auth/login.html', signup: '/auth/signup.html', forgot: '/auth/forgot.html'};
+  const PAGES = {login: '/auth/login', signup: '/auth/signup', forgot: '/auth/forgot'};
   function style() {
     if (document.getElementById('fx-signin-style')) return;
     const st = document.createElement('style'); st.id = 'fx-signin-style';
@@ -69,7 +69,7 @@
       if (e.data.fynxAuth === 'size' && e.data.height) frame.style.height = Math.min(Math.max(e.data.height, 360), 1200) + 'px';
       if (e.data.fynxAuth === 'close') hide();
       // Google and Apple continue on the full sign-in page (pop-ups from inside a frame are unreliable).
-      if (e.data.fynxAuth === 'navigate' && typeof e.data.url === 'string' && /^\/auth\/(login|signup)\.html\?/.test(e.data.url)) location.assign(e.data.url);
+      if (e.data.fynxAuth === 'navigate' && typeof e.data.url === 'string' && /^\/auth\/(login|signup)(?:\.html)?\?/.test(e.data.url)) location.assign(e.data.url);
     });
   }
   function open(mode, returnTo) {
@@ -97,7 +97,7 @@
     const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target === '_blank') return;
     let url; try { url = new URL(a.getAttribute('href'), location.href); } catch (_) { return; }
     if (url.origin !== location.origin) return;
-    const m = url.pathname.match(/\/auth\/(login|signup|forgot)\.html$/); if (!m) return;
+    const m = url.pathname.match(/\/auth\/(login|signup|forgot)(?:\.html)?$/); if (!m) return;
     if (window.FynxIdentity?.uid && m[1] !== 'forgot') return;
     e.preventDefault();
     open(m[1], url.searchParams.get('returnTo') || undefined);

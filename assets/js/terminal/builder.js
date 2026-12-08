@@ -93,7 +93,7 @@
   async function connect() {
     if (dbApi) return dbApi;
     const [{app, auth}, firestore, authApi] = await Promise.all([
-      import('/auth/firebase.js'),
+      import('/auth/firebase.js?v=20261206-clean-urls-1'),
       import('https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js'),
       import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')
     ]);

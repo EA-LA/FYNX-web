@@ -1,4 +1,4 @@
-import * as view from './render.js?v=20261205-public-fit-context';
+import * as view from './render.js?v=20261206-clean-urls-1';
 import { publishedResearch } from './public-research.js?v=20261113-shared-account-2';
 const researchService = window.FynxResearchService;
 const $=id=>document.getElementById(id),root=$('edge-main'),symbol=document.body.dataset.edgeSymbol;
@@ -17,7 +17,7 @@ async function api(path,options={},publicOnly=false){
  return result;
 }
 function showDialog(html){$('edge-dialog-body').innerHTML=html;dialog.showModal();}
-function signIn(action){showDialog(`<h2 id="edge-dialog-title">Sign in to ${view.esc(action)}</h2><p>Your watchlist, strategies and alerts are private to your account. Public market research stays available here.</p><div class="edge-actions"><a class="edge-button edge-primary" href="/auth/login.html?returnTo=${encodeURIComponent(location.pathname)}">Sign in</a><button class="edge-button" data-close>Keep browsing</button></div>`);}
+function signIn(action){showDialog(`<h2 id="edge-dialog-title">Sign in to ${view.esc(action)}</h2><p>Your watchlist, strategies and alerts are private to your account. Public market research stays available here.</p><div class="edge-actions"><a class="edge-button edge-primary" href="/auth/login?returnTo=${encodeURIComponent(location.pathname)}">Sign in</a><button class="edge-button" data-close>Keep browsing</button></div>`);}
 function errorDialog(title,error){showDialog(`<h2 id="edge-dialog-title">${view.esc(title)}</h2><p>${view.esc(error.message||error)}</p><button class="edge-button" data-close>Close</button>`);}
 function clock(){document.querySelectorAll('[data-countdown]').forEach(el=>{const ms=Date.parse(el.dataset.countdown)-Date.now();el.textContent=ms>0?`${Math.floor(ms/3600000)}h ${Math.floor(ms%3600000/60000)}m away`:'Release time reached';});}
 function placeGuard(){const guard=$('edge-guard');if(!guard)return;if(matchMedia('(max-width:639px)').matches&&!symbol)$('edge-primary').prepend(guard);else $('edge-side').prepend(guard);}
@@ -115,7 +115,7 @@ function failed(message) {
   $('edge-updated').textContent = 'RESEARCH UNAVAILABLE';
   $('edge-brief').textContent = symbol ? (config.find(market => market.id === symbol)?.label || symbol) : 'Market research could not be loaded.';
   $('edge-summary').replaceChildren();
-  $('edge-primary').innerHTML = `<section class="edge-panel">${view.empty('The snapshot is not available yet.', 'A verified market snapshot is required to show prices and strategy evidence.')}<button class="edge-button edge-primary" data-action="retry">Retry data</button><p class="edge-empty"><a href="/quant-analyst.html">Open Quant Analyst</a></p></section>`;
+  $('edge-primary').innerHTML = `<section class="edge-panel">${view.empty('The snapshot is not available yet.', 'A verified market snapshot is required to show prices and strategy evidence.')}<button class="edge-button edge-primary" data-action="retry">Retry data</button><p class="edge-empty"><a href="/quant-analyst">Open Quant Analyst</a></p></section>`;
 }
 
 async function load() {
@@ -213,7 +213,7 @@ dialog.addEventListener('click',e=>{if(e.target.closest('[data-close]'))dialog.c
 matchMedia('(max-width:639px)').addEventListener('change',placeGuard);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPublicCalendar();});
 const clockTimer=setInterval(()=>{clock();if(lastGuard)renderGuard(lastGuard);},30000);
-async function initializeIdentity(){try{const [{auth:firebaseAuth},{onAuthStateChanged}]=await Promise.all([import('/auth/firebase.js'),import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);await firebaseAuth.authStateReady();onAuthStateChanged(firebaseAuth,user=>{const changed=(user?.uid||null)!==(state.user?.uid||null);state.user=user;if(!changed)return;state.identityVersion++;state.request++;clearTimeout(state.poll);clearTimeout(calendarTimer);state.snapshot=null;state.market=null;state.headlines=null;state.selected=null;dialog.close();$('edge-dialog-body').replaceChildren();if(symbol)$('edge-actions').replaceChildren();$('edge-updated').textContent='LOADING THIS ACCOUNT’S RESEARCH';$('edge-brief').textContent='Preparing your watchlist and strategy fits.';$('edge-summary').replaceChildren();$('edge-side').replaceChildren();$('edge-primary').innerHTML='<section class="edge-panel edge-loading"><h2>Loading your research…</h2><p>Retrieving this account’s watchlist and strategies.</p></section>';renderGuard(null);load();});}catch{}}
+async function initializeIdentity(){try{const [{auth:firebaseAuth},{onAuthStateChanged}]=await Promise.all([import('/auth/firebase.js?v=20261206-clean-urls-1'),import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);await firebaseAuth.authStateReady();onAuthStateChanged(firebaseAuth,user=>{const changed=(user?.uid||null)!==(state.user?.uid||null);state.user=user;if(!changed)return;state.identityVersion++;state.request++;clearTimeout(state.poll);clearTimeout(calendarTimer);state.snapshot=null;state.market=null;state.headlines=null;state.selected=null;dialog.close();$('edge-dialog-body').replaceChildren();if(symbol)$('edge-actions').replaceChildren();$('edge-updated').textContent='LOADING THIS ACCOUNT’S RESEARCH';$('edge-brief').textContent='Preparing your watchlist and strategy fits.';$('edge-summary').replaceChildren();$('edge-side').replaceChildren();$('edge-primary').innerHTML='<section class="edge-panel edge-loading"><h2>Loading your research…</h2><p>Retrieving this account’s watchlist and strategies.</p></section>';renderGuard(null);load();});}catch{}}
 
 // Public delayed quotes (Vercel market proxy) when the research service has no quote provider.
 // Metals are excluded: the public source only lists futures, which differ from the spot series used here.

@@ -16,7 +16,8 @@ function publicPages(root) {
   return [...new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => {
     const url = new URL(loc);
     if (url.origin !== origin || url.search || url.hash) throw Error(`Unexpected public URL: ${loc}`);
-    const file = url.pathname.slice(1) + (url.pathname.endsWith('/') ? 'index.html' : '');
+    const pathname = url.pathname.slice(1);
+    const file = pathname + (url.pathname.endsWith('/') ? 'index.html' : path.extname(pathname) ? '' : '.html');
     if (!file.endsWith('.html') || file.includes('..') || file.includes('%')) throw Error(`Invalid page: ${loc}`);
     return file;
   }))];

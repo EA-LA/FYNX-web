@@ -2,6 +2,7 @@
 /* FYNX Intelligence HTML. Pages are static, crawlable and self-describing:
  * unique title, description, canonical URL and NewsArticle structured data. */
 const SITE = 'https://www.fynxfinanceworld.com';
+const {transformPage} = require('../build-site-metadata.cjs');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const when = iso => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? d.toLocaleString('en-US', {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC'}) + ' UTC' : ''; };
 const day = iso => { const d = new Date(String(iso).length === 10 ? iso + 'T12:00:00Z' : iso); return Number.isFinite(d.getTime()) ? d.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC'}) : ''; };
@@ -10,7 +11,7 @@ const CLASS_LABEL = {stocks: 'Stocks', forex: 'Forex', crypto: 'Crypto', commodi
 // Follow the site's release asset version (terminal-header.css carries it) so intelligence.css/js changes reach cached phones.
 const assetVersion = assets => assets.match(/terminal-header\.css\?v=([\w-]+)/)?.[1] || assets.match(/\?v=([\w-]+)/)?.[1] || '1';
 function head({title, description, canonical, robots = 'index,follow', jsonld, assets}) {
-  return `<!DOCTYPE html>
+  const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -26,14 +27,17 @@ ${assets}
 <script src="/assets/js/intelligence.js?v=${esc(assetVersion(assets))}" defer></script>
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>`;
+  const route = new URL(canonical).pathname;
+  const file = (route.endsWith('/') ? route + 'index.html' : route).slice(1);
+  return transformPage(file, html).html;
 }
 function shell(body, nav = 'news') {
   return `<body data-fynx-layout="standalone" data-fynx-terminal class="fx-intel-page">
 <a class="fx-skip" href="#fx-main">Skip to the analysis</a>
-<header class="discovery-header"><a class="discovery-brand" href="/" aria-label="FYNX Finance World home">FYNX<span>FINANCE WORLD</span></a><nav aria-label="Account and appearance"><a href="/profile.html">Account</a></nav></header>
-<nav class="terminal-navigation" aria-label="Workspace navigation"><a href="/home.html">Home</a><a href="/journal.html">Journal</a><a href="/calculator.html">Calculator</a><a href="/news.html"${nav === 'news' ? ' aria-current="page"' : ''}>News</a><a href="/intelligence/"${nav === 'hub' ? ' aria-current="page"' : ''}>Intelligence</a><a href="/calendar.html">Calendar</a><a href="/learn.html">Learn</a><a href="/explore.html">Explore</a><a href="/tools/research-desk.html">Research</a></nav>
+<header class="discovery-header"><a class="discovery-brand" href="/" aria-label="FYNX Finance World home">FYNX<span>FINANCE WORLD</span></a><nav aria-label="Account and appearance"><a href="/profile">Account</a></nav></header>
+<nav class="terminal-navigation" aria-label="Workspace navigation"><a href="/home">Home</a><a href="/journal">Journal</a><a href="/calculator">Calculator</a><a href="/news"${nav === 'news' ? ' aria-current="page"' : ''}>News</a><a href="/intelligence/"${nav === 'hub' ? ' aria-current="page"' : ''}>Intelligence</a><a href="/calendar">Calendar</a><a href="/learn">Learn</a><a href="/explore">Explore</a><a href="/tools/research-desk">Research</a></nav>
 ${body}
-<footer class="fx-footer"><a href="/">FYNX <span>FINANCE WORLD</span></a><nav aria-label="Footer"><a href="/intelligence/">Intelligence</a><a href="/news.html">Newsroom</a><a href="/intelligence/method.html">How Intelligence works</a><a href="/contact.html">Contact</a><a href="/risk-disclosure.html">Risk disclosure</a></nav><p>Analysis for education and research. Not investment advice. Publishers are credited and linked; FYNX is not affiliated with or endorsed by them.</p></footer>
+<footer class="fx-footer"><a href="/">FYNX <span>FINANCE WORLD</span></a><nav aria-label="Footer"><a href="/intelligence/">Intelligence</a><a href="/news">Newsroom</a><a href="/intelligence/method">How Intelligence works</a><a href="/contact">Contact</a><a href="/risk-disclosure">Risk disclosure</a></nav><p>Analysis for education and research. Not investment advice. Publishers are credited and linked; FYNX is not affiliated with or endorsed by them.</p></footer>
 </body>
 </html>
 `;
@@ -41,7 +45,7 @@ ${body}
 
 function marketChips(stats) {
   if (!stats.length) return '';
-  return `<div class="fx-chips" aria-label="Linked markets">${stats.slice(0, 6).map(s => `<a class="fx-chip" href="/terminal.html?sym=${encodeURIComponent(s.symbol)}"><span>${esc(s.name)}</span><b>${esc(s.priceText)}</b><i class="${s.day > 0 ? 'up' : s.day < 0 ? 'down' : ''}">${esc(s.dayText)}</i></a>`).join('')}</div>
+  return `<div class="fx-chips" aria-label="Linked markets">${stats.slice(0, 6).map(s => `<a class="fx-chip" href="/terminal?sym=${encodeURIComponent(s.symbol)}"><span>${esc(s.name)}</span><b>${esc(s.priceText)}</b><i class="${s.day > 0 ? 'up' : s.day < 0 ? 'down' : ''}">${esc(s.dayText)}</i></a>`).join('')}</div>
 <p class="fx-fine">Delayed prices from FYNX's market snapshot at ${esc(when(stats[0].asOf))}. Source: ${esc(stats[0].source)}.</p>`;
 }
 function section(id, title, inner, tag) {
@@ -156,7 +160,7 @@ function hubPage(records, ctx) {
 <p class="fx-fine" data-intel-count>${records.length} stories · updated ${esc(when(ctx.generatedAt))}</p>
 <ol class="fx-list">${items}</ol>
 <p class="fx-empty" data-intel-empty hidden>No stories match. Try another company, ticker or market.</p>
-<p class="fx-fine"><a href="/intelligence/method.html">How FYNX Intelligence is made</a> · Headlines and short excerpts are credited to their publishers.</p>
+<p class="fx-fine"><a href="/intelligence/method">How FYNX Intelligence is made</a> · Headlines and short excerpts are credited to their publishers.</p>
 </main>`;
   return head({title: 'FYNX Intelligence — markets behind the news', description: 'Original FYNX analysis of today’s financial news: the markets each story moves, computed market data, upcoming catalysts and credited original sources.', canonical, assets: ctx.assets, jsonld: {'@context': 'https://schema.org', '@type': 'CollectionPage', name: 'FYNX Intelligence', url: canonical}}) + '\n' + shell(body, 'hub');
 }
@@ -167,7 +171,7 @@ ${section('m1', 'What we collect', '<p>Headlines, publication times, links and s
 ${section('m2', 'How stories are chosen', '<p>Reports of the same event are grouped together. A story gets an Intelligence page only when it names a market FYNX can measure — a company with a listed share, an index, a currency, a commodity, a crypto asset or US rates — and has either several independent reports or a usable source excerpt. Stories about allegations, accidents or violence are held back for human review.</p>')}
 ${section('m3', 'Verified data', '<p>Prices and daily history come from FYNX\'s hourly market snapshot (Yahoo Finance, delayed). Treasury yields come from the U.S. Treasury; Fed funds pricing from CBOT futures and the New York Fed; policy rates from the Bank for International Settlements; the economic calendar from FYNX\'s weekly calendar snapshot; earnings dates from Nasdaq. Every figure on a page names its source and time.</p>')}
 ${section('m4', 'AI-assisted analysis', '<p>When enabled, an AI model drafts the overview, interpretation and scenarios from the collected facts only. An automatic check rejects any draft that contains a number, quotation or cited source that is not in those facts; rejected stories are not published. Pages say plainly whether AI was used. AI drafts are not reviewed by a human editor before publication.</p>')}
-${section('m5', 'Updates and corrections', '<p>Developing stories are re-checked on every run for 36 hours: new reports are added as sources and market data is refreshed, with the update time shown on the page. Pages are kept for 21 days. To report an error, use the <a href="/contact.html">contact page</a>.</p>')}
+${section('m5', 'Updates and corrections', '<p>Developing stories are re-checked on every run for 36 hours: new reports are added as sources and market data is refreshed, with the update time shown on the page. Pages are kept for 21 days. To report an error, use the <a href="/contact">contact page</a>.</p>')}
 ${section('m6', 'Publishers', '<p>Original reporting belongs to its publishers. FYNX credits every source by name, summarises in its own words and is not affiliated with or endorsed by them.</p>')}
 </article></main>`;
   return head({title: 'How FYNX Intelligence is made | FYNX Finance World', description: 'Sources, story selection, verified data, AI assistance, update and correction policy for FYNX Intelligence analysis pages.', canonical: SITE + '/intelligence/method.html', assets: ctx.assets}) + '\n' + shell(body, 'hub');

@@ -2,7 +2,7 @@
 export const routes = [
   {
     "panel": "financials",
-    "url": "/tools/research-desk.html",
+    "url": "/tools/research-desk",
     "title": "Free Research Desk: Financials, Screener, Backtesting & Portfolio | FYNX",
     "description": "Research SEC company financials, screen your company list, explore market heatmaps, backtest strategies, track a manual portfolio and set browser alerts. Seven free FYNX research tools.",
     "heading": "A clearer view of your markets.",
@@ -10,7 +10,7 @@ export const routes = [
   },
   {
     "panel": "financials",
-    "url": "/tools/company-financials.html",
+    "url": "/tools/company-financials",
     "title": "Company Financial Statements & SEC Research | FYNX",
     "description": "Read annual company revenue, net income and cash flow from SEC EDGAR filings. Compare up to ten annual periods with links to the original filings.",
     "heading": "Company Financial Statements & SEC Research",
@@ -19,7 +19,7 @@ export const routes = [
   },
   {
     "panel": "screener",
-    "url": "/tools/company-screener.html",
+    "url": "/tools/company-screener",
     "title": "Company Screener: Revenue, Profit & Cash Flow | FYNX",
     "description": "Filter up to 30 companies you select by annual revenue, net margin, positive net income and operating cash flow using SEC company facts.",
     "heading": "Company Screener: Revenue, Profit & Cash Flow",
@@ -28,7 +28,7 @@ export const routes = [
   },
   {
     "panel": "heatmap",
-    "url": "/tools/research-heatmap.html",
+    "url": "/tools/research-heatmap",
     "title": "Market Heatmap: Stocks, ETFs, Crypto & Forex | FYNX",
     "description": "Compare percentage changes across stocks, ETFs, crypto, forex and your watchlist with equal-size tiles and timestamps for each public quote.",
     "heading": "Market Heatmap: Stocks, ETFs, Crypto & Forex",
@@ -37,7 +37,7 @@ export const routes = [
   },
   {
     "panel": "assistant",
-    "url": "/tools/financial-research-assistant.html",
+    "url": "/tools/financial-research-assistant",
     "title": "Company Research Assistant & Sourced Financial Briefs | FYNX",
     "description": "Create a sourced company research brief from SEC financial facts, with optional on-device AI when supported by your browser.",
     "heading": "Company Research Assistant & Sourced Financial Briefs",
@@ -46,7 +46,7 @@ export const routes = [
   },
   {
     "panel": "strategy",
-    "url": "/tools/strategy-backtester.html",
+    "url": "/tools/strategy-backtester",
     "title": "Moving Average Strategy Backtester | FYNX",
     "description": "Backtest a long-only moving average crossover with historical daily prices or your CSV. Set commission, slippage and fast and slow moving averages.",
     "heading": "Moving Average Strategy Backtester",
@@ -55,7 +55,7 @@ export const routes = [
   },
   {
     "panel": "portfolio",
-    "url": "/tools/portfolio-tracker.html",
+    "url": "/tools/portfolio-tracker",
     "title": "Manual Portfolio Tracker & Position Valuation | FYNX",
     "description": "Track manually entered USD positions and cash with public indicative prices. Portfolio records are stored in your browser, with import and export controls.",
     "heading": "Manual Portfolio Tracker & Position Valuation",
@@ -64,7 +64,7 @@ export const routes = [
   },
   {
     "panel": "alerts",
-    "url": "/tools/price-alerts.html",
+    "url": "/tools/price-alerts",
     "title": "Browser Price Alerts & Percentage Crossing Alerts | FYNX",
     "description": "Set one-time price or percentage crossing alerts for your watchlist while the FYNX page is open and visible. Review timestamps and browser notification options.",
     "heading": "Browser Price Alerts & Percentage Crossing Alerts",

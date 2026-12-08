@@ -6,7 +6,7 @@
   ].map(([id,label])=>Object.freeze({id,label})));
   const sections=Object.freeze([
     ['markets','Markets','stocks'],['finance','Finance','finance'],['economics','Economics','economics'],['technology','Technology','technology'],['politics','Politics & Policy','politics'],['industries','Industries','industries'],['energy','Energy','energy'],['world','World','world']
-  ].map(([id,label,category])=>Object.freeze({id,label,category,href:'/news/'+id+'.html'})));
+  ].map(([id,label,category])=>Object.freeze({id,label,category,href:'/news/'+id})));
   const valid=value=>editions.some(x=>x.id===value), key='fynx_news_edition_v1';
   let current='us';
   let requested;

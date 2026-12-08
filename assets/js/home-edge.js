@@ -114,7 +114,7 @@
     const tradeDays = journal.state === 'synced' ? [...new Set(journal.trades.map(t => typeof t?.date === 'string' ? t.date.slice(0, 10) : '').filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))] : [];
     const checklist = desk()?.state?.checklist?.history || [];
     const rows = [
-      ['Journal', journal.state === 'synced' ? streak(tradeDays, {weekdaysOnly:true}) : null, 'trading days in a row with a logged trade', '/journal.html', journal.state === 'signed-out' ? 'Sign in to count' : 'Loading…'],
+      ['Journal', journal.state === 'synced' ? streak(tradeDays, {weekdaysOnly:true}) : null, 'trading days in a row with a logged trade', '/journal', journal.state === 'signed-out' ? 'Sign in to count' : 'Loading…'],
       ['Learning', streak(learningDays()), 'days in a row with a lesson or quiz', '#heLessonTitle', ''],
       ['Checklist', streak(checklist, {weekdaysOnly:true}), 'trading days in a row with every rule checked', '#hdCheckTitle', '']
     ];
@@ -176,7 +176,7 @@
     }
     host.append(list, result);
     if (done) show(done.picked);
-    const links = el('p', 'he-links'); const a = el('a', '', 'Full glossary →'); a.href = '/learn/forex-glossary.html'; const q = el('a', '', 'Take a quiz →'); q.href = '/trading-quizzes.html'; links.append(a, q); host.append(links);
+    const links = el('p', 'he-links'); const a = el('a', '', 'Full glossary →'); a.href = '/learn/forex-glossary'; const q = el('a', '', 'Take a quiz →'); q.href = '/trading-quizzes'; links.append(a, q); host.append(links);
   }
   async function recordLesson(day, correct) {
     // Signed in: the answer joins the account's learning progress (shown in My workspace on web and iPhone).
@@ -203,7 +203,7 @@
     if (journal.state === 'signed-out') { host.append(signInNote('to score your last 30 days of trading.')); return; }
     if (journal.state !== 'synced') { host.append(el('p', 'he-muted', journal.state === 'unavailable' ? 'Journal sync is unavailable right now.' : 'Loading your journal…')); return; }
     const trades = tradesWithin(30);
-    if (trades.length < 5) { host.append(el('p', 'he-muted', `Log at least 5 trades in the last 30 days to get a score (${trades.length} so far).`), link('/journal.html', 'Open journal →')); return; }
+    if (trades.length < 5) { host.append(el('p', 'he-muted', `Log at least 5 trades in the last 30 days to get a score (${trades.length} so far).`), link('/journal', 'Open journal →')); return; }
     const parts = [];
     const planned = trades.filter(t => [t.entry, t.sl, t.tp].every(v => num(v) !== null));
     if (planned.length) { const ok = planned.filter(t => Math.abs(num(t.tp) - num(t.entry)) >= Math.abs(num(t.entry) - num(t.sl))).length; parts.push(['Reward at least the risk', ok / planned.length, `${ok} of ${planned.length} trades planned 1:1 or better`]); }
@@ -265,7 +265,7 @@
     if (journal.state === 'signed-out') { host.append(signInNote('and log trades to get coaching from your own journal.')); return; }
     if (journal.state !== 'synced') { host.append(el('p', 'he-muted', journal.state === 'unavailable' ? 'Journal sync is unavailable right now.' : 'Reading your journal…')); return; }
     const trades = journal.trades.filter(t => typeof t?.date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(t.date) && num(t.pl ?? t.pnl) !== null && t.date.slice(0, 10) >= dayKey(Date.now() - 90 * DAY));
-    if (trades.length < 10) { host.append(el('p', 'he-muted', `The coach needs at least 10 trades from the last 90 days (${trades.length} so far).`), link('/journal.html', 'Log a trade →')); return; }
+    if (trades.length < 10) { host.append(el('p', 'he-muted', `The coach needs at least 10 trades from the last 90 days (${trades.length} so far).`), link('/journal', 'Log a trade →')); return; }
     const {out, cur, n, other} = coachInsights(trades);
     if (!out.length) { host.append(el('p', 'he-muted', 'No clear pattern yet. Each finding needs at least 3 trades in a group.')); return; }
     const pro = plan.owner || plan.tier === 'pro';
@@ -277,7 +277,7 @@
       list.append(li);
     });
     host.append(list);
-    if (!pro && out.length > 1) { const p = el('p', 'he-unlock'); const a = el('a', '', `Unlock all ${out.length} insights with Professional →`); a.href = '/pro.html?plan=pro#plans'; p.append(a); host.append(p); }
+    if (!pro && out.length > 1) { const p = el('p', 'he-unlock'); const a = el('a', '', `Unlock all ${out.length} insights with Professional →`); a.href = '/pro?plan=pro#plans'; p.append(a); host.append(p); }
     host.append(el('p', 'he-note', `From ${plural(n, 'trade')} in ${cur} over the last 90 days${other ? ` (${other} in other currencies not mixed in)` : ''}. Patterns describe your history; they are not predictions.`));
   }
 
@@ -293,7 +293,7 @@
     const today = shiftDay(dayKey(), 1), recent = between(shiftDay(today, -30), today), prior = between(shiftDay(today, -60), shiftDay(today, -30));
     const withCost = recent.filter(t => cost(t));
     if (!withCost.length) {
-      host.append(el('p', 'he-muted', 'Record fees and swap on your journal trades to see where your trading money goes.'), link('/journal.html#fFees', 'Add costs in Journal →'));
+      host.append(el('p', 'he-muted', 'Record fees and swap on your journal trades to see where your trading money goes.'), link('/journal#fFees', 'Add costs in Journal →'));
       return;
     }
     const counts = new Map(); for (const t of withCost) { const c = (t.currency || 'USD').toUpperCase(); counts.set(c, (counts.get(c) || 0) + 1); }
@@ -330,20 +330,20 @@
     const hits = closed.filter(v => v.outcome.result === 'hit').length;
     host.replaceChildren();
     if (!views.length) {
-      host.append(el('p', 'he-lead', 'Write down a market view before the outcome is known: your reasons, the evidence, and what would prove you wrong.'), el('p', 'he-muted', 'FYNX timestamps it, keeps every revision, flags it when a big release or your invalidation price hits, and grades it at the deadline.'), link('/views.html#new', 'Record your first view →'));
+      host.append(el('p', 'he-lead', 'Write down a market view before the outcome is known: your reasons, the evidence, and what would prove you wrong.'), el('p', 'he-muted', 'FYNX timestamps it, keeps every revision, flags it when a big release or your invalidation price hits, and grades it at the deadline.'), link('/views#new', 'Record your first view →'));
       return;
     }
     const stats = el('dl', 'he-stats');
     const stat = (k, v) => { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); stats.append(d); };
     stat('Active views', active.length); stat('Need review', due.length); stat('Graded', closed.length); stat('Hit rate', closed.length ? Math.round(hits / closed.length * 100) + '%' : '—');
     host.append(stats);
-    if (due.length) { const ul = el('ul', 'he-due'); for (const v of due.slice(0, 3)) { const li = el('li'); const a = el('a', '', `${desk()?.short?.(v.market) || v.market} · ${v.title}`); a.href = '/views.html#' + encodeURIComponent(v.id); li.append(a); ul.append(li); } host.append(ul); }
-    host.append(link('/views.html', 'Open Market views →'));
+    if (due.length) { const ul = el('ul', 'he-due'); for (const v of due.slice(0, 3)) { const li = el('li'); const a = el('a', '', `${desk()?.short?.(v.market) || v.market} · ${v.title}`); a.href = '/views#' + encodeURIComponent(v.id); li.append(a); ul.append(li); } host.append(ul); }
+    host.append(link('/views', 'Open Market views →'));
   }
 
   /* ================= helpers + wiring ================= */
   function link(href, text) { const p = el('p', 'he-links'); const a = el('a', '', text); a.href = href; p.append(a); return p; }
-  function signInNote(text) { const p = el('p', 'he-muted'); const a = el('a', 'he-inline', 'Sign in'); a.href = '/auth/login.html?returnTo=%2Fhome.html'; p.append(a, doc.createTextNode(' ' + text)); return p; }
+  function signInNote(text) { const p = el('p', 'he-muted'); const a = el('a', 'he-inline', 'Sign in'); a.href = '/auth/login?returnTo=%2Fhome.html'; p.append(a, doc.createTextNode(' ' + text)); return p; }
   function drawAll() { drawMood(); drawStreaks(); drawDiscipline(); drawCoach(); drawCosts(); drawViews(); }
   function init() {
     if (!doc.getElementById('heBand')) return;

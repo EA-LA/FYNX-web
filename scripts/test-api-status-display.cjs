@@ -56,6 +56,8 @@ async function render(shallow, deep) {
     className: field('#status-banner').className,
     components: field('#components').innerHTML,
     incidents: field('#incidents').innerHTML,
+    p50: field('#p50').textContent,
+    p95: field('#p95').textContent,
   };
 }
 
@@ -112,4 +114,29 @@ test('empty components do not render an operational success', async () => {
   const page = await render(s, null);
   assert.match(page.components, /No verified component checks/);
   assert.doesNotMatch(page.banner, /All systems operational/);
+});
+
+test('far-future monitor timestamps are not presented as fresh', async () => {
+  const future = minutesAgo(-60);
+  const page = await render(gateway(future), products(future));
+  assert.match(page.banner, /Status data is stale/);
+  assert.match(page.banner, /time unavailable/);
+  assert.match(page.components, /Risk API.*Stale/);
+});
+
+test('response time today does not reuse a previous UTC day', async () => {
+  const s = gateway();
+  s.daily = [{ date: hoursAgo(48).slice(0,10), p50_ms: 123, p95_ms: 456, ok: 1, checks: 1 }];
+  const page = await render(s, products());
+  assert.equal(page.p50, '–');
+  assert.equal(page.p95, '–');
+});
+
+test('response time today selects the matching UTC day regardless of order', async () => {
+  const s = gateway();
+  s.daily = [{ date: hoursAgo(48).slice(0,10), p50_ms: 123, p95_ms: 456, ok: 1, checks: 1 },
+    { date: new Date().toISOString().slice(0,10), p50_ms: 200, p95_ms: 400, ok: 1, checks: 1 }];
+  const page = await render(s, products());
+  assert.equal(page.p50, '200 ms');
+  assert.equal(page.p95, '400 ms');
 });

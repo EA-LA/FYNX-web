@@ -11,7 +11,7 @@ const r2 = v => finite(v) ? Math.round(v * 100) / 100 : null;
 // Return (%) of one member over a period from its stored closes. price is the latest price.
 function periodReturn(c, price, period) {
   if (!c || !finite(price) || price <= 0) return null;
-  const base = period === '1W' ? c.d?.at(-6) : period === '1M' ? c.d?.[0] : period === '3M' ? c.w?.at(-14) : period === '6M' ? c.w?.at(-27) : period === '1Y' ? c.w?.[0] : null;
+  const base = period === '1W' ? c.d?.at(-6) : period === '1M' ? c.d?.at(-23) : period === '3M' ? c.w?.at(-14) : period === '6M' ? c.w?.at(-27) : period === '1Y' ? c.w?.at(-53) : null;
   return finite(base) && base > 0 ? (price / base - 1) * 100 : null;
 }
 const weighted = (list, f) => { let s = 0, w = 0; for (const x of list) { const v = f(x); if (finite(v) && finite(x.cap) && x.cap > 0) { s += v * x.cap; w += x.cap; } } return w ? s / w : null; };
@@ -23,7 +23,7 @@ function quadrant(rs3, mom) { if (!finite(rs3) || !finite(mom)) return null; ret
 function compute(members, {group = 'industry', minMembers = 1} = {}) {
   const rows = members.filter(m => m && finite(m.price) && m.price > 0 && m.c);
   for (const m of rows) { m.r1w = periodReturn(m.c, m.price, '1W'); m.r1m = periodReturn(m.c, m.price, '1M'); m.r3m = periodReturn(m.c, m.price, '3M'); m.r6m = periodReturn(m.c, m.price, '6M'); m.r1y = periodReturn(m.c, m.price, '1Y');
-    const w = (m.c.w || []).filter(finite); m.ma10w = w.length >= 10 ? w.slice(-10).reduce((a, b) => a + b, 0) / 10 : null; m.hi52 = w.length >= 40 ? Math.max(...w, m.price) : null; }
+    const w = Array.isArray(m.c.w) ? m.c.w.slice(-10) : []; m.ma10w = w.length === 10 && w.every(v => finite(v) && v > 0) ? w.reduce((a, b) => a + b, 0) / 10 : null; const highWindow = Array.isArray(m.c.w) ? m.c.w.slice(-52) : []; m.hi52 = highWindow.length === 52 && highWindow.every(v => finite(v) && v > 0) ? Math.max(...highWindow, m.price) : null; }
   const bench = {r1m: weighted(rows, m => m.r1m), r3m: weighted(rows, m => m.r3m), r6m: weighted(rows, m => m.r6m), r1y: weighted(rows, m => m.r1y)};
   const by = new Map(); for (const m of rows) { const k = m[group] || 'Other'; if (!by.has(k)) by.set(k, []); by.get(k).push(m); }
   const out = [];

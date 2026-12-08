@@ -43,7 +43,7 @@ function open(t, sourceHtml = html) {
 test('Home links to free Market Hours, and planner loads after the existing schedule', t => {
   const entry = new JSDOM(read('home.html'));
   t.after(() => entry.window.close());
-  assert.ok(entry.window.document.querySelector('.nr-sessions a[href="/tools/market-hours.html"]'));
+  assert.ok(entry.window.document.querySelector('.nr-sessions a[href="/tools/market-hours"]'));
   const p = open(t);
   const scripts = Array.from(p.id('fx-overlap').ownerDocument.scripts);
   assert.ok(scripts.findIndex(s => s.textContent.includes('const MARKETS = {')) <
