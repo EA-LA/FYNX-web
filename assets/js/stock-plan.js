@@ -129,7 +129,10 @@
         tbody.appendChild(tr);
       });
       table.appendChild(tbody);
-      body.appendChild(table);
+      var targetWrap = el(doc, "div", null, "stock-target-scroll");
+      targetWrap.tabIndex = 0; targetWrap.setAttribute("role", "region"); targetWrap.setAttribute("aria-label", "Profit target table");
+      targetWrap.appendChild(table);
+      body.appendChild(targetWrap);
       body.appendChild(el(doc, "div", (p.long ? "Long: targets above entry" : "Short: targets below entry") +
         ", each one risk-distance further (1R = your risk per share). Before costs.", "stock-plan-note"));
     }

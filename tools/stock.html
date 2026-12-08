@@ -325,7 +325,9 @@
     .stock-plan-note,.stock-plan-cash{margin:.55rem 0 0;font-size:.88rem;line-height:1.5;color:var(--text-soft);font-weight:650}
     .stock-plan-cash{color:var(--text-strong)}
     .stock-plan-sub{margin:.9rem 0 0;font-size:.82rem;font-weight:850;color:var(--text-soft)}
-    .stock-streak-scroll{overflow-x:auto;max-width:100%}
+    #stockPlan{min-width:0}
+    .stock-target-scroll,.stock-streak-scroll{overflow-x:auto;max-width:100%}
+    .stock-target-scroll:focus-visible{outline-offset:2px}
     .stock-streak-table th:first-child,.stock-streak-table td:first-child{padding-left:0}
     .stock-streak-table th:last-child,.stock-streak-table td:last-child{padding-right:0}
     .stock-streak-table th,.stock-streak-table td{padding-left:.15rem;padding-right:.15rem;font-size:.86rem}
@@ -366,7 +368,7 @@
   <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
 
 <style>.scenario-link-status{margin:10px 0 0;font-size:13px;line-height:1.5;color:inherit;opacity:.85}.scenario-link-status:empty{display:none}.scenario-link-box{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:16px;padding:10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit}</style>
-<script src="/assets/js/stock-plan.js?v=20261206-stop-distance" defer></script>
+<script src="/assets/js/stock-plan.js?v=20261207-target-scroll" defer></script>
 <script src="/assets/vendor/decimal.js" defer></script>
 <script src="/assets/js/stock-two-exit.js?v=20261205-first-target-minimum-1" defer></script>
 <script src="/assets/js/calculator-decimal-input.js?v=20261129-1" defer></script>
