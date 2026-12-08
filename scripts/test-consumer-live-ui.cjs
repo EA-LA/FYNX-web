@@ -2547,3 +2547,28 @@ test('same-account saved watchlist refresh preserves eligible choices and curren
   assert.deepEqual(h.calls.map(d=>d.action),Array(4).fill(['status','list']).flat());
  }finally{h.close();}
 });
+
+test('paid scenario cost preview is local, distinguishes zero and blank, and allows a negative net target',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const h=await load({user:true,tier:'starter',query:'?tool=scenarios',handler:d=>
+  d.action==='run'?{result:run('scenarios',d.input)}:undefined});
+ const doc=h.document,$=id=>doc.getElementById(id);
+ try{
+  $('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+  const panel=doc.querySelector('.scenario-cost-preview'),input=panel.querySelector('input');
+  const row=()=>[...panel.querySelectorAll('tbody tr:nth-child(2) td')].map(e=>e.textContent);
+  const cost=value=>{input.value=value;input.dispatchEvent(new doc.defaultView.Event('input'));};
+  const requests=h.calls.length;
+  assert.deepEqual(row(),[]);
+  cost('0');assert.deepEqual(row(),['0','100','200']);
+  cost('.000001');assert.deepEqual(row(),['0.00005','100.00005','199.99995']);
+  cost('5');assert.deepEqual(row(),['250','350','-50']);
+  for(const invalid of ['-1','1,05','1e2','0.0000001']){
+   cost(invalid);assert.deepEqual(row(),[]);assert.equal(input.getAttribute('aria-invalid'),'true');
+  }
+  cost('');assert.deepEqual(row(),[]);assert.equal(input.getAttribute('aria-invalid'),null);
+  assert.equal(h.calls.length,requests);
+  $('tool-riskPct').value='2';$('tool-riskPct').dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));
+  assert.equal(doc.querySelector('.scenario-cost-preview'),null);
+ }finally{h.close();}
+});
