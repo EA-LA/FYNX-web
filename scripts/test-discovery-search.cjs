@@ -222,4 +222,36 @@ async function verifyStories() {
 
   console.log('discovery search behaviour checks passed');
 }
-verifyStories().catch(error => { console.error(error); process.exitCode = 1; });
+async function verifyRecentPaths() {
+  const cases = [
+    ['/tools/atr-stop.html', '/tools/atr-stop', true],
+    ['/tools/atr-stop', '/tools/atr-stop', true],
+    ['/learn/lessons/risk/index.html', '/learn/lessons/risk/', true],
+    ['/markets/forex.html', '/markets/forex', true],
+    ['/tools/unknown.html', '/tools/atr-stop', false],
+    ['/profile.html', '/profile', false]
+  ];
+  for (const [pathname, url, shouldRecord] of cases) {
+    const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+      url: site + pathname, runScripts: 'outside-only'
+    });
+    const {window} = dom;
+    try {
+      const key = 'fynx.recent-resources.v1';
+      const initial = ['/tools/margin.html', url];
+      window.localStorage.setItem(key, JSON.stringify(initial));
+      let requests = 0;
+      window.fetch = async () => {
+        requests++;
+        return {ok: true, json: async () => [{url, title: 'Fixture'}]};
+      };
+      window.eval(code);
+      await new Promise(resolve => setImmediate(resolve));
+      assert.deepEqual(JSON.parse(window.localStorage.getItem(key)),
+        shouldRecord ? [url, '/tools/margin'] : initial, pathname);
+      if (pathname === '/profile.html') assert.equal(requests, 0, 'private page never loads the resource index');
+    } finally { window.close(); }
+  }
+  console.log('recent resource clean-path checks passed');
+}
+verifyStories().then(verifyRecentPaths).catch(error => { console.error(error); process.exitCode = 1; });
