@@ -3,7 +3,7 @@
  const kind=root.dataset.marketAnalysis,select=root.querySelector('select'),status=root.querySelector('[data-analysis-feed-status]'),output=root.querySelector('[data-analysis-output]'),button=root.querySelector('button');
  let version=0,last=null,timer,controller=null,refreshFailed=false;
  const number=(n,max=4)=>Number(n).toLocaleString(undefined,{maximumFractionDigits:max});
- // A shared view contains only an allowlisted public market or correlation window.
+ // A shared view contains only allowlisted public market, window and scanner settings.
  // It never includes account state, snapshots, timestamps or other URL parameters.
  const viewKey=kind==='correlation'?'window':'product';
  const shareButton=root.querySelector('[data-analysis-share]');
@@ -11,13 +11,24 @@
  const shareFallback=root.querySelector('[data-analysis-share-fallback]');
  const isAllowed=value=>Array.from(select.options||[]).some(option=>option.value===value);
  function restoreSharedView(){
-  const requested=new URLSearchParams(window.location?.search||'').get(viewKey);
+  const params=new URLSearchParams(window.location?.search||'');
+  const requested=params.get(viewKey);
   if(requested&&isAllowed(requested))select.value=requested;
+  if(scanShareReady()){
+   const threshold=params.get('threshold'),direction=params.get('direction');
+   if(scanThresholds.includes(threshold))scanThreshold.value=threshold;
+   if(scanDirections.includes(direction))scanDirection.value=direction;
+  }
  }
  function shareableURL(){
   if(!isAllowed(select.value)||!window.location?.origin||!window.location?.pathname)return null;
   const url=new URL(window.location.pathname,window.location.origin);
   url.searchParams.set(viewKey,select.value);
+  if(scanShareReady()){
+   // Default choices are implicit so existing window-only links retain their meaning.
+   if(scanThresholds.includes(scanThreshold.value)&&scanThreshold.value!=='0.7')url.searchParams.set('threshold',scanThreshold.value);
+   if(scanDirections.includes(scanDirection.value)&&scanDirection.value!=='both')url.searchParams.set('direction',scanDirection.value);
+  }
   return url.href;
  }
  let shareVersion=0;
@@ -162,6 +173,8 @@
  const scanDirection=scanPanel?.querySelector('#correlationDirection');
  const scanStatus=scanPanel?.querySelector('[data-correlation-scan-status]');
  const scanList=scanPanel?.querySelector('[data-correlation-scan-list]');
+ const scanThresholds=['0.5','0.7','0.9'],scanDirections=['both','positive','negative'];
+ const scanShareReady=()=>!!(scanThreshold&&scanDirection&&scanStatus&&scanList);
  function updateCorrelationScan(){
   if(!scanThreshold||!scanDirection||!scanStatus||!scanList)return;
   const announce=message=>{if(scanStatus.textContent!==message)scanStatus.textContent=message;};
@@ -173,7 +186,7 @@
    return;
   }
   const threshold=Number(scanThreshold.value),direction=scanDirection.value;
-  if(!['0.5','0.7','0.9'].includes(scanThreshold.value)||!['both','positive','negative'].includes(direction)){
+  if(!scanThresholds.includes(scanThreshold.value)||!scanDirections.includes(direction)){
    announce('Choose a supported threshold and direction.');return;
   }
   if(new Set(last.pairs).size!==last.pairs.length){
@@ -257,8 +270,9 @@
  }
  if(scanThreshold&&scanDirection&&scanStatus&&scanList){
   scanPanel.hidden=false;
-  scanThreshold.addEventListener('change',updateCorrelationScan);
-  scanDirection.addEventListener('change',updateCorrelationScan);
+  const changeScan=()=>{resetShareFeedback();updateCorrelationScan();};
+  scanThreshold.addEventListener('change',changeScan);
+  scanDirection.addEventListener('change',changeScan);
  }
  function render(data){
   // Build the next table off-screen; a malformed response must not erase the last good one.
