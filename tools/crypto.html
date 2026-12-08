@@ -680,12 +680,12 @@
         ${planHtml}
         <div class="move-wrap">
           <h3 id="moveTableTitle">If the price moves</h3>
-          <div class="move-note">Net result after both fees for the same ${fmt(quantity, 4, 10)} coins if you exit at each price, measured from your entry of ${price(entryPrice)}. Your exit and the break-even price are included for comparison. Example moves, not forecasts.</div>
+          <div class="move-note">Net result after both fees for the same ${fmt(quantity, 4, 10)} coins if you exit at each price, measured from your entry of ${price(entryPrice)}. The 0% row shows the cost of closing at your entry price after both fees. Your exit and the break-even price are included for comparison. Example moves, not forecasts.</div>
           <a class="move-export" id="moveExport" download="fynx-crypto-price-moves.csv" href="data:text/csv;charset=utf-8,${encodeURIComponent(cryptoMoveCsv(moveRows, priceDp))}">Download price moves (CSV)</a>
           <p class="move-note move-scroll-help" id="moveScrollHelp">Swipe the table or focus it and use the arrow keys to see all columns.</p>
           <div class="move-scroll" role="region" tabindex="0" aria-labelledby="moveTableTitle" aria-describedby="moveScrollHelp"><table class="move-table" id="moveTable">
             <thead><tr><th scope="col">Move</th><th scope="col">Exit price</th><th scope="col">Net P/L</th><th scope="col">ROI</th></tr></thead>
-            <tbody>${moveRows.map(row => `<tr class="${row.kind === "exit" ? "is-exit" : row.kind === "be" ? "is-be" : ""}"><th scope="row">${row.kind === "exit" ? "Your exit" : row.kind === "be" ? "Break-even" : (row.move > 0 ? "+" : "−") + Math.abs(row.move) + "%"}</th><td>${price(row.price)}</td><td class="${row.net >= 0.005 ? "profit" : row.net <= -0.005 ? "loss" : ""}">${(row.net <= -0.005 ? "−" : row.net >= 0.005 ? "+" : "") + money(Math.abs(row.net))}</td><td>${signedPct(row.roi)}</td></tr>`).join("")}</tbody>
+            <tbody>${moveRows.map(row => `<tr class="${row.kind === "exit" ? "is-exit" : row.kind === "be" ? "is-be" : ""}"><th scope="row">${row.kind === "exit" ? "Your exit" : row.kind === "be" ? "Break-even" : row.move === 0 ? "0% (unchanged)" : (row.move > 0 ? "+" : "−") + Math.abs(row.move) + "%"}</th><td>${price(row.price)}</td><td class="${row.net >= 0.005 ? "profit" : row.net <= -0.005 ? "loss" : ""}">${(row.net <= -0.005 ? "−" : row.net >= 0.005 ? "+" : "") + money(Math.abs(row.net))}</td><td>${signedPct(row.roi)}</td></tr>`).join("")}</tbody>
           </table></div>
         </div>
       `;
@@ -769,7 +769,7 @@
         const net = gross - capital * feeRate - exit * quantity * feeRate;
         return { move, price: exit, net, roi: net / capital * 100, kind };
       };
-      const rows = [-50, -25, -10, 10, 25, 50, 100].map(move => at(entryPrice * (1 + move / 100), move, "move"));
+      const rows = [-50, -25, -10, 0, 10, 25, 50, 100].map(move => at(entryPrice * (1 + move / 100), move, "move"));
       rows.push(at(exitPrice, (exitPrice / entryPrice - 1) * 100, "exit"));
       rows.push(at(breakEven, (breakEven / entryPrice - 1) * 100, "be"));
       return rows.sort((a, b) => a.price - b.price || (a.kind === "exit" ? -1 : 1));

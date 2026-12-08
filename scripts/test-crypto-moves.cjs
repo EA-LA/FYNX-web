@@ -37,7 +37,7 @@ test('long BTC example: moves, your exit and break-even after fees (checked in P
   assert.deepEqual(byLabel['+100%'], ['$130,000.00', '+$997.00', '+99.70%']);
   assert.deepEqual(byLabel['Your exit'], ['$70,000.00', '+$74.85', '+7.48%']);
   assert.deepEqual(byLabel['Break-even'], ['$65,130.13', '$0.00', '0.00%']);
-  assert.equal(rows.length, 9);
+  assert.equal(rows.length, 10);
   assert.deepEqual(headers, ['Move','Exit price','Net P/L','ROI']);
   assert.deepEqual(rowHeaders, rows.map(r => r[0]));
   assert.deepEqual(region, ['region',0,'If the price moves']);
@@ -132,7 +132,7 @@ test('unrepresentable optional target and stop show warnings without hiding the 
   const stop = { ...btc, capital: '1000000', entryPrice: '1', exitPrice: '0.9', tradeType: 'short', stopPrice: '1e308' };
   for (const [values, warning] of [[target, /Target profit exceeds/], [stop, /Stop price exceeds/]]) {
     const { rows, text } = run(values);
-    assert.equal(rows.length, 9);
+    assert.equal(rows.length, 10);
     assert.match(text, warning);
     assert.doesNotMatch(text, /NaN|∞|Infinity/);
     assert.equal(Object.keys(plan(values).rows).length, 0);
@@ -152,11 +152,12 @@ test('price-move CSV matches the current table and excludes user-entered labels 
   calculate();
   assert.equal(link().download, 'fynx-crypto-price-moves.csv');
   const lines = csv().trim().split(/\r?\n/);
-  assert.equal(lines.length, 10);
+  assert.equal(lines.length, 11);
   assert.equal(lines[0], 'Scenario,Exit price (USD),Net P/L (USD),ROI (%)');
   assert.ok(lines.includes('Your exit,70000.00,74.85,7.48'));
   assert.ok(lines.includes('Break-even,65130.13,0.00,0.00'));
   assert.ok(lines.includes('Price move -50%,32500.00,-501.50,-50.15'));
+  assert.ok(lines.includes('Price move 0%,65000.00,-2.00,-0.20'));
   assert.doesNotMatch(csv(), /=1\+1|62000|159/);
   set('exitPrice', '60000');
   doc.getElementById('exitPrice').dispatchEvent(new dom.window.Event('input'));
@@ -179,4 +180,15 @@ test('price-move CSV matches the current table and excludes user-entered labels 
   doc.getElementById('clearBtn').click();
   assert.equal(link(), null);
   dom.window.close();
+});
+
+test('unchanged price exposes the round-trip fee drag for long and short positions', () => {
+  for (const tradeType of ['long', 'short']) {
+    const { rows } = run({ ...btc, tradeType });
+    assert.deepEqual(rows.find(r => r[0] === '0% (unchanged)'), ['0% (unchanged)', '$65,000.00', '−$2.00', '−0.20%']);
+    const flat = run({ ...btc, tradeType, feePercent: '0', exitPrice: btc.entryPrice }).rows;
+    assert.deepEqual(flat.find(r => r[0] === '0% (unchanged)'), ['0% (unchanged)', '$65,000.00', '$0.00', '0.00%']);
+    assert.ok(flat.some(r => r[0] === 'Your exit'));
+    assert.ok(flat.some(r => r[0] === 'Break-even'));
+  }
 });
