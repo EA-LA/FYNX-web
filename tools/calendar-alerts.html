@@ -355,6 +355,7 @@
     .alert-actions .delete-btn{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px}
     .ics-btn{min-height:44px;display:inline-flex;align-items:center;gap:.4rem;padding:.5rem .85rem;border-radius:10px;border:1px solid var(--panel-border);background:var(--chip);color:var(--text);font:inherit;font-size:.9rem;font-weight:800;cursor:pointer;white-space:nowrap}
     .ics-btn:hover,.ics-btn:focus-visible{border-color:var(--text)}
+    .ics-btn:disabled{opacity:.55;cursor:not-allowed}
     .empty-state{
       padding:1.3rem 1rem;
       color:var(--muted);
@@ -580,6 +581,13 @@
             <strong style="font-size:1rem;">Browser alerts</strong>
             <div class="hint" style="margin-top:.25rem;">Events are checked automatically every 20 seconds while this page is open.</div>
           </div>
+          <button type="button" class="ics-btn" id="exportUpcomingBtn" aria-describedby="exportUpcomingHelp" disabled>
+            <i class="fas fa-calendar-plus" aria-hidden="true"></i> Download upcoming events (.ics)
+          </button>
+          <div style="flex-basis:100%;">
+            <p class="hint" id="exportUpcomingHelp" style="margin:0;">Export future browser alerts from this device in one file. Your calendar app controls reminders and may duplicate events you’ve already imported.</p>
+            <p class="hint" id="exportUpcomingStatus" role="status" aria-atomic="true" style="margin:0;"></p>
+          </div>
         </div>
 
         <div class="alerts-list" id="alertsList">
@@ -706,36 +714,75 @@
     function icsStamp(date){
       return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
     }
-    function downloadCalendarFile(id){
-      const alert = getAlerts().find(a => a.id === id);
-      if(!alert) return;
-      const start = eventDateFor(alert);
-      if(Number.isNaN(start.getTime())) return;
-      const end = new Date(start.getTime() + 30 * 60000);
+    const calendarUID = alert => String(alert.id ?? "").replace(/[^A-Za-z0-9.-]/g, "");
+    function calendarEventLines(alert, start, stamp){
       const offset = Math.max(0, parseInt(alert.reminderOffset, 10) || 0);
-      const lines = [
-        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FYNX Finance World//Calendar Alerts//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+      return [
         "BEGIN:VEVENT",
-        `UID:${String(alert.id).replace(/[^A-Za-z0-9.-]/g, "")}@fynxfinanceworld.com`,
-        `DTSTAMP:${icsStamp(new Date())}`,
+        `UID:${calendarUID(alert)}@fynxfinanceworld.com`,
+        `DTSTAMP:${stamp}`,
         `DTSTART:${icsStamp(start)}`,
-        `DTEND:${icsStamp(end)}`,
+        `DTEND:${icsStamp(new Date(start.getTime() + 30 * 60000))}`,
         `SUMMARY:${icsText(alert.name)}`,
         `DESCRIPTION:${icsText(`${String(alert.impact).toUpperCase()} impact · ${alert.category}. ${alert.note || ""} Saved with FYNX Calendar Alerts. Check the official release time before trading.`)}`,
         "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsText(alert.name)}`, `TRIGGER:-PT${offset}M`, "END:VALARM",
-        "END:VEVENT", "END:VCALENDAR"
+        "END:VEVENT"
+      ];
+    }
+    function downloadEventCalendar(events, filename){
+      const stamp = icsStamp(new Date());
+      const lines = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FYNX Finance World//Calendar Alerts//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+        ...events.flatMap(({alert, start}) => calendarEventLines(alert, start, stamp)),
+        "END:VCALENDAR"
       ];
       const folded = lines.map(foldIcsLine);
       const blob = new Blob([folded.join("\r\n") + "\r\n"], { type: "text/calendar;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${(String(alert.name).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event").slice(0, 40)}-${alert.date}.ics`;
+      link.download = filename;
       document.body.appendChild(link);
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    function downloadCalendarFile(id){
+      const alert = getAlerts().find(a => a.id === id);
+      if(!alert) return;
+      const start = eventDateFor(alert);
+      if (!Number.isFinite(new Date(start.getTime() + 30 * 60000).getTime())) return;
+      const offset = Math.max(0, parseInt(alert.reminderOffset, 10) || 0);
+      const filename = `${(String(alert.name).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event").slice(0, 40)}-${alert.date}.ics`;
+      downloadEventCalendar([{alert, start}], filename);
       setStatus("good", "Calendar file ready", `Open the downloaded file to add ${alert.name} to your calendar with a reminder ${offset} min before. It works even when this page is closed.`);
+    }
+    function upcomingCalendarEvents(alerts, now = Date.now()){
+      const ids = new Set();
+      return alerts.filter(alert => !isRetiredExample(alert)).map(alert => ({alert, start:eventDateFor(alert)}))
+        .filter(({alert, start}) => {
+          const uid = calendarUID(alert);
+          if (!uid || ids.has(uid) || !(start.getTime() > now) ||
+              !Number.isFinite(new Date(start.getTime() + 30 * 60000).getTime())) return false;
+          ids.add(uid);
+          return true;
+        }).sort((a,b) => a.start - b.start);
+    }
+    function syncUpcomingExport(alerts){
+      const events = upcomingCalendarEvents(alerts);
+      document.getElementById("exportUpcomingBtn").disabled = !events.length;
+      return events;
+    }
+    function downloadUpcomingEvents(){
+      const events = syncUpcomingExport(getAlerts());
+      const status = document.getElementById("exportUpcomingStatus");
+      if (!events.length) { status.textContent = "No upcoming browser events to download."; return; }
+      try {
+        downloadEventCalendar(events, "fynx-upcoming-events.ics");
+        status.textContent = `Calendar file prepared for ${events.length} upcoming ${events.length === 1 ? "event" : "events"}. Open it in your calendar app to import.`;
+      } catch {
+        status.textContent = "This browser could not prepare the calendar file.";
+      }
     }
     function setStatus(level, title, desc){
       const chip = document.getElementById("statusChip");
@@ -852,7 +899,9 @@
     }
 
     function renderAlerts(){
-      const alerts = getAlerts()
+      const saved = getAlerts();
+      syncUpcomingExport(saved);
+      const alerts = saved
         .filter(alert => !isRetiredExample(alert))
         .map(alert => {
           const eventDateTime = eventDateFor(alert);
@@ -961,7 +1010,7 @@
       if(changed){
         saveAlerts(mapped);
         renderAlerts();
-      }
+      } else syncUpcomingExport(mapped);
 
       const futureEvents = mapped
         .filter(alert => !isRetiredExample(alert))
@@ -996,6 +1045,7 @@
     }
 
     document.getElementById("addAlertBtn").addEventListener("click", addAlert);
+    document.getElementById("exportUpcomingBtn").addEventListener("click", downloadUpcomingEvents);
     document.getElementById("alertsList").addEventListener("click", (e) => {
       const ics = e.target.closest("[data-ics-id]");
       if (ics) { downloadCalendarFile(ics.getAttribute("data-ics-id")); return; }
