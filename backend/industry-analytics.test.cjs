@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {compute, periodReturn} = require('./industry-analytics.cjs');
+const {compute, membersFrom, periodReturn} = require('./industry-analytics.cjs');
 const closes = (days, weeks) => ({d: Array(days).fill(100), w: Array(weeks).fill(100)});
 const member = (sym, c, price = 110) => ({sym, sector: 'Test', industry: 'Test', cap: 100, price, c});
 
@@ -57,4 +57,30 @@ test('invalid latest weekly closes do not distort group breadth or strength rank
   c.industry = 'Other';
   const result = compute([b, c]);
   assert.equal(result.groups.find(g => g.name === 'Test').score, null);
+});
+
+test('invalid scanner capitalizations fall back to positive index metadata', () => {
+  const eq = {indices: {sp500: ['A', 'B']}, info: {A: {cap: 300}, B: {cap: 100}},
+    closes: {A: {...closes(23, 53), p: 120}, B: {...closes(23, 53), p: 100}}};
+  for (const bad of [0, -50, null, NaN, Infinity, '300']) {
+    const scan = {stocks: {fields: ['symbol', 'marketCap', 'price'], rows: [['A', bad, 120], ['B', 100, 100]]}};
+    const members = membersFrom(eq, scan);
+    assert.equal(members[0].cap, 300);
+    const result = compute(members);
+    assert.equal(result.benchmark.r1m, 15);
+    assert.equal(result.groups[0].cap, 400);
+  }
+  const scan = {stocks: {fields: ['symbol', 'marketCap', 'price'], rows: [['A', 100, 120], ['B', 100, 100]]}};
+  assert.equal(compute(membersFrom(eq, scan)).benchmark.r1m, 10);
+});
+
+test('nonpositive capitalization never reduces a group total or supplies a weight', () => {
+  const eq = {indices: {sp500: ['BAD']}, info: {BAD: {cap: -500}}, closes: {BAD: {...closes(23, 53), p: 120}}};
+  assert.equal(membersFrom(eq, null)[0].cap, null);
+  const bad = {...member('BAD', closes(23, 53), 200), cap: -500};
+  const good = member('GOOD', closes(23, 53));
+  const result = compute([bad, good]);
+  assert.equal(result.groups[0].cap, 100);
+  assert.equal(result.benchmark.r1m, 10);
+  assert.equal(compute([bad]).benchmark.r1m, null);
 });
