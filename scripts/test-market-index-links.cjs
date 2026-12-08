@@ -370,20 +370,21 @@ function conversionHarness({amount = '12.34', rate = 1.09} = {}) {
       fire(type, event) { return listeners[type]?.(event); }};
   }
   const els = {amount:control(amount), pair:control('EURUSD'), fxResult:control(), fxConvertForm:control()};
-  const start = currencies.indexOf('    let conversionRequest=');
+  const start = currencies.indexOf('    const THEME_KEY =');
   const end = currencies.indexOf('    function renderWidget()', start);
   assert.ok(start >= 0 && end > start, 'Find the converter wiring, not the third-party quote widget');
   const requests = [];
+  const reference = (value = rate) => ({base:'EUR', quote:'USD', rate:value, date:'2026-11-26'});
   let complete;
   const ctx = vm.createContext({
     document:{getElementById:id=>els[id]}, AbortSignal,
     fetch(url) {
       requests.push(url);
-      return Promise.resolve({ok:true, json:() => complete || Promise.resolve({rate,date:'2026-11-26'})});
+      return Promise.resolve({ok:true, json:() => complete || Promise.resolve(reference())});
     }
   });
   vm.runInContext(currencies.slice(start,end),ctx);
-  return {els, requests, convert:()=>vm.runInContext('convertFx()',ctx), delay:()=>new Promise(resolve=>{
+  return {els, requests, reference, convert:()=>vm.runInContext('convertFx()',ctx), delay:()=>new Promise(resolve=>{
     complete = new Promise(finish=>resolve(finish));
   })};
 }
@@ -419,7 +420,7 @@ test('Currencies handles overflow and does not render results after the input ch
   const request=h.convert();
   h.els.amount.value='12';
   h.els.amount.fire('input');
-  release({rate:1.09,date:'2026-11-26'});
+  release(h.reference(1.09));
   await request;
   assert.equal(h.els.fxResult.textContent,'Press Calculate to convert this amount.');
 });
