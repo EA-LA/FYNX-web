@@ -64,13 +64,25 @@
   // Place each release on its reaction day and measure abnormal returns against the S&P 500.
   function study(d, B, SPY) {
     const spy = new Map(SPY.day.map((x, i) => [x, i])), N = B.c.length;
-    const ar = i => { const j = spy.get(B.day[i]); return i > 0 && j > 0 ? Math.log(B.c[i] / B.c[i - 1]) - Math.log(SPY.c[j] / SPY.c[j - 1]) : NaN; };
+    const ar = i => {
+      const j = spy.get(B.day[i]);
+      if (i < 1 || i >= N || !(j > 0) || B.day[i - 1] !== SPY.day[j - 1]) return NaN;
+      const [stockStart, stockEnd, benchStart, benchEnd] = [B.c[i - 1], B.c[i], SPY.c[j - 1], SPY.c[j]];
+      if (![stockStart, stockEnd, benchStart, benchEnd].every(p => finite(p) && p > 0)) return NaN;
+      return Math.log(stockEnd / stockStart) - Math.log(benchEnd / benchStart);
+    };
     const rows = [];
     for (const r of d.releases || []) {
       let i0 = B.day.findIndex(x => r.session === 'after close' ? x > r.filed : x >= r.filed);
       if (i0 < 22) continue;
       const sum = (a, b) => { let s = 0; for (let k = a; k <= b; k++) { const v = ar(k); if (!finite(v)) return NaN; s += v; } return s; };
-      const path = []; let c = 0; for (let t = -5; t <= 10; t++) { const k = i0 + t; if (k >= N || k < 1) { path.push(NaN); continue; } const v = ar(k); c += finite(v) ? v : 0; path.push(c); }
+      const path = []; let c = 0;
+      for (let t = -5; t <= 10; t++) {
+        const v = ar(i0 + t);
+        // A later close cannot fill the missing part of a cumulative path.
+        c = finite(v) ? c + v : NaN;
+        path.push(c);
+      }
       const vAvg = B.v ? mean(B.v.slice(i0 - 21, i0 - 1)) : NaN;
       const sp = (d.surprises || []).find(s => Math.abs(Date.parse(s.date) - Date.parse(r.filed)) <= 4 * 86400000);
       rows.push({...r, i0, day: B.day[i0], raw: Math.log(B.c[i0] / B.c[i0 - 1]), react: ar(i0), car3: i0 + 1 < N ? sum(i0 - 1, i0 + 1) : NaN, drift: i0 + 10 < N ? sum(i0 + 1, i0 + 10) : NaN, volx: vAvg > 0 ? B.v[i0] / vAvg : NaN, path, surprise: sp || null});
@@ -199,7 +211,7 @@
     out.append(v);
     const two = el('div', 'fx-qr-two'); out.append(two);
     const ec = chartBox(260), bc = chartBox(260);
-    two.append(card('EVENT STUDY · AVERAGE RETURN VS THE S&P 500 FROM 5 DAYS BEFORE TO 10 AFTER', ec, note('Day 0 is the first session after the release (the next day for after-close reports); the shaded band is days −1 to +1. Green: upbeat releases; red: neutral or cautious ones, when both groups exist.')), card('REACTION-DAY RETURN VS THE S&P 500 · GREEN BEAT / RED MISS / GRAY IN LINE (TONE WHEN RESULT UNAVAILABLE)', bc));
+    two.append(card('EVENT STUDY · AVERAGE RETURN VS THE S&P 500 FROM 5 DAYS BEFORE TO 10 AFTER', ec, note('Day 0 is the first session after the release (the next day for after-close reports); the shaded band is days −1 to +1. Green: upbeat releases; red: neutral or cautious ones, when both groups exist. Each point averages only releases with matching stock and benchmark closes for the full window through that day.')), card('REACTION-DAY RETURN VS THE S&P 500 · GREEN BEAT / RED MISS / GRAY IN LINE (TONE WHEN RESULT UNAVAILABLE)', bc));
     const controls = el('label', '', 'Filter by EPS surprise ');
     const filter = el('select'); filter.style.cssText = 'max-width:100%;min-height:44px;background:var(--p2,#171c1a);color:var(--tx,#fff);border:1px solid var(--ln2,#34443d);padding:4px';
     for (const [key, label] of OUTCOMES) {
@@ -260,7 +272,8 @@
     requestAnimationFrame(() => {
       const xs = Array.from({length: 16}, (_, i) => (i - 5 > 0 ? '+' : '') + (i - 5)), series = [{v: S.avgPath, color: AMBER, width: 2.2, name: 'All releases'}];
       if (S.pathPos && S.pathNeg) series.push({v: S.pathPos, color: GREEN, width: 1.4, name: 'Upbeat tone'}, {v: S.pathNeg, color: RED, width: 1.4, name: 'Neutral or cautious'});
-      lineChart(ec, {series, xs, yfmt: x => spct(x, 1), hline: [{v: 0, color: '#3a4641'}], shade: [{from: 4, to: 6, color: 'rgba(255,176,0,.08)'}], aria: 'Average abnormal return around earnings'});
+      if (S.avgPath.some(finite)) lineChart(ec, {series, xs, yfmt: x => spct(x, 1), hline: [{v: 0, color: '#3a4641'}], shade: [{from: 4, to: 6, color: 'rgba(255,176,0,.08)'}], aria: 'Average abnormal return around earnings'});
+      else ec.replaceChildren(note('Not enough matching stock and benchmark closes to chart a cumulative return.'));
       barsChart(bc, S.rows);
     });
   }
