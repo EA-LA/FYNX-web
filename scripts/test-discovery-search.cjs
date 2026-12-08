@@ -97,6 +97,36 @@ assert.ok(/for “forex”/.test(search('forx').status), 'forx is corrected to f
 for (const q of ['take profit', 'take-profit', 'tp', 's&p']) assert.ok(search(q).count > 0, `"${q}" should find resources`);
 // Regex characters in a query are harmless.
 assert.doesNotThrow(() => search('c++( [risk'));
+ 
+// Arbitrary query tokens must never resolve to inherited Object properties.
+for (const query of ['constructor', '__proto__', 'constructor cpi', 'forex __proto__']) {
+  assert.doesNotThrow(() => search(query), query + ' must remain a normal search');
+}
+assert.ok(search('cpi').count > 0, 'known synonym still matches');
+
+// Typing an arbitrary token must not leave the existing search stuck.
+{
+  const dom = new JSDOM(html, { url: site + '/explore?q=forex', runScripts: 'outside-only' });
+  const { window } = dom;
+  window.fetch = () => Promise.reject(new Error('offline'));
+  const errors = [];
+  window.addEventListener('error', event => { errors.push(event.error); event.preventDefault(); });
+  window.eval(code);
+  const input = window.document.getElementById('resource-query');
+  const status = window.document.getElementById('discovery-count');
+  const change = query => {
+    input.value = query;
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  };
+  change('__proto__');
+  change('constructor');
+  change('cpi');
+  assert.deepEqual(errors, [], 'search input events must not throw');
+  assert.match(status.textContent, /^\d+ resources? found$/);
+  assert.ok(parseInt(status.textContent, 10) > 0, 'search recovers to known matches');
+  window.close();
+}
+
 
 // Home previews six resources; its static link must open the complete Saved library.
 const home = JSDOM.fragment(fs.readFileSync(path.join(root, 'home.html'), 'utf8'));

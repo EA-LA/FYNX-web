@@ -347,3 +347,13 @@ test('zero monthly deposit and overflow have distinct messages', () => {
   assert.match(el('depositStepResult').textContent, /increase exceeds the supported numeric range/);
   assert.equal(el('downloadCompoundCsv').disabled, false, 'overflow in optional comparison does not invalidate the base schedule');
 });
+
+test('yearly schedule has a named keyboard-scroll region and explicit column headers', () => {
+  const window = html.match(/<div class="table-wrap"[^>]*>[\s\S]*?<\/table>/)?.[0] || '';
+  assert.match(window, /tabindex="0"/);
+  assert.match(window, /role="region"/);
+  assert.match(window, /aria-labelledby="compoundScheduleCaption"/);
+  assert.match(window, /<caption id="compoundScheduleCaption">Yearly projection schedule<\/caption>/);
+  assert.deepEqual([...window.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(match => match[1]),
+    ['Year', 'Starting Balance', 'Deposits', 'Interest Earned', 'Ending Balance', 'Status']);
+});

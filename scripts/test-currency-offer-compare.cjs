@@ -122,3 +122,54 @@ test('equal, out-of-range and rounded break-even budgets are explicit',t=>{
   assert.equal(p.id('currency-offer-switch-row').hidden,true);
   assert.equal(p.mode('currency-offer-switch'),'');
 });
+
+test('receiving target inverts each offer with an upward rounded budget and does not require a forward amount',t=>{
+  const p=open(t);
+  p.edit('amount','');
+  p.compare('1','10','0.9','0');
+  p.edit('currency-target','100');
+  p.id('currency-target-run').click();
+  p.id('currency-target').dispatchEvent(new p.d.defaultView.Event('change',{bubbles:true}));
+  assert.equal(p.id('currency-target-results').hidden,false,'blur after keyboard submit does not change the quote');
+  assert.equal(p.mode('currency-target-label'),'Amount to receive (EUR)');
+  assert.equal(p.mode('currency-target-a'),'110.00 USD');
+  assert.equal(p.mode('currency-target-b'),'111.11111112 USD');
+  assert.match(p.mode('currency-target-status'),/Offer A requires 1\.11111112 USD less/);
+  assert.equal(p.id('currency-offer-results').hidden,true);
+  assert.equal(p.id('amount').value,'');
+  assert.doesNotMatch(p.id('shareScenarioBtn').dataset.scenarioFields,/currency-target/);
+  p.edit('amount','120');
+  assert.equal(p.id('currency-target-results').hidden,false,'forward budget edit does not invalidate reverse results');
+  p.id('currency-offer-run').click();
+  assert.equal(p.mode('offer-a-net'),'110.00 EUR');
+  assert.equal(p.mode('currency-target-a'),'110.00 USD');
+  p.edit('offer-a-fee','11');
+  assert.equal(p.id('currency-target-results').hidden,true);
+  assert.equal(p.mode('currency-target-a'),'');
+  assert.equal(p.id('currency-offer-results').hidden,true);
+});
+
+test('receiving target preserves data by pair, rejects invalid inputs, and represents calculator limits honestly',t=>{
+  const p=open(t);
+  p.compare('0.00000001','0','1','0');
+  p.edit('currency-target','100');
+  p.id('currency-target-run').click();
+  assert.equal(p.mode('currency-target-a'),'Above the calculator limit');
+  assert.equal(p.mode('currency-target-b'),'100.00 USD');
+  assert.doesNotMatch(p.mode('currency-target-status'),/requires .* less/);
+  p.id('swapBtn').click();
+  assert.equal(p.id('currency-target').value,'');
+  assert.equal(p.mode('currency-target-label'),'Amount to receive (USD)');
+  assert.equal(p.id('currency-target-results').hidden,true);
+  p.id('swapBtn').click();
+  assert.equal(p.id('currency-target').value,'100');
+  assert.equal(p.id('currency-target-results').hidden,true);
+  p.edit('offer-b-rate','0.00000001');
+  p.id('currency-target-run').click();
+  assert.match(p.mode('currency-target-status'),/Both required budgets exceed/);
+  for(const bad of ['0','-1','1e3','0.000000001']){
+    p.edit('currency-target',bad);p.id('currency-target-run').click();
+    assert.match(p.mode('currency-target-status'),/Enter a positive receiving target/);
+    assert.equal(p.id('currency-target-results').hidden,true);
+  }
+});

@@ -123,6 +123,8 @@
     .question-card{padding:22px}
     .question-card h3{font-size:1.3rem; line-height:1.35; margin:0 0 18px}
     .options{display:grid; gap:12px}
+    .question-card .required-answer-hint{margin:0 0 12px;padding:8px 12px;border-inline-start:3px solid currentColor;color:var(--text);line-height:1.5}
+    .required-answer-hint[hidden]{display:none}
     .option{
       text-align:left; width:100%; padding:16px 16px; border-radius:16px; border:1px solid var(--line);
       background:var(--panel-strong); color:var(--text); font:inherit; cursor:pointer; transition:.18s ease;
@@ -290,6 +292,7 @@
       <div class="card question-card" style="margin-top:16px">
         <div class="tag" id="questionCategoryTag">Forex</div>
         <h3 id="questionText" class="quiz-focus-heading" tabindex="-1" aria-describedby="progressMeta"></h3>
+        <p id="requiredAnswerHint" class="required-answer-hint" hidden>Choose an answer before moving on.</p>
         <div id="optionsWrap" class="options"></div>
         <div class="quiz-actions">
           <button id="quitQuizBtn" class="btn">Quit</button>
@@ -510,6 +513,7 @@
     const nextBtn = document.getElementById("nextBtn");
     const quitQuizBtn = document.getElementById("quitQuizBtn");
     const progressMeta = document.getElementById("progressMeta");
+    const requiredAnswerHint = document.getElementById("requiredAnswerHint");
     const progressFill = document.getElementById("progressFill");
     const selectedCategoryLabel = document.getElementById("selectedCategoryLabel");
     const questionCategoryTag = document.getElementById("questionCategoryTag");
@@ -609,6 +613,7 @@
     function renderQuestion(){
       const q = activeQuestions[currentIndex];
       if(!q) return;
+      requiredAnswerHint.hidden = true;
       progressMeta.textContent = `Question ${currentIndex + 1} of ${activeQuestions.length}`;
       progressFill.style.width = `${((currentIndex + 1) / activeQuestions.length) * 100}%`;
       questionCategoryTag.textContent = CATEGORY_LABELS[q.category];
@@ -623,6 +628,10 @@
         btn.addEventListener("click", () => {
           const selectedIndex = Number(btn.dataset.index);
           selectedAnswers[currentIndex] = selectedIndex;
+          if (!requiredAnswerHint.hidden) {
+            requiredAnswerHint.hidden = true;
+            optionsWrap.querySelector(".option")?.removeAttribute("aria-describedby");
+          }
           optionsWrap.querySelectorAll(".option").forEach(option => {
             const isSelected = Number(option.dataset.index) === selectedIndex;
             option.classList.toggle("selected", isSelected);
@@ -705,7 +714,12 @@
 
     nextBtn.addEventListener("click", () => {
       if(selectedAnswers[currentIndex] === null) {
-        alert("Select an answer before moving on.");
+        const firstOption = optionsWrap.querySelector(".option");
+        if (firstOption) {
+          requiredAnswerHint.hidden = false;
+          firstOption.setAttribute("aria-describedby", requiredAnswerHint.id);
+          focusQuizStage(firstOption, "center");
+        }
         return;
       }
       if(currentIndex === activeQuestions.length - 1) {

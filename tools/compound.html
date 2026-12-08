@@ -314,6 +314,8 @@
       overflow:auto;
       background:var(--panel-bg-2);
     }
+    .table-wrap:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+    .table-wrap caption{padding:.9rem .85rem;text-align:left;font-weight:800}
     table{
       width:100%;
       border-collapse:collapse;
@@ -581,16 +583,17 @@
         <button class="btn secondary" id="downloadCompoundCsv" type="button" aria-describedby="compoundCsvStatus" disabled>Download yearly schedule (CSV)</button>
       </div>
       <p class="goal-note" id="compoundCsvStatus" role="status" aria-live="polite">Calculate a valid projection to download the yearly schedule.</p>
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compoundScheduleCaption">
         <table>
+          <caption id="compoundScheduleCaption">Yearly projection schedule</caption>
           <thead>
             <tr>
-              <th>Year</th>
-              <th>Starting Balance</th>
-              <th>Deposits</th>
-              <th>Interest Earned</th>
-              <th>Ending Balance</th>
-              <th>Status</th>
+              <th scope="col">Year</th>
+              <th scope="col">Starting Balance</th>
+              <th scope="col">Deposits</th>
+              <th scope="col">Interest Earned</th>
+              <th scope="col">Ending Balance</th>
+              <th scope="col">Status</th>
             </tr>
           </thead>
           <tbody id="scheduleBody">
@@ -852,12 +855,17 @@
           const perDollar = simulateBalance(0, 1, r.monthlyRateEquivalent, months, r.depositTiming);
           if(noDeposit >= goal){
             items.push(`<li><strong>No monthly deposit needed</strong><span>${formatCurrency(r.startingBalance)} alone grows to ${formatCurrency(noDeposit)} in ${plural(r.years, "year")}.</span></li>`);
-          } else if(perDollar > 0){
-            const needed = Math.ceil(((goal - noDeposit) / perDollar) * 100) / 100;
-            const diff = needed - r.monthlyDeposit;
-            const compare = Math.abs(diff) < 0.005 ? "the same as your deposit"
-              : diff > 0 ? `${formatCurrency(diff)} more than your deposit` : `${formatCurrency(-diff)} less than your deposit`;
-            items.push(`<li><strong>${formatCurrency(needed)}/month reaches it in ${plural(r.years, "year")}</strong><span>That is ${compare}.</span></li>`);
+          } else {
+            const neededCents = Math.ceil(((goal - noDeposit) / perDollar) * 100);
+            if (!Number.isFinite(perDollar) || !(perDollar > 0) || !Number.isSafeInteger(neededCents) || neededCents <= 0) {
+              items.push(`<li><strong>Monthly deposit estimate unavailable</strong><span>The required deposit cannot be calculated within the supported cent-precision range.</span></li>`);
+            } else {
+              const needed = neededCents / 100;
+              const diff = needed - r.monthlyDeposit;
+              const compare = Math.abs(diff) < 0.005 ? "the same as your deposit"
+                : diff > 0 ? `${formatCurrency(diff)} more than your deposit` : `${formatCurrency(-diff)} less than your deposit`;
+              items.push(`<li><strong>${formatCurrency(needed)}/month reaches it in ${plural(r.years, "year")}</strong><span>That is ${compare}.</span></li>`);
+            }
           }
 
           // An already-reached goal does not need a time-to-first-hit estimate.
@@ -868,9 +876,11 @@
               balance = simulateBalance(balance, r.monthlyDeposit, r.monthlyRateEquivalent, 1, r.depositTiming);
               month++;
             }
-            items.push(balance >= goal
-              ? `<li><strong>Time to goal at ${formatCurrency(r.monthlyDeposit)}/month: ${formatDuration(month)}</strong><span>Balance then: ${formatCurrency(balance)}.</span></li>`
-              : `<li><strong>Not reached within 100 years at ${formatCurrency(r.monthlyDeposit)}/month</strong><span>Raise the deposit or the expected return to reach ${formatCurrency(goal)}.</span></li>`);
+            items.push(!Number.isFinite(balance)
+              ? `<li><strong>Time to goal estimate unavailable</strong><span>The extended projection exceeds the supported numeric range.</span></li>`
+              : balance >= goal
+                ? `<li><strong>Time to goal at ${formatCurrency(r.monthlyDeposit)}/month: ${formatDuration(month)}</strong><span>Balance then: ${formatCurrency(balance)}.</span></li>`
+                : `<li><strong>Not reached within 100 years at ${formatCurrency(r.monthlyDeposit)}/month</strong><span>Raise the deposit or the expected return to reach ${formatCurrency(goal)}.</span></li>`);
           }
         }
       }

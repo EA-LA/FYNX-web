@@ -96,6 +96,18 @@
     };
     return {reaction: summarize('react'), later: summarize('drift')};
   }
+  function releaseFollowThrough(rows) {
+    const bins = ['above', 'flat', 'below'];
+    const split = Object.fromEntries(bins.map(key => [key, {above: 0, flat: 0, below: 0}]));
+    const side = value => Math.abs(value) <= 1e-12 ? 'flat' : value > 0 ? 'above' : 'below';
+    let paired = 0;
+    for (const row of rows) {
+      if (!finite(row?.react) || !finite(row?.drift)) continue;
+      split[side(row.react)][side(row.drift)]++;
+      paired++;
+    }
+    return {paired, split};
+  }
   function upcomingEvents() {
     // The snapshot can retain the last successful calendar. Use the same UTC day boundary as the desk calendar.
     const today = new Date().toISOString().slice(0, 10);
@@ -198,6 +210,11 @@
     const cohort = el('section'); cohort.setAttribute('aria-label', 'Filtered release reaction');
     const reaction = note(''), later = note('');
     cohort.append(el('strong', '', 'Median return vs the S&P 500 for these releases'), reaction, later);
+    const follow = el('section'); follow.setAttribute('aria-label', 'Release follow-through');
+    const followStatus = note(''); followStatus.setAttribute('role', 'status');
+    const followRows = el('ul'); followRows.style.cssText = 'padding-inline-start:1.25em;overflow-wrap:anywhere';
+    follow.append(el('strong', '', 'Did the reaction carry into the next 10 sessions?'), followStatus, followRows,
+      note('Compared with the S&P 500 in both periods. The next 10 sessions exclude the reaction day. Historical counts only, not a prediction.'));
     const tw = el('div'); tw.style.cssText = 'overflow:auto;max-height:360px';
     const t = el('table', 'fx-ql-tbl'), hr = el('tr'), body = el('tbody');
     t.style.whiteSpace = 'nowrap';
@@ -206,12 +223,21 @@
     t.append(thead, body); tw.append(t);
     const refreshHistory = () => {
       const rows = S.rows.filter(r => filter.value === 'all' || outcome(r) === filter.value).reverse();
-      tw.hidden = cohort.hidden = !rows.length;
+      tw.hidden = cohort.hidden = follow.hidden = !rows.length;
       const summary = releaseReactionSummary(rows), count = rows.length;
       const describe = ({n, median}) => (median === null ? 'unavailable' : 'median ' + (median === 0 ? pct(median, 2) : spct(median, 2))) +
         ` · ${n} of ${count} ${count === 1 ? 'release' : 'releases'}`;
       reaction.textContent = 'Reaction day: ' + describe(summary.reaction);
       later.textContent = 'Next 10 sessions: ' + describe(summary.later);
+      const {paired, split} = releaseFollowThrough(rows);
+      followStatus.textContent = paired ? `${paired} of ${count} ${count === 1 ? 'release has' : 'releases have'} both return measurements.` :
+        'No releases have both return measurements.';
+      followRows.replaceChildren();
+      for (const [key, label] of [['above', 'Above benchmark on reaction day'], ['flat', 'Matched benchmark on reaction day'], ['below', 'Below benchmark on reaction day']]) {
+        const {above, flat, below} = split[key];
+        if (above + flat + below) followRows.append(el('li', '', `${label}: ${above} above, ${flat} matched, ${below} below over the next 10 sessions.`));
+      }
+      followRows.hidden = !paired;
       status.textContent = rows.length ? `Showing ${rows.length} of ${S.rows.length} releases. Charts and summary still use all releases.` :
         S.rows.length ? 'No releases match this filter. Charts and summary still use all releases.' : 'No releases are available for this company.';
       body.replaceChildren();
@@ -229,7 +255,7 @@
     };
     filter.addEventListener('change', refreshHistory);
     refreshHistory();
-    out.append(card('RELEASE HISTORY (SEC 8-K ITEM 2.02) · RETURNS ARE ABNORMAL: STOCK MINUS S&P 500', controls, status, cohort, tw));
+    out.append(card('RELEASE HISTORY (SEC 8-K ITEM 2.02) · RETURNS ARE ABNORMAL: STOCK MINUS S&P 500', controls, status, cohort, follow, tw));
     out.append(card('HOW IT WORKS', ...[`Releases: every 8-K reporting Item 2.02 (results of operations) in the last two years from SEC EDGAR, with the SEC acceptance time, so after-close reports are measured on the next session. Tone: the Exhibit 99.1 press release is read on the server and only word counts are kept: (positive − negative) ÷ (positive + negative) using FYNX finance word lists with negation handling, plus whether the outlook was raised, lowered, maintained or given. FinBERT-style language models need a GPU server; word lists are transparent and fast.`, 'EPS: three-month diluted EPS from the company’s XBRL filings, matched to the release, with the same quarter a year earlier. Consensus and surprises come from Nasdaq when available. Implied move: the at-the-money straddle for the first expiry after the report, divided by the price (Cboe delayed), with the ordinary days before expiry taken out using the last expiry before the report (or the stock’s volatility on non-earnings days), so what is left is the move priced for the report itself. Average past move: the absolute reaction-day return.', `Event study: abnormal return = stock log return − S&P 500 log return, cumulated from 5 days before to 10 after. With ${S.rows.length} events, averages are noisy. ${r.d.source}. Not advice.`].map(note)));
     requestAnimationFrame(() => {
       const xs = Array.from({length: 16}, (_, i) => (i - 5 > 0 ? '+' : '') + (i - 5)), series = [{v: S.avgPath, color: AMBER, width: 2.2, name: 'All releases'}];
@@ -241,5 +267,5 @@
   T.PANELS.earnprev = ['EARNINGS', 'Earnings preview', 'earnprev']; T.PANEL_DESC.earnprev = 'Release tone, EPS, beats, implied move, event study'; T.LINK_LABEL.earnprev = 'Full'; T.RENDER.earnprev = renderPanel;
   if (PG) { for (const name of ['earnprev', 'earnings-preview', 'eventstudy']) { T.premium?.(name, 'ai', 'Earnings preview', ['earnings']); PG.add(name, 'Earnings preview', renderPage); } T.PAGE_NAMES.push('EARNPREV', 'EVENTSTUDY'); }
   const grp = T.EXTRA_GROUPS.find(g => g[0] === 'AI lab'); if (grp) grp[1].push('earnprev'); else T.EXTRA_GROUPS.push(['AI lab', ['earnprev']]);
-  T.Earnings = {study, upcoming, impliedMove, spearman, releaseReactionSummary};
+  T.Earnings = {study, upcoming, impliedMove, spearman, releaseReactionSummary, releaseFollowThrough};
 });

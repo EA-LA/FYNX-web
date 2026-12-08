@@ -299,7 +299,16 @@
     const all = rowsFor(st.asset), hits = sortRows(apply(all, f, st.asset), st.sort, st.asset);
     const bar = el('div', 'sc-bar');
     bar.append(el('b', '', `${hits.length.toLocaleString()} of ${all.length.toLocaleString()} ${st.asset === 'markets' ? 'markets' : st.asset === 'crypto' ? 'assets' : st.asset === 'etfs' ? 'ETFs' : 'stocks'} match`));
-    bar.append(btn('Save scan', 'fx-chip', () => { const name = prompt('Name this scan', PRESETS[st.asset].find(p => p[0] === st.preset)?.[1] || 'My scan'); if (!name) return; const list = savedScans().filter(x => !(x.asset === st.asset && x.name === name)); list.unshift({asset: st.asset, name: name.slice(0, 40), f: st.f, sort: st.sort}); save('scan-saved', list.slice(0, 30)); setSt({preset: 'saved:' + name.slice(0, 40)}); }),
+    bar.append(btn('Save scan', 'fx-chip', () => {
+      const input = prompt('Name this scan', PRESETS[st.asset].find(p => p[0] === st.preset)?.[1] || 'My scan');
+      // Use the same displayed name for replacement, storage and selection.
+      const name = input?.trim().slice(0, 40).trimEnd();
+      if (!name) return;
+      const list = savedScans().filter(x => !(x.asset === st.asset && x.name === name));
+      list.unshift({asset: st.asset, name, f: st.f, sort: st.sort});
+      save('scan-saved', list.slice(0, 30));
+      setSt({preset: 'saved:' + name});
+    }),
       btn('Export CSV', 'fx-chip', () => csv(st.asset, hits)), btn('Reset', 'fx-chip', () => { const p = PRESETS[st.asset][0]; setSt({preset: p[0], f: {...p[2]}, sort: p[3], limit: 100}); }));
     if (st.preset.startsWith('saved:')) bar.append(btn('Delete saved scan', 'fx-chip', () => { save('scan-saved', savedScans().filter(x => !(x.asset === st.asset && 'saved:' + x.name === st.preset))); const p = PRESETS[st.asset][0]; setSt({preset: p[0], f: {...p[2]}, sort: p[3]}); }));
     host.append(bar);

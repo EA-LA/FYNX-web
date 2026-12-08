@@ -76,14 +76,21 @@ const os = require('node:os');
 const { inject } = require('./build-company-products.cjs');
 const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'fynx-landmark-'));
 try {
-  const sources = { 'index.html': html, 'home.html': home };
+  const connection = fs.readFileSync(path.join(__dirname, '..', 'accessibility.html'), 'utf8');
+  assert.match(connection, /<body[^>]*>\s*<a class="fynx-skip-link discovery-skip" href="#main">Skip to content<\/a>/);
+  assert.match(connection, /<main id="main" tabindex="-1">/);
+  const sources = { 'index.html': html, 'home.html': home, 'accessibility.html': connection };
   for (const [file, source] of Object.entries(sources)) fs.writeFileSync(path.join(fixture, file), source);
   for (let pass = 0; pass < 2; pass++) {
     inject(fixture);
     for (const file of Object.keys(sources)) {
       const built = fs.readFileSync(path.join(fixture, file), 'utf8');
-      assert.ok(built.indexOf('class="fynx-skip-link"') < built.indexOf('<!-- company-products:launch:start -->'), file + ': build must preserve the skip link before generated navigation');
-      assert.equal([...built.matchAll(/class="fynx-skip-link"/g)].length, 1, file + ': build must not duplicate the bypass');
+      const skips = [...built.matchAll(/class="fynx-skip-link(?: discovery-skip)?"/g)];
+      assert.equal(skips.length, 1, file + ': build must not duplicate the bypass');
+      assert.ok(skips[0].index < built.indexOf('<!-- company-products:launch:start -->'), file + ': build must preserve the skip link before generated navigation');
+      if (file === 'accessibility.html') {
+        assert.match(built, /<main id="main" tabindex="-1">/);
+      }
     }
   }
 } finally {

@@ -46,6 +46,18 @@ ok(unpriced.reaction.n===0 && unpriced.reaction.median===null && unpriced.later.
 const filtered = E.releaseReactionSummary(st.rows.filter(r=>r.surprise?.surprisePct>0));
 ok(filtered.reaction.n===2 && near(filtered.reaction.median,st.beatReact),
   'the same historical rows can be summarized after the caller filters the EPS group');
+const continuation = E.releaseFollowThrough([
+  {react:.04, drift:.01}, {react:.03, drift:-.02}, {react:-.02, drift:0},
+  {react:1e-14, drift:-.02}, {react:0, drift:.015}, {react:-.01, drift:-.03},
+  {react:0, drift:NaN}, {react:Infinity, drift:.03}, {react:null, drift:0}, {react:.04}
+]);
+ok(continuation.paired===6 && JSON.stringify(continuation.split)===JSON.stringify({
+  above:{above:1,flat:0,below:1},flat:{above:1,flat:0,below:1},below:{above:0,flat:1,below:1}
+}), 'follow-through counts distinct periods, retains matched values and excludes incomplete or invalid pairs');
+ok(E.releaseFollowThrough([{react:.1,drift:NaN}]).paired===0 && E.releaseFollowThrough([]).paired===0,
+  'incomplete later periods are not measured follow-through');
+const historicalCount = st.rows.filter(r=>Number.isFinite(r.react)&&Number.isFinite(r.drift)).length;
+ok(E.releaseFollowThrough(st.rows).paired===historicalCount, 'follow-through reconciles with historical rows');
 function mean5(a) { return a.reduce((x, y) => x + y, 0) / a.length; }
 const outcomes = E.study({...d, surprises: [
   {date: '2025-04-24', consensus: 1, surprisePct: 0},

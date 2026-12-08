@@ -328,7 +328,16 @@
     host.append(PG.cards([['DIRECTORY', d.count.toLocaleString() + ' markets'], ['NEW IN 30 DAYS', String(d.newListings.length)], ['LAST SCAN', new Date(d.generatedAt).toLocaleString()]]));
     const tb = el('table', 'fx-table pg-table'), h = el('tr'); ['FIRST SEEN', 'SYMBOL', 'NAME', 'TYPE', 'EXCHANGE'].forEach(x => h.append(el('th', '', x))); tb.append(h);
     if (!d.newListings.length) host.append(el('p', 'pg-lead', 'No new listings yet: the daily scan compares each day with the last, so new names appear here from the day after the first scan.'));
-    for (const r of d.newListings) { const tr = el('tr', 'pg-click'); tr.addEventListener('click', () => T.setSymbol({symbol: r.symbol, name: r.name, type: r.type, exchange: r.exchange})); tr.append(el('td', '', r.firstSeen), el('th', '', r.symbol), el('td', 'pg-name', r.name), el('td', '', r.type), el('td', 'fx-dim', r.exchange)); tb.append(tr); }
+    for (const r of d.newListings) {
+      const tr = el('tr', 'pg-click'), select = () => T.setSymbol({symbol: r.symbol, name: r.name, type: r.type, exchange: r.exchange});
+      // Keep the native table row; the generic clickable-row fallback skips rows with tabindex.
+      tr.tabIndex = -1;
+      tr.addEventListener('click', select);
+      const symbol = el('th'); symbol.scope = 'row';
+      symbol.append(btn(r.symbol, 'fx-chip fx-chip-link', e => { e.stopPropagation(); select(); }, `Select ${r.symbol} in Terminal`));
+      tr.append(el('td', '', r.firstSeen), symbol, el('td', 'pg-name', r.name), el('td', '', r.type), el('td', 'fx-dim', r.exchange));
+      tb.append(tr);
+    }
     const w = el('div', 'pg-scroll'); w.append(tb); host.append(w, PG.sourceNote(d.source + '. Exchanges outside the US are searchable with Find any market.'));
   });
   T.PAGE_NAMES.push('CHART', 'PORT', 'LISTINGS');

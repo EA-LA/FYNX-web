@@ -126,7 +126,8 @@
       library.querySelector('.discovery-grid').before(storyMessage);
     }
     const normalize=s=>s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
-    const synonyms={leverage:['margin'],sizing:['position'],lot:['forex','position'],cpi:['inflation','economic'],nfp:['jobs','economic'],etf:['funds'],pnl:['profit'],rr:['reward'],tp:['target'],takeprofit:['target']};
+    // Search tokens are arbitrary user input; inherited object properties are not synonyms.
+    const synonyms=Object.assign(Object.create(null),{leverage:['margin'],sizing:['position'],lot:['forex','position'],cpi:['inflation','economic'],nfp:['jobs','economic'],etf:['funds'],pnl:['profit'],rr:['reward'],tp:['target'],takeprofit:['target']});
     function restore(){const params=new URLSearchParams(location.search);input.value=params.get('q')||'';selected=allowed.has(params.get('category'))?params.get('category'):'All';}
     // Short tokens (rsi, atr, pip) must start a word, so "rsi" no longer matches "conversion".
     const wordsOf=s=>s.split(/[^a-z0-9]+/).filter(Boolean);

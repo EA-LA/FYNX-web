@@ -123,7 +123,7 @@ function delayedRates(t) {
   };
   const success = async (index, rate) => {
     const r = requests[index], curr = r.url.searchParams.get('symbols');
-    r.resolve({ok: true, json: async () => ({date: new Date().toISOString().slice(0, 10), rates: {[curr]:rate}})});
+    r.resolve({ok: true, json: async () => ({base: r.url.searchParams.get('base'), date: new Date().toISOString().slice(0, 10), rates: {[curr]:rate}})});
     await new Promise(setImmediate);
   };
   return {dom, get, requests, edit, success};
@@ -254,7 +254,7 @@ test('reference rates reject malformed numbers, future and impossible dates with
   ];
   async function respond(payload) {
     f.edit('accountCcy', 'GBP', 'change');
-    f.requests.at(-1).resolve({ok:true, json:async () => payload});
+    f.requests.at(-1).resolve({ok:true, json:async () => ({base:'USD', ...payload})});
     await new Promise(setImmediate);
   }
   for (const payload of cases) {
@@ -272,6 +272,28 @@ test('reference rates reject malformed numbers, future and impossible dates with
   assert.match(f.get('rateStatus').textContent, /observed 2026-12-01/);
 });
 
+
+test('reference rates must identify the requested quote currency as their base', async t => {
+  const f = delayedRates(t);
+  f.dom.window.Date.now = () => Date.UTC(2026, 11, 1, 14);
+  f.get('calcBtn').click();
+  const payload = {date:'2026-12-01', rates:{GBP:0.78}};
+  for (const data of [payload, {...payload, base:'EUR'}, {...payload, base:['USD']}]) {
+    f.edit('accountCcy', 'GBP', 'change');
+    assert.equal(f.requests.at(-1).url.searchParams.get('base'), 'USD');
+    f.requests.at(-1).resolve({ok:true, json:async () => data});
+    await new Promise(setImmediate);
+    assert.equal(f.get('price').value, '');
+    assert.equal(read(f.dom).shown, false);
+    assert.match(f.get('rateStatus').textContent, /Enter your broker/);
+  }
+  f.edit('accountCcy', 'GBP', 'change');
+  f.requests.at(-1).resolve({ok:true, json:async () => ({...payload, base:'USD'})});
+  await new Promise(setImmediate);
+  assert.equal(f.get('price').value, '0.78');
+  assert.equal(read(f.dom).your, '7.80 GBP');
+  assert.match(f.get('rateStatus').textContent, /observed 2026-12-01/);
+});
 
 test('finite inputs cannot render overflowing or underflowed pip and risk results', () => {
   for (const values of [
@@ -351,4 +373,46 @@ test('moves CSV exports the current modeled table and blocks invalid or cleared 
   assert.equal(downloads.length, 2);
   await new Promise(resolve => setTimeout(resolve, 1100));
   assert.deepEqual(revoked, ['blob:fixture', 'blob:fixture']);
+});
+
+test('Enter calculates without losing the field, and Clear focuses the rate', () => {
+  const dom = open();
+  try {
+    const doc = dom.window.document, lots = doc.getElementById('lots');
+    lots.value = '0.5';
+    lots.focus();
+    lots.dispatchEvent(new dom.window.KeyboardEvent('keydown', {key:'Enter', bubbles:true, cancelable:true}));
+    assert.equal(read(dom).your, '5.00 USD');
+    assert.equal(doc.activeElement, lots);
+    doc.getElementById('clearBtn').dispatchEvent(new dom.window.MouseEvent('click', {bubbles:true, detail:1}));
+    assert.equal(read(dom).shown, false);
+    assert.equal(doc.activeElement, doc.getElementById('price'));
+  } finally { dom.window.close(); }
+});
+
+test('activating Calculate keeps button focus and visible validation feedback', () => {
+  const dom = open();
+  try {
+    const doc = dom.window.document, calc = doc.getElementById('calcBtn');
+    doc.getElementById('lots').value = '0';
+    calc.focus();
+    calc.click();
+    assert.equal(doc.activeElement, calc);
+    assert.match(read(dom).error, /positive number of lots/);
+  } finally { dom.window.close(); }
+});
+
+test('a background tap can still dismiss an input without blurring controls', () => {
+  const dom = open();
+  try {
+    const doc = dom.window.document, lots = doc.getElementById('lots'), calc = doc.getElementById('calcBtn');
+    const backgroundTap = () => doc.getElementById('tapDismiss').dispatchEvent(
+      new dom.window.MouseEvent('click', {bubbles:true, detail:1}));
+    lots.focus();
+    backgroundTap();
+    assert.equal(doc.activeElement, doc.body);
+    calc.focus();
+    backgroundTap();
+    assert.equal(doc.activeElement, calc);
+  } finally { dom.window.close(); }
 });
