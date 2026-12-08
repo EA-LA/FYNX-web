@@ -85,7 +85,9 @@
       }
       const vAvg = B.v ? mean(B.v.slice(i0 - 21, i0 - 1)) : NaN;
       const sp = (d.surprises || []).find(s => Math.abs(Date.parse(s.date) - Date.parse(r.filed)) <= 4 * 86400000);
-      rows.push({...r, i0, day: B.day[i0], raw: Math.log(B.c[i0] / B.c[i0 - 1]), react: ar(i0), car3: i0 + 1 < N ? sum(i0 - 1, i0 + 1) : NaN, drift: i0 + 10 < N ? sum(i0 + 1, i0 + 10) : NaN, volx: vAvg > 0 ? B.v[i0] / vAvg : NaN, path, surprise: sp || null});
+      const [previousClose, reactionClose] = [B.c[i0 - 1], B.c[i0]];
+      const simpleMove = [previousClose, reactionClose].every(p => finite(p) && p > 0) ? reactionClose / previousClose - 1 : NaN;
+      rows.push({...r, i0, day: B.day[i0], simpleMove, raw: Math.log(B.c[i0] / B.c[i0 - 1]), react: ar(i0), car3: i0 + 1 < N ? sum(i0 - 1, i0 + 1) : NaN, drift: i0 + 10 < N ? sum(i0 + 1, i0 + 10) : NaN, volx: vAvg > 0 ? B.v[i0] / vAvg : NaN, path, surprise: sp || null});
     }
     rows.sort((a, b) => a.filed.localeCompare(b.filed));
     const withTone = rows.filter(r => finite(r.tone?.tone) && finite(r.react));
@@ -99,6 +101,18 @@
       avgPath, pathPos: group(r => r.tone && r.tone.tone > 0.2), pathNeg: group(r => r.tone && r.tone.tone <= 0.2),
       rho: spearman(withTone.map(r => r.tone.tone), withTone.map(r => r.react)), rhoN: withTone.length,
       beats: beats.length, beatN, beatReact: mean(beats.filter(r => r.surprise.surprisePct > 0).map(r => r.react)), missReact: mean(beats.filter(r => outcome(r) === 'miss').map(r => r.react))};
+  }
+  function historyVsImpliedMove(rows, post) {
+    if (!finite(post?.move) || post.move <= 0 || !['pre', 'history'].includes(post.method)) return null;
+    let above = 0, below = 0, within = 0;
+    for (const row of rows) {
+      const move = row?.simpleMove;
+      if (!finite(move)) continue;
+      if (move - post.move > 1e-12) above++;
+      else if (-post.move - move > 1e-12) below++;
+      else within++;
+    }
+    return {above, below, within, measured: above + below + within};
   }
   function releaseReactionSummary(rows) {
     const summarize = key => {
@@ -209,6 +223,13 @@
     const v = el('div', 'fx-ql-verdict'); v.style.borderColor = AMBER;
     v.textContent = `${finite(im) ? `Options are pricing a move of about ±${pct(im, 1)} through the report, ${finite(rich) ? (rich > 1.2 ? 'more than' : rich < 0.8 ? 'less than' : 'close to') : ''} the ±${pct(S.avgMove, 1)} the stock has moved on average on its last ${S.rows.length} reaction days. ` : `The stock has moved ±${pct(S.avgMove, 1)} on average on its last ${S.rows.length} reaction days. `}${S.beats ? `It beat the consensus ${S.beatN} of ${S.beats} times; ` : ''}${finite(toneTrend) ? `the last press release was ${toneTrend > 0.1 ? 'more upbeat' : toneTrend < -0.1 ? 'more cautious' : 'about as upbeat'} than the ones before, with guidance ${last.tone.guidance}. ` : ''}${finite(S.rho) ? `Across releases, a more positive tone went with ${S.rho > 0.3 ? 'better' : S.rho < -0.3 ? 'worse' : 'no consistently different'} reactions (rank correlation ${S.rho.toFixed(2)}, ${S.rhoN} releases, too few to rely on). ` : S.rhoN >= 4 ? 'Tone and reaction cannot be correlated when one does not vary. ' : ''}A move after earnings depends on guidance and expectations more than the headline number.`;
     out.append(v);
+    const band = historyVsImpliedMove(S.rows, r.opt?.post);
+    if (band?.measured) {
+      const bandLabel = im < 0.0001 ? 'less than ±0.01%' : '±' + pct(im, 2);
+      out.append(card('PAST RELEASES VS THE OPTIONS SNAPSHOT',
+        note(`${band.above + band.below} of ${band.measured} measured release-day moves were outside the snapshot band (${bandLabel}): ${band.above} above, ${band.below} below, ${band.within} inside or on the band.`),
+        note(`Uses ${band.measured} of ${S.rows.length} releases with valid stock closes, without subtracting the S&P 500. It applies the latest loaded snapshot band to past moves, not the options quotes from those releases. Not a forecast.`)));
+    }
     const two = el('div', 'fx-qr-two'); out.append(two);
     const ec = chartBox(260), bc = chartBox(260);
     two.append(card('EVENT STUDY · AVERAGE RETURN VS THE S&P 500 FROM 5 DAYS BEFORE TO 10 AFTER', ec, note('Day 0 is the first session after the release (the next day for after-close reports); the shaded band is days −1 to +1. Green: upbeat releases; red: neutral or cautious ones, when both groups exist. Each point averages only releases with matching stock and benchmark closes for the full window through that day.')), card('REACTION-DAY RETURN VS THE S&P 500 · GREEN BEAT / RED MISS / GRAY IN LINE (TONE WHEN RESULT UNAVAILABLE)', bc));
@@ -280,5 +301,5 @@
   T.PANELS.earnprev = ['EARNINGS', 'Earnings preview', 'earnprev']; T.PANEL_DESC.earnprev = 'Release tone, EPS, beats, implied move, event study'; T.LINK_LABEL.earnprev = 'Full'; T.RENDER.earnprev = renderPanel;
   if (PG) { for (const name of ['earnprev', 'earnings-preview', 'eventstudy']) { T.premium?.(name, 'ai', 'Earnings preview', ['earnings']); PG.add(name, 'Earnings preview', renderPage); } T.PAGE_NAMES.push('EARNPREV', 'EVENTSTUDY'); }
   const grp = T.EXTRA_GROUPS.find(g => g[0] === 'AI lab'); if (grp) grp[1].push('earnprev'); else T.EXTRA_GROUPS.push(['AI lab', ['earnprev']]);
-  T.Earnings = {study, upcoming, impliedMove, spearman, releaseReactionSummary, releaseFollowThrough};
+  T.Earnings = {study, upcoming, impliedMove, spearman, releaseReactionSummary, releaseFollowThrough, historyVsImpliedMove};
 });
