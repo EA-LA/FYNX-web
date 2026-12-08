@@ -931,11 +931,20 @@
 
       function draw() {
         if (!last) return;
+        // Current Price changes highlights, not which column the reader was looking at.
+        // A new candle/method clears the old comparison before calling draw().
+        const previous = box.querySelector(".px-wrap");
+        const scrollLeft = previous?.scrollLeft ?? 0;
+        const focusWasInComparison = previous && document.activeElement === previous;
         compareObserver?.disconnect();
         box.innerHTML = positionHtml(last.methodName, last.pp, last.levels) + compareHtml(last.methodName) + agreeHtml();
         box.hidden = false;
         updateComparisonScroll();
         const wrap = box.querySelector(".px-wrap");
+        if (wrap) {
+          if (focusWasInComparison && wrap.hasAttribute("tabindex")) wrap.focus({preventScroll: true});
+          wrap.scrollLeft = scrollLeft;
+        }
         if (compareObserver && wrap) {
           compareObserver.observe(wrap);
           compareObserver.observe(wrap.querySelector("table"));
