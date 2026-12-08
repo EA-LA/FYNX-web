@@ -141,3 +141,43 @@ function runRiskBudgetCases(source, assert) {
 test('home daily risk plan displays the amount above the loss limit and keeps the meter accessible', () => {
   runRiskBudgetCases(readFileSync(join(__dirname,'../assets/js/home-desk.js'),'utf8'), assert);
 });
+
+
+test('home quick sizing flags stop risk above the daily or complete recorded remaining loss budget', () => {
+  const source = readFileSync(join(__dirname,'../assets/js/home-desk.js'),'utf8');
+  const marker = "  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();";
+  assert.ok(source.includes(marker));
+  class Node {
+    constructor(tag) { this.tagName = tag; this.children = []; this.textContent = ''; }
+    append(...nodes) { this.children.push(...nodes); }
+    replaceChildren(...nodes) { this.children = nodes; }
+  }
+  const out = new Node('div');
+  const saved = {risk:{account:'10000',currency:'USD',dailyPct:'2',tradePct:'0.5'},size:{entry:'100',stop:'98'}};
+  const win = {document:{readyState:'complete',getElementById:id => id === 'hdSizeOut' ? out : null,createElement:tag => new Node(tag)},localStorage:{getItem:() => JSON.stringify(saved)}};
+  new Function('window',source.replace(marker,'  root.sizeTest = {drawSize, journal, localDay, state};\n' + marker))(win);
+  const {drawSize,journal,localDay,state} = win.sizeTest;
+  const row = (pl,currency='USD') => ({date:localDay(),pl,currency});
+  const render = (status,trades=[]) => {
+    journal.state=status; journal.trades=trades; drawSize();
+    return out.children.filter(n => n.tagName === 'p').map(n => n.textContent).join(' ');
+  };
+  const money = x => x.toLocaleString(undefined,{style:'currency',currency:'USD',maximumFractionDigits:2});
+  assert.ok(!render('synced',[row(-150)]).includes('exceeds'));
+  assert.ok(!render('synced',[row(50)]).includes('exceeds'));
+  assert.ok(render('synced',[row(-175)]).includes('remaining daily loss budget of '+money(25)));
+  assert.ok(render('synced',[row(-250)]).includes('remaining daily loss budget of '+money(0)));
+  assert.match(render('synced',[row(-175)]),/Open positions, fees and slippage are not included/);
+  assert.ok(!render('synced',[row(-175),row(-1,'EUR')]).includes('exceeds'));
+  assert.ok(!render('synced',[row(-175),row(null)]).includes('exceeds'));
+  assert.ok(!render('unavailable',[row(-175)]).includes('exceeds'));
+  assert.ok(!render('signed-out',[row(-175)]).includes('exceeds'));
+  state.risk.tradePct='3';
+  assert.ok(render('signed-out').includes('daily loss limit of '+money(200)));
+  state.size.stop='300';
+  assert.ok(!render('signed-out').includes('exceeds')); // actual whole-unit risk is exactly 200
+  state.risk.dailyPct='';
+  assert.ok(!render('synced',[row(-175)]).includes('exceeds'));
+  state.risk.dailyPct='2'; state.size.stop='100';
+  assert.ok(!render('synced',[row(-175)]).includes('exceeds'));
+});
