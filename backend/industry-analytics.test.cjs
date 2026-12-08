@@ -33,3 +33,28 @@ test('52-week high breadth excludes members without 52 valid weekly closes', () 
   assert.equal(compute([full, short]).groups[0].nearHigh, 0);
   assert.equal(compute([member('AT_HIGH', closes(23, 52))]).groups[0].nearHigh, 100);
 });
+
+test('10-week breadth requires the latest ten positive weekly closes', () => {
+  for (const invalid of [null, 0, -100, NaN, Infinity, '100']) {
+    const c = closes(23, 15);
+    c.w[14] = invalid;
+    assert.equal(compute([member('INVALID', c)]).groups[0].aboveMa, null);
+  }
+  assert.equal(compute([member('SHORT', closes(23, 9))]).groups[0].aboveMa, null);
+  const olderGap = closes(23, 15);
+  olderGap.w[0] = null;
+  assert.equal(compute([member('VALID', olderGap)]).groups[0].aboveMa, 100);
+  assert.equal(compute([member('BELOW', closes(23, 10), 90)]).groups[0].aboveMa, 0);
+});
+
+test('invalid latest weekly closes do not distort group breadth or strength ranking', () => {
+  const broken = closes(23, 53);
+  broken.w[52] = null;
+  const a = member('VALID', closes(23, 53), 90);
+  const b = member('GAP', broken, 150);
+  assert.equal(compute([a, b]).groups[0].aboveMa, 0);
+  const c = member('OTHER', closes(23, 53), 120);
+  c.industry = 'Other';
+  const result = compute([b, c]);
+  assert.equal(result.groups.find(g => g.name === 'Test').score, null);
+});
