@@ -612,15 +612,19 @@ function filterSaved(){
  const raw=$('savedSearch').value.trim(),query=raw.toLocaleLowerCase(),tool=$('savedToolFilter').value;
  const bySymbol=/^symbol:/i.test(raw),ticker=bySymbol?raw.slice(7).trim().toUpperCase():'';
  const symbols=bySymbol?savedSymbolIndex():null;
+ const age=$('savedAgeFilter').value,now=Date.now(),days=age==='7'?7:age==='30'?30:0;
+ const since=days?now-days*86400000:null;
  const entries=$('savedItems').querySelectorAll('article');let matches=0;
  for(const entry of entries){
   const matchesQuery=bySymbol?!!ticker&&symbols?.get(entry)?.has(ticker)===true:entry.dataset.search.includes(query);
-  entry.hidden=!matchesQuery||(tool!==''&&entry.dataset.product!==tool);
+  const savedAt=entry.dataset.savedAt===undefined?null:Number(entry.dataset.savedAt);
+  const matchesDate=age==='undated'?savedAt===null:since===null||savedAt!==null&&savedAt>=since&&savedAt<=now;
+  entry.hidden=!matchesQuery||!matchesDate||(tool!==''&&entry.dataset.product!==tool);
   if(!entry.hidden)matches++;
  }
  $('savedSearchCount').textContent=bySymbol&&!symbols?'Saved watchlists are unavailable for this account.':
   bySymbol&&!ticker?'Enter a complete symbol after symbol:.':
-  query||tool?`${matches} of ${entries.length} saved workspaces match.`:`${entries.length} saved workspaces shown.`;
+  query||tool||age?`${matches} of ${entries.length} saved workspaces match.`:`${entries.length} saved workspaces shown.`;
 }
 function sortSavedWorkspaces(rows){
  const order=$('savedSort').value;
@@ -833,7 +837,9 @@ async function loadSaved(revision=membershipRevision){
  }
  const rows=[],symbolsByRow=new WeakMap();
  for(const [index,item] of d.items.entries()){const el=node('article');el.dataset.product=String(item.product||'');el.dataset.search=(String(item.name||'')+' '+(catalog[item.product]?.[0]||item.product||'')).toLocaleLowerCase();el.append(node('strong',item.name),node('p',catalog[item.product]?.[0]||item.product));
- const savedDate=node('p',undefined,'saved-workspace-date');savedDate.append(journalSnapshotDate(item.createdAt));el.append(savedDate);
+ const savedDate=node('p',undefined,'saved-workspace-date'),dateLabel=journalSnapshotDate(item.createdAt);
+ if(dateLabel.tagName==='TIME')el.dataset.savedAt=String(item.createdAt);
+ savedDate.append(dateLabel);el.append(savedDate);
  const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!accountIsCurrent(uid,epoch)){status('Account changed. Please retry.');return;}if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;render(item.result,null,true);if(item.product==='analytics')renderJournalSnapshot(item.result,item.createdAt);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
  // Include the saved record context in each action's accessible name; the short visible labels stay unchanged.
  const actionContext=actionContexts[index];
@@ -865,7 +871,14 @@ for(const [key,[label]] of Object.entries(catalog)){
  if(key==='export')continue;
  const option=node('option',label);option.value=key;$('savedToolFilter').append(option);
 }
+const dateFilterWrap=node('div',undefined,'saved-tool-filter'),dateFilterLabel=node('label','Filter list by save date'),dateFilter=node('select');
+dateFilter.id='savedAgeFilter';dateFilterLabel.htmlFor=dateFilter.id;dateFilter.setAttribute('aria-controls','savedItems');
+for(const [value,label] of [['','All save dates'],['7','Past 7 days'],['30','Past 30 days'],['undated','Date unavailable']]){
+ const option=node('option',label);option.value=value;dateFilter.append(option);
+}
+dateFilterWrap.append(dateFilterLabel,dateFilter);$('savedSort').parentNode.before(dateFilterWrap);
 $('savedToolFilter').addEventListener('change',filterSaved);
+dateFilter.addEventListener('change',filterSaved);
 $('savedSearch').addEventListener('input',filterSaved);
 window.addEventListener('popstate',()=>selectTool(requestedTool()));
 window.addEventListener('pagehide',()=>expireExport(exportUrl));
@@ -939,7 +952,7 @@ try {
  await config.authPersistenceReady;authSDK.onAuthStateChanged(config.auth,async u=>{
   const epoch=++authEpoch,revision=++membershipRevision;releaseOperation(busy);user=u;state={tier:null,plans:{}};
   savedSymbolIndex=()=>null;
-  saveAttempt=null;$('workspaceName').value='';$('savedSearch').value='';$('savedToolFilter').value='';$('savedSort').value='newest';$('savedSort').onchange=null;$('savedSearchControls').hidden=true;$('savedSearchCount').textContent='';$('savedItems').replaceChildren();selectTool(selected,undefined,{reset:true});
+  saveAttempt=null;$('workspaceName').value='';$('savedSearch').value='';$('savedToolFilter').value='';$('savedAgeFilter').value='';$('savedSort').value='newest';$('savedSort').onchange=null;$('savedSearchControls').hidden=true;$('savedSearchCount').textContent='';$('savedItems').replaceChildren();selectTool(selected,undefined,{reset:true});
   try{
    if(!await refresh(revision)||!await loadSaved(revision))return;
    if(checkoutOutcome()==='complete'){

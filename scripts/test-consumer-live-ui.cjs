@@ -18,7 +18,7 @@ async function load(options={}){
    return {data:{url:options.destination||'https://checkout.stripe.com/c/pay/qa'}};
   };}}
  };
- const context={...(options.locale?{Intl:{NumberFormat:function(){return new Intl.NumberFormat(options.locale);}}}:{}),document:dom.window.document,window:dom.window,location,history:{replaceState:(_,__,url)=>{location.href=String(url);}},sessionStorage:dom.window.sessionStorage,URL,URLSearchParams,Blob,console,setTimeout:fn=>{queueMicrotask(fn);return 1;},matchMedia:()=>({matches:true}),loadModule:path=>Promise.resolve(modules[path.split(/[?#]/)[0]])};
+ const context={...(options.now!==undefined?{Date:class extends Date{static now(){return options.now;}}}:{}),...(options.locale?{Intl:{NumberFormat:function(){return new Intl.NumberFormat(options.locale);}}}:{}),document:dom.window.document,window:dom.window,location,history:{replaceState:(_,__,url)=>{location.href=String(url);}},sessionStorage:dom.window.sessionStorage,URL,URLSearchParams,Blob,console,setTimeout:fn=>{queueMicrotask(fn);return 1;},matchMedia:()=>({matches:true}),loadModule:path=>Promise.resolve(modules[path.split(/[?#]/)[0]])};
  vm.runInNewContext(fs.readFileSync('assets/js/pro-catalog.js','utf8'),context);
  const source=fs.readFileSync('assets/js/pro-workspace.js','utf8').replace(/\bimport\(/g,'loadModule(');
  await vm.runInNewContext('(async()=>{'+source+'})()',context);await ready;
@@ -2593,5 +2593,38 @@ test('paid scenario cost preview uses the browser decimal separator without inte
   }
   set('0');assert.equal(input.getAttribute('aria-invalid'),null);assert.deepEqual(row(),['0','100','200']);
   assert.equal(h.calls.length,initialCalls);
+ }finally{h.close();}
+});
+
+test('saved-workspace date filter combines with search and tool, and resets at account change',async()=>{
+ const now=Date.UTC(2026,11,8,20),day=86400000;
+ const watch=(id,name,createdAt,symbols=['AAPL'])=>({id,name,product:'watchlist',createdAt,input:{symbols},result:{symbols}});
+ const items=[
+   watch('recent','Core recent',now-day),
+   watch('boundary','Core seven days',now-7*day),
+   watch('past','Core older',now-7*day-1),
+   watch('future','Core future',now+day),
+   watch('legacy','Core undated','2026-12-07'),
+   watch('other','Different symbol',now-2*day,['MSFT']),
+   {id:'risk',name:'Core risk',product:'risk',createdAt:now-2*day,input:{},result:{}}
+ ];
+ const h=await load({user:true,tier:'starter',now,handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const d=h.document,$=id=>d.getElementById(id),age=$('savedAgeFilter');
+  const set=(id,value,event='change')=>{$(id).value=value;$(id).dispatchEvent(new d.defaultView.Event(event));};
+  const visible=()=>[...$('savedItems').querySelectorAll('article:not([hidden]) strong')].map(e=>e.textContent);
+  assert.equal(visible().length,7);
+  const before=h.calls.length;
+  age.focus();set('savedAgeFilter','7');
+  assert.equal(d.activeElement,age);assert.deepEqual(visible(),['Core recent','Core seven days','Different symbol','Core risk']);
+  set('savedToolFilter','watchlist');set('savedSearch','symbol:AAPL','input');
+  assert.deepEqual(visible(),['Core recent','Core seven days']);
+  set('savedAgeFilter','30');assert.deepEqual(visible(),['Core recent','Core seven days','Core older']);
+  set('savedAgeFilter','undated');assert.deepEqual(visible(),['Core undated']);
+  assert.match($('savedSearchCount').textContent,/1 of 7/);
+  set('savedAgeFilter','');assert.deepEqual(visible(),['Core recent','Core seven days','Core older','Core future','Core undated']);
+  assert.equal(h.calls.length,before);
+  set('savedAgeFilter','7');await h.changeUser(null);
+  assert.equal(age.value,'');assert.ok($('savedSearchControls').hidden);assert.deepEqual(visible(),[]);
  }finally{h.close();}
 });
