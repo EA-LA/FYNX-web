@@ -1,6 +1,14 @@
 {
- "generatedAt": "2026-12-07T15:36:05.039Z",
+ "generatedAt": "2026-12-08T05:07:22.291Z",
  "items": [
+  {
+   "reason": "sensitive subject",
+   "title": "Trump insists Americans face no inflation and that the Fed killed the housing market—calling for a ‘giant’ cut when Wall Street expects Warsh to hike",
+   "sources": [
+    "Fortune"
+   ],
+   "at": "2026-12-08T05:07:22.291Z"
+  },
   {
    "reason": "sensitive subject",
    "title": "Trump insists Americans face no inflation and that the Fed killed the housing market—calling for a ‘giant’ cut when Wall Street expects Warsh to hike",
@@ -102,23 +110,6 @@
     "Benzinga"
    ],
    "at": "2026-12-05T10:51:42.131Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Nvidia CEO Jensen Huang Faces Bipartisan Senate Grilling Over Alleged Chinese AI Chip Smuggling, National Security Failures and Trump’s Intervention",
-   "sources": [
-    "SFL Media",
-    "CNBC"
-   ],
-   "at": "2026-12-05T01:02:31.535Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Warren Buffett Dies, Payrolls Turn Negative, Bitcoin Sinks: This Week On Wall Street - Apple (NASDAQ:AAPL",
-   "sources": [
-    "Benzinga"
-   ],
-   "at": "2026-12-05T01:02:31.535Z"
   }
  ]
 }
