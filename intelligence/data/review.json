@@ -1,6 +1,30 @@
 {
- "generatedAt": "2026-12-08T05:07:22.291Z",
+ "generatedAt": "2026-12-08T18:41:53.813Z",
  "items": [
+  {
+   "reason": "sensitive subject",
+   "title": "Chinese CEO charged with conspiracy to divert Nvidia tech to China",
+   "sources": [
+    "CNBC"
+   ],
+   "at": "2026-12-08T18:41:53.813Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "GOLD FRAUD WEB! Bicco Forex Boss Mohammed Abdi, Alwein International, Lucky Oceans, Nile Shipping & Al Yunus General Trading Named In Multibillion Scam",
+   "sources": [
+    "Red Pepper"
+   ],
+   "at": "2026-12-08T18:41:53.813Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "New Brexit reset deal a £9bn ‘shot in the arm’ for UK economy, MPs told | The Independent - newspaper",
+   "sources": [
+    "Magzter"
+   ],
+   "at": "2026-12-08T18:41:53.813Z"
+  },
   {
    "reason": "sensitive subject",
    "title": "Trump insists Americans face no inflation and that the Fed killed the housing market—calling for a ‘giant’ cut when Wall Street expects Warsh to hike",
@@ -102,14 +126,6 @@
     "BigGo Finance"
    ],
    "at": "2026-12-05T20:38:20.012Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Warren Buffett Dies, Payrolls Turn Negative, Bitcoin Sinks: This Week On Wall Street - Apple (NASDAQ:AAPL",
-   "sources": [
-    "Benzinga"
-   ],
-   "at": "2026-12-05T10:51:42.131Z"
   }
  ]
 }
