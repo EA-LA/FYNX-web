@@ -256,3 +256,25 @@ test('cancelled next activation does not leak into a later legacy submission', a
   legacy();
   assert.equal(p.id('fx-overlap-date').value, '2026-03-11', 'cancelled intent expires');
 });
+
+test('session-local comparison uses the same modeled instants across both cities and clears stale results', t => {
+  const p = open(t);
+  const details = p.id('fx-overlap-venue-times');
+  const rows = () => Array.from(details.querySelectorAll('li'), li => li.textContent);
+  assert.equal(details.hidden, true);
+  const primary = p.compare('london', 'newyork', '2026-03-11', 'Asia/Tokyo');
+  assert.match(primary, /12:00 to .*17:00 UTC.*21:00 to 12 Mar.*02:00 Asia\/Tokyo/);
+  assert.equal(details.hidden, false);
+  assert.equal(details.open, false);
+  assert.match(rows()[0], /London: .*12:00 to .*17:00 local time/);
+  assert.match(rows()[1], /New York: .*08:00 to .*13:00 local time/);
+  const result = p.compare('newyork', 'sydney', '2026-01-05');
+  assert.match(result, /21:00 to .*22:00 UTC/);
+  assert.match(rows()[0], /New York: 5 Jan.*16:00 to 5 Jan.*17:00/);
+  assert.match(rows()[1], /Sydney: 6 Jan.*08:00 to 6 Jan.*09:00/);
+  p.select('fx-overlap-date', '2026-01-04');
+  assert.equal(details.hidden, true);
+  assert.deepEqual(rows(), []);
+  assert.match(p.compare('london', 'newyork', '2026-01-04'), /no scheduled overlap/);
+  assert.equal(details.hidden, true);
+});
