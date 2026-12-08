@@ -352,10 +352,12 @@
       }
     }
     #stock-average-entry summary{font-size:1.15rem;font-weight:800;cursor:pointer;min-height:44px;align-content:center}
-    .stock-average-lots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;margin:.75rem 0}
+    .stock-average-lots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.65rem;margin:.75rem 0}
     .stock-average-lot{min-width:0;padding:.7rem;border:1px solid currentColor;border-radius:.7rem}
     .stock-average-lot .field+.field{margin-top:.5rem}
-    .stock-average-lot input,.stock-average-fees input{min-width:0}
+    .stock-average-lot .field,.stock-average-fees{grid-template-columns:minmax(0,1fr);gap:.45rem;align-items:stretch}
+    .stock-average-lot legend,.stock-average-lot label,.stock-average-fees label{overflow-wrap:anywhere}
+    .stock-average-lot input,.stock-average-fees input{min-width:0;min-height:44px}
     .stock-average-fees{max-width:18rem}
     .stock-average-actions{display:flex;gap:.65rem;flex-wrap:wrap;margin:.75rem 0}
     .stock-average-actions button{min-height:44px}
