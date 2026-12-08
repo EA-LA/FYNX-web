@@ -39,18 +39,48 @@
     let ws; try { ws = new WebSocket(URL_WS); } catch (e) { report('oflow-ws', e); return scheduleRetry(); }
     OF.ws = ws;
     ws.onopen = () => {
+      if (OF.ws !== ws) return;
       OF.retry = 0; resetData(); setStatus('live', `Live · Kraken ${OF.pair}`);
       ws.send(JSON.stringify({method: 'subscribe', params: {channel: 'book', symbol: [OF.pair], depth: DEPTH, snapshot: true}}));
       ws.send(JSON.stringify({method: 'subscribe', params: {channel: 'trade', symbol: [OF.pair], snapshot: false}}));
       startSampler();
     };
-    ws.onmessage = ev => { OF.lastMsg = Date.now(); let m; try { m = JSON.parse(ev.data); } catch (_) { return; } handle(m); };
-    ws.onerror = () => { setStatus('error', 'Connection problem — retrying'); };
+    ws.onmessage = ev => { if (OF.ws !== ws) return; OF.lastMsg = Date.now(); let m; try { m = JSON.parse(ev.data); } catch (_) { return; } handle(m); };
+    ws.onerror = () => { if (OF.ws !== ws) return; setStatus('error', 'Connection problem — retrying'); };
     ws.onclose = () => { if (OF.ws === ws) { OF.ws = null; stopSampler(); if (OF.wanted) scheduleRetry(); else setStatus('idle', 'Paused (panel not visible)'); } };
   }
   function scheduleRetry() { const wait = Math.min(30000, 1000 * 2 ** OF.retry++); setStatus('error', `Reconnecting in ${Math.round(wait / 1000)} s…`); clearTimeout(OF.timer); OF.timer = setTimeout(() => { if (OF.wanted) connect(); }, wait); }
   function disconnect() { OF.wanted = false; clearTimeout(OF.timer); stopSampler(); if (OF.ws) { const w = OF.ws; OF.ws = null; try { w.close(); } catch (_) {} } setStatus('idle', 'Paused (panel not visible)'); }
-  function switchPair(p) { OF.pair = p; store.set('oflow-pair', p); if (OF.ws) { const w = OF.ws; OF.ws = null; try { w.close(); } catch (_) {} } resetData(); if (OF.wanted) connect(); draw(true); }
+  function switchPair(p) {
+    if (p === OF.pair) return;
+    OF.pair = p;
+    store.set('oflow-pair', p);
+    if (OF.ws) { const w = OF.ws; OF.ws = null; try { w.close(); } catch (_) {} }
+    stopSampler();
+    resetData();
+    // Both views share a feed. Do not leave the old pair's numbers visible under the new pair.
+    document.querySelectorAll('.of-pair').forEach(sel => { sel.value = p; });
+    setText('n-oflow', p); setText('n-dom', p);
+    document.querySelectorAll('.of-kpis [data-k] b,.of-dom [data-d] b').forEach(n => {
+      n.textContent = '—'; n.style.color = '';
+      n.classList.remove('fx-tk-b', 'fx-tk-f', 'fx-tk-1', 'fx-tk-2');
+      delete n.dataset.tickDir;
+    });
+    document.querySelectorAll('.of-dom').forEach(w => {
+      w._center = null;
+      for (const row of w._rows || []) {
+        row.r.className = 'fx-dom-row';
+        row.pr.textContent = row.bt.textContent = row.at.textContent = '';
+        row.bb.style.width = row.ab.style.width = '0%';
+      }
+    });
+    document.querySelectorAll('.of-sig').forEach(n => { n._last = 0; n.replaceChildren(); });
+    document.querySelectorAll('.of-tape').forEach(n => n.replaceChildren());
+    document.querySelectorAll('.fx-of-tip').forEach(n => { n.hidden = true; });
+    hover = null;
+    if (OF.wanted) connect();
+    draw(true);
+  }
   function handle(m) {
     if (m.channel === 'book' && Array.isArray(m.data)) {
       for (const d of m.data) {
@@ -278,7 +308,7 @@
 
   function view(host, big) {
     const wrap = el('div', 'fx-of' + (big ? ' fx-of-page' : '')); host.append(wrap);
-    const bar = el('div', 'fx-of-bar'), sel = el('select'); sel.setAttribute('aria-label', 'Crypto pair');
+    const bar = el('div', 'fx-of-bar'), sel = el('select', 'of-pair'); sel.setAttribute('aria-label', 'Crypto pair');
     for (const [p, n] of PAIRS) { const o = el('option', '', `${p} · ${n}`); o.value = p; if (p === OF.pair) o.selected = true; sel.append(o); }
     sel.addEventListener('change', () => switchPair(sel.value));
     const status = el('span', 'fx-of-status of-status', OF.statusText); status.dataset.s = OF.status; status.setAttribute('role', 'status');
@@ -329,7 +359,7 @@
   const sizeFmt = q => !(q > 0) ? '' : q >= 1000 ? (q / 1000).toFixed(1) + 'k' : q >= 100 ? q.toFixed(0) : q >= 1 ? q.toFixed(2) : q.toFixed(4);
   function domView(big) {
     const rows = big ? 34 : 22, wrap = el('div', 'fx-dom of-dom' + (big ? ' fx-dom-big' : ''));
-    const bar = el('div', 'fx-of-bar'), sel = el('select'); sel.setAttribute('aria-label', 'Crypto pair');
+    const bar = el('div', 'fx-of-bar'), sel = el('select', 'of-pair'); sel.setAttribute('aria-label', 'Crypto pair');
     for (const [p, n] of PAIRS) { const o = el('option', '', `${p} · ${n}`); o.value = p; if (p === OF.pair) o.selected = true; sel.append(o); }
     sel.addEventListener('change', () => switchPair(sel.value));
     const grp = el('select'); grp.setAttribute('aria-label', 'Price grouping');
