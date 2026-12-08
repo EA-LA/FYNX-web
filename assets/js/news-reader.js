@@ -278,8 +278,11 @@
       }
       lastCheck=Date.now();refreshUnavailable=false;
       if(!current)render(article);
-      else if(fingerprint(article)!==fingerprint(current)){pendingUpdate=article;updateStatus();}
-      else updateStatus();
+      else {
+        // A later successful check may withdraw a previously offered revision.
+        pendingUpdate=fingerprint(article)!==fingerprint(current)?article:null;
+        updateStatus();
+      }
     }catch(error){if(serial===request){if(error?.status===404||error?.status===410){current=null;pendingUpdate=null;}clearExpired();fail(text(error?.message,400));}}
     finally{if(serial===request){loading=false;button.disabled=false;button.textContent=pendingUpdate?'Read updated brief':'Check for updates ↻';}}
   }
