@@ -61,7 +61,8 @@
     return {
       price: base,
       pctOfFace: (base / input.face) * 100,
-      vsFace: Math.abs(diff) < 0.005 ? 'par' : diff < 0 ? 'discount' : 'premium',
+      // Classification follows the unrounded rates, not the displayed cents.
+      vsFace: input.couponPct === input.yieldPct ? 'par' : input.couponPct < input.yieldPct ? 'discount' : 'premium',
       diff,
       currentYield: annualCoupon > 0 ? (annualCoupon / base) * 100 : null,
       annualCoupon,
@@ -118,7 +119,7 @@
       out.hidden = false;
       f('bondPrice').textContent = money(res.price);
       f('bondPctFace').textContent = pct(res.pctOfFace) + ' of face';
-      f('bondVsFace').textContent = res.vsFace === 'par' ? 'At par' : (res.vsFace === 'discount' ? 'Discount of ' : 'Premium of ') + money(Math.abs(res.diff));
+      f('bondVsFace').textContent = res.vsFace === 'par' ? 'At par' : (res.vsFace === 'discount' ? 'Discount of ' : 'Premium of ') + (Math.abs(res.diff) < 0.01 ? 'less than $0.01' : money(Math.abs(res.diff)));
       f('bondCurrent').textContent = res.currentYield == null ? 'No coupon' : pct(res.currentYield);
       for (const r of res.rows) {
         const tr = doc.createElement('tr');
@@ -132,8 +133,8 @@
         body.appendChild(tr);
       }
       const parts = [];
-      if (res.vsFace === 'discount') parts.push(`The market yield (${pct(input.yieldPct)}) is above the coupon rate (${pct(input.couponPct)}), so the bond trades below its face value.`);
-      else if (res.vsFace === 'premium') parts.push(`The coupon rate (${pct(input.couponPct)}) is above the market yield (${pct(input.yieldPct)}), so buyers pay more than face value for it.`);
+      if (res.vsFace === 'discount') parts.push(`The market yield is above the coupon rate, so the bond trades below its face value.`);
+      else if (res.vsFace === 'premium') parts.push(`The coupon rate is above the market yield, so buyers pay more than face value for it.`);
       else parts.push('The coupon rate equals the market yield, so the bond is priced at its face value.');
       if (res.up && res.down) {
         parts.push(`If yields rise 1 point the price falls ${Math.abs(res.up.changePct).toFixed(2)}%; if they fall 1 point it rises ${res.down.changePct.toFixed(2)}%.` +

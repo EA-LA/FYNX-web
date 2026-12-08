@@ -73,13 +73,24 @@
   const SPREAD_EPSILON = 1e-9;
   function score(models, test, collectMisses = false) {
     const out = {};
+    const flatOutcomes = [];
     for (const [k] of MODELS) {
       let se = 0, ive = 0, ape = 0, inside = 0, belowBid = 0, aboveAsk = 0, unavailable = 0;
       const misses = [];
-      for (const q of test) {
+      const paired = collectMisses && k !== 'flat' ? {modelOnly: 0, flatOnly: 0, bothInside: 0, bothOutside: 0, unavailable: 0} : null;
+      for (let i = 0; i < test.length; i++) {
+        const q = test[i];
         const s = models[k](q), p = black(q.F, q.K, q.Tm, s, q.D, q.call);
         se += (p - q.mid) ** 2; ive += (s - q.iv) ** 2; ape += Math.abs(p - q.mid) / q.mid;
-        if (p >= q.bid - SPREAD_EPSILON && p <= q.ask + SPREAD_EPSILON) inside++;
+        const inBand = p >= q.bid - SPREAD_EPSILON && p <= q.ask + SPREAD_EPSILON;
+        if (collectMisses && k === 'flat') flatOutcomes[i] = finite(p) ? inBand : null;
+        if (paired) {
+          const flat = flatOutcomes[i];
+          if (flat == null || !finite(p)) paired.unavailable++;
+          else if (inBand) paired[flat ? 'bothInside' : 'modelOnly']++;
+          else paired[flat ? 'flatOnly' : 'bothOutside']++;
+        }
+        if (inBand) inside++;
         else if (collectMisses) {
           if (!finite(p)) { unavailable++; continue; }
           const below = p < q.bid;
@@ -91,6 +102,7 @@
       out[k] = {rmse: Math.sqrt(se / test.length), ivRmse: Math.sqrt(ive / test.length), mape: ape / test.length, inside: inside / test.length, insideCount: inside};
       if (collectMisses) Object.assign(out[k], {outside: belowBid + aboveAsk, belowBid, aboveAsk, unavailable,
         misses: misses.sort((a, b) => b.distance - a.distance || a.strike - b.strike || Number(a.call) - Number(b.call)).slice(0, 5)});
+      if (paired) out[k].paired = paired;
     }
     return out;
   }
@@ -244,11 +256,39 @@
       }
       missRows.append(table); missRows.tabIndex = 0; missRows.setAttribute('role', 'region'); missRows.setAttribute('aria-label', 'Scrollable held-out misses');
     }
+    const pairedDetails = el('details', 'fx-opt-paired'), pairedTable = el('div');
+    pairedDetails.append(el('summary', '', 'Compare the same quotes with one-volatility Black–Scholes'),
+      note('Counts for the selected expiry and side. “Model only” and “Baseline only” mean only that price fell inside the same delayed bid–ask spread. Unavailable means either price could not be evaluated. This does not estimate fill probability.'), pairedTable);
+    pairedTable.style.cssText = 'max-width:100%;overflow-x:auto';
+    pairedTable.tabIndex = 0;
+    pairedTable.setAttribute('role', 'region');
+    pairedTable.setAttribute('aria-label', 'Scrollable paired model comparison');
+    function renderPairedComparison(row, date, group) {
+      pairedTable.replaceChildren();
+      pairedDetails.hidden = !row;
+      if (!row) return;
+      const table = el('table', 'fx-ql-tbl'), thead = el('thead'), hr = el('tr'), tbody = el('tbody');
+      table.setAttribute('aria-label', 'Paired spread outcomes for ' + date + ', ' + group);
+      for (const label of ['Model', 'Model only', 'Baseline only', 'Both inside', 'Both outside', 'Unavailable']) {
+        const th = el('th', '', label); th.scope = 'col'; hr.append(th);
+      }
+      thead.append(hr); table.append(thead, tbody);
+      for (const [key, label] of MODELS) {
+        if (key === 'flat') continue;
+        const {modelOnly, flatOnly, bothInside, bothOutside, unavailable} = row.scores[key].paired;
+        const tr = el('tr'), th = el('th', '', label);
+        th.scope = 'row'; th.style.whiteSpace = 'normal';
+        tr.append(th, ...[modelOnly, flatOnly, bothInside, bothOutside, unavailable].map(n => el('td', '', String(n))));
+        tbody.append(tr);
+      }
+      pairedTable.append(table);
+    }
     function renderEvaluation(date) {
       renderMisses(date);
       const expiry = a.evaluation.get(date), filtered = side.value !== 'all';
       const row = filtered ? expiry?.sides[side.value] : expiry;
       const group = filtered ? side.value : 'calls and puts';
+      renderPairedComparison(row, date, group);
       evalSummary.textContent = row ? `${date} · ${group} · ${row.n} evaluation quote${row.n === 1 ? '' : 's'}. Small samples can make model comparisons noisy.` :
         `${date} · No evaluation quotes for ${group} at this expiry. Choose another side or expiry.`;
       evalTable.textContent = '';
@@ -269,7 +309,7 @@
     }
     renderEvaluation(exp);
     out.append(card('MODEL EVALUATION BY EXPIRY', sideRow, evalSummary, evalTable,
-      note('Fitted on the training subset and scored only on the evaluation quotes. The training and evaluation subsets share the same chain-derived forward and at-the-money volatility. The side filter changes the evaluation scores and miss details, not the model fit or quote table. Price RMSE is the typical size of a model’s price error in dollars; lower is better.'), inspector));
+      note('Fitted on the training subset and scored only on the evaluation quotes. The training and evaluation subsets share the same chain-derived forward and at-the-money volatility. The side filter changes the evaluation scores, paired comparison and miss details, not the model fit or quote table. Price RMSE is the typical size of a model’s price error in dollars; lower is better.'), pairedDetails, inspector));
     const tbWrap = el('div'); tbWrap.style.cssText = 'max-height:340px;overflow:auto';
     function fillTable(date) {
       const t = el('table', 'fx-ql-tbl'), hr = el('tr'); ['Strike', 'Type', 'Bid', 'Ask', 'Market IV', 'One-vol BS', 'Quadratic', 'Neural net', 'Set'].forEach(x => hr.append(el('th', '', x))); t.append(hr);

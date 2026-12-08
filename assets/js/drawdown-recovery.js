@@ -4,7 +4,7 @@
  * many wins at that risk % and reward-to-risk climb back out. Fixed-fractional
  * risk on the current balance (each loss = -r%, each win = +r% x RR).
  * Pure functions are exported for tests; the widget is wired on
- * risk-management.html.
+ * risk-management.
  */
 (function (root, factory) {
   const api = factory();
@@ -59,6 +59,21 @@
     };
   }
 
+  // Export only validated numeric assumptions and modeled rows; no network request.
+  function recoveryCSV({riskPct, rr, drawdown = null, balance = null}) {
+    const result = rows({riskPct, rr, drawdown, balance});
+    if (result.error) return null;
+    const header = ['Drawdown (%)', 'Your drawdown', 'Gain to recover (%)',
+      'Consecutive losses to reach', 'Consecutive wins from depth', 'Risk per trade (%)', 'Reward-to-risk (R)'];
+    if (balance != null) header.push('Starting balance (USD)', 'Balance left (USD)', 'Amount lost (USD)');
+    const lines = result.rows.map(r => {
+      const values = [r.drawdown, r.yours ? 'Yes' : 'No', r.gain.toFixed(6), r.losses, r.wins, riskPct, rr];
+      if (balance != null) values.push(balance.toFixed(2), r.left.toFixed(2), r.needed.toFixed(2));
+      return values.join(',');
+    });
+    return [header.join(','), ...lines].join('\r\n') + '\r\n';
+  }
+
   // Final equity relative to the original peak. The order changes interim
   // drawdown, but not the product of fixed-fractional win/loss factors.
   function mixedRecovery({riskPct, rr, drawdown, wins, losses}) {
@@ -93,6 +108,7 @@
     const f = (id) => doc.getElementById(id);
     const status = f('ddrStatus'), body = f('ddrBody'), note = f('ddrNote'), balHead = f('ddrBalHead'), lossHead = f('ddrLossHead');
     const mixWins = f('ddrMixWins'), mixLosses = f('ddrMixLosses'), mixStatus = f('ddrMixResult');
+    const exportLink = f('ddrExport');
     let mixBase = null;
     // Small screens should not be forced to render very long cash amounts.
     const concise = (value, decimals) => value >= 1e9 ? value.toExponential(3) :
@@ -117,7 +133,14 @@
       const rr = parseNumber(f('ddrRR').value, 'R');
       const drawdown = parseNumber(f('ddrDepth').value, '%');
       const balance = parseNumber(f('ddrBalance').value, 'USD');
-      const res = rows({ riskPct: riskPct == null ? NaN : riskPct, rr: rr == null ? NaN : rr, drawdown, balance });
+      const inputs = { riskPct: riskPct == null ? NaN : riskPct, rr: rr == null ? NaN : rr, drawdown, balance };
+      const res = rows(inputs);
+      if (exportLink) {
+        const csv = res.error ? null : recoveryCSV(inputs);
+        exportLink.hidden = csv == null;
+        if (csv == null) exportLink.removeAttribute('href');
+        else exportLink.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+      }
       body.textContent = '';
       mixBase = null;
       if (res.error) {
@@ -171,5 +194,5 @@
     else mount(document);
   }
 
-  return { DEPTHS, gainNeeded, lossesToReach, winsToRecover, rows, mixedRecovery, parseNumber, validate };
+  return { DEPTHS, gainNeeded, lossesToReach, winsToRecover, rows, recoveryCSV, mixedRecovery, parseNumber, validate };
 });

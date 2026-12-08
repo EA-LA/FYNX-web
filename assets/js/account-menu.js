@@ -6,16 +6,16 @@
   let navCount = 0;
   const SECTIONS = [
     ['Your workspace', [
-      ['My shared workspace', '/workspace.html', 'Saved work across web and iPhone'],
-      ['Your News', '/news/your-news.html', 'Followed topics and reading history'],
-      ['Journal', '/journal.html', 'Trades, notes and performance'],
-      ['Watchlist & heatmap', '/tools/research-desk.html#heatmap', 'Your symbols, live'],
-      ['Price alerts', '/tools/price-alerts.html', 'Levels you are watching'],
-      ['Saved strategies', '/quant-analyst.html#port', 'Quant Analyst workspaces']
+      ['My shared workspace', '/workspace', 'Saved work across web and iPhone'],
+      ['Your News', '/news/your-news', 'Followed topics and reading history'],
+      ['Journal', '/journal', 'Trades, notes and performance'],
+      ['Watchlist & heatmap', '/tools/research-desk#heatmap', 'Your symbols, live'],
+      ['Price alerts', '/tools/price-alerts', 'Levels you are watching'],
+      ['Saved strategies', '/quant-analyst#port', 'Quant Analyst workspaces']
     ]],
     ['Settings', [
-      ['Profile overview', '/profile.html'], ['Account', '/account-settings.html'], ['Security', '/security.html'],
-      ['Notifications', '/notifications.html'], ['Preferences', '/preferences.html'], ['Trading accounts', '/profile/accounts/']
+      ['Profile overview', '/profile'], ['Account', '/account-settings'], ['Security', '/security'],
+      ['Notifications', '/notifications'], ['Preferences', '/preferences'], ['Trading accounts', '/profile/accounts/']
     ]]
   ];
   const ICON = {
@@ -72,7 +72,7 @@ html[data-theme=dark] .fx-acct-menu,body.dark-mode .fx-acct-menu{background:#111
     menu.replaceChildren();
     const who = el('div', 'fx-acct-who'), av = el('span', 'fx-acct-av'), meta = el('div');
     paintAvatar(av, id); meta.append(el('strong', '', id.displayName || 'FYNX member'), el('small', '', id.email || ''));
-    const edit = el('a', '', 'Edit profile →'); edit.href = '/account-settings.html'; meta.append(edit);
+    const edit = el('a', '', 'Edit profile →'); edit.href = '/account-settings'; meta.append(edit);
     who.append(av, meta); menu.append(who);
     for (const [title, items] of SECTIONS) {
       menu.append(el('p', 'fx-acct-h', title));
@@ -85,9 +85,9 @@ html[data-theme=dark] .fx-acct-menu,body.dark-mode .fx-acct-menu{background:#111
       }
       menu.append(box);
     }
-    const pro = el('a', 'fx-acct-pro'); pro.href = '/pro.html';
+    const pro = el('a', 'fx-acct-pro'); pro.href = '/pro';
     pro.append(el('strong', '', 'Membership & Pro tools →'), el('span', '', 'Plans, billing and the tools each tier unlocks')); menu.append(pro);
-    const foot = el('div', 'fx-acct-foot'), help = el('a', '', 'Help & support'); help.href = '/contact.html';
+    const foot = el('div', 'fx-acct-foot'), help = el('a', '', 'Help & support'); help.href = '/contact';
     const out = el('button', 'fx-acct-out', 'Sign out'); out.type = 'button';
     const error = el('p', 'fx-acct-error'); error.setAttribute('role', 'alert'); error.hidden = true;
     out.addEventListener('click', async () => {
@@ -96,9 +96,9 @@ html[data-theme=dark] .fx-acct-menu,body.dark-mode .fx-acct-menu{background:#111
       try {
         // The shared session manager clears account-scoped data and tells other tabs. It only knows the
         // Firebase session on pages that bootstrapped it, so always finish with a direct sign-out too.
-        try { const push = await import('/assets/js/fcm-client.js'); await push.removeFcmToken(); } catch (error) { console.warn('[FYNX] Push cleanup failed', error?.code || error?.name); }
+        try { const push = await import('/assets/js/fcm-client.js?v=20261206-clean-urls-1'); await push.removeFcmToken(); } catch (error) { console.warn('[FYNX] Push cleanup failed', error?.code || error?.name); }
         try { if (window.FynxSession?.logout) await window.FynxSession.logout('manual', '/'); } catch (_) {}
-        const m = await import('/auth/firebase.js'); const a = await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js');
+        const m = await import('/auth/firebase.js?v=20261206-clean-urls-1'); const a = await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js');
         await a.signOut(m.auth);
         location.replace('/');
       }
@@ -120,7 +120,7 @@ html[data-theme=dark] .fx-acct-menu,body.dark-mode .fx-acct-menu{background:#111
     const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
     const place = () => { const r = btn.getBoundingClientRect(); menu.style.top = Math.round(r.bottom + 10) + 'px'; menu.style.right = Math.max(10, Math.round(innerWidth - r.right)) + 'px'; };
     const open = () => { build(menu, id()); place(); menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); menu.querySelector('a')?.focus({preventScroll: true}); };
-    btn.addEventListener('click', e => { e.stopPropagation(); if (!id().uid) { if (window.FynxAuth) window.FynxAuth.open('login'); else location.href = '/auth/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search); return; } menu.hidden ? open() : close(); });
+    btn.addEventListener('click', e => { e.stopPropagation(); if (!id().uid) { if (window.FynxAuth) window.FynxAuth.open('login'); else location.href = '/auth/login?returnTo=' + encodeURIComponent(location.pathname + location.search); return; } menu.hidden ? open() : close(); });
     document.addEventListener('click', e => { if (!wrap.contains(e.target) && !menu.contains(e.target)) close(); });
     // Normal Tab navigation through links, unlike an ARIA menu that requires arrow-key handling.
     // Close only when focus leaves both the navigation panel and its trigger.

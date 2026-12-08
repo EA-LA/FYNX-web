@@ -44,7 +44,7 @@
     img.addEventListener('error',()=>{const fallback=context();if(fallback)figure.replaceWith(fallback);else figure.remove();},{once:true});figure.append(img,caption);return figure;
   }
   const date = value => new Date(value).toLocaleString([], {month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
-  function sourceLink(item) {const a = node('a', item.title); a.href = window.FYNXNewsReaderData?.href(item) || '/news/article.html'; return a;}
+  function sourceLink(item) {const a = node('a', item.title); a.href = window.FYNXNewsReaderData?.href(item) || '/news/article'; return a;}
   function kind(item) {return item.source + ' · ' + (item.kind === 'official-release' ? 'Official release' : 'Market news');}
   function time(item) {const el = node('time', date(item.publishedAt) + (item.stale ? ' · Saved coverage' : ''), 'nr-published'); el.dateTime = item.publishedAt; return el;}
   function thumbFor(item) {try {return window.FYNXNewsroomMedia?.thumb?.(item) || null;} catch (_) {return null;}}
@@ -61,7 +61,7 @@
     if (!first) {
       $('briefingSource').textContent = 'FYNX · Market intelligence';
       const title = node('h2','Your market briefing.'); title.id = 'briefing-title';
-      const a = node('a','Explore the News desk →'); a.href = '/news.html';
+      const a = node('a','Explore the News desk →'); a.href = '/news';
       lead.append(title, node('p','No recent verified coverage is available for the '+editionLabel(activeEdition)+' edition. Original source libraries remain available.','nr-empty'),a);
       latest.append(node('p','Loading the latest stories…','nr-empty'));
     } else {
@@ -110,7 +110,7 @@
     for (const [id,label] of topics) {
       const result = topicResults.find(value => value.id === id)?.result;
       const section = node('section',undefined,'nr-topic-section'), head = node('div',undefined,'nr-section-head'), title = node('h3'), link = node('a',label+' →');
-      link.href = '/news/'+id+'.html?edition='+encodeURIComponent(activeEdition); title.append(link); head.append(title); section.append(head);
+      link.href = '/news/'+id+'?edition='+encodeURIComponent(activeEdition); title.append(link); head.append(title); section.append(head);
       const contextId = activeEdition !== 'us' && ['politics','economics','energy'].includes(id) ? 'world' : id;
       const list = node('div',undefined,'nr-topic-stories');
       // Newest first; a quiet desk shows its latest older stories, then the Global edition's, never an empty box.

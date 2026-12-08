@@ -1,6 +1,6 @@
-import {save as saveSharedRecord, requireSync} from './account-sync.js?v=20261115-intelligence-1';
-import { endAccountsSession } from './accounts/logout.js';
-import { auth, app } from "../../auth/firebase.js";
+import {save as saveSharedRecord, requireSync} from './account-sync.js?v=20261206-clean-urls-1';
+import { endAccountsSession } from './accounts/logout.js?v=20261206-clean-urls-1';
+import { auth, app } from "../../auth/firebase.js?v=20261206-clean-urls-1";
 import {
   getFirestore,
   doc,
@@ -35,7 +35,7 @@ import {
   DEFAULT_NOTIFICATION_PREFERENCES,
   PRIORITY,
   createNotificationEngine
-} from "./notifications/engine.js?v=20261127-terminal-alerts-1";
+} from "./notifications/engine.js?v=20261206-clean-urls-1";
 
 const db = getFirestore(app);
 const storage = getStorage(app);
@@ -61,10 +61,10 @@ const DEFAULT_PROFILE = {
   supportEmail: "support@fynxfinanceworld.com",
   appStoreUrl: "https://apps.apple.com/us/app/fynx-finance-world/id6752357210",
   legal: {
-    termsUrl: "/terms.html",
-    privacyUrl: "/privacy.html",
-    riskDisclosureUrl: "https://www.fynxfinanceworld.com/risk-disclosure.html",
-    contactUrl: "https://www.fynxfinanceworld.com/contact.html"
+    termsUrl: "/terms",
+    privacyUrl: "/privacy",
+    riskDisclosureUrl: "https://www.fynxfinanceworld.com/risk-disclosure",
+    contactUrl: "https://www.fynxfinanceworld.com/contact"
   },
   updatedAt: null,
   createdAt: null
@@ -316,7 +316,7 @@ export async function updatePasswordWithReauth(currentPassword, newPassword) {
 
 export async function resendVerificationEmail() {
   if (!auth.currentUser) throw new Error("No authenticated user");
-  await sendEmailVerification(auth.currentUser, { url: 'https://www.fynxfinanceworld.com/auth/login.html' });
+  await sendEmailVerification(auth.currentUser, { url: 'https://www.fynxfinanceworld.com/auth/login' });
 }
 
 export async function upsertSessionMetadata(user, payload = {}) {
@@ -375,7 +375,7 @@ export async function revokeAllSessions(uid, keepSessionId = null) {
   await batch.commit();
 }
 
-export async function logoutCurrentSession(redirectTo = "auth/login.html") {
+export async function logoutCurrentSession(redirectTo = "/auth/login") {
   if (window.FynxSession?.logout) {
     await window.FynxSession.logout("manual", redirectTo);
     return;

@@ -28,7 +28,7 @@ function harness({fetch,stored,hostname='www.fynxfinanceworld.com',intelMap,inte
 test('a cached Intelligence map redirects dynamically rendered report links without an intermediate reader page',()=>{
  const h=harness({intelMap:{[ID.slice(0,16)]:'verified-research-story'}});
  const link={
-   href:'/news/article.html?id='+ID+'&edition=us&category=all',
+   href:'/news/article?id='+ID+'&edition=us&category=all',
    getAttribute(name){assert.equal(name,'href');return this.href;},
    setAttribute(name,value){assert.equal(name,'href');this.href=value;}
  };
@@ -37,7 +37,7 @@ test('a cached Intelligence map redirects dynamically rendered report links with
 });
 
 test('internal reader URL keeps its edition, category and symbol through links, cache and requests',async()=>{
- const h=harness(),route='/news/article.html?id='+ID+'&edition=uk&category=technology&symbol=NVDA';
+ const h=harness(),route='/news/article?id='+ID+'&edition=uk&category=technology&symbol=NVDA';
  const item={articleId:ID,edition:'us',category:'stocks',symbol:'MSFT',readerUrl:route,reader:article({edition:'uk',category:'technology'})};
  assert.equal(h.api.href(item),route);
  h.api.remember([item]);assert.equal(h.api.getCachedArticle({id:ID,edition:'uk',category:'technology',symbol:'NVDA'}).edition,'uk');
@@ -48,19 +48,19 @@ test('internal reader URL keeps its edition, category and symbol through links, 
 
 test('invalid identity, context and external routes cannot become external article destinations',()=>{
  const h=harness();
- assert.equal(h.api.href({articleId:ID,readerUrl:'/news/article.html?id='+SECOND+'&edition=us&category=all'}),'/news/article.html');
- assert.equal(h.api.href({readerUrl:'https://attacker.example/news/article.html?id='+ID}),'/news/article.html');
- assert.equal(h.api.href({articleId:'not-an-id'}),'/news/article.html');
- assert.equal(h.api.href({...baseOptions,edition:'unsupported'}),'/news/article.html');
- assert.equal(h.api.href({...baseOptions,symbol:'<script>'}),'/news/article.html');
- assert.equal(h.api.href({readerUrl:'/news/article.html?id='+ID+'&id='+SECOND}),'/news/article.html');
- assert.equal(h.api.href({...baseOptions,readerUrl:'https://attacker.example/news/article.html?id='+ID}),'/news/article.html?id='+ID+'&edition=us&category=all');
- assert.equal(h.api.href({articleId:ID,kind:'official-release'}),'/news/article.html?id='+ID+'&edition=us&category=official');
+ assert.equal(h.api.href({articleId:ID,readerUrl:'/news/article?id='+SECOND+'&edition=us&category=all'}),'/news/article');
+ assert.equal(h.api.href({readerUrl:'https://attacker.example/news/article?id='+ID}),'/news/article');
+ assert.equal(h.api.href({articleId:'not-an-id'}),'/news/article');
+ assert.equal(h.api.href({...baseOptions,edition:'unsupported'}),'/news/article');
+ assert.equal(h.api.href({...baseOptions,symbol:'<script>'}),'/news/article');
+ assert.equal(h.api.href({readerUrl:'/news/article?id='+ID+'&id='+SECOND}),'/news/article');
+ assert.equal(h.api.href({...baseOptions,readerUrl:'https://attacker.example/news/article?id='+ID}),'/news/article?id='+ID+'&edition=us&category=all');
+ assert.equal(h.api.href({articleId:ID,kind:'official-release'}),'/news/article?id='+ID+'&edition=us&category=official');
 });
 
 test('local and canonical reader routes resolve internally and local requests use the proxy',async()=>{
- const h=harness({hostname:'127.0.0.1'}),url='https://fynxfinanceworld.com/news/article.html?id='+ID+'&edition=us&category=all&symbol=BRK.B';
- assert.equal(h.api.href({readerUrl:url}),'/news/article.html?id='+ID+'&edition=us&category=all&symbol=BRK.B');
+ const h=harness({hostname:'127.0.0.1'}),url='https://fynxfinanceworld.com/news/article?id='+ID+'&edition=us&category=all&symbol=BRK.B';
+ assert.equal(h.api.href({readerUrl:url}),'/news/article?id='+ID+'&edition=us&category=all&symbol=BRK.B');
  await h.api.loadArticle({readerUrl:url});assert.match(h.calls[0].url,/^\/api\/market-feed\?/);assert.equal(h.calls[0].options.credentials,'omit');
 });
 
@@ -121,10 +121,10 @@ test('source validation rejects mismatches, local URLs, missing dates and future
 });
 
 test('payload normalization limits source content and preserves a related story route context',async()=>{
- const related={articleId:SECOND,title:'<b>Related fixture</b>',source:'Second fixture',edition:'us',category:'stocks',readerUrl:'/news/article.html?id='+SECOND+'&edition=canada&category=finance&symbol=SHOP',publishedAt:iso(-60000)};
+ const related={articleId:SECOND,title:'<b>Related fixture</b>',source:'Second fixture',edition:'us',category:'stocks',readerUrl:'/news/article?id='+SECOND+'&edition=canada&category=finance&symbol=SHOP',publishedAt:iso(-60000)};
  const h=harness({fetch:async()=>response(article({title:'<script>unsafe markup</script> source title',summary:'a'.repeat(4000),related:[related]}))});
  const result=await h.api.loadArticle(baseOptions);assert.doesNotMatch(result.title,/<script>/);assert.equal(result.summary.length,2400);
- assert.equal(result.related[0].readerUrl,'/news/article.html?id='+SECOND+'&edition=canada&category=finance&symbol=SHOP');
+ assert.equal(result.related[0].readerUrl,'/news/article?id='+SECOND+'&edition=canada&category=finance&symbol=SHOP');
 });
 
 test('failed refresh returns an explicit recent cache fallback, and an expired cache cannot mask failure',async()=>{
@@ -162,7 +162,7 @@ test('cache storage remains bounded to eighty validated article records',()=>{
 });
 
 test('invalid Intelligence map destinations preserve the verified quick-reader route',()=>{
- const key=ID.slice(0,16), route='/news/article.html?id='+ID+'&edition=us&category=all';
+ const key=ID.slice(0,16), route='/news/article?id='+ID+'&edition=us&category=all';
  for(const slug of ['../profile','%2e%2e','story?other=1','story#fragment','foo/bar','',42,{},'a'.repeat(121)]){
   const h=harness({intelMap:{[key]:slug}});
   assert.equal(h.api.href(baseOptions),route);
@@ -171,7 +171,7 @@ test('invalid Intelligence map destinations preserve the verified quick-reader r
   assert.equal(link.href,route);
  }
  const h=harness({intelMap:{[key]:'verified-story'}});
- const invalid='/news/article.html?id='+key+'&edition=us';
+ const invalid='/news/article?id='+key+'&edition=us';
  const link={href:invalid,getAttribute(){return this.href;},setAttribute(_,value){this.href=value;}};
  h.emit('click',{target:{closest:()=>link}});
  assert.equal(link.href,invalid);
@@ -187,7 +187,7 @@ test('malformed or future-dated cached maps recover from the current downloaded 
  for(const map of [null,[],'bad']){
   const h=harness({intelResponse:{map}});
   await tick();
-  assert.equal(h.api.href(baseOptions),'/news/article.html?id='+ID+'&edition=us&category=all');
+  assert.equal(h.api.href(baseOptions),'/news/article?id='+ID+'&edition=us&category=all');
   assert.equal(h.storage.has('fynx_intel_map_v1'),false);
  }
 });
@@ -295,10 +295,25 @@ test('canonical feed images update an equal-revision complete reader without rep
 
 test('Intelligence click routing leaves explicit publisher and ambiguous reader links intact',()=>{
  const h=harness({intelMap:{[ID.slice(0,16)]:'verified-research-story'}});
- const base='/news/article.html?id='+ID+'&edition=us&category=all';
+ const base='/news/article?id='+ID+'&edition=us&category=all';
  for(const href of [base+'&url='+encodeURIComponent('https://publisher.example/another-report'),base+'&id='+SECOND,base+'&edition=uk',base+'&category=technology',base.replace('edition=us','edition=unsupported'),base.replace('edition=us','edition='),base+'&symbol=%3Cscript%3E']){
   const link={href,getAttribute(){return this.href;},setAttribute(name,value){this.href=value;}};
   h.emit('click',{target:{closest:()=>link}});
   assert.equal(link.href,href);
  }
+});
+
+// Previously saved reader URLs and new clean links carry exactly the same identity/context.
+test('legacy and clean reader links remain compatible after URL publication', async () => {
+ const h=harness();
+ for (const suffix of ['', '.html']) {
+   const readerUrl='/news/article'+suffix+'?id='+ID+'&edition=uk&category=technology&symbol=NVDA';
+   assert.equal(h.api.href({readerUrl}),'/news/article?id='+ID+'&edition=uk&category=technology&symbol=NVDA');
+   await h.api.loadArticle({readerUrl});
+ }
+ assert.equal(h.calls.length,1,'equivalent aliases use the same validated cache identity');
+ const redirect=harness({intelMap:{[ID.slice(0,16)]:'verified-legacy-story'}});
+ const link={href:'/news/article'+'.html?id='+ID+'&edition=us&category=all',getAttribute(){return this.href;},setAttribute(_,value){this.href=value;}};
+ redirect.emit('click',{target:{closest:()=>link}});
+ assert.equal(link.href,'/intelligence/verified-legacy-story/');
 });

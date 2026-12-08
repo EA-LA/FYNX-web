@@ -8,6 +8,8 @@ const source = fs.readFileSync(path.resolve(__dirname, '../assets/js/discovery.j
 const key = 'fynx.saved-resources.v1';
 const resource = '/tools/position-size.html';
 const secondResource = '/tools/debt-payoff.html';
+// Keep legacy inputs and saved IDs; new saves and visible destinations are clean.
+const cleanResource = '/tools/position-size', cleanSecondResource = '/tools/debt-payoff';
 
 function setup({ secondURL=resource, savedPaths=[] } = {}) {
   const html = `<!doctype html><html><head><link rel="canonical" href="https://www.fynxfinanceworld.com${resource}"></head>
@@ -41,7 +43,7 @@ test('quick taps during index lookup toggle a resource only once and restore but
   two.click();
   requests[0].resolve({ ok: true, json: async () => [{ url: resource }] });
   await flush();
-  assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [resource]);
+  assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [cleanResource]);
   assert.equal(one.disabled, false);
   assert.equal(two.disabled, false);
   assert.equal(one.hasAttribute('aria-busy'), false);
@@ -65,7 +67,7 @@ test('failed index request unlocks buttons and allows a successful retry', async
   assert.equal(requests.length, 2, 'failed index fetch must not be cached forever');
   requests[1].resolve({ ok: true, json: async () => [{ url: resource }] });
   await flush();
-  assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [resource]);
+  assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [cleanResource]);
   dom.window.close();
 });
 
@@ -78,7 +80,7 @@ test('distinct resources remain independently actionable during a pending save',
   assert.equal(requests.length, 1, 'same index request should be shared');
   requests[0].resolve({ ok: true, json: async () => [{ url: resource }, { url: secondResource }] });
   await flush();
-  assert.deepEqual(new Set(JSON.parse(dom.window.localStorage.getItem(key))), new Set([resource, secondResource]));
+  assert.deepEqual(new Set(JSON.parse(dom.window.localStorage.getItem(key))), new Set([cleanResource, cleanSecondResource]));
   assert.equal(one.disabled, false);
   assert.equal(two.disabled, false);
   dom.window.close();
@@ -110,7 +112,7 @@ test('a stalled resource index times out, unlocks Save, and supports a new reque
   assert.equal(requests.length, 2, 'timed-out index request must be retryable');
   requests[1].resolve({ ok: true, json: async () => [{ url: resource }] });
   await flush();
-  assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [resource]);
+  assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [cleanResource]);
   assert.equal(one.disabled, false);
   dom.window.close();
 });
@@ -126,7 +128,7 @@ test('HTTP 200 with an empty index remains retryable instead of caching a false 
   assert.equal(requests.length, 2, 'empty index should be fetched again after recovery');
   requests[1].resolve({ ok: true, json: async () => [{ url: resource }] });
   await flush();
-  assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [resource]);
+  assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [cleanResource]);
   dom.window.close();
 });
 
@@ -142,7 +144,7 @@ test('malformed index rows fail safely without freezing Save and can recover', a
   assert.equal(requests.length, 2, 'malformed index should be retryable');
   requests[1].resolve({ ok: true, json: async () => [{ url: resource }] });
   await flush();
-  assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [resource]);
+  assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [cleanResource]);
   dom.window.close();
 });
 
@@ -157,7 +159,7 @@ test('index entries with unsafe off-site paths fail closed and can recover', asy
   assert.equal(requests.length, 2);
   requests[1].resolve({ ok: true, json: async () => [{ url: resource }] });
   await flush();
-  assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [resource]);
+  assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [cleanResource]);
   dom.window.close();
 });
 
@@ -194,8 +196,8 @@ test('home resource index failure preserves saved paths and retry restores both 
       {url: resource, title: 'Position size'}, {url: secondResource, title: 'Debt payoff'}
     ]});
     await flush();
-    assert.equal(saved.querySelector('a').getAttribute('href'), resource);
-    assert.equal(recent.querySelector('a').getAttribute('href'), secondResource);
+    assert.equal(saved.querySelector('a').getAttribute('href'), cleanResource);
+    assert.equal(recent.querySelector('a').getAttribute('href'), cleanSecondResource);
     assert.equal(dom.window.document.activeElement, saved.querySelector('a'));
     assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [resource]);
   } finally { dom.window.close(); }
@@ -218,7 +220,7 @@ test('home resource retry can fail again without losing stored entries or focus'
     assert.equal(requests.length, 3);
     requests[2].resolve({ok: true, json: async () => [{url: resource, title: 'Position size'}]});
     await flush();
-    assert.equal(saved.querySelector('a').getAttribute('href'), resource);
+    assert.equal(saved.querySelector('a').getAttribute('href'), cleanResource);
   } finally { dom.window.close(); }
 });
 
@@ -256,7 +258,7 @@ test('home suppresses retired saved links, canonicalizes current aliases and lea
     assert.deepEqual(requests.map(r=>r.url), ['/assets/resource-index.json','/intelligence/sitemap.xml']);
     requests[1].resolve(currentSitemap());
     await flush();
-    assert.deepEqual(hrefs(saved), [story, resource, '/intelligence/']);
+    assert.deepEqual(hrefs(saved), [story, cleanResource, '/intelligence/']);
     assert.match(saved.textContent, /no longer listed/);
     assert.doesNotMatch(saved.textContent, /Retired article/);
     assert.equal(saved.querySelector('button'), null);
@@ -273,7 +275,7 @@ test('home can recheck a failed or malformed story inventory without hiding stor
     await flush();
     requests[1].resolve(sitemapResponse([story],false));
     await flush();
-    assert.deepEqual(hrefs(saved), [resource, '/intelligence/']);
+    assert.deepEqual(hrefs(saved), [cleanResource, '/intelligence/']);
     assert.match(saved.textContent, /could not be verified/);
     const retry = saved.querySelector('button');
     retry.focus();
@@ -284,7 +286,7 @@ test('home can recheck a failed or malformed story inventory without hiding stor
     assert.equal(retry.getAttribute('aria-disabled'), 'true');
     requests[2].resolve(currentSitemap());
     await flush();
-    assert.deepEqual(hrefs(saved), [story, resource]);
+    assert.deepEqual(hrefs(saved), [story, cleanResource]);
     assert.equal(dom.window.document.activeElement, saved.querySelector('a'));
     assert.equal(saved.querySelector('button'), null);
     assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), savedPaths);
@@ -312,14 +314,14 @@ test('cross-tab recent changes and storage clear refresh both home lists', async
       {url: resource, title: 'Position size'}, {url: secondResource, title: 'Debt payoff'}
     ]});
     await flush();
-    assert.deepEqual(hrefs(saved), [resource]);
-    assert.deepEqual(hrefs(recent), [secondResource]);
+    assert.deepEqual(hrefs(saved), [cleanResource]);
+    assert.deepEqual(hrefs(recent), [cleanSecondResource]);
     const recentKey = 'fynx.recent-resources.v1';
     dom.window.localStorage.setItem(recentKey, JSON.stringify([resource, secondResource]));
     dom.window.dispatchEvent(new dom.window.StorageEvent('storage', {key: recentKey, storageArea: dom.window.localStorage}));
     await flush();
-    assert.deepEqual(hrefs(recent), [resource, secondResource]);
-    assert.deepEqual(hrefs(saved), [resource]);
+    assert.deepEqual(hrefs(recent), [cleanResource, cleanSecondResource]);
+    assert.deepEqual(hrefs(saved), [cleanResource]);
     dom.window.localStorage.clear();
     dom.window.dispatchEvent(new dom.window.StorageEvent('storage', {key: null, storageArea: dom.window.localStorage}));
     await flush();
@@ -392,7 +394,7 @@ test('Explore keeps a focused Save control during a single pending request and a
     await flush();
     assert.equal(button.hasAttribute('aria-disabled'),false);
     assert.equal(button.getAttribute('aria-pressed'),'true');
-    assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)),[resource]);
+    assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)),[cleanResource]);
     assert.equal(doc.activeElement,button);
   } finally {dom.window.close();}
 });

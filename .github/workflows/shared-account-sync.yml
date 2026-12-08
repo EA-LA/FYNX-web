@@ -42,5 +42,5 @@ jobs:
         run: node --test backend/account-sync.test.cjs backend/consumer-live-workspace.test.cjs backend/consumer-live-policy.test.cjs scripts/test-account-sync-client.cjs scripts/test-account-sync-auth.cjs scripts/test-shared-workspace-ui.cjs scripts/test-intelligence-app-check.cjs scripts/test-your-news.cjs scripts/test-news-preferences-storage-clear.cjs scripts/test-quant-sync.cjs
       - name: Verify existing account and journal flows
         run: npm test
-      - name: Build static website
-        run: npm run build
+      - name: Validate public site presentation
+        run: npm run build:site

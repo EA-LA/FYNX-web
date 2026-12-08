@@ -39,7 +39,7 @@ test('an exhausted public snapshot is not represented as a clear calendar',async
  assert.equal(projected.brief,'Historical fit was 80.');
  assert.doesNotMatch(eventRisk(projected.markets[0]),/Clear 24h|Archived CPI/);
  assert.match(eventRisk(projected.markets[0]),/Not verified/);
- assert.match(events(projected.markets,'UTC',true),/href="\/calendar\.html"/);
+ assert.match(events(projected.markets,'UTC',true),/href="\/calendar"/);
  assert.doesNotMatch(eventTile(null,'UTC',true),/data-countdown/);
  assert.equal(publicCalendar({...snapshot,publicResearch:false},[m],'UTC',now),null);
  assert.match(eventRisk(m),/Archived CPI/,'leave private view behavior unchanged');

@@ -2,13 +2,13 @@
    The account is the same one used on the website (one Firebase session per browser), so a
    member who is already signed in on the site goes straight in, and signing in here also
    signs them in on the website. */
-import { auth, authPersistenceReady } from '/auth/firebase.js';
+import { auth, authPersistenceReady } from '/auth/firebase.js?v=20261206-clean-urls-1';
 import {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile,
   sendPasswordResetEmail, sendEmailVerification, GoogleAuthProvider, OAuthProvider, signInWithPopup,
   setPersistence, browserLocalPersistence, browserSessionPersistence, signOut
 } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
-import {needsVerification, emailProblem, passwordProblem, PASSWORD_HINT, sendVerification, verifyUrl, noteFailedSignIn, clearFailedSignIns, lockedSeconds} from '/assets/js/account-security.js?v=20261203-security-1';
+import {needsVerification, emailProblem, passwordProblem, PASSWORD_HINT, sendVerification, verifyUrl, noteFailedSignIn, clearFailedSignIns, lockedSeconds} from '/assets/js/account-security.js?v=20261206-clean-urls-1';
 
 const root = document.documentElement;
 const MESSAGES = {
@@ -63,7 +63,7 @@ function guestBar() {
     h('div', {class: 'ftg-guest-actions'},
       h('button', {type: 'button', class: 'ftg-guest-signin', text: 'Sign in'}),
       h('button', {type: 'button', class: 'ftg-guest-create', text: 'Create free account'}),
-      h('a', {href: '/pro.html', class: 'ftg-guest-plans', text: 'Plans'}),
+      h('a', {href: '/pro', class: 'ftg-guest-plans', text: 'Plans'}),
       h('button', {type: 'button', class: 'ftg-guest-min', 'aria-label': 'Minimise the guest preview bar', 'aria-expanded': 'true', text: '–'})));
   bar.querySelector('.ftg-guest-signin').onclick = open('login');
   bar.querySelector('.ftg-guest-create').onclick = open('signup');
@@ -109,9 +109,9 @@ function render() {
     h('p', {class: 'ftg-lead', text: reset ? 'Enter your FYNX ID and we’ll email a secure reset link.' : 'Secure FYNX authentication for the Terminal. Your FYNX website account works here: sign in once and you’re signed in on both.'}),
     form, providers, swap);
   gate = h('div', {class: 'ftg', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ftg-title'},
-    h('header', {class: 'ftg-top'}, h('a', {class: 'ftg-brand', href: '/home.html'}, h('strong', {text: 'FYNX'}), h('span', {text: 'TERMINAL'})), h('div', {class: 'ftg-top-actions'}, auth.currentUser ? null : h('button', {type: 'button', class: 'ftg-guest-back', text: 'Continue as guest'}), h('a', {class: 'ftg-back', href: '/home.html', text: 'Back to FYNX website'}))),
+    h('header', {class: 'ftg-top'}, h('a', {class: 'ftg-brand', href: '/home'}, h('strong', {text: 'FYNX'}), h('span', {text: 'TERMINAL'})), h('div', {class: 'ftg-top-actions'}, auth.currentUser ? null : h('button', {type: 'button', class: 'ftg-guest-back', text: 'Continue as guest'}), h('a', {class: 'ftg-back', href: '/home', text: 'Back to FYNX website'}))),
     h('main', {class: 'ftg-main'}, panel),
-    h('footer', {class: 'ftg-foot'}, h('span', {text: `© ${new Date().getFullYear()} FYNX Finance World`}), h('nav', {}, h('a', {href: '/contact.html', text: 'Contact us'}), h('a', {href: '/terms.html', text: 'Terms of Service'}), h('a', {href: '/privacy.html', text: 'Privacy Policy'}))));
+    h('footer', {class: 'ftg-foot'}, h('span', {text: `© ${new Date().getFullYear()} FYNX Finance World`}), h('nav', {}, h('a', {href: '/contact', text: 'Contact us'}), h('a', {href: '/terms', text: 'Terms of Service'}), h('a', {href: '/privacy', text: 'Privacy Policy'}))));
   document.body.append(gate);
   gate.querySelector('.ftg-guest-back')?.addEventListener('click', guest);
   gate.addEventListener('keydown', e => { if (e.key === 'Escape' && !auth.currentUser) guest(); });
@@ -128,12 +128,12 @@ function render() {
     finally { busy = false; gate?.querySelectorAll('button,input').forEach(b => b.disabled = false); if (submit.isConnected) submit.textContent = submit.dataset.label; }
   }
   async function persistence() { await setPersistence(auth, keep.checked ? browserLocalPersistence : browserSessionPersistence); }
-  async function mfa(op) { try { const m = await import('/assets/js/mfa.js?v=20260930-errors'); return await m.withMfa(op); } catch (e) { if (e?.code) throw e; return op(); } }
+  async function mfa(op) { try { const m = await import('/assets/js/mfa.js?v=20261206-clean-urls-1'); return await m.withMfa(op); } catch (e) { if (e?.code) throw e; return op(); } }
   form.addEventListener('submit', e => {
     e.preventDefault();
     const id = email.value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(id)) { say(MESSAGES['auth/invalid-email']); email.focus(); return; }
-    if (reset) return run(async () => { try { await sendPasswordResetEmail(auth, id, {url: location.origin + '/terminal.html'}); } catch (err) { if (err.code !== 'auth/user-not-found') throw err; } say('If an account exists for this email, a reset link is on its way. Check your inbox and spam folder.', true); });
+    if (reset) return run(async () => { try { await sendPasswordResetEmail(auth, id, {url: location.origin + '/terminal'}); } catch (err) { if (err.code !== 'auth/user-not-found') throw err; } say('If an account exists for this email, a reset link is on its way. Check your inbox and spam folder.', true); });
     if (!pw.value) { say('Enter your password.'); pw.focus(); return; }
     if (signup && !name.value.trim()) { say('Enter your name.'); name.focus(); return; }
     if (signup) { const issue = emailProblem(id) || passwordProblem(pw.value, id); if (issue) { say(issue); (emailProblem(id) ? email : pw).focus(); return; } }
@@ -142,7 +142,7 @@ function render() {
       if (signup) {
         const cred = await createUserWithEmailAndPassword(auth, id, pw.value);
         try { await updateProfile(cred.user, {displayName: name.value.trim()}); } catch {}
-        try { await sendVerification({sendEmailVerification}, cred.user, location.origin + verifyUrl('/terminal.html')); } catch {}
+        try { await sendVerification({sendEmailVerification}, cred.user, location.origin + verifyUrl('/terminal')); } catch {}
       } else await mfa(() => signInWithEmailAndPassword(auth, id, pw.value));
       clearFailures(); clearFailedSignIns(); try { localStorage.setItem('fynx_auth_email', id); localStorage.setItem('mode', 'live'); } catch {}
     });
@@ -161,7 +161,7 @@ onAuthStateChanged(auth, async user => {
   // Email accounts confirm their address before the Terminal opens (Google and Apple are verified already).
   if (user && needsVerification(user)) {
     try { await user.reload(); } catch {}
-    if (needsVerification(auth.currentUser)) { location.replace(verifyUrl('/terminal.html' + location.search)); return; }
+    if (needsVerification(auth.currentUser)) { location.replace(verifyUrl('/terminal' + location.search)); return; }
   }
   if (user) { unlock(); first = false; return; }
   if (first) { if (wantsLogin()) lock(); else guest(); } else if (!gate) guest();

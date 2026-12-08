@@ -40,7 +40,7 @@ test('verified existing membership shows actual tier and published rate, not a n
     assert.match(d.getElementById('wlVerificationNote').textContent, /not a new payment/);
     assert.match(d.getElementById('wlVerificationNote').textContent, /Apple/);
     assert.match(d.querySelector('.wl-unlocked h2').textContent, /Included with your membership/);
-    assert.equal(d.getElementById('wlStart').getAttribute('href'), '/pro.html?tool=analytics#workbench');
+    assert.equal(d.getElementById('wlStart').getAttribute('href'), '/pro?tool=analytics#workbench');
     assert.equal(h.calls, 1);
   } finally { h.dom.window.close(); }
 });

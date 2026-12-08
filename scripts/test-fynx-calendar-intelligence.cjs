@@ -28,7 +28,7 @@ async function harness(query, rows) {
   assert.equal(h.w.FynxCalendar.comparison({...event, actual: '0.4%'}), 'Above forecast by 0.1 percentage points.');
   assert.equal(h.w.FynxCalendar.comparison({...event, actual: '0.4%', unit: 'K'}), null, 'conflicting explicit units fail closed');
   assert.equal(h.w.FynxCalendar.comparison({...event, actual: '0.2–0.4%'}), null, 'range not treated as scalar');
-  assert.equal(h.w.FynxCalendar.eventURL(event), 'https://www.fynxfinanceworld.com/tools/economic-calendar.html?event=' + id);
+  assert.equal(h.w.FynxCalendar.eventURL(event), 'https://www.fynxfinanceworld.com/tools/economic-calendar?event=' + id);
   assert.equal(h.w.FynxCalendar.eventURL({...event, id: '../wrong'}), null);
   assert.equal(h.host.querySelector('.fc-detail h3').textContent, 'Following this release', 'later historical rows are not labeled upcoming from today');
   h.host.querySelector('.fc-detail-related').click();
@@ -41,7 +41,7 @@ async function harness(query, rows) {
   assert.match(h.host.querySelector('.fc-detail').textContent, /not in the current calendar/, 'ambiguous event ID rejected'); h.done();
   const stable = 'd'.repeat(64); h = await harness('?event=' + stable, [{...event, stableEventID: stable}, next]);
   assert.equal(h.host.querySelector('.fc-detail-title').textContent, event.title, 'stable native day identity opens exact website event');
-  assert.equal(h.w.FynxCalendar.eventURL({...event, stableEventID: stable}), 'https://www.fynxfinanceworld.com/tools/economic-calendar.html?event=' + stable, 'new links use stable day alias'); h.done();
+  assert.equal(h.w.FynxCalendar.eventURL({...event, stableEventID: stable}), 'https://www.fynxfinanceworld.com/tools/economic-calendar?event=' + stable, 'new links use stable day alias'); h.done();
   const collision = 'e'.repeat(64), firstID = '1'.repeat(64), secondID = '2'.repeat(64);
   const spoke = {id: firstID, stableEventID: collision, title: 'ECB President Lagarde Speaks', currency: 'EUR', impact: 'high', time: new Date(now + 3600000).toISOString()};
   const later = {...spoke, id: secondID, time: new Date(now + 3 * 3600000).toISOString()};

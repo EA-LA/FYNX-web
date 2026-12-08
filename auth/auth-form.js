@@ -66,11 +66,11 @@
       let timer;
       const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject({code: "auth/network-request-failed"}), 15000); });
       sdkPromise = Promise.race([Promise.all([
-      import('./firebase.js'),
+      import('./firebase.js?v=20261206-clean-urls-1'),
       import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js'),
-      import('../assets/js/mfa.js?v=20260930-errors'),
-      import('../assets/js/route-utils.js?v=20261124-routing'),
-      import('../assets/js/account-security.js?v=20261203-security-1')
+      import('../assets/js/mfa.js?v=20261206-clean-urls-1'),
+      import('../assets/js/route-utils.js?v=20261206-clean-urls-1'),
+      import('../assets/js/account-security.js?v=20261206-clean-urls-1')
     ]).then(async ([config, api, mfa, routes, security]) => {
       await config.authPersistenceReady;
       return { auth: config.auth, api, withMfa: mfa.withMfa, safeReturnTo: routes.safeReturnTo, security };
@@ -84,7 +84,7 @@
     report('Sign-in couldn’t load. Check your connection, then try again or reload this page.');
   });
   const returnTo = new URLSearchParams(location.search).get('returnTo');
-  document.querySelectorAll('a[href="./login.html"], a[href="./signup.html"], a[href="./forgot.html"]').forEach(link => {
+  document.querySelectorAll('a[href="./login"], a[href="./signup"], a[href="./forgot"]').forEach(link => {
     if (returnTo) { const url = new URL(link.href); url.searchParams.set('returnTo', returnTo); link.href = url; }
   });
   async function run(button, operation) {
@@ -131,7 +131,7 @@
     if (signup && password !== form.elements.confirm.value) { report('Your passwords don’t match. Please re-enter them.'); form.elements.confirm.focus(); return; }
     run(form.querySelector('[type=submit]'), async sdk => {
       if (reset) {
-        try { await sdk.api.sendPasswordResetEmail(sdk.auth, email, { url: 'https://www.fynxfinanceworld.com/auth/login.html' }); }
+        try { await sdk.api.sendPasswordResetEmail(sdk.auth, email, { url: 'https://www.fynxfinanceworld.com/auth/login' }); }
         catch (error) { if (error.code !== 'auth/user-not-found') throw error; }
         report('If an account exists for this email, you’ll receive a reset link. Check your inbox and spam folder.', true);
         return;
@@ -144,7 +144,7 @@
         catch { report('Your account was created. You can finish setting your name in Profile.', true); }
         // Same verification email the Terminal sign-up sends; failure to send never blocks the new account.
         // The verify page explains the next step; it re-sends if this first email fails.
-        try { if (sdk.security?.sendVerification) await sdk.security.sendVerification(sdk.api, credential.user, location.origin + sdk.security.verifyUrl(sdk.safeReturnTo(returnTo))); else if (sdk.api.sendEmailVerification) await sdk.api.sendEmailVerification(credential.user, {url: location.origin + '/auth/verify.html'}); } catch {}
+        try { if (sdk.security?.sendVerification) await sdk.security.sendVerification(sdk.api, credential.user, location.origin + sdk.security.verifyUrl(sdk.safeReturnTo(returnTo))); else if (sdk.api.sendEmailVerification) await sdk.api.sendEmailVerification(credential.user, {url: location.origin + '/auth/verify'}); } catch {}
       } else await sdk.withMfa(() => sdk.api.signInWithEmailAndPassword(sdk.auth, email, password));
       enter(sdk);
     });
@@ -172,9 +172,9 @@
     if (target) { requestAnimationFrame(() => target.focus()); report(`Choose “Continue with ${name}” to finish signing in.`, true); }
   }
   document.getElementById('loginApp')?.addEventListener('click', () => {
-    const destination = new URL('../app-return.html', location.href);
+    const destination = new URL('../app-return', location.href);
     if (returnTo) destination.searchParams.set('returnTo', returnTo);
-    const open = new URL('../open-app.html', location.href); open.searchParams.set('returnTo', destination.href); location.assign(open);
+    const open = new URL('../open-app', location.href); open.searchParams.set('returnTo', destination.href); location.assign(open);
   });
   for (const input of form.querySelectorAll('input[type=password]')) {
     const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'password-toggle';

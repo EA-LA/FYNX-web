@@ -1,4 +1,4 @@
-import {auth,app} from '../../auth/firebase.js';
+import {auth,app} from '../../auth/firebase.js?v=20261206-clean-urls-1';
 import {onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
 import {getFirestore,collection,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
 const status=document.getElementById('homeStatsStatus');

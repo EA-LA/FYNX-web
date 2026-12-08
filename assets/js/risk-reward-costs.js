@@ -12,6 +12,8 @@
   const results = byId('riskRewardCostResults');
   const expectancyRow = byId('netCostExpectancyRow');
   const expectancy = byId('netCostExpectancy');
+  const priceGoalRow = byId('netCostTargetRow');
+  const priceGoal = byId('netCostTarget');
   const winRateField = byId('winRate');
   const canShowExpectancy = Boolean(expectancyRow && expectancy && winRateField);
   const metrics = ['netStopLoss', 'netTargetResult', 'netCostRatio', 'netCostBreakEven'].map(byId);
@@ -31,7 +33,31 @@
       expectancyRow.hidden = true;
       expectancy.textContent = '';
     }
+    clearPriceGoal();
     status.textContent = message;
+  }
+
+  function clearPriceGoal() {
+    if (!priceGoalRow || !priceGoal) return;
+    priceGoalRow.hidden = true;
+    priceGoal.textContent = '';
+  }
+
+  function showPriceGoal(entry, long, grossLoss, cost, probability) {
+    if (!priceGoalRow || !priceGoal) return;
+    // Solve p × reward − (1 − p) × loss − cost = 0. Round outward so
+    // the displayed price doesn't fall short on the calculator's grid.
+    const reward = grossLoss.times(new Decimal(1).minus(probability)).plus(cost).div(probability);
+    const target = (long ? entry.plus(reward) : entry.minus(reward))
+      .toDecimalPlaces(12, long ? Decimal.ROUND_CEIL : Decimal.ROUND_FLOOR);
+    priceGoalRow.hidden = false;
+    if (!target.gt(0) || target.gt(maximum)) {
+      priceGoal.textContent = 'No qualifying ' + (long ? 'long' : 'short') +
+        ' target within the supported positive price range.';
+      return;
+    }
+    priceGoal.textContent = amount(target) + (long ? ' or higher' : ' or lower') +
+      ' at this win rate, stop and cost. Assumes the win rate stays fixed as the target changes.';
   }
 
   function percentage(value) {
@@ -48,7 +74,8 @@
     return value.toFixed(Math.max(2, value.decimalPlaces()));
   }
 
-  function showExpectancy(grossLoss, grossReward, cost) {
+  function showExpectancy(entry, long, grossLoss, grossReward, cost) {
+    clearPriceGoal();
     if (!canShowExpectancy) return;
     const raw = winRateField.value.trim();
     expectancyRow.hidden = !raw;
@@ -62,6 +89,7 @@
       return;
     }
     const probability = winRate.div(100);
+    showPriceGoal(entry, long, grossLoss, cost, probability);
     const before = grossReward.times(probability).minus(grossLoss.times(new Decimal(1).minus(probability)));
     const after = before.minus(cost);
     const signed = value => (value.gt(0) ? '+' : '') + amount(value);
@@ -96,7 +124,7 @@
     metrics[3].textContent = netReward.lt(0)
       ? `${grossRate} before → Not possible after costs`
       : `${grossRate} before → ${percentage(netLoss.times(100).div(totalRange))} after`;
-    showExpectancy(grossLoss, grossReward, cost);
+    showExpectancy(entry, target.gt(entry), grossLoss, grossReward, cost);
     status.textContent = netReward.lt(0) ? 'Even the target would produce a loss after costs.'
       : netReward.isZero() ? 'The target only covers costs. You would need a 100% win rate to break even in this model.'
         : 'After-cost comparison for the current inputs.';

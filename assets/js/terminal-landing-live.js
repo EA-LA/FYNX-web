@@ -37,11 +37,11 @@
     // its independent preview of the first story.
     renderHeadlines(allItems.slice(0,9));
     const photo=window.FYNXNewsroomMedia?.createFigure(activeEdition==='uk'?'finance':activeEdition==='us'?'markets':'world',{story:allItems[0]});if(photo)target.append(photo);
-    if(!items.length){target.append(node('p','The FYNX Newsroom follows named publishers and official sources for the '+label(activeEdition)+' edition.','fw-live-status'));const a=node('a','Explore the News desk →');a.href='/news.html';target.append(a);}
+    if(!items.length){target.append(node('p','The FYNX Newsroom follows named publishers and official sources for the '+label(activeEdition)+' edition.','fw-live-status'));const a=node('a','Explore the News desk →');a.href='/news';target.append(a);}
     for(const item of items){
       const article=node('article',undefined,'fw-live-story'), a=node('a',item.title), title=node('h4'), time=node('time',date(item.publishedAt));
       article.dataset.articleId=item.articleId||item.id||'';
-      a.href=window.FYNXNewsReaderData?.href(item)||'/news/article.html';title.append(a);time.dateTime=item.publishedAt;
+      a.href=window.FYNXNewsReaderData?.href(item)||'/news/article';title.append(a);time.dateTime=item.publishedAt;
       article.append(node('span',item.source+(item.kind==='official-release'?' · Official release':''),'fw-live-source'),title,time);
       if(item.stale || item.status==='cached')article.append(node('span',' · Saved coverage','fw-live-source'));
       target.append(article);
@@ -55,7 +55,7 @@
     const articles=items.map(item=>{
       const article=node('article',undefined,'fw-headline'),title=node('h3'),link=node('a',item.title),time=node('time',date(item.publishedAt));
       article.dataset.articleId=item.articleId||item.id||'';
-      link.href=window.FYNXNewsReaderData?.href(item)||'/news/article.html';title.append(link);time.dateTime=item.publishedAt;
+      link.href=window.FYNXNewsReaderData?.href(item)||'/news/article';title.append(link);time.dateTime=item.publishedAt;
       const pic=window.FYNXNewsroomMedia?.cardImage?.(item);if(pic){const link2=node('a');link2.href=link.href;link2.tabIndex=-1;link2.setAttribute('aria-hidden','true');link2.className='fw-headline-pic';link2.append(pic);article.append(link2);}
       const credit=window.FYNXNewsroomMedia?.attribution?.(item);if(credit)article.append(credit);
       article.append(node('p',item.source,'fw-headline-source'),title,time);

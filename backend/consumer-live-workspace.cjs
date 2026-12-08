@@ -192,7 +192,19 @@ async function handler(data,ctx){
  if(data?.action==='list'){
   // Keep older saved records discoverable after a downgrade without disclosing out-of-tier inputs/results.
   const snap=await saved.orderBy('createdAt','desc').get();
-  return {items:snap.docs.map(d=>{const item=d.data();return plan.products.includes(item.product)?{id:d.id,...item}:{id:d.id,name:item.name,product:item.product,createdAt:item.createdAt,locked:true};}),limit:plan.saved};
+  return {items:snap.docs.map(d=>{
+   const item=d.data();
+   if(!plan.products.includes(item.product))return {id:d.id,name:item.name,product:item.product,createdAt:item.createdAt,locked:true};
+   const record={id:d.id,...item};
+   // The Trade Review scorer counts literal true only, while HTML checkboxes coerce truthy values.
+   // Reopen old or new saved notes with the same flags used by the scorer, without rewriting storage.
+   if(item.product==='review'&&item.input&&typeof item.input==='object'&&!Array.isArray(item.input)){
+    const input={...item.input};
+    for(const key of ['plan','risk','event','execution','review'])if(Object.hasOwn(input,key))input[key]=input[key]===true;
+    record.input=input;
+   }
+   return record;
+  }),limit:plan.saved};
  }
  if(data?.action==='delete'){if(typeof data.id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(data.id))fail('invalid-argument','Invalid saved item.');await admin.firestore().runTransaction(async tx=>{const item=saved.doc(data.id),snap=await tx.get(item),counter=(await tx.get(ref)).data()?.savedCount||0;if(snap.exists){tx.delete(item);tx.set(ref,{savedCount:Math.max(0,counter-1)},{merge:true});}});return {deleted:true};}
  const product=data?.product;if(!plan.products.includes(product))fail('permission-denied','This tool requires a higher plan.');

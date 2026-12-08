@@ -18,7 +18,7 @@ async function load(options={}){
    return {data:{url:options.destination||'https://checkout.stripe.com/c/pay/qa'}};
   };}}
  };
- const context={document:dom.window.document,window:dom.window,location,history:{replaceState:(_,__,url)=>{location.href=String(url);}},sessionStorage:dom.window.sessionStorage,URL,URLSearchParams,Blob,console,setTimeout:fn=>{queueMicrotask(fn);return 1;},matchMedia:()=>({matches:true}),loadModule:path=>Promise.resolve(modules[path])};
+ const context={document:dom.window.document,window:dom.window,location,history:{replaceState:(_,__,url)=>{location.href=String(url);}},sessionStorage:dom.window.sessionStorage,URL,URLSearchParams,Blob,console,setTimeout:fn=>{queueMicrotask(fn);return 1;},matchMedia:()=>({matches:true}),loadModule:path=>Promise.resolve(modules[path.split(/[?#]/)[0]])};
  vm.runInNewContext(fs.readFileSync('assets/js/pro-catalog.js','utf8'),context);
  const source=fs.readFileSync('assets/js/pro-workspace.js','utf8').replace(/\bimport\(/g,'loadModule(');
  await vm.runInNewContext('(async()=>{'+source+'})()',context);await ready;
@@ -35,13 +35,16 @@ test('untrusted payment redirect is rejected',async()=>{const h=await load({user
 test('late membership response cannot repopulate an account after sign-out',async()=>{let deferred=false,resolveStatus;const h=await load({user:true,tier:'plus',billing:true,handler:data=>{if(deferred&&data.action==='status')return new Promise(resolve=>{resolveStatus=resolve;});}});deferred=true;const pending=h.changeUser({uid:'other'});await Promise.resolve();await h.changeUser(null);resolveStatus({tier:'pro',hasBillingAccount:true,plans:PLANS});await pending;assert.equal(h.document.getElementById('membershipTitle').textContent,'Free to explore');assert.equal(h.document.getElementById('manageBilling').hidden,true);assert.doesNotMatch(h.document.getElementById('savedItems').textContent,/saved$/);h.close();});
 
 
-test('checkout workspace offers an account-bound return to a news research draft',async()=>{
- const draft={article:{title:'Research'},notes:'Private note',ownerUid:null,claimOnSignIn:true,createdAt:Date.now(),returnPath:'/news.html'};
+test('checkout workspace offers an account-bound return to legacy and clean news research drafts',async()=>{
+ for(const returnPath of ['/news.html','/news','/news/news.html','/news/news','/market-analysis.html','/market-analysis']){
+ const draft={article:{title:'Research'},notes:'Private note',ownerUid:null,claimOnSignIn:true,createdAt:Date.now(),returnPath};
  const h=await load({user:true,query:'?tool=watchlist&from=news',newsDraft:draft});
  assert.match(h.document.getElementById('newsDraftReturn').textContent,/Return to your research note/);
- assert.match(h.document.querySelector('#newsDraftReturn a').href,/news.html\?resumeResearch=1$/);
+ assert.equal(new URL(h.document.querySelector('#newsDraftReturn a').href).pathname,returnPath.replace(/\.html$/, ''));
+ assert.equal(new URL(h.document.querySelector('#newsDraftReturn a').href).search,'?resumeResearch=1');
  assert.doesNotMatch(h.document.body.textContent,/Private note/);
  await h.changeUser({uid:'other'});assert.equal(h.document.getElementById('newsDraftReturn'),null);h.close();
+ }
 });
 test('expired and cross-account drafts never appear in the payment workspace',async()=>{
  for(const draft of [{ownerUid:'other',createdAt:Date.now(),returnPath:'/news.html'},{ownerUid:'owner',createdAt:Date.now()-8000000,returnPath:'/news.html'},{ownerUid:'owner',createdAt:Date.now(),returnPath:'https://evil.invalid'}]){
@@ -840,7 +843,7 @@ test('Professional compares fresh runs against a page-only baseline and can repl
   edit('riskPct',2);assert.equal(panel(),null);
   await submit();
   const rows=[...panel().querySelectorAll('tbody tr')].map(tr=>[...tr.children].map(td=>td.textContent));
-  assert.equal(rows.length,3);
+  assert.equal(rows.length,5);
   assert.equal(panel().querySelector('.table-wrap').tabIndex,0);
   assert.match(rows[0][0],/Median ending equity/);
   assert.match(rows[0][3],/^\+5,201/);
@@ -1502,7 +1505,7 @@ test('Professional save keeps the current simulation comparison and its submitte
   assert.ok(panel(),'saving must not remove the simulation comparison');
   assert.match(panel().textContent,/1% risk\/trade/);
   assert.match(panel().textContent,/2% risk\/trade/);
-  assert.equal(panel().querySelectorAll('tbody tr').length,3);
+  assert.equal(panel().querySelectorAll('tbody tr').length,5);
   assert.match($('status').textContent,/Workspace saved/);
   assert.equal(h.calls.filter(d=>d.action==='run').length,1);
   assert.equal(h.calls.filter(d=>d.action==='save').length,1);
@@ -2306,4 +2309,66 @@ test('no active plan cannot open a Journal snapshot or run a comparison',async t
  assert.equal(h.compare,undefined);
  assert.equal(ratioRows(h.document).length,0);
  assert.deepEqual(h.calls.map(x=>x.action),['status']);
+});
+
+test('paid watchlist comparison copies only the selected symbol group, without private metadata or calls',async()=>{
+ const record=(id,symbols)=>({id,name:'Private '+id,product:'watchlist',result:{symbols,notes:'private notes'}});
+ const items=[record('first',['USDJPY','SPY',' spy ','AAPL']),record('second',['SPY','MSFT','EURUSD']),record('same',['AAPL','SPY','USDJPY'])];
+ const h=await load({user:true,tier:'starter',handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const doc=h.document,w=doc.defaultView,writes=[];
+  Object.defineProperty(w.navigator,'clipboard',{configurable:true,value:{writeText:async value=>{writes.push(value);}}});
+  const panel=doc.querySelector('.saved-watchlist-compare'),[first,second]=panel.querySelectorAll('select');
+  const change=(e,value)=>{e.value=value;e.dispatchEvent(new w.Event('change'));};
+  change(first,'first');change(second,'second');
+  const group=panel.querySelectorAll('select')[2],copy=panel.querySelector('button'),before=h.calls.length;
+  assert.ok(group);
+  for(const [i,label] of [[3,'symbols only in second watchlist'],[2,'symbols only in first watchlist'],[1,'shared symbols'],[0,'combined symbols']]){
+   change(group,String(i));assert.equal(copy.textContent,'Copy '+label);await copy.onclick();
+  }
+  assert.deepEqual(writes,['EURUSD, MSFT','AAPL, USDJPY','SPY','AAPL, EURUSD, MSFT, SPY, USDJPY']);
+  change(second,'same');
+  const equal=panel.querySelectorAll('select')[2];
+  assert.equal(equal.options[2].disabled,true);assert.equal(equal.options[3].disabled,true);
+  assert.equal(h.calls.length,before);
+ }finally{h.close();}
+});
+
+test('switching the copy group clears its fallback and suppresses late clipboard rejection',async()=>{
+ const items=[{id:'a',name:'First',product:'watchlist',result:{symbols:['AAPL','SPY']}},{id:'b',name:'Second',product:'watchlist',result:{symbols:['SPY','MSFT']}}];
+ const h=await load({user:true,tier:'starter',handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const doc=h.document,w=doc.defaultView;let reject;
+  Object.defineProperty(w.navigator,'clipboard',{configurable:true,value:{writeText:()=>new Promise((_,r)=>{reject=r;})}});
+  const panel=doc.querySelector('.saved-watchlist-compare'),[first,second]=panel.querySelectorAll('select');
+  const change=(e,value)=>{e.value=value;e.dispatchEvent(new w.Event('change'));};
+  change(first,'a');change(second,'b');
+  const group=panel.querySelectorAll('select')[2],copy=panel.querySelector('button'),field=panel.querySelector('textarea');
+  change(group,'3');const old=copy.onclick();change(group,'1');reject(Error('denied'));await old;
+  assert.equal(field.closest('label').hidden,true);
+  const current=copy.onclick();reject(Error('denied'));await current;
+  assert.equal(field.closest('label').hidden,false);assert.equal(field.value,'SPY');
+  change(group,'2');assert.equal(field.value,'');assert.equal(field.closest('label').hidden,true);
+ }finally{h.close();}
+});
+
+
+test('Professional simulation compares lower and upper ending balances without inventing missing percentiles',async()=>{
+ let result={endingEquityMedian:10000,drawdownP90:15,lossFrequency:40,endingEquityP10:0,endingEquityP90:Infinity};
+ const h=await load({user:true,tier:'pro',query:'?tool=simulation',handler:d=>d.action==='run'?{result}:undefined});
+ try{
+  const doc=h.document;
+  const submit=async()=>{doc.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));};
+  await submit();doc.querySelector('.simulation-compare button').click();
+  result={...result,endingEquityP10:3500,endingEquityP90:24000};
+  const inputsBefore=h.calls.length;
+  await submit();
+  const rows=[...doc.querySelectorAll('.simulation-compare tbody tr')].map(row=>[...row.cells].map(cell=>cell.textContent));
+  assert.deepEqual(rows.slice(3),[
+   ['Lower ending equity (P10, account currency)','0','3,500','+3,500'],
+   ['Upper ending equity (P90, account currency)','—','24,000','—']
+  ]);
+  assert.match(doc.querySelector('.simulation-compare').textContent,/middle 80% of simulated ending balances/);
+  assert.deepEqual(h.calls.slice(inputsBefore).map(call=>call.action),['run']);
+ }finally{h.close();}
 });

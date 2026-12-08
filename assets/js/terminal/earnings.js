@@ -64,13 +64,25 @@
   // Place each release on its reaction day and measure abnormal returns against the S&P 500.
   function study(d, B, SPY) {
     const spy = new Map(SPY.day.map((x, i) => [x, i])), N = B.c.length;
-    const ar = i => { const j = spy.get(B.day[i]); return i > 0 && j > 0 ? Math.log(B.c[i] / B.c[i - 1]) - Math.log(SPY.c[j] / SPY.c[j - 1]) : NaN; };
+    const ar = i => {
+      const j = spy.get(B.day[i]);
+      if (i < 1 || i >= N || !(j > 0) || B.day[i - 1] !== SPY.day[j - 1]) return NaN;
+      const [stockStart, stockEnd, benchStart, benchEnd] = [B.c[i - 1], B.c[i], SPY.c[j - 1], SPY.c[j]];
+      if (![stockStart, stockEnd, benchStart, benchEnd].every(p => finite(p) && p > 0)) return NaN;
+      return Math.log(stockEnd / stockStart) - Math.log(benchEnd / benchStart);
+    };
     const rows = [];
     for (const r of d.releases || []) {
       let i0 = B.day.findIndex(x => r.session === 'after close' ? x > r.filed : x >= r.filed);
       if (i0 < 22) continue;
       const sum = (a, b) => { let s = 0; for (let k = a; k <= b; k++) { const v = ar(k); if (!finite(v)) return NaN; s += v; } return s; };
-      const path = []; let c = 0; for (let t = -5; t <= 10; t++) { const k = i0 + t; if (k >= N || k < 1) { path.push(NaN); continue; } const v = ar(k); c += finite(v) ? v : 0; path.push(c); }
+      const path = []; let c = 0;
+      for (let t = -5; t <= 10; t++) {
+        const v = ar(i0 + t);
+        // A later close cannot fill the missing part of a cumulative path.
+        c = finite(v) ? c + v : NaN;
+        path.push(c);
+      }
       const vAvg = B.v ? mean(B.v.slice(i0 - 21, i0 - 1)) : NaN;
       const sp = (d.surprises || []).find(s => Math.abs(Date.parse(s.date) - Date.parse(r.filed)) <= 4 * 86400000);
       rows.push({...r, i0, day: B.day[i0], raw: Math.log(B.c[i0] / B.c[i0 - 1]), react: ar(i0), car3: i0 + 1 < N ? sum(i0 - 1, i0 + 1) : NaN, drift: i0 + 10 < N ? sum(i0 + 1, i0 + 10) : NaN, volx: vAvg > 0 ? B.v[i0] / vAvg : NaN, path, surprise: sp || null});
@@ -95,6 +107,18 @@
       return {n, median: !n ? null : n % 2 ? values[mid] : values[mid - 1] / 2 + values[mid] / 2};
     };
     return {reaction: summarize('react'), later: summarize('drift')};
+  }
+  function releaseFollowThrough(rows) {
+    const bins = ['above', 'flat', 'below'];
+    const split = Object.fromEntries(bins.map(key => [key, {above: 0, flat: 0, below: 0}]));
+    const side = value => Math.abs(value) <= 1e-12 ? 'flat' : value > 0 ? 'above' : 'below';
+    let paired = 0;
+    for (const row of rows) {
+      if (!finite(row?.react) || !finite(row?.drift)) continue;
+      split[side(row.react)][side(row.drift)]++;
+      paired++;
+    }
+    return {paired, split};
   }
   function upcomingEvents() {
     // The snapshot can retain the last successful calendar. Use the same UTC day boundary as the desk calendar.
@@ -187,7 +211,7 @@
     out.append(v);
     const two = el('div', 'fx-qr-two'); out.append(two);
     const ec = chartBox(260), bc = chartBox(260);
-    two.append(card('EVENT STUDY · AVERAGE RETURN VS THE S&P 500 FROM 5 DAYS BEFORE TO 10 AFTER', ec, note('Day 0 is the first session after the release (the next day for after-close reports); the shaded band is days −1 to +1. Green: upbeat releases; red: neutral or cautious ones, when both groups exist.')), card('REACTION-DAY RETURN VS THE S&P 500 · GREEN BEAT / RED MISS / GRAY IN LINE (TONE WHEN RESULT UNAVAILABLE)', bc));
+    two.append(card('EVENT STUDY · AVERAGE RETURN VS THE S&P 500 FROM 5 DAYS BEFORE TO 10 AFTER', ec, note('Day 0 is the first session after the release (the next day for after-close reports); the shaded band is days −1 to +1. Green: upbeat releases; red: neutral or cautious ones, when both groups exist. Each point averages only releases with matching stock and benchmark closes for the full window through that day.')), card('REACTION-DAY RETURN VS THE S&P 500 · GREEN BEAT / RED MISS / GRAY IN LINE (TONE WHEN RESULT UNAVAILABLE)', bc));
     const controls = el('label', '', 'Filter by EPS surprise ');
     const filter = el('select'); filter.style.cssText = 'max-width:100%;min-height:44px;background:var(--p2,#171c1a);color:var(--tx,#fff);border:1px solid var(--ln2,#34443d);padding:4px';
     for (const [key, label] of OUTCOMES) {
@@ -198,6 +222,11 @@
     const cohort = el('section'); cohort.setAttribute('aria-label', 'Filtered release reaction');
     const reaction = note(''), later = note('');
     cohort.append(el('strong', '', 'Median return vs the S&P 500 for these releases'), reaction, later);
+    const follow = el('section'); follow.setAttribute('aria-label', 'Release follow-through');
+    const followStatus = note(''); followStatus.setAttribute('role', 'status');
+    const followRows = el('ul'); followRows.style.cssText = 'padding-inline-start:1.25em;overflow-wrap:anywhere';
+    follow.append(el('strong', '', 'Did the reaction carry into the next 10 sessions?'), followStatus, followRows,
+      note('Compared with the S&P 500 in both periods. The next 10 sessions exclude the reaction day. Historical counts only, not a prediction.'));
     const tw = el('div'); tw.style.cssText = 'overflow:auto;max-height:360px';
     const t = el('table', 'fx-ql-tbl'), hr = el('tr'), body = el('tbody');
     t.style.whiteSpace = 'nowrap';
@@ -206,12 +235,21 @@
     t.append(thead, body); tw.append(t);
     const refreshHistory = () => {
       const rows = S.rows.filter(r => filter.value === 'all' || outcome(r) === filter.value).reverse();
-      tw.hidden = cohort.hidden = !rows.length;
+      tw.hidden = cohort.hidden = follow.hidden = !rows.length;
       const summary = releaseReactionSummary(rows), count = rows.length;
       const describe = ({n, median}) => (median === null ? 'unavailable' : 'median ' + (median === 0 ? pct(median, 2) : spct(median, 2))) +
         ` · ${n} of ${count} ${count === 1 ? 'release' : 'releases'}`;
       reaction.textContent = 'Reaction day: ' + describe(summary.reaction);
       later.textContent = 'Next 10 sessions: ' + describe(summary.later);
+      const {paired, split} = releaseFollowThrough(rows);
+      followStatus.textContent = paired ? `${paired} of ${count} ${count === 1 ? 'release has' : 'releases have'} both return measurements.` :
+        'No releases have both return measurements.';
+      followRows.replaceChildren();
+      for (const [key, label] of [['above', 'Above benchmark on reaction day'], ['flat', 'Matched benchmark on reaction day'], ['below', 'Below benchmark on reaction day']]) {
+        const {above, flat, below} = split[key];
+        if (above + flat + below) followRows.append(el('li', '', `${label}: ${above} above, ${flat} matched, ${below} below over the next 10 sessions.`));
+      }
+      followRows.hidden = !paired;
       status.textContent = rows.length ? `Showing ${rows.length} of ${S.rows.length} releases. Charts and summary still use all releases.` :
         S.rows.length ? 'No releases match this filter. Charts and summary still use all releases.' : 'No releases are available for this company.';
       body.replaceChildren();
@@ -229,17 +267,18 @@
     };
     filter.addEventListener('change', refreshHistory);
     refreshHistory();
-    out.append(card('RELEASE HISTORY (SEC 8-K ITEM 2.02) · RETURNS ARE ABNORMAL: STOCK MINUS S&P 500', controls, status, cohort, tw));
+    out.append(card('RELEASE HISTORY (SEC 8-K ITEM 2.02) · RETURNS ARE ABNORMAL: STOCK MINUS S&P 500', controls, status, cohort, follow, tw));
     out.append(card('HOW IT WORKS', ...[`Releases: every 8-K reporting Item 2.02 (results of operations) in the last two years from SEC EDGAR, with the SEC acceptance time, so after-close reports are measured on the next session. Tone: the Exhibit 99.1 press release is read on the server and only word counts are kept: (positive − negative) ÷ (positive + negative) using FYNX finance word lists with negation handling, plus whether the outlook was raised, lowered, maintained or given. FinBERT-style language models need a GPU server; word lists are transparent and fast.`, 'EPS: three-month diluted EPS from the company’s XBRL filings, matched to the release, with the same quarter a year earlier. Consensus and surprises come from Nasdaq when available. Implied move: the at-the-money straddle for the first expiry after the report, divided by the price (Cboe delayed), with the ordinary days before expiry taken out using the last expiry before the report (or the stock’s volatility on non-earnings days), so what is left is the move priced for the report itself. Average past move: the absolute reaction-day return.', `Event study: abnormal return = stock log return − S&P 500 log return, cumulated from 5 days before to 10 after. With ${S.rows.length} events, averages are noisy. ${r.d.source}. Not advice.`].map(note)));
     requestAnimationFrame(() => {
       const xs = Array.from({length: 16}, (_, i) => (i - 5 > 0 ? '+' : '') + (i - 5)), series = [{v: S.avgPath, color: AMBER, width: 2.2, name: 'All releases'}];
       if (S.pathPos && S.pathNeg) series.push({v: S.pathPos, color: GREEN, width: 1.4, name: 'Upbeat tone'}, {v: S.pathNeg, color: RED, width: 1.4, name: 'Neutral or cautious'});
-      lineChart(ec, {series, xs, yfmt: x => spct(x, 1), hline: [{v: 0, color: '#3a4641'}], shade: [{from: 4, to: 6, color: 'rgba(255,176,0,.08)'}], aria: 'Average abnormal return around earnings'});
+      if (S.avgPath.some(finite)) lineChart(ec, {series, xs, yfmt: x => spct(x, 1), hline: [{v: 0, color: '#3a4641'}], shade: [{from: 4, to: 6, color: 'rgba(255,176,0,.08)'}], aria: 'Average abnormal return around earnings'});
+      else ec.replaceChildren(note('Not enough matching stock and benchmark closes to chart a cumulative return.'));
       barsChart(bc, S.rows);
     });
   }
   T.PANELS.earnprev = ['EARNINGS', 'Earnings preview', 'earnprev']; T.PANEL_DESC.earnprev = 'Release tone, EPS, beats, implied move, event study'; T.LINK_LABEL.earnprev = 'Full'; T.RENDER.earnprev = renderPanel;
   if (PG) { for (const name of ['earnprev', 'earnings-preview', 'eventstudy']) { T.premium?.(name, 'ai', 'Earnings preview', ['earnings']); PG.add(name, 'Earnings preview', renderPage); } T.PAGE_NAMES.push('EARNPREV', 'EVENTSTUDY'); }
   const grp = T.EXTRA_GROUPS.find(g => g[0] === 'AI lab'); if (grp) grp[1].push('earnprev'); else T.EXTRA_GROUPS.push(['AI lab', ['earnprev']]);
-  T.Earnings = {study, upcoming, impliedMove, spearman, releaseReactionSummary};
+  T.Earnings = {study, upcoming, impliedMove, spearman, releaseReactionSummary, releaseFollowThrough};
 });

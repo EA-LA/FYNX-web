@@ -20,7 +20,9 @@
  const [yearSection,yearMetric,yearChoice,yearStatus,yearTable,yearCaption,yearRows]=kind==='indicators'
   ? ['macroYearCompare','macroCompareMetric','macroCompareYear','macroCompareStatus','macroCompareTable','macroCompareCaption','macroCompareRows'].map(id=>document.getElementById(id)) : [];
  const compareYears=Boolean(yearSection&&yearMetric&&yearChoice&&yearStatus&&yearTable&&yearCaption&&yearRows);
- let comparable=[],yearLost=false;
+ const yearDownload=compareYears?document.getElementById('macroCompareDownload'):null;
+ const yearDownloadStatus=yearDownload?document.getElementById('macroCompareDownloadStatus'):null;
+ let comparable=[],yearLost=false,exportYear=null;
  const option=(value,name)=>{const node=el('option',name);node.value=value;return node;};
  // Both public indicator views must choose the same latest observation.
  function latestIndicator(country,code){
@@ -46,6 +48,9 @@
   const matches=selected?comparable.filter(row=>row.year===selected)
    .sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name)):[];
   const suffix=refreshFailed||dataset.cacheStatus==='stale'?' Refresh unavailable; showing previously retrieved observations.':'';
+  exportYear=matches.length?{matches,metric:yearMetric.value,year:selected,previouslyRetrieved:Boolean(suffix)}:null;
+  if(yearDownload)yearDownload.disabled=!exportYear;
+  if(yearDownloadStatus)yearDownloadStatus.textContent='';
   yearTable.hidden=!matches.length;yearRows.replaceChildren();
   if(!matches.length){
    yearStatus.textContent=(yearLost?'The selected year is no longer available for this indicator. Choose another available year.'
@@ -59,6 +64,28 @@
    name.scope='row';row.append(name,el('td',String(match.value)+'%'));yearRows.append(row);
   }
   yearStatus.textContent=`${matches.length} of ${economies.length} economies have a usable ${selected} observation in this snapshot. Other years and missing values are not shown.`+suffix;
+ }
+ function downloadYearComparison(){
+  if(!exportYear)return;
+  const {matches,metric,year,previouslyRetrieved}=exportYear;
+  const retrieved=typeof dataset.fetchedAt==='string'?Date.parse(dataset.fetchedAt):NaN;
+  const snapshot=Number.isFinite(retrieved)?new Date(retrieved).toISOString():'';
+  const lines=['Economy,Indicator code,Observation year,Value (%),Source,Snapshot retrieved (UTC),Snapshot status',
+   ...matches.map(({name,value})=>[name,metric,year,value,'World Bank WDI',snapshot,previouslyRetrieved?'Previously retrieved':'Latest retrieved'].join(','))];
+  // Text fields are fixed local labels or an ISO date, not supplied by the feed.
+  // Preserve signed numerical values and use the exact rows shown in the table.
+  let url,anchor;
+  try{
+   url=URL.createObjectURL(new Blob([lines.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));
+   anchor=el('a');anchor.href=url;anchor.download='fynx-indicators-'+metric.toLowerCase()+'-'+year+'.csv';
+   document.body.append(anchor);anchor.click();
+   if(yearDownloadStatus)yearDownloadStatus.textContent='Comparison CSV requested.';
+  }catch{
+   if(yearDownloadStatus)yearDownloadStatus.textContent='The browser could not start the CSV download.';
+  }finally{
+   anchor?.remove();
+   if(url)setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }
  }
  function updateComparisonYears(onRefresh){
   if(!compareYears||!dataset)return;
@@ -96,7 +123,6 @@
    rows.append(card);
   });
   if(!visible.length)rows.append(el('p','No matching economies. Clear the search to see all eight.','macro-empty'));
-  if(kind==='rates')difference();
  }
  function difference(){
   const base=economies.find(e=>e.currency===document.getElementById('baseCurrency').value),quote=economies.find(e=>e.currency===document.getElementById('quoteCurrency').value);
@@ -115,7 +141,8 @@
   try{
    const response=await fetch(`https://us-central1-fynx-c7a28.cloudfunctions.net/webMacroData?kind=${kind}`,{signal:AbortSignal.timeout(55000)});
    if(!response.ok)throw new Error('Source unavailable');
-   const data=await response.json();if(!Array.isArray(data.rows)||!data.fetchedAt)throw new Error('Invalid response');dataset=data;refreshFailed=false;render();updateComparisonYears(true);
+   const data=await response.json();if(!Array.isArray(data.rows)||!data.fetchedAt)throw new Error('Invalid response');dataset=data;refreshFailed=false;render();
+   if(kind==='rates')difference();else updateComparisonYears(true);
    status.textContent=`${data.cacheStatus==='stale'?'Refresh unavailable. Showing saved observations. ':''}Retrieved ${new Date(data.fetchedAt).toLocaleString()}. Observation dates are shown on each card.`;
    status.classList.toggle('macro-warning',data.cacheStatus==='stale');
    const details=document.getElementById('sourceDetails');details.replaceChildren(link(kind==='rates'?'Bank for International Settlements':'World Bank — World Development Indicators',kind==='rates'?'https://data.bis.org/topics/CBPOL':'https://data.worldbank.org/'));
@@ -139,6 +166,7 @@
   yearMetric.replaceChildren(...metrics.map(([code,name])=>option(code,name)));
   yearMetric.addEventListener('change',()=>{yearLost=false;updateComparisonYears(false);});
   yearChoice.addEventListener('change',()=>{yearLost=false;showYearComparison();});
+  yearDownload?.addEventListener('click',downloadYearComparison);
  }
  load();
 })();

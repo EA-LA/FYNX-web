@@ -1,21 +1,21 @@
-import { canUseApiPilot } from "./api-pilot-access.js";
-import { auth, app, authPersistenceReady } from "../../auth/firebase.js";
+import { canUseApiPilot } from "./api-pilot-access.js?v=20261206-clean-urls-1";
+import { auth, app, authPersistenceReady } from "../../auth/firebase.js?v=20261206-clean-urls-1";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 const db = getFirestore(app);
 const OWNER_EMAILS = ["owner@fynxfinanceworld.com", "admin@fynxfinanceworld.com", "ha6876122@gmail.com"];
-const PUBLIC_PATHS = new Set(["/", "/index.html", "/news.html", "/partners.html", "/risk-disclosure.html", "/affiliate-disclosure.html", "/contact.html", "/founder.html", "/about.html", "/trading-psychology.html", "/risk-management.html", "/trading-quizzes.html"]);
+const PUBLIC_PATHS = new Set(["/", "/", "/news", "/partners", "/risk-disclosure", "/affiliate-disclosure", "/contact", "/founder", "/about", "/trading-psychology", "/risk-management", "/trading-quizzes"]);
 const PUBLIC_PREFIXES = ["/learn/", "/resources/"];
-const AUTH_PATHS = new Set(["/auth/login.html", "/auth/signup.html"]);
+const AUTH_PATHS = new Set(["/auth/login", "/auth/signup"]);
 
 function normalizedPath(){
   let path = window.location.pathname || "/";
-  if (path.endsWith("/")) path += "index.html";
+  path = path.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
   return path;
 }
 function isPublicPath(path){ return PUBLIC_PATHS.has(path) || PUBLIC_PREFIXES.some((prefix)=>path.startsWith(prefix)); }
-function waitlistUrl(){ return `/waitlist.html?source=${encodeURIComponent(window.location.pathname + window.location.search)}&locked=1`; }
+function waitlistUrl(){ return `/waitlist?source=${encodeURIComponent(window.location.pathname + window.location.search)}&locked=1`; }
 export function isOwnerUser(user, claims = {}){
   const email = (user?.email || "").toLowerCase();
   return Boolean(user && (claims.admin === true || claims.owner === true || claims.role === "admin" || claims.role === "owner" || OWNER_EMAILS.includes(email)));

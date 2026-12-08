@@ -108,7 +108,7 @@ test('shared-service related reporting uses the exact internal source resolver w
  const row={articleId:'b'.repeat(64),title:'Anthropic follow-up fixture',source:'CNBC',sourceUrl:'https://www.cnbc.com/2026/11/12/anthropic-fixture.html?x=1&y=2',publishedAt:iso(-3*86400000),readerUrl:'/news/article.html?id='+('b'.repeat(64))+'&edition=uk&category=technology'};
  const h=harness(t,{load:async()=>article({related:[row]}),setup:w=>{w.FYNXNewsReaderData.href=()=>{throw Error('Exact shared sources must not use edition-based or Intelligence-map lookup');};}});await tick();
  const link=h.q('[data-reader-related] h3 a'),target=new URL(link.href);
- assert.equal(target.origin,h.w.location.origin);assert.equal(target.pathname,'/news/article.html');assert.equal(target.searchParams.get('url'),row.sourceUrl);
+ assert.equal(target.origin,h.w.location.origin);assert.equal(target.pathname,'/news/article');assert.equal(target.searchParams.get('url'),row.sourceUrl);
  assert.deepEqual([...target.searchParams.keys()],['url']);assert.equal(link.target,'');assert.equal(h.q('[data-reader-related-section]').hidden,false);
 });
 test('unsafe source URLs and expired related reporting are skipped without discarding legacy internal links',async t=>{
@@ -250,7 +250,7 @@ test('sharing keeps the verified internal route and excludes unrelated query str
  const shared=[],h=harness(t,{query:'?id='+id+'&edition=us&category=finance&tracking=private#reader-brief',setup:w=>{w.navigator.share=async data=>shared.push(data);}});await tick();
  h.q('[data-reader-share]').click();await tick();
  assert.equal(shared.length,1);assert.equal(shared[0].title,article().title);
- assert.equal(shared[0].url,'https://www.fynxfinanceworld.com/news/article.html?id='+id+'&edition=us&category=finance');
+ assert.equal(shared[0].url,'https://www.fynxfinanceworld.com/news/article?id='+id+'&edition=us&category=finance');
  assert.match(h.q('[data-reader-action-status]').textContent,/Story shared/);assert.equal(h.q('[data-reader-share]').disabled,false);
 });
 
@@ -258,7 +258,7 @@ test('share cancellation does not copy without user intent, and clipboard failur
  let copies=0;const h=harness(t,{setup:w=>{w.navigator.share=async()=>{const error=new Error('cancelled');error.name='AbortError';throw error;};w.navigator.clipboard={writeText:async()=>{copies++;throw new Error('blocked');}};}});await tick();
  h.q('[data-reader-share]').click();await tick();assert.equal(copies,0);assert.match(h.q('[data-reader-action-status]').textContent,/cancelled/);
  h.q('[data-reader-copy]').click();await tick();assert.equal(copies,1);assert.equal(h.q('[data-reader-share-fallback]').hidden,false);
- assert.equal(h.doc.activeElement,h.q('[data-reader-share-url]'));assert.match(h.q('[data-reader-share-url]').value,/news\/article\.html\?id=/);
+ assert.equal(h.doc.activeElement,h.q('[data-reader-share-url]'));assert.match(h.q('[data-reader-share-url]').value,/news\/article\?id=/);
  h.q('[data-reader-share-close]').click();assert.equal(h.q('[data-reader-share-fallback]').hidden,true);assert.equal(h.doc.activeElement,h.q('[data-reader-copy]'));
 });
 
@@ -274,7 +274,7 @@ test('only verified displayed stories enter local opening history, once per read
  await h.intervals[0].fn();await tick();assert.equal(opened.length,1);
  const rejected=[];const bad=harness(t,{load:async()=>article({id:'b'.repeat(64)}),setup:w=>{w.FYNXYourNews={markOpened:value=>rejected.push(value)};}});await tick();
  assert.equal(rejected.length,0);assert.equal(bad.q('[data-reader-share]').disabled,true);assert.equal(bad.q('[data-reader-copy]').disabled,true);
- assert.equal(h.q('.reader-your-news').getAttribute('href'),'/news/your-news.html');
+ assert.equal(h.q('.reader-your-news').getAttribute('href'),'/news/your-news');
 });
 
 test('story-specific sections require exact supporting source evidence',async t=>{
@@ -303,7 +303,7 @@ test('a changed market snapshot offers an update without replacing active readin
 
 test('resolved stories share their exact id without changing to a scoped feed lookup',async t=>{
  const shared=[],h=harness(t,{query:'?url='+encodeURIComponent(article().sourceUrl),setup:w=>{w.FYNXNewsReaderData.resolveArticle=async()=>article();w.navigator.share=async value=>shared.push(value);}});await tick();h.q('[data-reader-share]').click();await tick();
- assert.equal(shared[0].url,'https://www.fynxfinanceworld.com/news/article.html?id='+id);
+ assert.equal(shared[0].url,'https://www.fynxfinanceworld.com/news/article?id='+id);
  h.setEdition('uk');h.doc.dispatchEvent(new h.w.CustomEvent('fynx:edition-change'));assert.equal(new URL(h.w.location.href).searchParams.has('edition'),false);
 });
 test('source expiry clears an open reader and prevents expired updates from being applied',async t=>{

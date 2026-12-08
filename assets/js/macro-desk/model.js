@@ -214,7 +214,7 @@
       if (Number.isFinite(published)) lines.push('Published: ' + new Date(published).toISOString() + ' (UTC)');
     }
     if (Array.isArray(story.sources) && story.sources.length) lines.push('', 'Sources: ' + story.sources.map(clean).filter(Boolean).join('; '));
-    lines.push('', 'Data may be delayed or revised. This is a point-in-time research note, not a live alert or investment advice.', 'https://www.fynxfinanceworld.com/macro-desk.html');
+    lines.push('', 'Data may be delayed or revised. This is a point-in-time research note, not a live alert or investment advice.', 'https://www.fynxfinanceworld.com/macro-desk');
     return lines.join('\n') + '\n';
   }
 

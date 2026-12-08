@@ -45,7 +45,7 @@ test('Learning tab exposes the existing free quiz route', t => {
   page.window.eval(toggle.textContent);
   doc.getElementById('quizzes-toggle').click();
   assert.equal(doc.getElementById('quiz-content').classList.contains('active'), true);
-  assert.ok(doc.querySelector('#quiz-content a[href="trading-quizzes.html"]'));
+  assert.ok(doc.querySelector('#quiz-content a[href="trading-quizzes"]'));
 });
 
 test('practice includes only missed questions and uses fresh selection and focus', t => {

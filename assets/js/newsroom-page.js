@@ -92,7 +92,7 @@
     const title = node(kind === 'lead' ? 'h2' : 'h3');
     const link = node('a', '', item.title);
     headlineURLs.set(link, item.url);
-    link.href = window.FYNXNewsReaderData?.href(item) || '/news/article.html';
+    link.href = window.FYNXNewsReaderData?.href(item) || '/news/article';
     const arrow = node('span', 'newsroom-story-arrow', '→'); arrow.setAttribute('aria-hidden', 'true'); link.append(document.createTextNode(' '), arrow);
     title.append(link);
     const meta = node('div', 'newsroom-story-meta');
@@ -165,7 +165,11 @@
     const label = saved ? 'Saved coverage' : unavailable ? 'Sources unavailable' : partial ? 'Partly refreshed' : 'Coverage updated';
     $('[data-newsroom-status-label]').textContent = label;
     const retrieved = date(result.fetchedAt);
-    $('[data-newsroom-status]').textContent = [editionInfo(activeEdition).label + ' edition', retrieved ? 'Retrieved ' + retrieved : '', rows.length + (rows.length === 1 ? ' report' : ' reports'), saved || unavailable || partial ? plain(result.message, 400) : 'Past 24 hours · Checks every 5 minutes · Publication times shown.'].filter(Boolean).join(' · ');
+    // Canonical and fallback coverage can include older reports. Describe the
+    // actual displayed publication times, not just the preferred search window.
+    const includesOlder = rows.some(item => Date.now() - Date.parse(item.publishedAt) > 24 * 60 * 60 * 1000);
+    const freshDetail = (rows.length ? (includesOlder ? '' : 'Past 24 hours · ') : 'No matching reports returned · ') + 'Checks every 5 minutes · Publication times shown.';
+    $('[data-newsroom-status]').textContent = [editionInfo(activeEdition).label + ' edition', retrieved ? 'Retrieved ' + retrieved : '', rows.length + (rows.length === 1 ? ' report' : ' reports'), saved || unavailable || partial ? plain(result.message, 400) : freshDetail, includesOlder ? 'Includes reports published more than 24 hours ago.' : ''].filter(Boolean).join(' · ');
     app.dataset.feedState = saved ? 'cached' : unavailable ? 'unavailable' : partial ? 'partial' : 'fresh';
     if (widenNote) $('[data-newsroom-status]').textContent += ' · ' + widenNote;
   }

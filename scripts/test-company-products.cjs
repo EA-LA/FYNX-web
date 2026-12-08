@@ -202,9 +202,9 @@ test('directory search combines words across fields and keeps the featured dupli
     assert(wallet.includes('https://ea-la.github.io/FYNX-Wallet/'));
     assert.deepEqual(search('WAITLIST   wallet'), wallet);
     assert.equal(featured.hidden, true);
-    assert(search('forex flagship').includes('/terminal.html'));
+    assert(search('forex flagship').includes('/terminal'));
     assert.equal(featured.hidden, false);
-    assert(!search('open terminal').includes('/terminal.html'));
+    assert(!search('open terminal').includes('/terminal'));
     assert.equal(featured.hidden, true, 'Preview-only call to action cannot create a false result');
     assert.equal(search('zzq-unmatched').length, 0);
     assert.equal(featured.hidden, true);

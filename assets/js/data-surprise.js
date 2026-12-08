@@ -168,7 +168,11 @@
     try {
       const raw = storage && storage.getItem(STORE);
       const list = raw ? JSON.parse(raw) : [];
-      return Array.isArray(list) ? list.filter((e) => e && WORD[e.dir] && Number.isFinite(e.surprise)).slice(-MAX_LOG) : [];
+      if (!Array.isArray(list)) return [];
+      return list.filter((e) => e && typeof e.dir === 'string' && Object.prototype.hasOwnProperty.call(WORD, e.dir) && Number.isFinite(e.surprise))
+        .slice(-MAX_LOG)
+        // Invalid saved precision must not make Intl.NumberFormat throw on page load.
+        .map((e) => e.dp === undefined || (Number.isInteger(e.dp) && e.dp >= 0 && e.dp <= 4) ? e : { ...e, dp: 4 });
     } catch (e) { return []; }
   }
   function saveLog(storage, log) {

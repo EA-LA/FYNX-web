@@ -247,7 +247,7 @@
   let firstVisit = false; try { firstVisit = !localStorage.getItem(VISITED); } catch (_) {}
   (async () => {
     try {
-      const [{auth}, {onAuthStateChanged}] = await Promise.all([import('/auth/firebase.js'), import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);
+      const [{auth}, {onAuthStateChanged}] = await Promise.all([import('/auth/firebase.js?v=20261206-clean-urls-1'), import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js')]);
       await auth.authStateReady?.();
       const user = auth.currentUser || await new Promise(resolve => { const off = onAuthStateChanged(auth, u => { if (u) { off?.(); resolve(u); } }); });
       uid = user.uid; try { localStorage.setItem(VISITED, new Date().toISOString()); } catch (_) {}

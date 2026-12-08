@@ -1,5 +1,5 @@
-import { withMfa } from "../assets/js/mfa.js?v=20260930-errors";
-import { auth, authPersistenceReady } from "./firebase.js";
+import { withMfa } from "../assets/js/mfa.js?v=20261206-clean-urls-1";
+import { auth, authPersistenceReady } from "./firebase.js?v=20261206-clean-urls-1";
 import {
   GoogleAuthProvider,
   signInWithPopup,
@@ -25,5 +25,5 @@ export async function signupWithEmail(email, password) {
 }
 
 export async function resetPassword(email) {
-  return sendPasswordResetEmail(auth, email, { url: 'https://www.fynxfinanceworld.com/auth/login.html' });
+  return sendPasswordResetEmail(auth, email, { url: 'https://www.fynxfinanceworld.com/auth/login' });
 }

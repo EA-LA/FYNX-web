@@ -151,7 +151,7 @@ test('an empty response never produces estimated quotes, and source stale flags 
     await settle();
     assert.match(app.strip().querySelector('.lp-asof').textContent, /Stale/);
     assert.equal(app.strip().querySelector('.lp-tag-sub').textContent, 'Stale');
-    assert.equal(app.strip().querySelector('.lp-item').getAttribute('href'), '/terminal.html?sym=%5EGSPC');
+    assert.equal(app.strip().querySelector('.lp-item').getAttribute('href'), '/terminal?sym=%5EGSPC');
   } finally { app.close(); }
 });
 
@@ -190,7 +190,7 @@ test('quotes missing a symbol or label never create broken Terminal destinations
     await settle();
     const links = [...app.strip().querySelectorAll('.lp-item')];
     assert.equal(links.length, 2);
-    assert.ok(links.every(link => link.getAttribute('href') === '/terminal.html?sym=%5EGSPC'));
+    assert.ok(links.every(link => link.getAttribute('href') === '/terminal?sym=%5EGSPC'));
   } finally { app.close(); }
 });
 

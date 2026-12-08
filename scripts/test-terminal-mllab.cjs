@@ -48,6 +48,15 @@ let fail = 0; const ok = (c, m) => { if (!c || process.env.VERBOSE) console.log(
   ok(bins.map(b => b.n).join(',') === '1,2,1,1,2' && bins[1].observed === .5 && bins[4].observed === .5 &&
     Math.abs(bins[4].forecast - .9) < 1e-12, 'MLPRED: reliability bins handle boundaries and skip invalid forecasts/outcomes');
   ok(L.probabilityCalibration([.5], [1], [])[2].observed === null, 'MLPRED: empty holdouts do not fabricate a zero outcome');
+  const score = L.probabilityError([1, 0, .25, .9, NaN, -1, 1.1, .5], [0, 0, 1, 0, 1, 1, 0, 2], [1, 2, 3, 4, 5, 6, 7]);
+  ok(Math.abs(score - (.75 ** 2 + .9 ** 2) / 3) < 1e-12, 'MLPRED Brier: scores only valid probabilities on held-out days');
+  ok(L.probabilityError([0, 1], [0, 1], [0, 1]) === 0 && L.probabilityError([1, 0], [0, 1], [0, 1]) === 1,
+    'MLPRED Brier: retains exact zero and one at the two extremes');
+  ok(L.probabilityError([.5, .5, .5], [0, 1, 1], [0, 1, 2]) === .25, 'MLPRED Brier: a fixed 50% forecast always scores .25');
+  ok(L.probabilityError([NaN, .8], [1, null], [0, 1]) === null && L.probabilityError([.5], [1], []) === null,
+    'MLPRED Brier: all-invalid and empty samples are unavailable');
+  ok(p.res.every(m => Number.isFinite(m.probabilityError) && m.probabilityError >= 0 && m.probabilityError <= 1),
+    'MLPRED Brier: all three walk-forward model results include a valid score');
   const calls = L.directionCallCounts([1, .51, .5, 0, .5, -1, 1.1, NaN, .9], [1, 0, 1, 0, 0, 1, 0, 1, 2], [0,1,2,3,4,5,6,7,8]);
   ok(calls.upRight === 1 && calls.upWrong === 1 && calls.notUpWrong === 1 && calls.notUpRight === 2 &&
     calls.usable === 5 && calls.unavailable === 4, 'MLPRED: matches strict threshold, retains flat/lower and zero, and excludes unavailable samples');

@@ -47,7 +47,7 @@ test('public page mounts the comparison after Decimal and does not change the gr
   const doc = p.el('riskRewardCosts').ownerDocument;
   const sources = Array.from(doc.scripts, s => s.getAttribute('src') || '');
   assert.ok(sources.findIndex(src => src.includes('/decimal.js')) <
-    sources.findIndex(src => src === '/assets/js/risk-reward-costs.js?v=20261203-expectancy'));
+    sources.findIndex(src => src === '/assets/js/risk-reward-costs.js?v=20261208-target'));
   assert.equal(sources.filter(src => src.includes('risk-reward-costs.js')).length, 1);
   p.setup();
   p.el('calcBtn').click();
@@ -174,4 +174,36 @@ test('decimal comma works and older markup remains compatible with the updated s
   old.setup();old.set('winRate','30%');
   assert.equal(old.compare()[3],'25.00% before → 31.25% after');
   assert.equal(old.el('netCostExpectancy'),null);
+});
+
+test('modeled break-even target inverts the cost equation and rounds outward for either side', t => {
+  const p = open(t);
+  p.setup(); p.set('winRate','30%'); p.compare();
+  assert.match(p.el('netCostTarget').textContent, /^106[.]333333333334 or higher/);
+  const long = p.el('netCostTarget').textContent.split(' ')[0];
+  p.set('tp', long); p.compare();
+  assert.doesNotMatch(p.el('netCostExpectancy').textContent.split(' → ')[1], /^-/);
+  p.setup('100','102','94','0.50'); p.compare();
+  assert.match(p.el('netCostTarget').textContent, /^93[.]666666666666 or lower/);
+  const short = p.el('netCostTarget').textContent.split(' ')[0];
+  p.set('tp', short); p.compare();
+  assert.doesNotMatch(p.el('netCostExpectancy').textContent.split(' → ')[1], /^-/);
+  p.set('winRate','31.25'); p.compare();
+  assert.match(p.el('netCostTarget').textContent, /^94[.]00 or lower/);
+});
+test('no unsupported targets and no stale output after editing, clearing or invalidating the win rate', t => {
+  const p = open(t);
+  const checkHidden = () => {
+    assert.equal(p.el('netCostTargetRow').hidden,true);
+    assert.equal(p.el('netCostTarget').textContent,'');
+  };
+  p.setup('10','20','5','0');p.set('winRate','50');p.compare();
+  assert.match(p.el('netCostTarget').textContent,/No qualifying short/);
+  p.set('winRate','51');checkHidden();p.compare();
+  assert.match(p.el('netCostTarget').textContent,/^0[.]392156862745 or lower/);
+  p.setup('999999999999','999999999998','1000000000000','0');p.set('winRate','25');p.compare();
+  assert.match(p.el('netCostTarget').textContent,/No qualifying long/);
+  p.set('winRate','0');p.compare();checkHidden();
+  p.set('winRate','');p.compare();checkHidden();
+  p.setup();p.set('winRate','30');p.compare();p.el('clearBtn').click();checkHidden();
 });

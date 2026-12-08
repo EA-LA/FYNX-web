@@ -24,7 +24,7 @@ function harness(t, {query = 'TSLA', helper = true, hostname = 'www.fynxfinancew
   w.setTimeout = () => 1; w.clearTimeout = () => {};
   Object.defineProperty(w.document, 'hidden', {get: () => hidden, configurable: true});
   if (helper) w.FYNXNewsReaderData = {
-    href: row => '/news/article.html?' + new URLSearchParams({id: row.articleId, edition: row.edition, category: row.category, symbol: row.symbol}),
+    href: row => '/news/article?' + new URLSearchParams({id: row.articleId, edition: row.edition, category: row.category, symbol: row.symbol}),
     remember: rows => remembered.push(rows), prefetch: rows => prefetched.push(rows)
   };
   w.fetch = (url, options) => new Promise((resolve, reject) => {
@@ -50,7 +50,7 @@ test('symbol results use the reader endpoint, current publication dates and inte
   assert.equal(h.cards().length, 1);
   const card = h.cards()[0], destination = new URL(card.href);
   assert.equal(destination.origin, h.w.location.origin);
-  assert.equal(destination.pathname, '/news/article.html');
+  assert.equal(destination.pathname, '/news/article');
   assert.equal(destination.searchParams.get('id'), item().articleId);
   assert.equal(destination.searchParams.get('symbol'), 'TSLA');
   assert.equal(card.target, '');
@@ -109,7 +109,63 @@ test('misrouted provider responses do not display and content is safely rendered
 test('validated internal reader fallback works without helper and local preview uses its proxy', async t => {
   const h = harness(t, {helper:false, hostname:'127.0.0.1'});
   assert.match(h.calls[0].url, /^\/api\/market-feed\?kind=symbol/);
-  const readerUrl = '/news/article.html?id=' + item().articleId + '&edition=us&category=stocks&symbol=TSLA';
+  const readerUrl = '/news/article?id=' + item().articleId + '&edition=us&category=stocks&symbol=TSLA';
   h.calls[0].resolve([item({readerUrl}), item({articleId:'b'.repeat(64), readerUrl:'https://attacker.example'+readerUrl})]); await tick();
-  assert.equal(h.cards().length, 1); assert.equal(h.cards()[0].pathname, '/news/article.html');
+  assert.equal(h.cards().length, 1); assert.equal(h.cards()[0].pathname, '/news/article');
+});
+
+function selectWindow(h, value) {
+  const control = h.q('#publicationWindow');
+  assert.ok(control, 'a publication window control is available');
+  control.value = value;
+  control.dispatchEvent(new h.w.Event('change', {bubbles:true}));
+}
+
+test('a three-hour view is local, retains the original dates and restores all current articles', async t => {
+  const h = harness(t);
+  const cutoff = new Date(initialTime - 3 * 3600000).toISOString();
+  h.calls[0].resolve([
+    item({title:'On the cutoff', pubDate:cutoff}),
+    item({articleId:'b'.repeat(64),title:'Earlier today',pubDate:new Date(initialTime-4*3600000).toISOString()})
+  ]);
+  await tick();
+  assert.equal(h.cards().length,2);
+  selectWindow(h,'3');
+  assert.equal(h.cards().length,1);
+  assert.equal(h.cards()[0].querySelector('time').getAttribute('datetime'),cutoff);
+  assert.match(h.q('#statusLeft').textContent,/1 article.*last 3 hours.*TSLA/);
+  assert.equal(h.calls.length,1);
+  assert.equal(h.remembered.length,1);
+  assert.equal(h.prefetched.length,1);
+  h.setNow(initialTime+60000);
+  h.intervals[0].fn();
+  assert.equal(h.cards().length,0);
+  assert.match(h.q('#empty').textContent,/last 24 hours/i);
+  assert.equal(h.calls.length,1,'filter-only expiry does not start a refresh');
+  selectWindow(h,'24');
+  assert.equal(h.cards().length,2);
+  assert.equal(h.prefetched.length,1);
+});
+
+test('selection can change during loading and applies to the new result without hiding source failures', async t => {
+  const h = harness(t);
+  selectWindow(h,'3');
+  assert.match(h.q('#statusLeft').textContent,/Checking current reporting for TSLA/);
+  assert.equal(h.q('#empty').style.display,'none');
+  h.calls[0].resolve([item()]); await tick();
+  assert.equal(h.cards().length,1);
+  h.search('AAPL');
+  assert.equal(h.cards().length,0);
+  h.calls[1].resolve([item({title:'Earlier Apple report',pubDate:new Date(initialTime-4*3600000).toISOString()})]);
+  await tick();
+  assert.equal(h.cards().length,0);
+  assert.match(h.q('#statusLeft').textContent,/last 3 hours for AAPL/);
+  h.setNow(initialTime+5*60000);h.intervals[0].fn();
+  h.calls[2].reject(new Error('fixture failure'));await tick();
+  assert.match(h.q('#statusLeft').textContent,/Could not verify current reporting for AAPL/);
+  assert.equal(h.q('#errorBox').style.display,'flex');
+  selectWindow(h,'24');
+  assert.equal(h.cards().length,1);
+  assert.match(h.q('#statusRight').textContent,/Refresh unavailable/);
+  assert.equal(h.calls.length,3);
 });

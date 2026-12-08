@@ -316,3 +316,62 @@ test('a refresh does not steal focus if a reader moved to a control while it was
     assert.equal(app.doc.activeElement, outside);
   } finally { app.close(); }
 });
+
+const olderStory = (edition, hours) => ({
+  ...story(edition),
+  schemaVersion: 2,
+  publishedAt: new Date(Date.now() - hours * 3600000).toISOString()
+});
+const statusText = app => app.doc.querySelector('[data-newsroom-status]').textContent;
+test('canonical older reporting is preserved but not described as past 24 hours', async () => {
+  const app = setup(async () => fresh([olderStory('us', 36)]));
+  try {
+    await settle();
+    completed(app, 'fresh');
+    assert.match(app.lead.textContent, /Verified source headline/);
+    assert.match(statusText(app), /Includes reports published more than 24 hours ago/);
+    assert.doesNotMatch(statusText(app), /Past 24 hours/);
+  } finally { app.close(); }
+});
+test('Global fallback discloses older reporting alongside the edition note', async () => {
+  const app = setup(async (category, {edition}) => fresh(edition === 'global' ? [olderStory('global', 48)] : []));
+  try {
+    await settle();
+    completed(app, 'fresh');
+    assert.match(statusText(app), /Global edition desk/);
+    assert.match(statusText(app), /Includes reports published more than 24 hours ago/);
+    assert.doesNotMatch(statusText(app), /Past 24 hours/);
+  } finally { app.close(); }
+});
+test('saved coverage retains its age disclosure after an outage', async () => {
+  let online = true;
+  const app = setup(async () => {
+    if (!online) throw Error('offline');
+    return fresh([olderStory('us', 36)]);
+  });
+  try {
+    await settle();
+    online = false;
+    app.button.click();
+    await settle();
+    completed(app, 'cached');
+    assert.match(statusText(app), /Source refresh unavailable/);
+    assert.match(statusText(app), /Includes reports published more than 24 hours ago/);
+  } finally { app.close(); }
+});
+test('recent and empty fresh results have distinct truthful status text', async () => {
+  let hasReports = true;
+  const app = setup(async () => fresh(hasReports ? [olderStory('us', 2)] : []));
+  try {
+    await settle();
+    completed(app, 'fresh');
+    assert.match(statusText(app), /Past 24 hours/);
+    assert.doesNotMatch(statusText(app), /more than 24 hours ago/);
+    hasReports = false;
+    app.button.click();
+    await settle();
+    completed(app, 'fresh');
+    assert.match(statusText(app), /No matching reports returned/);
+    assert.doesNotMatch(statusText(app), /Past 24 hours/);
+  } finally { app.close(); }
+});

@@ -175,3 +175,27 @@ test('release numbers reject ambiguous spacing and repeated signs without changi
   }
   assert.match(D.validate({ ...base, actual: D.parseNumber('1 250') }), /actual published number/);
 });
+
+test('saved release log recovers from invalid precision without rewriting storage', () => {
+  const entries = [
+    { dir: 'stronger', surprise: 0.125, dp: 999, note: 'Keep this release' },
+    { dir: 'weaker', surprise: -0.5, dp: -1 },
+    { dir: 'inline', surprise: 0, dp: 'bad' },
+    { dir: 'stronger', surprise: 0.25, dp: 2 },
+    { dir: 'inline', surprise: 0 },
+  ];
+  const raw = JSON.stringify(entries);
+  const rows = D.loadLog({ getItem: () => raw, setItem: () => assert.fail('load must not write storage') });
+  assert.deepEqual(rows, entries.map((e, i) => i < 3 ? { ...e, dp: 4 } : e));
+  for (const e of rows) {
+    const d = e.dp || 0;
+    assert.doesNotThrow(() => Math.abs(e.surprise).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
+  }
+});
+
+test('saved release log accepts only known reading directions', () => {
+  const entries = ['constructor', '__proto__', 'toString', ['stronger'], 'stronger', 'weaker', 'inline'].map(dir => ({ dir, surprise: 1 }));
+  const rows = D.loadLog({ getItem: () => JSON.stringify(entries) });
+  assert.deepEqual(rows.map(e => e.dir), ['stronger', 'weaker', 'inline']);
+  assert.deepEqual(D.summarise(rows).counts, { stronger: 1, weaker: 1, inline: 1 });
+});

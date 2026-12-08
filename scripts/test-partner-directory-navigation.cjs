@@ -221,3 +221,27 @@ test('multiword search still requires every word, respects category and excludes
     assert.equal(app.elements.partnerResultCount.textContent, '0 platforms found');
   }
 });
+
+test('reselecting a category reveals results without adding duplicate history entries', () => {
+  const app = setup({ hash: '#funded' });
+  app.click('funded');
+  app.click('funded', 0);
+  assert.deepEqual(app.history.paths, []);
+  assert.equal(app.sections[0].scrolls.length, 2);
+  assert.equal(app.sections[0].heading.focused, true);
+  app.click('brokers');
+  app.click('brokers');
+  assert.deepEqual(app.history.paths, ['#brokers']);
+  assert.equal(app.location.hash, '#brokers');
+  assert.equal(app.sections[1].scrolls.length, 2);
+});
+
+test('reselecting a category with no matches still reveals and focuses recovery', () => {
+  const app = setup({ hash: '#funded' });
+  app.elements.partnerSearch.value = 'not listed';
+  app.elements.partnerSearch.dispatch('input');
+  app.click('funded', 0);
+  assert.deepEqual(app.history.paths, []);
+  assert.equal(app.elements.partnerEmpty.scrolls.length, 1);
+  assert.equal(app.elements.partnerEmpty.heading.focused, true);
+});
