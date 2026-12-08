@@ -374,6 +374,42 @@ function renderScenarioDelta(area,rows,historical){
   }
  };
  area.append(panel);
+ renderScenarioCost(area,[0.5,1,1.5,2].map(n=>byMultiplier.get(n)).filter(Boolean),historical,{uid,epoch,revision});
+}
+function renderScenarioCost(area,rows,historical,{uid,epoch,revision}){
+ const panel=node('details',undefined,'scenario-cost-preview');
+ panel.append(node('summary','Preview trading costs'),node('p',
+  (historical?'Based on this saved result. ':'')+'Enter one assumed round-trip cost per position unit, in your account currency (for example, 0.05). Include only costs that scale with units. This is a local estimate: it does not change the original position sizes or save your assumption.'));
+ const label=node('label','Round-trip cost per position unit','saved-tool-filter'),input=node('input');
+ input.type='text';input.inputMode='decimal';input.autocomplete='off';input.maxLength=17;label.append(input);
+ const feedback=node('p');feedback.setAttribute('aria-live','polite');
+ const results=node('div');panel.append(label,feedback,results);
+ input.oninput=()=>{
+  results.replaceChildren();
+  if(!accountIsCurrent(uid,epoch)||revision!==inputRevision||selected!=='scenarios'||!hasCurrentResult||!entitled()){panel.remove();return;}
+  const raw=input.value.trim();
+  feedback.textContent='';
+  if(!raw){input.removeAttribute('aria-invalid');return;}
+  if(!/^(?:[0-9]{1,9}(?:\.[0-9]{0,6})?|\.[0-9]{1,6})$/.test(raw)){
+   input.setAttribute('aria-invalid','true');feedback.textContent='Enter a nonnegative cost with up to six decimal places. Use a decimal point.';return;
+  }
+  input.removeAttribute('aria-invalid');
+  const rate=Number(raw),tableLabel='Scenario estimates after assumed costs',wrap=resultTableWrap(tableLabel);
+  const table=node('table'),thead=node('thead'),head=node('tr'),tbody=node('tbody');
+  for(const title of ['Requested risk','Total cost','Stop loss incl. cost','Target P/L after cost']){
+   const th=node('th',title);th.scope='col';head.append(th);
+  }
+  thead.append(head);table.append(node('caption',tableLabel),thead,tbody);
+  for(const row of rows){
+   const cost=row.units*rate,tr=node('tr'),th=node('th',row.riskMultiplier+'×');th.scope='row';tr.append(th);
+   const values=cost===0?[0,row.lossAtStop,row.profitAtTarget]:[cost,row.lossAtStop+cost,row.profitAtTarget-cost];
+   for(const value of values)tr.append(node('td',fmt(value,undefined,6)));
+   tbody.append(tr);
+  }
+  wrap.append(table);results.append(wrap);
+  if(rows.length<4)feedback.textContent='Only scenarios with complete values are shown.';
+ };
+ area.append(panel);
 }
 function renderRiskIncrement(area,result,historical){
  if(selected!=='risk'||!user||!entitled())return;
