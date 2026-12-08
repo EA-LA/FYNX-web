@@ -68,5 +68,21 @@ const bad = A.committeeInputs(null, mk(0.002), null, {status: 'rejected'});
 const malformed = A.committeeInputs(null, mk(0.002), null, {status: 'fulfilled', value: {news: {title: 'bad shape'}}});
 ok(bad.coverage[3][1] === 'Headline feed unavailable' && malformed.coverage[3][1] === 'Headline feed unavailable', 'failed and malformed headline feeds are not empty success');
 ok(A.memoText('UP', 'Up Inc', up, null, [], bad.coverage).includes('Headlines: Headline feed unavailable'), 'copy/download memo preserves evidence coverage');
+// The same filed share count and net debt are used for both scenarios.
+const filedValue = A.dcf(filed);
+const sameValue = A.customDcfBridge(filedValue, filedValue, filed.shares);
+ok(sameValue?.forecast === 0 && sameValue.terminal === 0 && sameValue.total === 0, 'unchanged assumptions have a genuine zero bridge');
+const changedValue = A.customDcf(filed, {...valid, margin: '-10'}).result;
+const cashBridge = A.customDcfBridge(filedValue, changedValue, filed.shares);
+ok(cashBridge?.forecast < 0 && cashBridge.terminal < 0 &&
+  Math.abs(cashBridge.total - (changedValue.perShare - filedValue.perShare)) < 1e-9,
+  'signed contributions reconcile custom equity per share to base equity per share');
+const offset = A.customDcfBridge({pvForecast: 100, pvTv: 200}, {pvForecast: 130, pvTv: 160}, 10);
+ok(offset?.forecast === 3 && offset.terminal === -4 && offset.total === -1,
+  'opposing present-value changes are not collapsed into unsigned amounts');
+ok(A.customDcfBridge(filedValue, {pvForecast: 0, pvTv: Infinity}, filed.shares) === null &&
+  A.customDcfBridge(filedValue, changedValue, 0) === null &&
+  A.customDcfBridge(filedValue, changedValue, Infinity) === null,
+  'unusable filed component or denominator never yields plausible displayed zeroes');
 console.log(fail ? `${fail} analyst check(s) failed` : 'Analyst desk: DCF, reverse DCF, buyout, filings profile, committee and memo checks passed');
 process.exit(fail ? 1 : 0);
