@@ -26,9 +26,11 @@
   };
 
   function parseNumber(text) {
-    const s = String(text == null ? '' : text).trim().replace(/[$,%\s]/g, '').replace(/[−–]/g, '-');
-    if (!s) return NaN;
-    return /^[+-]?(\d+(\.\d+)?|\.\d+)$/.test(s) ? Number(s) : NaN;
+    const s = String(text == null ? '' : text).trim().replace(/[−–]/g, '-');
+    // Validate formatting before stripping it: "1 00" must not become 100.
+    if (!/^(?:[+-]?(?:\$\s*)?|\$\s*[+-])(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?|\.\d+)(?:\s*%)?$/.test(s) ||
+        (s.includes('$') && s.includes('%'))) return NaN;
+    return Number(s.replace(/[$,%\s]/g, ''));
   }
 
   // Raw field text -> numbers, or { error }.
