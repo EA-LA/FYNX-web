@@ -190,6 +190,12 @@ function renderPortfolioLossTarget(area,result,historical){
 }
 
 // Compare only successful runs in this page, never a saved snapshot with an unknown model version.
+function unrecoveredSimulationPaths(counts){
+ const {total,crossed,recovered}=counts||{};
+ if(![total,crossed,recovered].every(Number.isSafeInteger)||total<=0||recovered<0||recovered>crossed||crossed>total)return null;
+ const count=crossed-recovered;
+ return {count,total,percent:100*count/total};
+}
 function renderSimulationComparison(area,result,input){
  const metrics=[
   ['endingEquityMedian','Median ending equity (account currency)',false],
@@ -201,6 +207,7 @@ function renderSimulationComparison(area,result,input){
  if(!metrics.every(([key,,,optional])=>optional||Number.isFinite(result[key])))return;
  const latest={
   metrics:Object.fromEntries(metrics.map(([key,,,optional])=>[key,optional&&(!Number.isFinite(result[key])||result[key]<0)?null:result[key]])),
+  unrecovered:unrecoveredSimulationPaths(result.firstTenPercentDrawdownCounts),
   assumptions:Object.fromEntries(['balance','riskPct','winRate','rewardRisk','trades'].map(key=>[key,Number(input[key])]))
  };
  if(!Object.values(latest.assumptions).every(Number.isFinite))return;
@@ -241,7 +248,21 @@ function renderSimulationComparison(area,result,input){
     row.append(header,node('td',value(before)),node('td',value(after)),node('td',change));
     body.append(row);
    }
+   const first=baseline.unrecovered,last=latest.unrecovered;
+   const sameHorizon=baseline.assumptions.trades===latest.assumptions.trades;
+   if(first||last){
+    const row=node('tr'),header=node('th','Reached 10% drawdown and had not recovered by the last modeled trade');
+    header.scope='row';
+    const value=data=>data?fmt(data.percent)+'% ('+fmt(data.count)+' of '+fmt(data.total)+')':'—';
+    const delta=first&&last&&sameHorizon?last.percent-first.percent:null;
+    row.append(header,node('td',value(first)),node('td',value(last)),node('td',delta===null?'—':(delta>0?'+':'')+fmt(delta)+' pp'));
+    body.append(row);
+   }
    table.append(body);wrap.append(table);panel.append(wrap);
+   if(first||last){
+    panel.append(node('p','This share is out of all simulated paths. A path counts as recovered once it regains the peak before the first 10% crossing, even if it falls again later.'));
+    if(!sameHorizon)panel.append(node('p','Compare the unrecovered share only when both simulations use the same number of trades per path.'));
+   }
    if(metrics.some(([key,,,optional])=>optional&&(Number.isFinite(baseline.metrics[key])||Number.isFinite(latest.metrics[key]))))
     panel.append(node('p','P10 and P90 mark the lower and upper ends of the middle 80% of simulated ending balances. They are not worst- or best-case limits.'));
    panel.append(node('p','pp = percentage points. Simulated outcomes are not forecasts.'));

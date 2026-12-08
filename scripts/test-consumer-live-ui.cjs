@@ -843,12 +843,13 @@ test('Professional compares fresh runs against a page-only baseline and can repl
   edit('riskPct',2);assert.equal(panel(),null);
   await submit();
   const rows=[...panel().querySelectorAll('tbody tr')].map(tr=>[...tr.children].map(td=>td.textContent));
-  assert.equal(rows.length,5);
+  assert.equal(rows.length,6);
   assert.equal(panel().querySelector('.table-wrap').tabIndex,0);
   assert.match(rows[0][0],/Median ending equity/);
   assert.match(rows[0][3],/^\+5,201/);
   assert.equal(rows[1][3],'+10.3 pp');
   assert.equal(rows[2][3],'0 pp');
+  assert.match(rows[5][0],/Reached 10% drawdown.*last modeled trade/);
   assert.match(panel().textContent,/1% risk\/trade/);assert.match(panel().textContent,/2% risk\/trade/);
   assert.doesNotMatch(panel().textContent,/Starting equity or trade count differs/);
   edit('trades',50);await submit();
@@ -1505,7 +1506,8 @@ test('Professional save keeps the current simulation comparison and its submitte
   assert.ok(panel(),'saving must not remove the simulation comparison');
   assert.match(panel().textContent,/1% risk\/trade/);
   assert.match(panel().textContent,/2% risk\/trade/);
-  assert.equal(panel().querySelectorAll('tbody tr').length,5);
+  assert.equal(panel().querySelectorAll('tbody tr').length,6);
+  assert.match(panel().querySelector('tbody tr:last-child').textContent,/Reached 10% drawdown/);
   assert.match($('status').textContent,/Workspace saved/);
   assert.equal(h.calls.filter(d=>d.action==='run').length,1);
   assert.equal(h.calls.filter(d=>d.action==='save').length,1);
@@ -2464,5 +2466,39 @@ test('same-account review refresh preserves the current disclosure state and its
   await refresh(updated,()=>{});
   assert.equal(panel().open,false,'a newly available summary starts closed');
   assert.deepEqual(h.calls.map(c=>c.action),Array(5).fill(['status','list']).flat());
+ }finally{h.close();}
+});
+
+test('Professional compares unrecovered first 10% drawdowns over all paths at the same horizon',async()=>{
+ const metric={endingEquityMedian:10000,drawdownP90:15,lossFrequency:40};
+ let result={...metric,firstTenPercentDrawdownCounts:{total:500,crossed:495,recovered:449}};
+ const h=await load({user:true,tier:'pro',query:'?tool=simulation',handler:d=>d.action==='run'?{result}:undefined});
+ try{
+  const doc=h.document, form=doc.getElementById('toolForm'), trades=doc.getElementById('tool-trades');
+  const submit=async()=>{form.onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));};
+  const cells=()=>[...doc.querySelectorAll('.simulation-compare tbody tr')].find(row=>row.cells[0].textContent.includes('had not recovered'))?.cells;
+  const read=()=>cells()?[...cells()].map(cell=>cell.textContent).slice(1):null;
+  await submit();doc.querySelector('.simulation-compare button').click();
+  result={...metric,firstTenPercentDrawdownCounts:{total:500,crossed:482,recovered:466}};
+  const before=h.calls.length;
+  await submit();
+  assert.deepEqual(read(),['9.2% (46 of 500)','3.2% (16 of 500)','-6 pp']);
+  assert.match(doc.querySelector('.simulation-compare').textContent,/all simulated paths.*peak.*first.*even if/i);
+  assert.deepEqual(h.calls.slice(before).map(c=>c.action),['run']);
+  trades.value='160';trades.dispatchEvent(new doc.defaultView.Event('input'));
+  result={...metric,firstTenPercentDrawdownCounts:{total:500,crossed:500,recovered:491}};
+  await submit();
+  assert.deepEqual(read(),['9.2% (46 of 500)','1.8% (9 of 500)','—']);
+  assert.match(doc.querySelector('.simulation-compare').textContent,/unrecovered.*same number of trades/i);
+  result={...metric,firstTenPercentDrawdownCounts:{total:500,crossed:0,recovered:0}};
+  await submit();
+  assert.deepEqual(read(),['9.2% (46 of 500)','0% (0 of 500)','—']);
+  for(const count of [undefined,{total:500,crossed:2,recovered:3},{total:0,crossed:0,recovered:0},{total:500,crossed:1.5,recovered:1}]){
+   result={...metric,firstTenPercentDrawdownCounts:count};
+   await submit();
+   assert.deepEqual(read(),['9.2% (46 of 500)','—','—']);
+  }
+  await h.changeUser(null);
+  assert.equal(doc.querySelector('.simulation-compare'),null);
  }finally{h.close();}
 });

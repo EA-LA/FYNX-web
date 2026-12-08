@@ -1005,3 +1005,15 @@ test('Professional simulation averages the middle recovery times without includi
  assert.equal(result.firstTenPercentDrawdownRecovery,'32.4% (12 of 37)');
  assert.equal(result.medianDrawdownRecoveryTime,'18.5 trades');
 });
+
+test('Professional simulation exposes exact first-crossing counts for all paths at any horizon',()=>{
+ const base={balance:10000,riskPct:3,winRate:45,rewardRisk:1.8,trades:80};
+ for(const [overrides,crossed,recovered] of [
+  [{},495,449],[{winRate:50},482,466],[{trades:160},500,491],
+  [{winRate:100},0,0],[{winRate:0,riskPct:10,trades:1},500,0],[{winRate:0,riskPct:9,trades:1},0,0]
+ ]){
+  const r=run('simulation',{...base,...overrides});
+  assert.deepEqual(r.firstTenPercentDrawdownCounts,{total:r.paths,crossed,recovered});
+  assert.equal(r.paths,500);
+ }
+});
