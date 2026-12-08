@@ -208,3 +208,61 @@ test('welcome waits for matching owner status when a newer Professional membersh
     assert.equal(h.document.getElementById('wlPrice').textContent, '$30.99 / month');
   } finally { h.dom.window.close(); }
 });
+
+test('verified membership tour exposes named tabs, the active panel and keyboard focus for every paid tier', async () => {
+  for (const tier of ['starter', 'plus', 'pro']) {
+    const h = await setup({response: paid('paid-a', tier)});
+    try {
+      const d = h.document, dots = d.getElementById('wlDots'), panel = d.getElementById('wlSteps');
+      const tabs = [...dots.querySelectorAll('button')];
+      assert.equal(dots.getAttribute('aria-label'), 'Membership tour steps');
+      assert.equal(panel.getAttribute('role'), 'tabpanel');
+      assert.equal(panel.tabIndex, 0);
+      const selected = index => {
+        assert.ok(tabs[index].id);
+        assert.equal(panel.getAttribute('aria-labelledby'), tabs[index].id);
+        assert.match(tabs[index].getAttribute('aria-label'), /Tour step \d+: /);
+        assert.ok(tabs[index].getAttribute('aria-label').endsWith(panel.querySelector('h3').textContent));
+        for (const [i, tab] of tabs.entries()) {
+          assert.equal(tab.getAttribute('aria-controls'), panel.id);
+          assert.equal(tab.getAttribute('aria-selected'), String(i === index));
+          assert.equal(tab.tabIndex, i === index ? 0 : -1);
+        }
+      };
+      selected(0);
+      const key = value => d.activeElement.dispatchEvent(new h.dom.window.KeyboardEvent('keydown', {key: value, bubbles: true, cancelable: true}));
+      tabs[0].focus();
+      key('End');
+      selected(tabs.length - 1);
+      assert.equal(d.activeElement, tabs.at(-1));
+      key('Home');
+      selected(0);
+      assert.equal(d.activeElement, tabs[0]);
+      key('ArrowRight');
+      selected(1);
+      assert.equal(d.activeElement, tabs[1]);
+      d.getElementById('wlPrev').click();
+      selected(0);
+    } finally { h.dom.window.close(); }
+  }
+});
+
+test('last tour action and primary action describe the actual tier-specific destination', async () => {
+  for (const [tier, label, href] of [
+    ['starter', 'Open your Pro workspace →', '/pro?tool=analytics#workbench'],
+    ['plus', 'Open your Terminal →', '/terminal?desk=quant'],
+    ['pro', 'Open your Terminal →', '/terminal?desk=strategy']
+  ]) {
+    const h = await setup({response: paid('paid-a', tier)});
+    try {
+      const d = h.document, start = d.getElementById('wlStart'), next = d.getElementById('wlNext');
+      assert.equal(start.textContent, label);
+      assert.equal(start.getAttribute('href'), href);
+      const tabs = d.querySelectorAll('#wlDots button');
+      tabs[tabs.length - 1].click();
+      assert.equal(next.textContent, label);
+      d.getElementById('wlPrev').click();
+      assert.equal(next.textContent, 'Next →');
+    } finally { h.dom.window.close(); }
+  }
+});
