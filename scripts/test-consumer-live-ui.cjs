@@ -18,7 +18,7 @@ async function load(options={}){
    return {data:{url:options.destination||'https://checkout.stripe.com/c/pay/qa'}};
   };}}
  };
- const context={document:dom.window.document,window:dom.window,location,history:{replaceState:(_,__,url)=>{location.href=String(url);}},sessionStorage:dom.window.sessionStorage,URL,URLSearchParams,Blob,console,setTimeout:fn=>{queueMicrotask(fn);return 1;},matchMedia:()=>({matches:true}),loadModule:path=>Promise.resolve(modules[path.split(/[?#]/)[0]])};
+ const context={...(options.locale?{Intl:{NumberFormat:function(){return new Intl.NumberFormat(options.locale);}}}:{}),document:dom.window.document,window:dom.window,location,history:{replaceState:(_,__,url)=>{location.href=String(url);}},sessionStorage:dom.window.sessionStorage,URL,URLSearchParams,Blob,console,setTimeout:fn=>{queueMicrotask(fn);return 1;},matchMedia:()=>({matches:true}),loadModule:path=>Promise.resolve(modules[path.split(/[?#]/)[0]])};
  vm.runInNewContext(fs.readFileSync('assets/js/pro-catalog.js','utf8'),context);
  const source=fs.readFileSync('assets/js/pro-workspace.js','utf8').replace(/\bimport\(/g,'loadModule(');
  await vm.runInNewContext('(async()=>{'+source+'})()',context);await ready;
@@ -2570,5 +2570,28 @@ test('paid scenario cost preview is local, distinguishes zero and blank, and all
   assert.equal(h.calls.length,requests);
   $('tool-riskPct').value='2';$('tool-riskPct').dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));
   assert.equal(doc.querySelector('.scenario-cost-preview'),null);
+ }finally{h.close();}
+});
+
+
+test('paid scenario cost preview uses the browser decimal separator without interpreting groups',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const h=await load({user:true,tier:'starter',locale:'es-ES',query:'?tool=scenarios',handler:d=>
+  d.action==='run'?{result:run('scenarios',d.input)}:undefined});
+ const doc=h.document;
+ try{
+  doc.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+  const panel=doc.querySelector('.scenario-cost-preview'),input=panel.querySelector('input');
+  const set=value=>{input.value=value;input.dispatchEvent(new doc.defaultView.Event('input'));};
+  const row=()=>[...panel.querySelectorAll('tbody tr:nth-child(2) td')].map(e=>e.textContent);
+  const initialCalls=h.calls.length;
+  assert.match(panel.textContent,/0,05/);
+  set('0,05');assert.deepEqual(row(),['2.5','102.5','197.5']);
+  set(',1');assert.deepEqual(row(),['5','105','195']);
+  for(const invalid of ['1.000','1.000,50','1,000,000','1 000','0,0000001','1e-2']){
+   set(invalid);assert.equal(input.getAttribute('aria-invalid'),'true');assert.deepEqual(row(),[]);
+  }
+  set('0');assert.equal(input.getAttribute('aria-invalid'),null);assert.deepEqual(row(),['0','100','200']);
+  assert.equal(h.calls.length,initialCalls);
  }finally{h.close();}
 });

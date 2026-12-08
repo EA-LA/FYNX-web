@@ -377,12 +377,16 @@ function renderScenarioDelta(area,rows,historical){
  renderScenarioCost(area,[0.5,1,1.5,2].map(n=>byMultiplier.get(n)).filter(Boolean),historical,{uid,epoch,revision});
 }
 function renderScenarioCost(area,rows,historical,{uid,epoch,revision}){
+ const decimal=new Intl.NumberFormat().formatToParts(1.1).find(part=>part.type==='decimal')?.value||'.';
  const panel=node('details',undefined,'scenario-cost-preview');
- panel.append(node('summary','Preview trading costs'),node('p',
-  (historical?'Based on this saved result. ':'')+'Enter one assumed round-trip cost per position unit, in your account currency (for example, 0.05). Include only costs that scale with units. This is a local estimate: it does not change the original position sizes or save your assumption.'));
+ const help=node('p',(historical?'Based on this saved result. ':'')+
+  `Enter one assumed round-trip cost per position unit, in your account currency (for example, 0${decimal}05). Do not use thousands separators. Include only costs that scale with units. This local estimate does not change position sizes or save the assumption.`);
+ help.id='scenario-cost-help';
+ panel.append(node('summary','Preview trading costs'),help);
  const label=node('label','Round-trip cost per position unit','saved-tool-filter'),input=node('input');
- input.type='text';input.inputMode='decimal';input.autocomplete='off';input.maxLength=17;label.append(input);
- const feedback=node('p');feedback.setAttribute('aria-live','polite');
+ const feedback=node('p');feedback.id='scenario-cost-status';feedback.setAttribute('aria-live','polite');
+ input.type='text';input.inputMode='decimal';input.autocomplete='off';input.maxLength=17;
+ input.setAttribute('aria-describedby',help.id+' '+feedback.id);label.append(input);
  const results=node('div');panel.append(label,feedback,results);
  input.oninput=()=>{
   results.replaceChildren();
@@ -390,11 +394,14 @@ function renderScenarioCost(area,rows,historical,{uid,epoch,revision}){
   const raw=input.value.trim();
   feedback.textContent='';
   if(!raw){input.removeAttribute('aria-invalid');return;}
-  if(!/^(?:[0-9]{1,9}(?:\.[0-9]{0,6})?|\.[0-9]{1,6})$/.test(raw)){
-   input.setAttribute('aria-invalid','true');feedback.textContent='Enter a nonnegative cost with up to six decimal places. Use a decimal point.';return;
+  // In comma-decimal locales a period may be a thousands separator, not a decimal.
+  const normalized=decimal==='.'?raw:raw.includes('.')?'':raw.replace(decimal,'.');
+  if(!/^(?:[0-9]{1,9}(?:\.[0-9]{0,6})?|\.[0-9]{1,6})$/.test(normalized)){
+   input.setAttribute('aria-invalid','true');
+   feedback.textContent=`Enter a nonnegative cost with up to six decimal places. Use ${decimal==='.'?'a decimal point':decimal===','?'a decimal comma':'“'+decimal+'” as the decimal separator'}, without thousands separators.`;return;
   }
   input.removeAttribute('aria-invalid');
-  const rate=Number(raw),tableLabel='Scenario estimates after assumed costs',wrap=resultTableWrap(tableLabel);
+  const rate=Number(normalized),tableLabel='Scenario estimates after assumed costs',wrap=resultTableWrap(tableLabel);
   const table=node('table'),thead=node('thead'),head=node('tr'),tbody=node('tbody');
   for(const title of ['Requested risk','Total cost','Stop loss incl. cost','Target P/L after cost']){
    const th=node('th',title);th.scope='col';head.append(th);
