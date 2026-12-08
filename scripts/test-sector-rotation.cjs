@@ -186,3 +186,17 @@ test('clear persists empty inputs and reports storage failure accurately', () =>
   invalid.nodes.get('srBox').input();
   assert.match(invalid.nodes.get('srSaveMsg').textContent, /not saved/);
 });
+
+test('malformed percentage inputs cannot silently change benchmark or sector returns', () => {
+  for (const value of ['1 2', '1\t2', '1. 5', '- 2', '1%2', '1%%', '%2', '2% 3', '1,5']) {
+    assert.ok(Number.isNaN(S.parseNumber(value)), value);
+    for (const index of [0, 1, 3, 4]) {
+      const v = ['1', '2', 'A', '3', '4'];
+      v[index] = value;
+      assert.ok(S.readInputs(raw(v)).error, value + ' in field ' + index);
+    }
+  }
+  for (const [value, expected] of [[' 2 ', 2], ['+2 %', 2], ['−1.5%', -1.5], ['–.5 %', -0.5], ['0%', 0], [' 2 % ', 2]]) {
+    assert.equal(S.parseNumber(value), expected, value);
+  }
+});

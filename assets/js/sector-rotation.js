@@ -27,7 +27,8 @@
   };
 
   function parseNumber(text) {
-    const s = String(text == null ? '' : text).trim().replace(/[%\s]/g, '').replace(/[−–]/g, '-');
+    // Allow surrounding whitespace and one trailing percent sign, never embedded separators.
+    const s = String(text == null ? '' : text).trim().replace(/\s*%$/, '').replace(/[−–]/g, '-');
     if (!s) return NaN;
     return /^[+-]?(\d+(\.\d+)?|\.\d+)$/.test(s) ? Number(s) : NaN;
   }
