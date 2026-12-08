@@ -482,6 +482,28 @@
     /* The calendar flows with the page: no box inside a box, no inner scroll area. */
     .widget-wrap{padding:.35rem 1.05rem 1.05rem}
     .widget-shell{border:0;background:transparent;border-radius:0;min-height:0;overflow:visible}
+    .calendar-skip{
+      position:fixed;
+      inset-block-start:.75rem;
+      inset-inline-start:.75rem;
+      z-index:15000;
+      max-inline-size:calc(100% - 1.5rem);
+      padding:.65rem .85rem;
+      border-radius:.5rem;
+      background:var(--text);
+      color:var(--bg);
+      font-weight:700;
+    }
+    .calendar-skip:not(:focus){
+      width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+    }
+    .calendar-skip:focus,#economic-calendar-feed:focus-visible{
+      outline:2px solid var(--text);outline-offset:3px;
+    }
+    #economic-calendar-feed{scroll-margin-block-start:7rem}
+    @media (prefers-reduced-motion:reduce){
+      .grid-overlay,.gradient-orb,.live-pulse{animation:none}
+    }
     #fynxCalendar.fc-full .fc-list{max-height:none;overflow:visible}
     #fynxCalendar .fc-chip{border-radius:999px!important;padding:8px 14px!important;min-height:40px!important;line-height:1.2!important;font-size:13.5px!important}
     #fynxCalendar .fc-search{max-width:none}
@@ -573,6 +595,7 @@
 <!-- site-metadata:end -->
 </head>
 <body class="editorial-page editorial-calendar" data-fynx-layout="standalone" data-fynx-section="TOOLS" data-fynx-terminal>
+<a class="calendar-skip" href="#economic-calendar-feed">Skip to calendar events</a>
 <!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <div class="animated-bg">
     <div class="grid-overlay"></div>
@@ -627,13 +650,13 @@
       </div>
 
       <div class="content">
-        <section class="main-panel">
+        <section class="main-panel" aria-labelledby="economic-calendar-feed">
           <div class="section-head">
             <div>
-              <div class="section-title">
-                <i class="fas fa-calendar-days"></i>
+              <h2 class="section-title" id="economic-calendar-feed" tabindex="-1">
+                <i class="fas fa-calendar-days" aria-hidden="true"></i>
                 <span>Live calendar feed</span>
-              </div>
+              </h2>
               <div class="section-note">Focus on high-impact events, compare forecast and previous values, then verify the actual figure at the source.</div>
             </div>
 
