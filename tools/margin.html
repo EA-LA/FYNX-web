@@ -896,9 +896,9 @@
         { pct: 0, label: "0%", sub: "balance used up" }
       ];
       const rows = levels.map(l => {
-        const equityAt = totalUsedMargin * l.pct / 100;
+        const equityAt = totalUsedMargin * (l.pct / 100);
         const loss = balance - equityAt;
-        if (loss <= 0 || !(pipValueUSD > 0)) {
+        if (loss < 0 || !(pipValueUSD > 0)) {
           return `<tr><td>${l.label}<span class="room-sub">${l.sub}</span></td><td class="room-eq">${formatCurrency(equityAt)}</td><td colspan="3">Already below this level when the trade opens</td></tr>`;
         }
         const pips = loss / pipValueUSD;
@@ -937,7 +937,7 @@
         const freeText = formatCurrency(free);
         const level = total > 0 ? balance / total * 100 : 0;
         const loss = balance - total * 0.5;
-        const pips = loss > 0 && pipValueUSD > 0
+        const pips = loss >= 0 && pipValueUSD > 0
           ? loss / pipValueUSD
           : null;
         const mine = lev === leverage;
