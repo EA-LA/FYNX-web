@@ -1561,7 +1561,7 @@
         timeZone,
         year:"numeric", month:"2-digit", day:"2-digit",
         hour:"2-digit", minute:"2-digit", second:"2-digit",
-        hour12:false
+        hourCycle:"h23"
       });
       const parts = fmt.formatToParts(date);
       const map = {};
@@ -1576,21 +1576,18 @@
       };
     }
 
-    function makeZonedDateLike(dateNow, timeZone, hh, mm){
-      const p = zonedParts(dateNow, timeZone);
-      const approx = new Date(Date.UTC(p.year, p.month - 1, p.day, hh, mm, 0));
-      const pp = zonedParts(approx, timeZone);
-
-      const targetMinutes = hh * 60 + mm;
-      const gotMinutes = pp.hour * 60 + pp.minute;
-
-      const dayDiff =
-        (pp.year - p.year) * 525600 +
-        (pp.month - p.month) * 43200 +
-        (pp.day - p.day) * 1440;
-
-      const minuteDiff = (gotMinutes - targetMinutes) + dayDiff;
-      return new Date(approx.getTime() - minuteDiff * 60 * 1000);
+    function makeZonedDateLike(calendarDay, timeZone, hh, mm){
+      // Treat local calendar components as UTC solely for offset arithmetic.
+      const target = Date.UTC(calendarDay.getUTCFullYear(), calendarDay.getUTCMonth(), calendarDay.getUTCDate(), hh, mm);
+      let instant = target;
+      for (let attempt = 0; attempt < 3; attempt++){
+        const p = zonedParts(new Date(instant), timeZone);
+        const actual = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+        const correction = target - actual;
+        if (!correction) break;
+        instant += correction;
+      }
+      return new Date(instant);
     }
 
     function formatDuration(ms){
@@ -1603,10 +1600,13 @@
 
     function computeSession(cfg, now){
       const o=parseHHMM(cfg.open),c=parseHHMM(cfg.close);
+      const p=zonedParts(now,cfg.tz);
+      const today=Date.UTC(p.year,p.month-1,p.day);
       for(let offset=0;offset<8;offset++){
-        const day=new Date(now.getTime()+offset*86400000);
-        const weekday=new Intl.DateTimeFormat('en-US',{timeZone:cfg.tz,weekday:'short'}).format(day);
-        if(weekday==='Sat'||weekday==='Sun')continue;
+        // Advance local calendar dates, not 24-hour instants across DST.
+        const day=new Date(today+offset*86400000);
+        const weekday=day.getUTCDay();
+        if(weekday===0||weekday===6)continue;
         const openAt=makeZonedDateLike(day,cfg.tz,o.hh,o.mm), closeAt=makeZonedDateLike(day,cfg.tz,c.hh,c.mm);
         if(closeAt>now)return {openAt,closeAt};
       }
