@@ -132,3 +132,36 @@ test('ATR comparison distinguishes invalid stops from unaffordable minimum sizes
     window.close();
   }
 });
+
+
+test('ATR comparison exposes modeled losses without requiring a tooltip', () => {
+  const { JSDOM } = require('jsdom');
+  const root = join(__dirname, '..');
+  const html = readFileSync(join(root, 'tools/atr-stop.html'), 'utf8');
+  const { window } = new JSDOM(html, { url: 'https://www.fynxfinanceworld.com/tools/atr-stop.html', runScripts: 'outside-only' });
+  try {
+    const get = id => window.document.getElementById(id);
+    const controller = [...window.document.scripts].find(script => script.textContent.includes('function buildMultipleChips()'));
+    window.eval(readFileSync(join(root, 'assets/js/atr-multiples.js'), 'utf8'));
+    window.eval(controller.textContent);
+    function set(values) {
+      for (const [id, value] of Object.entries(values)) get(id).value = value;
+      get('balance').dispatchEvent(new window.Event('input', { bubbles: true }));
+    }
+    const losses = () => [...get('multBody').querySelectorAll('tr')].map(row => row.cells[5].textContent);
+    assert.equal(get('multWrap').querySelector('thead th:last-child').textContent, 'Modeled loss (USD)');
+    set({ pair: 'EUR/USD', entry: '1.1000', atrValue: '0.0040', balance: '10000', riskPct: '1' });
+    assert.deepEqual(losses(), ['$100.00', '$96.00', '$96.00', '$100.00', '$96.00']);
+    set({ balance: '' });
+    assert.deepEqual(losses(), Array(5).fill('—'));
+    set({ pair: 'XAU/USD', entry: '2000', atrValue: '20', balance: '1000' });
+    assert.equal(losses()[0], 'Min: $20.00');
+    set({ pair: 'BTC/USD', entry: '1000', atrValue: '400', balance: '10000' });
+    assert.equal(losses()[3], '—');
+    set({ entry: '0' });
+    assert.equal(get('multWrap').hidden, true);
+    assert.deepEqual(losses(), []);
+  } finally {
+    window.close();
+  }
+});

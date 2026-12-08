@@ -416,10 +416,9 @@
     .multTable td{font-weight:800}
     .multTable tr.yours td,.multTable tr.yours th{font-weight:950;background:rgba(127,127,127,.12)}
     .multTable .yTag{display:inline-block;margin-left:4px;font-size:10.5px;font-weight:950;text-transform:uppercase;color:var(--muted)}
-    #multScrollHelp{display:none}
+    #multScrollHelp[hidden]{display:none}
     @media (max-width:430px){
-      .multTable{min-inline-size:22rem}
-      .multWrap:not([hidden]) + #multScrollHelp{display:block}
+      .multTable{min-inline-size:28rem}
     }
     @media (max-width:360px){.multTable th,.multTable td{padding-left:5px;padding-right:5px;font-size:12px}}
   </style>
@@ -615,14 +614,14 @@
         <!-- [site-qa] run 117: compare ATR multiples side by side. -->
         <div class="card" id="multCard">
           <h3 id="multTitle">Same ATR, Other Multiples</h3>
-          <p class="sizeNote" id="multIntro">A wider stop gives the trade more room but, for the same dollar risk, allows a smaller position. Enter a balance in "Size This Stop" to see sizes.</p>
-          <div class="multWrap" id="multWrap" role="region" tabindex="0" aria-labelledby="multTitle" aria-describedby="multScrollHelp" hidden>
+          <p class="sizeNote" id="multIntro">A wider stop gives the trade more room but, for the same dollar risk, allows a smaller position. Enter a balance in "Size This Stop" to see sizes and the modeled loss at each stop, before costs and slippage. “Min:” shows the loss at the smallest modeled size when it exceeds your risk budget.</p>
+          <div class="multWrap" id="multWrap" role="region" tabindex="0" aria-labelledby="multTitle" hidden>
             <table class="multTable" aria-describedby="multIntro">
-              <thead><tr><th scope="col">Multiple</th><th scope="col">Stop</th><th scope="col">Pips</th><th scope="col">2R target</th><th scope="col" id="multSizeHead">Size</th></tr></thead>
+              <thead><tr><th scope="col">Multiple</th><th scope="col">Stop</th><th scope="col">Pips</th><th scope="col">2R target</th><th scope="col" id="multSizeHead">Size</th><th scope="col">Modeled loss (USD)</th></tr></thead>
               <tbody id="multBody"></tbody>
             </table>
           </div>
-          <p class="sizeNote" id="multScrollHelp">If columns are out of view, swipe the table or focus it and use the arrow keys.</p>
+          <p class="sizeNote" id="multScrollHelp" hidden>If columns are out of view, swipe the table or focus it and use the arrow keys.</p>
           <p class="sizeNote" id="multNote" hidden></p>
         </div>
 
@@ -897,6 +896,14 @@
     }
 
     // [site-qa] run 117: "Same ATR, other multiples" table (assets/js/atr-multiples.js).
+    function syncMultipleScrollHelp(){
+      const wrap = document.getElementById("multWrap");
+      const help = document.getElementById("multScrollHelp");
+      const overflowing = !wrap.hidden && wrap.scrollWidth > wrap.clientWidth;
+      help.hidden = !overflowing;
+      if(overflowing) wrap.setAttribute("aria-describedby", "multScrollHelp");
+      else wrap.removeAttribute("aria-describedby");
+    }
     function renderMultiples(){
       const body = document.getElementById("multBody");
       const wrap = document.getElementById("multWrap");
@@ -905,6 +912,7 @@
       const lib = window.FynxAtrMultiples;
       body.textContent = "";
       wrap.hidden = true; note.hidden = true;
+      syncMultipleScrollHelp();
       if(!lib || errorBox.style.display === "block") return;
       const meta = getSelectedPairMeta();
       const bal = parseSizeNumber(document.getElementById("balance").value, "USD");
@@ -922,7 +930,8 @@
           r.stop === null ? "at/below 0" : formatPrice(r.stop, meta.decimals),
           r.pips.toFixed(1),
           r.target2R === null ? "at/below 0" : formatPrice(r.target2R, meta.decimals),
-          !sizing ? "—" : (r.stop === null || !r.size) ? "—" : r.size.belowMin ? "Below min" : (coins ? `${r.size.lots.toFixed(4)} BTC` : `${r.size.lots.toFixed(2)} lots`)
+          !sizing ? "—" : (r.stop === null || !r.size) ? "—" : r.size.belowMin ? "Below min" : (coins ? `${r.size.lots.toFixed(4)} BTC` : `${r.size.lots.toFixed(2)} lots`),
+          !sizing || !r.size || !Number.isFinite(r.size.loss) ? "—" : `${r.size.belowMin ? "Min: " : ""}${usd(r.size.loss)}`
         ];
         cells.forEach((c, i) => {
           const td = document.createElement(i === 0 ? "th" : "td");
@@ -935,6 +944,7 @@
         body.appendChild(tr);
       });
       wrap.hidden = false;
+      syncMultipleScrollHelp();
       const mine = rows.find(r => r.yours);
       const sized = rows.filter(r => r.size && !r.size.belowMin);
       const tight = sized[0], wide = sized[sized.length - 1];
@@ -966,6 +976,12 @@
     }
     buildMultipleChips();
     updateCalc();
+    window.addEventListener("resize", syncMultipleScrollHelp);
+    if (typeof ResizeObserver === "function") {
+      const observer = new ResizeObserver(syncMultipleScrollHelp);
+      observer.observe(document.getElementById("multWrap"));
+      observer.observe(document.querySelector(".multTable"));
+    }
 
 // Opt-in first-party adapter; all network access stays in the shared controller.
 window.fynxRiskPilot=async()=>{
