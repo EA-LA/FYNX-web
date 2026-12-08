@@ -20,8 +20,8 @@ assert.equal(down.stop.source, 'swing'); near(down.stop.price, 1.12);
 near(down.depth, 0.55); near(down.targets[0].price, 1.10);
 near(down.targets[0].r, 1.2222222222, 1e-6); near(down.targets[1].r, 1.8266666667, 1e-6); near(down.targets[2].r, 2.5955555556, 1e-6);
 
-// JPY-style 3-decimal prices; entry exactly on 50% counts as "at" with display tolerance.
-const jpy = plan({ high: 151.2, low: 148.6, entry: 149.9, eps: 0.0005 });
+// JPY-style 3-decimal prices; entry exactly on 50% counts as "at" despite floating-point rounding.
+const jpy = plan({ high: 151.2, low: 148.6, entry: 149.9 });
 assert.equal(jpy.zone.kind, 'at'); assert.equal(jpy.zone.level.ratio, 0.5);
 near(jpy.targets[0].r, 1, 1e-9); near(jpy.targets[1].r, 1.544, 1e-9);
 
@@ -30,7 +30,7 @@ assert.equal(plan({ high: 120, low: 100, entry: 125 }).zone.kind, 'beyondEnd');
 const past = plan({ high: 120, low: 100, entry: 125 });
 assert.ok(past.targets[0].reward < 0, 'swing high already passed');
 assert.equal(plan({ high: 120, low: 100, entry: 95, stop: 90 }).zone.kind, 'beyondStart');
-assert.equal(plan({ high: 120, low: 100, entry: 120, eps: 0.005 }).zone.level.ratio, 0);
+assert.equal(plan({ high: 120, low: 100, entry: 120 }).zone.level.ratio, 0);
 
 // Wrong-side stops and a default stop with no room are refused with plain messages.
 assert.throws(() => plan({ high: 120, low: 100, entry: 110, stop: 111 }), /below the entry/);
@@ -51,13 +51,13 @@ console.log('Fibonacci entry plan: zone, stop, R targets, edge cases and page wi
 const { entryMarks } = require('../assets/js/fibonacci-calculator.js');
 const marksOf = p => [...entryMarks(p.zone).entries()];
 assert.deepEqual(marksOf(plan({ high: 1.12, low: 1.10, entry: 1.109, stop: 1.106 })), [[0.5, 'Entry zone'], [0.618, 'Entry zone']]);
-assert.deepEqual(marksOf(plan({ high: 151.2, low: 148.6, entry: 149.9, eps: 0.0005 })), [[0.5, 'Your entry']]);
+assert.deepEqual(marksOf(plan({ high: 151.2, low: 148.6, entry: 149.9 })), [[0.5, 'Your entry']]);
 // Shallow pullback between 0% (swing high) and 23.6%: only the 23.6% row is in the table.
 assert.deepEqual(marksOf(plan({ high: 120, low: 100, entry: 119 })), [[0.236, 'Entry zone']]);
 // Deep pullback between 78.6% and 100%: only 78.6%.
 assert.deepEqual(marksOf(plan({ high: 120, low: 100, direction: 'down', entry: 118 })), [[0.786, 'Entry zone']]);
 // At the swing end, or outside the swing: nothing marked.
-assert.deepEqual(marksOf(plan({ high: 120, low: 100, entry: 120, eps: 0.005 })), []);
+assert.deepEqual(marksOf(plan({ high: 120, low: 100, entry: 120 })), []);
 assert.deepEqual(marksOf(plan({ high: 120, low: 100, entry: 125 })), []);
 assert.equal(entryMarks(null).size, 0);
 console.log('fibonacci entry marks: ok');
@@ -179,6 +179,18 @@ console.log('Fibonacci optional number input and entry plan validation: ok');
   assert.equal(button.disabled, true);
   assert.equal(get('customPullback').value, '');
   assert.equal(get('entryPrice').value, '1.1124');
+  change('pricePrecision', '2', 'change');
+  change('swingHigh', '1.104'); change('swingLow', '1.100');
+  change('entryPrice', '1.102');
+  assert.match(get('fibPlanZone').textContent, /50%/);
+  change('entryPrice', '1.103');
+  assert.match(get('fibPlanZone').textContent, /25% pullback.*between 23[.]6%.*38[.]2%.*Increase Price Precision/);
+  change('pricePrecision', '4', 'change');
+  assert.match(get('fibPlanZone').textContent, /25% pullback.*between 23[.]6%.*38[.]2%/);
+  assert.doesNotMatch(get('fibPlanZone').textContent, /Increase Price Precision/);
+  change('pricePrecision', '2', 'change');
+  change('entryPrice', '1.1041');
+  assert.match(get('fibPlanZone').textContent, /above the swing high/);
   assert.match(html, /<button\b[^>]*id="useCustomEntry"[^>]*type="button"[^>]*disabled>/);
   assert.match(html, /#useCustomEntry:focus-visible/);
 }
@@ -230,3 +242,19 @@ console.log('Fibonacci custom pullback to entry: preview, explicit application, 
   assert.equal(csv()[8], 'Extension,200,1.1400');
 }
 console.log('Fibonacci CSV: displayed prices, precision, privacy, invalidation and reset passed.');
+
+// A tight swing can display as a single price at coarse precision, but the entry is still distinct.
+{
+  const swing = { high: 1.104, low: 1.100 };
+  const midpoint = plan({ ...swing, entry: 1.102 });
+  assert.equal(midpoint.zone.level.ratio, 0.5);
+  assert.deepEqual(marksOf(midpoint), [[0.5, 'Your entry']]);
+  const shallow = plan({ ...swing, entry: 1.103 });
+  assert.deepEqual(marksOf(shallow), [[0.236, 'Entry zone'], [0.382, 'Entry zone']]);
+  assert.equal(plan({ ...swing, entry: 1.1041 }).zone.kind, 'beyondEnd');
+  assert.equal(plan({ ...swing, entry: 1.0999, stop: 1.09 }).zone.kind, 'beyondStart');
+  const downTight = plan({ ...swing, direction: 'down', entry: 1.101 });
+  assert.deepEqual(marksOf(downTight), [[0.236, 'Entry zone'], [0.382, 'Entry zone']]);
+  assert.equal(plan({ ...swing, direction: 'down', entry: 1.1 }).zone.level.ratio, 0);
+}
+console.log('Fibonacci precise entry zones for tight swings and nearby outside prices: ok');

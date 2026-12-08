@@ -34,7 +34,7 @@
   }
   // Where an entry sits inside the swing, plus a reference stop and targets in R multiples.
   // Stop defaults to the start of the swing (100%); targets are the swing end (0%) and the 127.2% / 161.8% extensions.
-  function plan({ high, low, direction = 'up', entry, stop = null, eps = 0 }) {
+  function plan({ high, low, direction = 'up', entry, stop = null }) {
     if (!Number.isFinite(entry) || entry <= 0) throw new Error('Enter a positive entry price to create a plan.');
     const base = calculate({ high, low, direction, entry });
     const up = direction === 'up';
@@ -44,7 +44,12 @@
     const depth = up ? (high - entry) / range : (entry - low) / range;
     const ladder = [{ ratio: 0, price: end }, ...base.retracements, { ratio: 1, price: start }];
     let zone;
-    const at = ladder.find(level => Math.abs(level.price - entry) <= eps);
+    // Display rounding must not change the entry's position in a tight swing.
+    // Permit floating-point noise only for a nearby internal level.
+    const noise = Math.min(high * Number.EPSILON * 2, range * 1e-8);
+    const exact = ladder.find(level => level.price === entry);
+    const near = entry > low && entry < high && Math.abs(base.nearest.price - entry) <= noise;
+    const at = exact || (near ? base.nearest : null);
     if (at) zone = { kind: 'at', level: at };
     else if (depth < 0) zone = { kind: 'beyondEnd' };
     else if (depth > 1) zone = { kind: 'beyondStart' };
@@ -137,7 +142,7 @@
       if (entry !== null) {
         const up = el('trendDirection').value === 'up';
         // Stand-in stop: only the zone is needed here, so a stop error must not hide the marks.
-        try { marks = entryMarks(plan({ high: el('swingHigh').valueAsNumber, low: el('swingLow').valueAsNumber, direction: el('trendDirection').value, entry, stop: up ? entry / 2 : entry * 2, eps: 0.5 * Math.pow(10, -precision) }).zone); } catch (_) { marks = new Map(); }
+        try { marks = entryMarks(plan({ high: el('swingHigh').valueAsNumber, low: el('swingLow').valueAsNumber, direction: el('trendDirection').value, entry, stop: up ? entry / 2 : entry * 2 }).zone); } catch (_) { marks = new Map(); }
       }
       for (const [type, levels] of [['Retracement', result.retracements], ['Extension', result.extensions]]) {
         for (const level of levels) {
@@ -190,11 +195,11 @@
     let p = null; let err = '';
     try {
       p = plan({ high: el('swingHigh').valueAsNumber, low: el('swingLow').valueAsNumber, direction: el('trendDirection').value,
-        entry, stop, eps: 0.5 * Math.pow(10, -precision) });
+        entry, stop });
     } catch (e) { err = e.message; }
     if (!p) {
       // Still describe where the entry sits, using the swing start as a harmless stop stand-in.
-      try { p = plan({ high: el('swingHigh').valueAsNumber, low: el('swingLow').valueAsNumber, direction: el('trendDirection').value, entry, stop: up ? entry / 2 : entry * 2, eps: 0.5 * Math.pow(10, -precision) }); } catch (_) { p = null; }
+      try { p = plan({ high: el('swingHigh').valueAsNumber, low: el('swingLow').valueAsNumber, direction: el('trendDirection').value, entry, stop: up ? entry / 2 : entry * 2 }); } catch (_) { p = null; }
     }
     let zone = '';
     if (p) {
@@ -203,6 +208,9 @@
       else if (z.kind === 'between') zone = `Your entry ${e} is a ${pull(p.depth)} pullback, between ${name(z.shallow)} and ${name(z.deep)}.`;
       else if (z.kind === 'beyondEnd') zone = `Your entry ${e} is ${up ? 'above the swing high' : 'below the swing low'}: price has not pulled back into this swing yet.`;
       else zone = `Your entry ${e} is ${up ? 'below the swing low' : 'above the swing high'}: the whole swing has been retraced (${pull(p.depth)}).`;
+    }
+    if (p?.zone.kind === 'between' && price(p.zone.shallow.price) === price(p.zone.deep.price)) {
+      zone += ' Increase Price Precision to tell the displayed levels apart.';
     }
     el('fibPlanZone').textContent = zone;
     el('fibPlanError').textContent = err; el('fibPlanError').hidden = !err;
