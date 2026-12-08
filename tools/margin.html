@@ -416,7 +416,7 @@
     .room-lots strong{color:var(--text)}
     #levExport{margin-top:.8rem}
     #levExportLink{min-height:44px;max-width:100%;box-sizing:border-box;text-decoration:none;white-space:normal}
-    #levExportLink:focus-visible{outline:2px solid var(--text-strong);outline-offset:2px}
+    #levCard .room-scroll:focus-visible,#levExportLink:focus-visible{outline:2px solid var(--text-strong);outline-offset:2px}
     .lev-table td.lev-you{font-weight:700}
     .lev-table .lev-tag{display:inline-block;margin-left:.3rem;color:var(--text-muted);font-size:.75rem;font-weight:600}
     .lev-table .lev-below{display:inline-block;white-space:normal;min-width:5.5em;font-size:.85em;color:var(--text-soft)}
@@ -696,10 +696,10 @@
 
       <section class="room-card" id="levCard" hidden aria-labelledby="levTitle">
         <h2 id="levTitle">Same trade, different leverage</h2>
-        <div class="room-note" id="levIntro">Margin this trade locks up at other leverage settings, with your other positions unchanged.</div>
-        <div class="room-scroll">
+        <div class="room-note" id="levIntro">Compare margin and remaining free margin at other leverage settings, with your other positions unchanged. Negative free margin means the modeled trade cannot be opened with this equity.</div>
+        <div class="room-scroll" tabindex="0" role="region" aria-labelledby="levTitle" aria-describedby="levIntro">
           <table class="room-table lev-table" id="levTable">
-            <thead><tr><th>Leverage</th><th>Margin needed</th><th>Margin level</th><th>Pips to stop-out (50%)</th></tr></thead>
+            <thead><tr><th>Leverage</th><th>Margin needed</th><th>Margin level</th><th>Pips to stop-out (50%)</th><th>Free margin after trade</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -929,6 +929,8 @@
       const rows = list.map(lev => {
         const need = notionalUSD / lev;
         const total = existingUsedMargin + need;
+        const free = balance - total;
+        const freeText = formatCurrency(free);
         const level = total > 0 ? balance / total * 100 : 0;
         const loss = balance - total * 0.5;
         const pips = loss > 0 && pipValueUSD > 0
@@ -939,16 +941,16 @@
         const marginText = formatCurrency(need);
         const levelText = Math.round(level).toLocaleString("en-US");
         const pipsText = pips === null ? "" : pips.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-        if ([lev, need, level].every(Number.isFinite) && (pips === null || Number.isFinite(pips))) {
+        if ([lev, need, level, free].every(Number.isFinite) && (pips === null || Number.isFinite(pips))) {
           csvRows.push([levValue.replace(/,/g, ""), mine ? "Yes" : "No",
             marginText.replace(/[$,]/g, ""), levelText.replace(/,/g, ""),
-            pipsText.replace(/,/g, ""), pips === null ? "Already below 50%" : ""].join(","));
+            pipsText.replace(/,/g, ""), pips === null ? "Already below 50%" : "", freeText.replace(/[$,]/g, "")].join(","));
         }
-        return `<tr><td${mine ? ' class="lev-you"' : ""}>${levValue}:1${mine ? '<span class="lev-tag">yours</span>' : ""}</td><td>${marginText}</td><td>${levelText}%</td><td>${pips === null ? '<span class="lev-below">Already below 50%</span>' : pipsText}</td></tr>`;
+        return `<tr><td${mine ? ' class="lev-you"' : ""}>${levValue}:1${mine ? '<span class="lev-tag">yours</span>' : ""}</td><td>${marginText}</td><td>${levelText}%</td><td>${pips === null ? '<span class="lev-below">Already below 50%</span>' : pipsText}</td><td>${freeText}</td></tr>`;
       });
       document.querySelector("#levTable tbody").innerHTML = rows.join("");
       if (csvRows.length === list.length) {
-        const header = "Leverage (ratio),Selected leverage,Margin needed (USD),Margin level (%),Pips to 50% stop-out,Status";
+        const header = "Leverage (ratio),Selected leverage,Margin needed (USD),Margin level (%),Pips to 50% stop-out,Status,Free margin after trade (USD)";
         const csv = [header, ...csvRows].join("\r\n") + "\r\n";
         exportLink.setAttribute("href", "data:text/csv;charset=utf-8," + encodeURIComponent(csv));
         exportBox.hidden = false;
