@@ -164,6 +164,8 @@
       border:1px solid rgba(0, 0, 0, .10);
       background:rgba(243, 243, 243, .82);
     }
+    /* Wrapped filters must not cover timeline controls on small screens. */
+    @media (max-width:540px){.bar{position:static}}
     .controls{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end}
     .group{display:flex;flex-direction:column;gap:.45rem}
     .group label{color:rgba(255, 255, 255, .45);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
@@ -529,6 +531,16 @@
         </div>
 
         <div class="group">
+          <label for="holidayStatusSel">Schedule type</label>
+          <select id="holidayStatusSel">
+            <option value="all">All schedule types</option>
+            <option value="closed">Market closures</option>
+            <option value="early">Early closes</option>
+            <option value="warning">Liquidity warnings</option>
+          </select>
+        </div>
+
+        <div class="group">
           <label>Year</label>
           <select id="yearSel" aria-label="Year">
             <option value="2025">2025</option>
@@ -572,13 +584,13 @@
         <span>Dates use the exchange calendar; closing times use the named exchange timezone.</span>
       </div>
       <p id="calendarExportNote" style="font-size:.82rem;line-height:1.6;opacity:.72;padding:0 0 12px">
-        Download an all-day calendar snapshot of the events matching your year, region, market and impact filters. Early-close hours are not encoded. Entries do not update automatically; verify official exchange notices.
+        Download an all-day calendar snapshot of the events matching your selected filters for that year. Early-close hours are not encoded. Entries do not update automatically; verify official exchange notices.
       </p>
       <p id="calendarExportStatus" role="status" aria-live="polite" style="font-size:.82rem;padding-bottom:12px"></p>
     </div>
     <section class="holiday-date-check" aria-labelledby="holiday-date-title">
       <h2 id="holiday-date-title">Check a specific date</h2>
-      <p id="holidayDateHelp">Look up an exchange calendar date using the Region, Market Type and High Impact filters above. The date has its own year and does not change the other views or the calendar download.</p>
+      <p id="holidayDateHelp">Look up an exchange calendar date using the Region, Market Type, Schedule Type and High Impact filters above. The date has its own year and does not change the other views or the calendar download.</p>
       <label for="holidayDateLookup">Exchange calendar date</label>
       <div class="holiday-date-actions">
         <input type="date" id="holidayDateLookup" aria-describedby="holidayDateHelp holidayDateCoverage" disabled>
@@ -625,7 +637,7 @@
         </table>
       </div>
       <p id="holidayHeatmapHelp" style="margin-top:.8rem;opacity:.72;font-size:.8rem">
-        Heatmap counts events matching your Region, Market Type and High Impact filters for the selected year. Each cell shows the number of events. On narrow screens, swipe across the table or focus it and use the left and right arrow keys. Region names stay in view.
+        Heatmap counts events matching your Region, Market Type, Schedule Type and High Impact filters for the selected year. Each cell shows the number of events. On narrow screens, swipe across the table or focus it and use the left and right arrow keys. Region names stay in view.
       </p>
     </div>
 
@@ -960,6 +972,7 @@
     const state = {
       region: "all",
       market: "all",
+      status: "all",
       year: defaultYear,
       highImpactOnly: false,
       view: "list",
@@ -969,6 +982,7 @@
     /* ------------------------------ DOM refs ------------------------------ */
     const regionSel = document.getElementById("regionSel");
     const marketSel = document.getElementById("marketSel");
+    const statusSel = document.getElementById("holidayStatusSel");
     const yearSel = document.getElementById("yearSel");
     const impactBtn = document.getElementById("impactBtn");
     const clearFilters = document.getElementById("clearHolidayFilters");
@@ -1012,6 +1026,7 @@
         .filter(h => h.date.getFullYear() === year)
         .filter(h => state.region === "all" ? true : h.regions.includes(state.region))
         .filter(h => state.market === "all" ? true : h.markets.includes(state.market))
+        .filter(h => state.status === "all" || h.status === state.status)
         .filter(h => state.highImpactOnly ? h.impact === "high" : true)
         .sort((a,b) => a.date - b.date);
     }
@@ -1082,7 +1097,7 @@
       if (sorted.length === 0) {
         cards.innerHTML = `
           <div class="card" style="opacity:.72">
-            No events match your filters. Try “All Markets” or disable “High Impact Only.”
+            No events match your filters. Try a different schedule type or clear the filters.
           </div>
         `;
         return;
@@ -1229,7 +1244,7 @@
 
     /* ------------------------------ Render all ------------------------------ */
     function hasMarketFilters() {
-      return state.region !== "all" || state.market !== "all" || state.highImpactOnly;
+      return state.region !== "all" || state.market !== "all" || state.status !== "all" || state.highImpactOnly;
     }
 
     function render() {
@@ -1257,6 +1272,7 @@
     /* ------------------------------ Events ------------------------------ */
     regionSel.addEventListener("change", () => { state.region = regionSel.value; render(); });
     marketSel.addEventListener("change", () => { state.market = marketSel.value; render(); });
+    statusSel.addEventListener("change", () => { state.status = statusSel.value; render(); });
     yearSel.addEventListener("change", () => { state.year = Number(yearSel.value); state.month = 0; render(); });
     impactBtn.addEventListener("click", () => {
       state.highImpactOnly = !state.highImpactOnly;
@@ -1269,6 +1285,7 @@
       if (!hasMarketFilters()) return;
       state.region = regionSel.value = "all";
       state.market = marketSel.value = "all";
+      state.status = statusSel.value = "all";
       state.highImpactOnly = false;
       setPressed(impactBtn, false);
       render();
@@ -1309,6 +1326,7 @@
     function init() {
       regionSel.value = state.region;
       marketSel.value = state.market;
+      statusSel.value = state.status;
       yearSel.value = String(state.year);
       setPressed(impactBtn, state.highImpactOnly);
 
