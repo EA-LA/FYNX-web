@@ -650,6 +650,7 @@
             <div class="streakBox" id="streakBox" aria-live="polite">
               <div class="k">IF YOU HIT A LOSING STREAK</div>
               <small id="streakMode">Losses in a row at this risk, before costs.</small>
+              <small id="streakThreshold"></small>
               <table class="streakTable">
                 <thead><tr><th scope="col">Losses</th><th scope="col">Balance after</th><th scope="col">Drawdown</th><th scope="col">Gain to recover</th></tr></thead>
                 <tbody id="streakRows"><tr><td colspan="4">Enter a balance and risk.</td></tr></tbody>
@@ -816,8 +817,11 @@
     function renderStreaks(bal, risk){
       const body = document.getElementById("streakRows");
       const mode = document.getElementById("streakMode");
+      const threshold = document.getElementById("streakThreshold");
       if (!body) return;
+      if (threshold) threshold.textContent = "";
       if (!(bal > 0) || !(risk > 0) || (usePercentRisk && !(risk < bal))){
+        mode.textContent = "Losses in a row at this risk, before costs.";
         body.innerHTML = '<tr><td colspan="4">Enter a balance and a risk below 100%.</td></tr>';
         return;
       }
@@ -825,6 +829,18 @@
       mode.textContent = usePercentRisk
         ? "Risking " + fmt(rp * 100, 2) + "% of the current balance on each trade, before costs."
         : "Risking a fixed $" + fmt(risk, 2) + " on each trade, before costs.";
+      // Number of consecutive full-risk losses needed to reach a modeled 10% drawdown.
+      // Percent risk compounds; fixed-dollar risk reduces balance linearly.
+      if (threshold && Number.isFinite(bal) && Number.isFinite(risk)){
+        const exact = usePercentRisk ? Math.log1p(-0.1) / Math.log1p(-rp) : 0.1 / rp;
+        if (exact > 1000000){
+          threshold.textContent = "More than 1,000,000 consecutive losses to reach a modeled 10% drawdown.";
+        } else if (Number.isFinite(exact)){
+          // Avoid counting an extra trade at an exact integer boundary due to floating-point noise.
+          const losses = Math.max(1, Math.ceil(exact - 4 * Number.EPSILON * Math.max(1, exact)));
+          threshold.textContent = "Estimated losses to reach 10% drawdown: " + losses.toLocaleString("en-US") + " consecutive " + (losses === 1 ? "loss." : "losses.");
+        }
+      }
       const cents = bal < 1000 ? 2 : 0;
       const money = n => "$" + n.toLocaleString("en-US", {minimumFractionDigits:cents, maximumFractionDigits:cents});
       body.innerHTML = [3, 5, 10, 20].map(k => {
