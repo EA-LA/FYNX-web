@@ -28,6 +28,11 @@
   .grid > .card,.tool > *{min-width:0}
   .tool select:focus-visible,.tool button:focus-visible{outline:2px solid var(--text);outline-offset:3px}
   .tool button{justify-content:center}
+  .hist-chart-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.35rem .8rem;margin-bottom:1rem}
+  .hist-chart-skip{display:inline-flex;align-items:center;min-height:44px;color:var(--text);font-size:.9rem;text-decoration:underline;text-underline-offset:.18em}
+  .hist-chart-skip:focus-visible,#histRelated:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+  #histRelated{scroll-margin-top:8rem}
+  @media (max-width:600px){#histRelated{scroll-margin-top:16rem}}
   #histWidget{height:clamp(320px,65vh,560px);border:1px solid var(--border);border-radius:20px;overflow:hidden;background:var(--panel-2)}
   #histPending{margin-top:.6rem;color:var(--muted);font-size:.9rem;line-height:1.5}
   .hist-share{margin-top:1rem}
@@ -141,12 +146,17 @@
       </div>
     </div>
 
-    <div class="card">
-      <h2 style="margin-bottom:1rem">Historical Chart</h2>
+    <section class="card" aria-labelledby="histChartTitle">
+      <div class="hist-chart-heading">
+        <h2 id="histChartTitle">Historical Chart</h2>
+        <a class="hist-chart-skip" href="#histRelated">Skip chart to related research</a>
+      </div>
       <div id="histWidget"></div>
-    </div>
+    </section>
   </div>
+<div id="histRelated" tabindex="-1" role="group" aria-label="Related market research">
 <!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/markets/cot"><strong>CFTC Commitments of Traders: Weekly Positions</strong><span>Explore the latest published CFTC Legacy Futures Only positions, including net commercial and non-commercial positions and open interest.</span></a><a href="/markets/liquidity"><strong>Crypto Liquidity: Coinbase Bid, Ask &amp; Spread</strong><span>View Coinbase BTC/USD and ETH/USD best bid, ask, spread and displayed size, refreshed every 15 seconds while visible.</span></a><a href="/markets/crypto"><strong>Crypto Market Overview: Bitcoin, Ethereum &amp; Altcoins</strong><span>Explore Bitcoin, Ethereum and other cryptocurrency markets with charts and market context for your research.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+</div>
 </main>
 
 <script data-historical-chart>
