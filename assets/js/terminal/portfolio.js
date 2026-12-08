@@ -292,8 +292,40 @@
       const rm = el('td'); rm.append(btn('✕', 'fx-chip', () => { editHoldings(l => { const k = l.findIndex(y => y.symbol === x.symbol); if (k >= 0) l.splice(k, 1); }); PG.rerender(); }, `Remove ${x.symbol}`)); tr.append(rm); tb.append(tr);
     }
     const w = el('div', 'pg-scroll'); w.append(tb); ed.append(w);
+    let importing = false;
+    const importMarkets = btn('Import journal markets', 'fx-chip fx-chip-link', async () => {
+      if (importing) return;
+      const tr = S.journal?.trades || [];
+      const syms = [...new Set(tr.map(x => String(x.symbol || '').toUpperCase().replace('/', '')).filter(Boolean))].slice(0, 15);
+      if (!syms.length) { T.say(S.journal?.status === 'ready' ? 'No journal markets found.' : 'Sign in to import your journal.'); return; }
+      const uid = shared?.sync.uid;
+      const l = holdings(), original = JSON.stringify(l), originalCount = l.length;
+      // A price request can outlive the holdings editor or the current account.
+      const current = () => alive() && host.isConnected && !host.closest('#fx-page')?.hidden && shared?.sync.uid === uid;
+      importing = true;
+      importMarkets.setAttribute('aria-disabled', 'true');
+      try {
+        for (const s of syms) {
+          const id = T.resolve(s) || s, sym = T.EDGE_TO_FX?.[id] || id;
+          if (l.some(x => x.symbol === sym)) continue;
+          const d = await T.symHistory(sym, '1y');
+          if (!current()) return;
+          const px = d?.rows?.at(-1)?.close;
+          if (!finite(px) || px <= 0) continue;
+          const qty = Math.round(10000 / px * 10000) / 10000;
+          if (finite(qty)) l.push({symbol: sym, qty: Math.max(0.0001, qty)});
+        }
+        if (!current() || JSON.stringify(holdings()) !== original) return;
+        if (l.length === originalCount) { T.say('No new journal markets with usable prices to import.'); return; }
+        write(PKEY, l);
+        PG.rerender();
+      } finally {
+        importing = false;
+        importMarkets.removeAttribute('aria-disabled');
+      }
+    });
     ed.append(PG.chips([btn('+ Add holding', 'fx-chip fx-chip-link pg-primary', () => T.openFinder({title: 'Add a holding', onPick: m => { editHoldings(l => { if (!l.some(x => x.symbol === m.symbol)) l.push({symbol: m.symbol, qty: 10}); }); T.openPage('port'); }})),
-      btn('Import journal markets', 'fx-chip fx-chip-link', async () => { const tr = S.journal?.trades || []; const syms = [...new Set(tr.map(x => String(x.symbol || '').toUpperCase().replace('/', '')).filter(Boolean))].slice(0, 15); if (!syms.length) { T.say(S.journal?.status === 'ready' ? 'No journal markets found.' : 'Sign in to import your journal.'); return; } const l = holdings(); for (const s of syms) { const id = T.resolve(s) || s; const sym = T.EDGE_TO_FX?.[id] || id; if (l.some(x => x.symbol === sym)) continue; const d = await T.symHistory(sym, '1y'); const px = d?.rows?.at(-1)?.close; if (finite(px)) l.push({symbol: sym, qty: Math.max(0.0001, Math.round(10000 / px * 10000) / 10000)}); } write(PKEY, l); PG.rerender(); }),
+      importMarkets,
       holdings().length ? btn('Clear all', 'fx-chip', () => { write(PKEY, []); PG.rerender(); }) : null]));
     ed.append(PG.sourceNote('Journal import adds each market you traded with about $10,000 of exposure; edit the quantities to match your account.'));
     host.append(ed);

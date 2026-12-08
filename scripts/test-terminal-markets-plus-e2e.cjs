@@ -2120,3 +2120,75 @@ for (const width of [1365, 390]) {
    } finally {await ctx.close();}
  });
 }
+
+for (const [label, width, phone] of [['desktop', 1280, false], ['phone', 390, true]]) {
+  for (const action of ['clear', 'edit', 'leave', 'storage update', 'finish', 'invalid price']) {
+    test(`PORT journal import: ${action} while prices load (${label})`, async () => {
+      const original = [{symbol: 'AAPL', qty: 4}];
+      const key = 'fx-term-portfolio';
+      let start, release;
+      const started = new Promise(r => { start = r; }), pending = new Promise(r => { release = r; });
+      let quoted = 0;
+      const {ctx, page, errors} = await boot({width, phone, blockSockets: true, url: '#port', seed: {[key]: JSON.stringify(original)},
+        init: () => {
+          window.__portfolioWrites = 0;
+          const save = Storage.prototype.setItem;
+          Storage.prototype.setItem = function(key, value) {
+            if (key === 'fx-term-portfolio') window.__portfolioWrites++;
+            return save.call(this, key, value);
+          };
+        },
+        intercept: (url, route, json) => {
+          if (url.origin !== ORIGIN || url.pathname !== '/fn/market.js' || url.searchParams.get('op') !== 'chart' ||
+              url.searchParams.get('range') !== '1y' || url.searchParams.get('symbol') !== 'MSFT') return false;
+          quoted++;
+          start();
+          const price = action === 'invalid price' ? 0 : 250;
+          pending.then(() => json(route, {symbol: 'MSFT', price, rows: [{date: '2026-11-25', close: 250}, {date: '2026-11-26', close: price}]})).catch(() => {});
+          return true;
+        }});
+      try {
+        const panel = page.locator('#fx-page'), add = panel.getByRole('button', {name: 'Import journal markets', exact: true});
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent('fx-journal', {
+          detail: {status: 'ready', trades: [{symbol: 'MSFT'}, {symbol: 'MSFT'}, {symbol: 'AAPL'}]}
+        })));
+        const portfolio = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+        await add.click();
+        await started;
+        let expected = original;
+        if (action === 'clear') {
+          await panel.getByRole('button', {name: 'Clear all', exact: true}).click();
+          expected = [];
+        } else if (action === 'edit') {
+          const qty = panel.getByRole('spinbutton', {name: 'Quantity of AAPL'});
+          await qty.fill('9');
+          await qty.press('Tab');
+          expected = [{symbol: 'AAPL', qty: 9}];
+        } else if (action === 'leave') {
+          await page.locator('#fx-page-close').click();
+          await panel.waitFor({state: 'hidden'});
+        } else if (action === 'storage update') {
+          expected = [{symbol: 'AAPL', qty: 7}];
+          await page.evaluate(([key, next]) => localStorage.setItem(key, JSON.stringify(next)), [key, expected]);
+        } else if (action === 'finish') {
+          // Repeated activation while the first import is still pending must not schedule a second write.
+          await add.evaluate(button => button.click());
+        }
+        assert.deepEqual(await portfolio(), expected, 'state while the price request is still pending');
+        const writes = await page.evaluate(() => window.__portfolioWrites);
+        const completed = page.waitForResponse(r => {
+          const u = new URL(r.url());
+          return u.searchParams.get('op') === 'chart' && u.searchParams.get('symbol') === 'MSFT' && u.searchParams.get('range') === '1y';
+        });
+        release();
+        await (await completed).finished();
+        await page.clock.runFor(600);
+        if (action === 'finish') expected = [...original, {symbol: 'MSFT', qty: 40}];
+        assert.deepEqual(await portfolio(), expected, 'late response must not overwrite edits or write after leaving');
+        assert.equal(await page.evaluate(() => window.__portfolioWrites), writes + (action === 'finish' ? 1 : 0), 'one write on success, none for stale or invalid results');
+        assert.equal(quoted, 1);
+        assert.deepEqual(errors, []);
+      } finally { release(); await ctx.close(); }
+    });
+  }
+}
