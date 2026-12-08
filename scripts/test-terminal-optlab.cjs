@@ -56,6 +56,24 @@ const band = O.score(modelsAtBoundary,directionalSet,true).flat;
 ok(band.insideCount === 2 && band.belowBid === 6 && band.aboveAsk === 4 && band.unavailable === 1
   && band.outside === 10 && band.misses.length === 5,
   'directional counts include the whole held-out sample, not just the five ranked misses');
+// A narrow quote can rank first by widths even when its dollar miss is outside the top five.
+const wide = Array(6).fill({...exact, bid:c+0.5, ask:c+2.5});
+const narrow = {...exact, bid:c+0.2, ask:c+0.25};
+const locked = {...exact, bid:c+0.6, ask:c+0.6};
+const nearLocked = {...exact, bid:c+0.15, ask:c+0.15+0.5e-9};
+const ranked = O.score(modelsAtBoundary,[...wide,narrow,locked,nearLocked,exact,{...exact,F:Infinity}],true).flat;
+ok(ranked.outside === 9 && ranked.insideCount === 1 && ranked.unavailable === 1 &&
+  ranked.misses[0].bid === locked.bid && !ranked.misses.some(q => q.bid === narrow.bid),
+  'original dollar rank and counts are unchanged, including locked quotes');
+ok(ranked.relativeCount === 7 && ranked.relativeMisses.length === 5 &&
+  ranked.relativeMisses[0].bid === narrow.bid && Math.abs(ranked.relativeMisses[0].spreadWidths-4) < 1e-10 &&
+  ranked.relativeMisses.slice(1).every(q => Math.abs(q.spreadWidths-0.25) < 1e-10),
+  'width rank is chosen before the five-row cap and excludes unusable widths');
+const lockedOnly = O.score(modelsAtBoundary,[locked],true).flat;
+ok(lockedOnly.outside === 1 && lockedOnly.relativeCount === 0 && lockedOnly.relativeMisses.length === 0,
+  'locked-only misses remain countable without a normalized rank');
+ok(O.score(modelsAtBoundary,[exact],true).flat.relativeMisses.length === 0,
+  'inside-spread evaluations never appear in a normalized miss list');
 for (const [,bucket] of evaluation) {
  if(!bucket) continue;
  for(const model of Object.keys(S)){
