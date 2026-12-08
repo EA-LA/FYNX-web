@@ -125,13 +125,14 @@ test('leverage table: EURUSD default, yours marked, 10:1 already below stop-out'
   try {
     assert.equal(hidden, false);
     assert.deepEqual(rows, [
-      ['10:1', '$11,000.00', '43%', 'Already below 50%'],
-      ['20:1', '$5,500.00', '83%', '200.0'],
-      ['30:1yours', '$3,666.67', '120%', '291.7'],
-      ['50:1', '$2,200.00', '185%', '365.0'],
-      ['100:1', '$1,100.00', '312%', '420.0'],
-      ['200:1', '$550.00', '476%', '447.5'],
-      ['500:1', '$220.00', '694%', '464.0'],
+      ['10:1', '$11,000.00', '43%', 'Already below 50%', '-$6,500.00'],
+      ['20:1', '$5,500.00', '83%', '200.0', '-$1,000.00'],
+      ['30:1yours', '$3,666.67', '120%', '291.7', '$833.33'],
+      ['50:1', '$2,200.00', '185%', '365.0', '$2,300.00'],
+      // Preserve the existing display for the modeled 100:1 row.
+      ['100:1', '$1,100.00', '312%', '420.0', '$3,400.00'],
+      ['200:1', '$550.00', '476%', '447.5', '$3,950.00'],
+      ['500:1', '$220.00', '694%', '464.0', '$4,280.00'],
     ]);
     assert.match(note, /One pip is worth \$10\.00 at every leverage/);
   } finally { dom.window.close(); }
@@ -141,9 +142,9 @@ test('leverage table: custom leverage is added in order; USD-base JPY pair', () 
   const { dom, rows } = runLev({ pairType: 'usdBase', accountBalance: '10000', lotSize: '2', entryPrice: '150.25', leverage: '75', pipSize: '0.01', usedMarginExisting: '0' });
   try {
     assert.deepEqual(rows.map(r => r[0]), ['10:1', '20:1', '30:1', '50:1', '75:1yours', '100:1', '200:1', '500:1']);
-    assert.deepEqual(rows[1].slice(1), ['$10,000.00', '100%', '375.6']);
-    assert.deepEqual(rows[5].slice(1), ['$2,000.00', '500%', '676.1']);
-    assert.deepEqual(rows[7].slice(1), ['$400.00', '2,500%', '736.2']);
+    assert.deepEqual(rows[1].slice(1), ['$10,000.00', '100%', '375.6', '$0.00']);
+    assert.deepEqual(rows[5].slice(1), ['$2,000.00', '500%', '676.1', '$8,000.00']);
+    assert.deepEqual(rows[7].slice(1), ['$400.00', '2,500%', '736.2', '$9,600.00']);
   } finally { dom.window.close(); }
 });
 
@@ -376,10 +377,10 @@ test('leverage comparison downloads displayed numeric results and clears stale e
     const read = () => decodeURIComponent(link.getAttribute('href').split(',')[1]).trim().split('\r\n');
     assert.equal(box.hidden, false);
     assert.equal(link.getAttribute('download'), 'fynx-margin-leverage-comparison.csv');
-    assert.equal(read()[0], 'Leverage (ratio),Selected leverage,Margin needed (USD),Margin level (%),Pips to 50% stop-out,Status');
+    assert.equal(read()[0], 'Leverage (ratio),Selected leverage,Margin needed (USD),Margin level (%),Pips to 50% stop-out,Status,Free margin after trade (USD)');
     assert.equal(read().length, 8);
-    assert.equal(read()[1], '10,No,11000.00,43,,Already below 50%');
-    assert.equal(read()[3], '30,Yes,3666.67,120,291.7,');
+    assert.equal(read()[1], '10,No,11000.00,43,,Already below 50%,-6500.00');
+    assert.equal(read()[3], '30,Yes,3666.67,120,291.7,,833.33');
     const lev = doc.getElementById('leverage');
     lev.value = '75';
     lev.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
@@ -395,6 +396,21 @@ test('leverage comparison downloads displayed numeric results and clears stale e
     assert.equal(box.hidden, true);
     assert.equal(link.hasAttribute('href'), false);
     doc.getElementById('resetBtn').click();
-    assert.equal(read()[3], '30,Yes,3666.67,120,291.7,');
+    assert.equal(read()[3], '30,Yes,3666.67,120,291.7,,833.33');
+  } finally { dom.window.close(); }
+});
+
+
+test('leverage comparison exposes remaining free margin and a named keyboard-scrollable region', () => {
+  const { dom, doc, rows } = runLev({});
+  try {
+    const region = doc.getElementById('levTable').parentElement;
+    assert.equal(region.tabIndex, 0);
+    assert.equal(region.getAttribute('role'), 'region');
+    assert.equal(region.getAttribute('aria-labelledby'), 'levTitle');
+    assert.equal(region.getAttribute('aria-describedby'), 'levIntro');
+    assert.match(doc.getElementById('levIntro').textContent, /Negative free margin/);
+    assert.equal(doc.querySelector('#levTable thead th:last-child').textContent, 'Free margin after trade');
+    assert.equal(rows.find(row => row[0].includes('yours')).at(-1), doc.getElementById('freeMarginValue').textContent);
   } finally { dom.window.close(); }
 });
