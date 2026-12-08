@@ -419,7 +419,7 @@ test('both public market research views expose accessible share controls and cur
     assert.match(html, /data-analysis-share>/);
     assert.match(html, /data-analysis-share-status[^>]*role="status"/);
     assert.match(html, /data-analysis-share-fallback[^>]*aria-label=/);
-    const version = name === 'liquidity' ? '20261203-round-trip-spread' : '20261207-correlation-scan-1';
+    const version = name === 'liquidity' ? '20261203-round-trip-spread' : '20261208-correlation-share';
     assert.ok(html.includes('market-analytics.js?v=' + version), 'script version is refreshed on the affected route');
   }
 });
@@ -798,4 +798,50 @@ test('global scan rejects duplicate symbols and supports older markup',async()=>
   assert.equal(h.scanList.hidden,true);assert.match(h.scanStatus.textContent,/unique pairs/);
   const old=setup('correlation',{focusMarkup:'old'});await settle(old.calls[0],scanFixture());
   assert.equal(old.scanPanel.hidden,true);assert.equal(old.output.children.length,1);
+});
+
+test('correlation scan links restore and share only allowlisted filters without extra requests', async()=>{
+  const h=setup('correlation',{search:'?window=90&threshold=0.9&direction=negative&private=ignore#ignored'});
+  assert.equal(h.select.value,'90');
+  assert.equal(h.scanThreshold.value,'0.9');
+  assert.equal(h.scanDirection.value,'negative');
+  assert.equal(h.calls.length,1);
+  assert.match(h.calls[0].url,/window=90$/);
+  await settle(h.calls[0],scanFixture(90));
+  assert.equal(h.scanList.children.length,1);
+  await h.shareButton.trigger('click');
+  assert.equal(h.shareFallback.value,'https://www.fynxfinanceworld.com/markets/correlation.html?window=90&threshold=0.9&direction=negative');
+  h.scanDirection.value='both';await h.scanDirection.trigger('change');
+  assert.equal(h.shareFallback.hidden,true);
+  assert.equal(h.shareFallback.value,'');
+  assert.equal(h.shareStatus.textContent,'');
+  h.scanThreshold.value='0.7';await h.scanThreshold.trigger('change');
+  await h.shareButton.trigger('click');
+  assert.equal(h.shareFallback.value,'https://www.fynxfinanceworld.com/markets/correlation.html?window=90');
+  assert.equal(h.calls.length,1);
+});
+test('invalid scan parameters and non-correlation pages cannot share arbitrary values',async()=>{
+  const h=setup('correlation',{search:'?window=60&threshold=0.71&direction=secret'});
+  assert.equal(h.scanThreshold.value,'0.7');
+  assert.equal(h.scanDirection.value,'both');
+  await h.shareButton.trigger('click');
+  assert.equal(h.shareFallback.value,'https://www.fynxfinanceworld.com/markets/correlation.html?window=60');
+  const old=setup('correlation',{focusMarkup:'old',search:'?window=90&threshold=0.9&direction=negative'});
+  await old.shareButton.trigger('click');
+  assert.equal(old.shareFallback.value,'https://www.fynxfinanceworld.com/markets/correlation.html?window=90');
+  const liquidity=setup('liquidity',{search:'?product=ETH-USD&threshold=0.9&direction=negative'});
+  await liquidity.shareButton.trigger('click');
+  assert.equal(liquidity.shareFallback.value,'https://www.fynxfinanceworld.com/markets/liquidity.html?product=ETH-USD');
+});
+test('editing scan filters invalidates pending clipboard feedback',async()=>{
+  let finish;
+  const h=setup('correlation',{clipboard:{writeText:()=>new Promise(resolve=>{finish=resolve;})}});
+  await settle(h.calls[0],scanFixture());
+  const pending=h.shareButton.trigger('click');
+  assert.equal(h.shareButton.disabled,true);
+  h.scanDirection.value='negative';await h.scanDirection.trigger('change');
+  finish();await pending;
+  assert.equal(h.shareStatus.textContent,'');
+  assert.equal(h.shareFallback.hidden,true);
+  assert.equal(h.shareButton.disabled,false);
 });
