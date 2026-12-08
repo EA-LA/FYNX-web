@@ -561,10 +561,17 @@ test('OPTIONS: expected move table and cone from the straddles', async () => {
   await ctx.close();
 });
 
+const BANK_PATH = '/assets/data/macro/central-banks.json';
+const BANK_SNAPSHOT = {banks: [
+  {short:'Fed',name:'Federal Reserve',currency:'USD',area:'US',decisions:[]},
+  {short:'ECB',name:'European Central Bank',currency:'EUR',area:'XM',decisions:[]}
+]};
+
 test('Terminal route history: changing an options or bank tab preserves its parent after reload', async () => {
   for (const width of [1365, 390]) {
     const phone = width === 390;
     const {ctx, page, errors} = await boot({width, height: 900, phone, url: '?desk=stocks', intercept(url, route, json) {
+      if (url.pathname === BANK_PATH) { json(route, BANK_SNAPSHOT); return true; }
       if (!url.pathname.endsWith('/terminal-data/options.json')) return false;
       json(route, {...OPTIONS, underlyings: {...OPTIONS.underlyings, AAPL: {...OPTIONS.underlyings.SPY, symbol: 'AAPL'}}});
       return true;
@@ -602,6 +609,55 @@ test('Terminal route history: changing an options or bank tab preserves its pare
       assert.deepEqual(errors, []);
     } finally { await ctx.close(); }
   }
+});
+
+for (const width of [1365, 390]) test('Terminal central bank schedule can recover on the same route at '+width, async () => {
+  let attempts=0;
+  const {ctx,page,errors}=await boot({width,phone:width===390,blockSockets:true,intercept(url,route,json){
+    if(url.pathname!==BANK_PATH)return false;
+    attempts++;
+    if(attempts===1)json(route,{error:'temporarily unavailable'},503);
+    else if(attempts===2)json(route,{banks:[]});
+    else json(route,BANK_SNAPSHOT);
+    return true;
+  }});
+  try {
+    await command(page,'HELP');
+    await command(page,'CB ECB');
+    assert.equal(new URL(page.url()).hash,'#cb/ECB','a supported command still opens its route without the snapshot');
+    const retry=page.getByRole('button',{name:'Retry schedule'});
+    const status=page.locator('#fx-page-body').getByRole('status');
+    await status.getByText('The central bank schedule is unavailable right now.',{exact:true}).waitFor({timeout:4000});
+    const length=await page.evaluate(()=>history.length);
+    await (width===390?retry.tap():retry.press('Enter'));
+    await page.waitForFunction(() => document.querySelector('#fx-page-body [role="status"]')?.textContent === 'The central bank schedule is unavailable right now.');
+    assert.equal(attempts,2,'an empty response is not a successful refresh');
+    await (width===390?retry.tap():retry.press('Enter'));
+    await page.locator('#fx-page-name').getByText('European Central Bank',{exact:true}).waitFor({timeout:4000});
+    assert.equal(attempts,3);
+    assert.equal(new URL(page.url()).hash,'#cb/ECB');
+    assert.equal(await page.evaluate(()=>history.length),length);
+    assert.equal(await retry.count(),0);
+    assert.equal(await page.locator('#fx-page-crumbs .pg-crumb').getByText('Help',{exact:true}).count(),1);
+    await (width===390?page.locator('#fx-page-back').tap():page.locator('#fx-page-back').press('Enter'));
+    await page.waitForFunction(()=>location.hash==='#help');
+    assert.deepEqual(errors,[]);
+  } finally { await ctx.close(); }
+});
+
+test('Terminal central bank route never substitutes a different bank for a missing bank',async()=>{
+ const {ctx,page}=await boot({url:'#cb/ECB',blockSockets:true,intercept(url,route,json){
+  if(url.pathname!==BANK_PATH)return false;
+  json(route,{banks:[BANK_SNAPSHOT.banks[0]]});return true;
+ }});
+ try{
+  assert.equal(new URL(page.url()).hash,'#cb/ECB');
+  await page.locator('#fx-page-body').getByText('This central bank is not in the current schedule.',{exact:true}).waitFor({timeout:4000});
+  assert.equal(await page.locator('#fx-page-name').getByText('Federal Reserve',{exact:true}).count(),0);
+  await page.locator('#fx-page-body').getByRole('button',{name:'FED',exact:true}).click();
+  assert.equal(new URL(page.url()).hash,'#cb/Fed');
+  assert.equal(await page.locator('#fx-page-name').getByText('Federal Reserve',{exact:true}).count(),1);
+ }finally{await ctx.close();}
 });
 
 /* ---------- membership: free vs Pro vs owner ---------- */

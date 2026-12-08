@@ -550,8 +550,29 @@ window.FynxTerminalPages = T => {
   };
 
   PAGES.cb = (host, short) => {
-    const banks = S.schedule?.banks || [], b = banks.find(x => x.short?.toLowerCase() === String(short || '').toLowerCase()) || banks.find(x => x.area === 'US');
-    if (!b) { setHead('CB', 'Central banks'); return host.append(el('p', 'fx-empty', 'Loading central banks…')); }
+    const banks = S.schedule?.banks || [];
+    const requested = String(short || '').toLowerCase();
+    const b = requested ? banks.find(x => x.short?.toLowerCase() === requested) : banks.find(x => x.area === 'US') || banks[0];
+    if (!b) {
+      setHead('CB', 'Central banks');
+      if (banks.length) {
+        host.append(pageTabs(banks.map(x => [x.short, x.short.toUpperCase()]), null, replaceTopArg));
+        return host.append(el('p', 'fx-empty', 'This central bank is not in the current schedule.'));
+      }
+      const tried = S.tried?.schedule !== undefined;
+      const status = el('p', 'fx-empty', tried ? 'The central bank schedule is unavailable right now.' : 'Loading central banks…');
+      status.setAttribute('role', 'status'); host.append(status);
+      if (tried && T.loadSchedule) {
+        const retry = btn('Retry schedule', 'fx-chip fx-chip-link', () => {
+          if (retry.getAttribute('aria-disabled') === 'true') return;
+          retry.setAttribute('aria-disabled', 'true');
+          status.textContent = 'Loading central banks…';
+          T.loadSchedule(true);
+        });
+        host.append(retry);
+      }
+      return;
+    }
     const rate = M.policyRate(b.currency, S.desk), n = M.nextDecision(b), odds = b.area === 'US' ? S.desk?.fed?.odds : null;
     setHead('CB', b.name, `${b.currency} · ${b.instrument || ''}`);
     host.append(pageTabs(banks.map(x => [x.short, x.short.toUpperCase()]), b.short, replaceTopArg));

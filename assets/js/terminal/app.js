@@ -268,7 +268,25 @@
   async function loadDesk() { try { S.desk = M.validateDesk(await getJSON(DESK_URL, {bust: true})); feed('rates', true); } catch (e) { report('desk', e); feed('rates', false); } }
   async function loadEdge() { const d = await research('edge.json', d => Array.isArray(d?.markets)); if (d) S.edge = d; feed('edge', Boolean(S.edge)); }
   async function loadCalendar() { const d = await research('calendar.json', d => Array.isArray(d?.events)); if (d) S.calendar = d; feed('calendar', Boolean(S.calendar)); }
-  async function loadSchedule() { if (!S.schedule) try { S.schedule = await getJSON('/assets/data/macro/central-banks.json'); } catch (e) { report('schedule', e); } S.tried.schedule = Boolean(S.schedule); }
+  let scheduleRequest = null;
+  function loadSchedule(retry = false) {
+    if (S.schedule) return Promise.resolve();
+    if (scheduleRequest) return scheduleRequest;
+    scheduleRequest = getJSON('/assets/data/macro/central-banks.json', {bust: retry})
+      .then(snapshot => {
+        const banks = Array.isArray(snapshot?.banks) ? snapshot.banks.filter(b =>
+          typeof b?.short === 'string' && b.short && typeof b.name === 'string' && b.name && typeof b.currency === 'string') : [];
+        if (!banks.length) throw new Error('Missing central bank schedule');
+        S.schedule = {...snapshot, banks};
+      })
+      .catch(e => report('schedule', e))
+      .finally(() => {
+        scheduleRequest = null;
+        S.tried.schedule = Boolean(S.schedule);
+        if (retry) { R('cb', 'eco', 'intel'); PG?.refresh('cb'); }
+      });
+    return scheduleRequest;
+  }
   // Headlines: a failed load (often a slow first request while the terminal boots) is retried on a short backoff
   // (10 s, 20 s, 40 s, 1, 2, 3 min) instead of waiting for the 5-minute refresh; panels repaint when it succeeds.
   const brief = {tries: 0, timer: null};
@@ -1909,7 +1927,12 @@
     if (verb === 'DESK' || DESK_DEFS[verb.toLowerCase()] && !resolve(verb)) { const k = (verb === 'DESK' ? arg : verb || '').toLowerCase(); if (DESK_DEFS[k]) { if (k === 'all' && verb === 'ALL' && (S.sym || S.cmp)) return clearFocus(); leaveFocus(); setDesk(k); return; } return say('Desks: ' + DESK_ORDER.map(k => DESK_DEFS[k].label).join(', ')); }
     if (verb === 'NEWS' || verb === 'N') { const c = NEWS_CATS.find(([k, l]) => k.toUpperCase() === arg || l.toUpperCase() === arg); if (c) { openPage('news', {cat: c[0]}); return say(`News: ${c[1]}`); } openPage('news', rest ? {q: rest} : undefined); return say(rest ? `News search: ${rest}` : 'All news'); }
     if (verb === 'CURVE') { const a = {US: 'US', EA: 'EA', EU: 'EA', UK: 'GB', GB: 'GB', JP: 'JP', JAPAN: 'JP'}[arg || 'US']; if (a) { setCurve(a); return say('Curve: ' + M.AREAS[a].short); } return say('Use CURVE US, EA, UK or JP.'); }
-    if (verb === 'CB') { const b = S.schedule?.banks?.find(x => x.short.toUpperCase() === arg || x.currency === arg); if (b) { openPage('cb', b.short); return say(b.name); } return say('Use CB FED, ECB, BOE, BOJ, SNB, BOC, RBA or RBNZ.'); }
+    if (verb === 'CB') {
+      const bank = S.schedule?.banks?.find(x => x.short.toUpperCase() === arg || x.currency === arg);
+      const short = bank?.short || (!S.schedule ? ['Fed', 'ECB', 'BoE', 'BoJ', 'SNB', 'BoC', 'RBA', 'RBNZ'].find(code => code.toUpperCase() === arg) : null);
+      if (short) { openPage('cb', short); return say(bank?.name || 'Central banks · ' + short); }
+      return say('Use CB FED, ECB, BOE, BOJ, SNB, BOC, RBA or RBNZ.');
+    }
     if ((verb === 'FIN' || verb === 'FA') && arg) { openPage('fa', arg); return say('Financials: ' + arg); }
     if (verb === 'DES' && arg) { const id = resolve(rest) || arg; openPage('des', id); return say('Description: ' + nameOf(id)); }
     if (verb === 'OPT' || verb === 'OMON') { const s = arg && OPT()[arg] ? arg : S.optSym; openPage('options', s); return say(`Options: ${s}`); }
@@ -1962,7 +1985,7 @@
   const CORE = {S, M, $, el, btn, link, svg, kv, inspect, signed, tone, ago, hhmm, day, fmt, big, count, finite, empty, rowButton, tabs, say,
     CATALOG, EDGE, FX_TO_EDGE, EDGE_TO_FX, NEWS_CATS, DESK_DEFS, DESK_ORDER, SESSIONS, EXCHANGES, FUTSPEC, KEYS, CALC_TITLE,
     info, nameOf, shortOf, quoteFor, stat, digitsOf, universe, resolve, focusOn, setDesk, setSymbol, clearSymbol, clearFocus, setCompare, addCompare, removeCompare, setMode, modeOf, canon, symCurrencies, openFinder, symHistory, fnMarket, riskStats, compareChart, benchFor, symClass, perfOf, volOf, getSlots, PANELS, PANEL_DESC, EXTRA_GROUPS, LINK_LABEL, RENDER, TABBED, store, TDATA, WDATA, MKQ, report, setText, panel, nextEvents, buildGrid, renderDeskBar, lineChart, curveChart, tenorGrid, finTable, headlineRow, quoteRow, ecoRow, calendarView, intelItems, intelRow, biasRows, trendPos, optSummary, chainTable, calculator, renderJournal, sessionRows, periodReturn, setCurve,
-    loadSeries, loadFin, loadDirectory, findCompany, loadNews, loadBriefing, getJSON, D, R, run, renderAll, PAGE_NAMES: PAGES, openPage, tk, commitTicks};
+    loadSeries, loadFin, loadDirectory, findCompany, loadNews, loadBriefing, loadSchedule, getJSON, D, R, run, renderAll, PAGE_NAMES: PAGES, openPage, tk, commitTicks};
   PG = window.FynxTerminalPages ? window.FynxTerminalPages(CORE) : null;
   CORE.PG = PG;
   // Plugins (World desk, portfolio, charts) add panels, desks and pages through CORE.
