@@ -211,9 +211,23 @@
     if (skipped) details.append(note(`${skipped} window${skipped === 1 ? '' : 's'} without a valid end date or rank IC not counted.`));
     return details;
   }
+  function validationWindowMatches(window, sign) {
+    if (sign === 'all') return true;
+    const ic = window?.ic;
+    if (!finite(ic) || Math.abs(ic) > 1) return false;
+    return sign === 'negative' ? ic < 0 : sign === 'positive' ? ic > 0 : sign === 'zero' && ic === 0;
+  }
   function evidenceCard(r) {
     const details = el('details', 'fx-factor-evidence'), summary = el('summary', '', `Show ${r.evidence.length} validation windows`);
     summary.style.cssText = 'min-height:44px;align-content:center;cursor:pointer';
+    const controls = el('div', 'fx-ql-row'), filterLabel = el('label', '', 'Filter by rank IC'), filter = el('select');
+    filter.style.minHeight = '44px';
+    for (const [value, label] of [['all','All windows'], ['negative','Negative IC'], ['zero','Zero IC'], ['positive','Positive IC']]) {
+      const option = el('option', '', label); option.value = value; filter.append(option);
+    }
+    filterLabel.append(filter);
+    const status = note(''); status.setAttribute('role', 'status');
+    controls.append(filterLabel, status);
     const scroller = el('div'); scroller.style.overflowX = 'auto';
     const table = el('table', 'fx-ql-tbl'), head = el('thead'), row = el('tr'), body = el('tbody');
     table.setAttribute('aria-label', 'Winning factor validation windows');
@@ -221,12 +235,22 @@
       const th = el('th', '', label); th.scope = 'col'; row.append(th);
     }
     head.append(row); table.append(head, body); scroller.append(table);
-    for (const w of [...r.evidence].reverse()) {
-      const tr = el('tr'), first = el('th', '', w.from || '—'); first.scope = 'row';
-      tr.append(first, el('td', '', w.through || '—'), el('td', '', String(w.n)), el('td', '', num(w.ic, 3)), el('td', '', spct(w.spread, 2)));
-      body.append(tr);
+    const newestFirst = [...r.evidence].reverse();
+    function updateEvidence() {
+      const chosen = newestFirst.filter(w => validationWindowMatches(w, filter.value));
+      body.replaceChildren();
+      for (const w of chosen) {
+        const tr = el('tr'), first = el('th', '', w.from || '—'); first.scope = 'row';
+        tr.append(first, el('td', '', w.through || '—'), el('td', '', String(w.n)), el('td', '', num(w.ic, 3)), el('td', '', spct(w.spread, 2)));
+        body.append(tr);
+      }
+      scroller.hidden = chosen.length === 0;
+      status.textContent = `Showing ${chosen.length} of ${newestFirst.length} validation windows.` +
+        (chosen.length ? '' : ' No windows match this filter.');
     }
-    details.append(summary, scroller);
+    filter.addEventListener('change', updateEvidence);
+    updateEvidence();
+    details.append(summary, controls, scroller, note('Filters use the unrounded IC and affect this table only. The yearly summary and CSV still include all applicable windows.'));
     return card('WINNER · VALIDATION BY WINDOW',
       note('Later data only. Each row compares the factor ranking on one date with returns over the next 21 trading days. The spread is the difference in average log return between the two groups, before costs.'),
       ...(r.evidence.length ? [validationExport(r), details, annualValidation(r.evidence), note('CSV includes this loop’s seed, rounds and winning formula. Long–short log spreads are decimal values before costs (0.01 = 1 log percentage point).')] : [note('No validation windows had enough stocks.')]));
@@ -272,5 +296,5 @@
   T.PANELS.factorloop = ['FACTORLOOP', 'Factor research loop', 'factorloop']; T.PANEL_DESC.factorloop = 'RD-Agent-style propose → test → feedback, then unseen years'; T.LINK_LABEL.factorloop = 'Full'; T.RENDER.factorloop = renderPanel;
   if (PG) { for (const n of ['factorloop', 'rdagent', 'factorlab']) { T.premium?.(n, 'ai', 'Factor research loop', ['factorloop']); PG.add(n, 'Factor research loop', renderPage); } T.PAGE_NAMES.push('FACTORLOOP', 'RDAGENT', 'FACTORLAB'); }
   const grp = T.EXTRA_GROUPS.find(g => g[0] === 'AI lab'); if (grp) grp[1].push('factorloop'); else T.EXTRA_GROUPS.push(['AI lab', ['factorloop']]);
-  T.FactorLoop = {FAM, prepare, evaluate, loop, spearman, rank, keyOf, sayOf, validationCsv, validationByYear};
+  T.FactorLoop = {FAM, prepare, evaluate, loop, spearman, rank, keyOf, sayOf, validationCsv, validationByYear, validationWindowMatches};
 });

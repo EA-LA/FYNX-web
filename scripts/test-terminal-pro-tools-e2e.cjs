@@ -379,7 +379,8 @@ function factorYearsFixture() {
     let px = 100 + k, state = 65213 + 427 * k;
     return [sym, dates.map((_, i) => {
       state = (Math.imul(1664525, state) + 1013904223) >>> 0;
-      return px *= Math.exp(0.0007 + 0.012 * Math.sin(i / 19 + k) + 0.018 * (state / 2 ** 32 - 0.5));
+      // A late regime shift gives the held-out fixture both positive and negative windows.
+      return px *= Math.exp(0.0007 + 0.012 * (i > 990 ? -1 : 1) * Math.sin(i / 19 + k) + 0.018 * (state / 2 ** 32 - 0.5));
     })];
   }));
   return {dates, series};
@@ -427,6 +428,21 @@ for (const width of [1365, 390]) {
         // Window ICs in the original table already round to 3 decimals; the group uses full precision.
         assert.ok(Math.abs(Number(avg.replace('−','-')) - values.reduce((a,b)=>a+b,0)/values.length) < 0.0011);
       }
+      const filter = page.getByRole('combobox', {name:'Filter by rank IC',exact:true});
+      const matchStatus = filter.locator('../..').getByRole('status');
+      const windows = raw.locator('tbody tr'), total = await windows.count();
+      const bySign = name => data.reduce((sum, row) => sum + Number(row[{positive:2,zero:3,negative:4}[name]]), 0);
+      assert.ok(bySign('negative') > 0 && bySign('positive') > 0 && total > 0);
+      assert.match(await matchStatus.innerText(), new RegExp('Showing ' + total + ' of ' + total));
+      for (const sign of ['negative','positive','zero']) {
+        await filter.selectOption(sign, {timeout:3500});
+        assert.equal(await windows.count(),bySign(sign));
+        assert.match(await matchStatus.innerText(), new RegExp('Showing ' + bySign(sign) + ' of ' + total));
+        assert.deepEqual(await summary.locator('tbody tr').evaluateAll(rows => rows.map(r=>[...r.cells].map(c=>c.textContent))),data);
+      }
+      await filter.selectOption('all');
+      assert.equal(await windows.count(),total);
+      assert.equal(await page.getByRole('button',{name:'Download validation windows (CSV)',exact:true}).isVisible(),true);
       assert.deepEqual(prices,before);
       assert.deepEqual(await page.evaluate(() => window.__optimCharges),charges);
       assert.deepEqual(errors,[]);
@@ -438,6 +454,7 @@ for (const width of [1365, 390]) {
       await command(page, 'FACTORLOOP');
       await page.locator('#fx-page-body .fxp-lock').waitFor({timeout:5000});
       assert.equal(await page.getByText('Compare validation by year',{exact:true}).count(),0);
+      assert.equal(await page.getByRole('combobox',{name:'Filter by rank IC',exact:true}).count(),0);
       assert.deepEqual(prices,[]);
     } finally { await ctx.close(); }
   });

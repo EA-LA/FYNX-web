@@ -11,7 +11,7 @@ const T = {
   PANELS: {}, PANEL_DESC: {}, LINK_LABEL: {}, RENDER: {}, EXTRA_GROUPS: []
 };
 window.FynxTerminalPlugins[0](T);
-const {validationByYear} = T.FactorLoop;
+const {validationByYear, validationWindowMatches} = T.FactorLoop;
 
 test('group by the last trading date, sort newest first and average each signed IC equally', () => {
   const rows = Object.freeze([
@@ -37,4 +37,15 @@ test('do not invent years or correlation metrics for unusable rows', () => {
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(s)), [{year: '2024', count: 1, positive: 0, zero: 1, negative: 0, meanIc: 0}]);
   assert.equal(validationByYear([]).length, 0);
+});
+
+test('window filter uses valid, full-precision IC, and keeps unavailable rows only in All', () => {
+  const input = [-1, -0.000001, -0, 0, 0.000001, 1, 1.1, -1.1, NaN, Infinity, null, '0'];
+  const indices = sign => input.flatMap((ic, i) => validationWindowMatches({ic}, sign) ? [i] : []);
+  assert.deepEqual(indices('all'), input.map((_, i) => i));
+  assert.deepEqual(indices('negative'), [0, 1]);
+  assert.deepEqual(indices('zero'), [2, 3]);
+  assert.deepEqual(indices('positive'), [4, 5]);
+  assert.equal(validationWindowMatches(null, 'zero'), false);
+  assert.equal(validationWindowMatches({ic: 0}, 'unknown'), false);
 });
