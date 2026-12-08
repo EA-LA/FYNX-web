@@ -38,6 +38,12 @@
     if (offset != null && (!Number.isFinite(offset) || offset < 0 || offset > 1e9)) return 'Enter the stop-limit offset in points (0 or more), or leave it blank.';
     if (offset != null && side === 'long' && trigger - offset <= 0) return 'The stop-limit offset puts the limit price at or below 0. Use a smaller offset.';
     if (budget != null && (!Number.isFinite(budget) || budget <= 0 || budget > 1e12)) return 'Enter a loss budget above $0, or leave it blank.';
+    // The model rounds point and money values to eight decimals. Do not
+    // present a zero loss or an unsafe whole-contract count for a positive stop.
+    const stopPts = clean(Math.abs(entry - trigger));
+    const perContract = stopPts * multiplier;
+    if (stopPts === 0 || clean(perContract) === 0) return 'The planned stop loss is below the calculator’s supported precision. Use a larger stop distance or contract multiplier.';
+    if (budget != null && !Number.isSafeInteger(fit(budget, perContract))) return 'The loss budget produces a contract count beyond the calculator’s supported precision. Use a smaller budget or a larger per-contract loss.';
     return '';
   }
 

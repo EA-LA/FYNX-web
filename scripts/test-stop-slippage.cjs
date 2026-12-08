@@ -154,3 +154,27 @@ test('budget comparison shows planned headroom and gap overrun without changing 
   assert.equal(S.budgetComparison(219.999, 220), 'Loss budget: less than $0.01 over budget');
   assert.equal(S.budgetComparison(200000.25, 100000), 'Loss budget: $100,000.25 remaining');
 });
+
+test('positive stops and per-contract losses that round to zero are rejected', () => {
+  const tinyLong = { ...lesson, entry: 1.000000001, trigger: 1, fill: 1, offset: null, budget: 500 };
+  const tinyShort = { ...tinyLong, side: 'short', entry: 1, trigger: 1.000000001, fill: 1.000000002 };
+  for (const input of [tinyLong, tinyShort, { ...lesson, multiplier: 1e-10 }]) {
+    assert.match(S.analyse(input).error, /supported precision/);
+  }
+  const supported = S.analyse({ ...tinyLong, entry: 1.00000001, multiplier: 1, budget: 1 });
+  assert.equal(supported.error, undefined);
+  assert.equal(supported.planned, 2e-8);
+  assert.equal(supported.fitPlanned, 100000000);
+});
+
+test('budget sizing rejects counts beyond safe integer precision', () => {
+  const input = { ...lesson, entry: 2, trigger: 1, fill: 1, offset: null, multiplier: 1e-8, budget: 1e12 };
+  assert.match(S.analyse(input).error, /contract count.*supported precision/);
+  const withoutBudget = S.analyse({ ...input, budget: null });
+  assert.equal(withoutBudget.error, undefined);
+  assert.equal(withoutBudget.planned, 2e-8);
+  assert.equal(withoutBudget.fitPlanned, null);
+  const normal = S.analyse({ ...lesson, budget: 500 });
+  assert.equal(normal.fitPlanned, 6);
+  assert.equal(normal.fitGap, 4);
+});
