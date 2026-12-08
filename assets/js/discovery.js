@@ -17,7 +17,7 @@
       // must not be mistaken for a valid resource library and cached forever.
       .then(rows=>{
         const safePath=/^\/(?:[a-z0-9-]+\/)*(?:[a-z0-9-]+(?:\.html)?)?$/;
-        if(!Array.isArray(rows)||!rows.length||rows.some(row=>!row||typeof row.url!=='string'||!safePath.test(row.url))) {
+        if(!Array.isArray(rows)||!rows.length||rows.some(row=>!row||typeof row.url!=='string'||!safePath.test(row.url)||typeof row.title!=='string'||!row.title.trim())) {
           throw new Error('Resource index unavailable');
         }
         return rows.map(row=>({...row,url:normalizeResource(row.url)}));

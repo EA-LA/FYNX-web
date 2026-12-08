@@ -254,4 +254,35 @@ async function verifyRecentPaths() {
   }
   console.log('recent resource clean-path checks passed');
 }
-verifyStories().then(verifyRecentPaths).catch(error => { console.error(error); process.exitCode = 1; });
+async function verifyResourceIndexTitles() {
+  const url = '/tools/atr-stop';
+  const key = 'fynx.saved-resources.v1';
+  for (const title of [undefined, '', '   ', 42]) {
+    const dom = new JSDOM('<!doctype html><html><body><div data-workspace-saved></div></body></html>', {
+      url: site + '/home', runScripts: 'outside-only'
+    });
+    const {window} = dom;
+    try {
+      window.localStorage.setItem(key, JSON.stringify([url]));
+      let requests = 0;
+      window.fetch = async () => ({
+        ok: true, json: async () => [{url, title: ++requests === 1 ? title : 'ATR Stop-Loss Calculator'}]
+      });
+      window.eval(code);
+      await new Promise(resolve => setImmediate(resolve));
+      const host = window.document.querySelector('[data-workspace-saved]');
+      assert.equal(host.querySelector('a'), null, 'invalid title must not render an unnamed link');
+      assert.match(host.textContent, /could not be loaded/);
+      assert.equal(window.localStorage.getItem(key), JSON.stringify([url]));
+      const retry = host.querySelector('button');
+      assert.ok(retry, 'invalid index remains retryable');
+      retry.click();
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(host.querySelector('a').textContent, 'ATR Stop-Loss Calculator');
+      assert.equal(host.querySelector('a').getAttribute('href'), url);
+      assert.equal(requests, 2);
+    } finally { window.close(); }
+  }
+  console.log('resource index title and retry checks passed');
+}
+verifyStories().then(verifyRecentPaths).then(verifyResourceIndexTitles).catch(error => { console.error(error); process.exitCode = 1; });
