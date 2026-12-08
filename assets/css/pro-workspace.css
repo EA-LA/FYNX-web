@@ -69,3 +69,27 @@
 .saved-watchlist-results ul{padding-inline-start:1.25em;margin:0}
 
 .saved-workspace-date{font-variant-numeric:tabular-nums}
+
+/* Keep each Journal comparison metric visible as subscribers scroll to Change. */
+@media screen and (max-width:600px){
+  #workbench #result [aria-labelledby="journal-snapshot-title"] .table-wrap:focus-visible{outline-offset:-3px}
+  #workbench #result [aria-labelledby="journal-snapshot-title"] .table-wrap > table{
+    min-width:22rem;table-layout:fixed;border-collapse:separate;border-spacing:0;
+  }
+  #workbench #result [aria-labelledby="journal-snapshot-title"] .table-wrap :is(th,td){
+    padding-inline:7px;overflow-wrap:anywhere;
+  }
+  #workbench #result [aria-labelledby="journal-snapshot-title"] .table-wrap th:first-child{
+    position:sticky;inset-inline-start:0;z-index:1;width:7rem;
+    background:var(--bg);border-inline-end:1px solid var(--line);
+  }
+}
+
+/* At larger text sizes, fit the sticky label and final value in one viewport. */
+@supports (width: 1cqi){
+  @media screen and (max-width:600px){
+    #workbench #result [aria-labelledby="journal-snapshot-title"] .table-wrap{container-type:inline-size}
+    #workbench #result [aria-labelledby="journal-snapshot-title"] .table-wrap > table{min-width:min(22rem,200cqi)}
+    #workbench #result [aria-labelledby="journal-snapshot-title"] .table-wrap th:first-child{width:min(7rem,42cqi)}
+  }
+}
