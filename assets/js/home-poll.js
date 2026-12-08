@@ -1,7 +1,7 @@
 // Daily community vote: "Where will the S&P 500 close today?"
 // One vote per signed-in account per New York trading day, changeable until the day ends.
 // Counts come from Firestore aggregate queries; results feed the FYNX Mood Index.
-import {auth, app} from '../../auth/firebase.js';
+import {auth, app} from '../../auth/firebase.js?v=20261206-clean-urls-1';
 import {onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
 import {getFirestore, collection, doc, getDoc, setDoc, serverTimestamp, query, where, getCountFromServer} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
 
@@ -11,8 +11,13 @@ const nyDay = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'America/New_Yor
 let user = null, mine = null, counts = null, state = 'loading', message = '', epoch = 0, loadedDay = null;
 
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined && text !== null) n.textContent = String(text); return n; };
+function countsIncludeMine() {
+  // Own document and aggregate queries are independent snapshots. Never imply a
+  // split when the totals do not yet include the signed-in user's vote.
+  return counts && (!mine || ((mine === 'bull' || mine === 'bear') && counts[mine] > 0));
+}
 function share() {
-  const detail = counts ? {available: true, bull: counts.bull, bear: counts.bear, total: counts.bull + counts.bear, mine} : {available: false};
+  const detail = countsIncludeMine() ? {available: true, bull: counts.bull, bear: counts.bear, total: counts.bull + counts.bear, mine} : {available: false};
   try { document.dispatchEvent(new CustomEvent('fynx:community-poll', {detail})); } catch {}
 }
 
@@ -71,7 +76,7 @@ function draw() {
   host.append(el('p', 'he-vote-q', 'Where will the S&P 500 close today?'));
   if (state === 'guest') {
     const p = el('p', 'he-muted'), a = el('a', 'he-inline', 'Sign in');
-    a.href = '/auth/login.html?returnTo=%2Fhome.html';
+    a.href = '/auth/login?returnTo=%2Fhome.html';
     p.append(a, document.createTextNode(' to vote and see how FYNX traders lean today. One vote per account per day.'));
     host.append(p); return;
   }
@@ -92,8 +97,10 @@ function draw() {
   if (counts) {
     const total = counts.bull + counts.bear;
     if (!mine) host.append(el('p', 'he-muted', total ? `${total} vote${total === 1 ? '' : 's'} so far. Vote to see the split.` : 'Be the first to vote today.'));
-    else {
-      const bullPct = total ? Math.round(counts.bull / total * 100) : 0;
+    else if (!countsIncludeMine()) {
+      host.append(el('p', 'he-note', 'Your vote is recorded. Community totals are temporarily unavailable; check back shortly.'));
+    } else {
+      const bullPct = Math.round(counts.bull / total * 100);
       const bar = el('div', 'he-split'); bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', `${bullPct}% higher, ${100 - bullPct}% lower`);
       const b1 = el('span', 'bull'); b1.style.width = bullPct + '%'; const b2 = el('span', 'bear'); b2.style.width = (100 - bullPct) + '%';
       bar.append(b1, b2);

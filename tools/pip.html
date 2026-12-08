@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261127-sync-1"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
@@ -204,12 +204,12 @@
     }
     .grid{
       display:grid;
-      grid-template-columns: 1.05fr .95fr;
+      grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr);
       gap: 16px;
       margin-top: 10px;
     }
     @media (max-width: 980px){
-      .grid{grid-template-columns:1fr}
+      .grid{grid-template-columns:minmax(0,1fr)}
     }
     .card{
       border: 1px solid var(--border2);
@@ -217,6 +217,7 @@
       border-radius: var(--radius);
       padding: 16px;
       min-height: 220px;
+      min-width: 0;
       transition:background .25s ease,border-color .25s ease;
     }
     .card h3{
@@ -317,6 +318,7 @@
       display:flex;
       justify-content:space-between;
       align-items:flex-end;
+      flex-wrap:wrap;
       gap:12px;
       padding: 12px;
       border-radius: 14px;
@@ -324,6 +326,7 @@
       background: var(--kv-bg);
       transition:background .25s ease,border-color .25s ease;
     }
+    .kv > *{min-width:0;max-width:100%}
     .kv .k{
       color: var(--muted2);
       font-size: 12px;
@@ -333,6 +336,9 @@
       transition:color .25s ease;
     }
     .kv .v{
+      margin-left:auto;
+      text-align:right;
+      overflow-wrap:anywhere;
       font-size: 18px;
       font-weight: 950;
       letter-spacing:-.2px;
@@ -374,17 +380,21 @@
       font-size: 13px;
       transition:background .25s ease,border-color .25s ease,color .25s ease;
     }
+    #downloadMovesBtn{min-height:44px;max-width:100%;white-space:normal}
+    #downloadMovesBtn:focus-visible{outline:2px solid var(--text-strong);outline-offset:2px}
     /* Pip moves and risk (run 98) */
     .optLabel{font-weight:700;color:var(--muted2)}
     .pm-box{min-width:0;max-width:100%;padding:12px;border-radius:14px;border:1px solid var(--border2);background:var(--kv-bg)}
     .pm-box h4{margin:0 0 8px;font-size:13px;font-weight:950;text-transform:uppercase;letter-spacing:.2px;color:var(--text-strong)}
     .pm-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-    .pm-box table{display:table;width:100%;max-width:none;border-collapse:collapse;font-size:14px}
+    .pm-wrap:focus-visible{outline:2px solid var(--text-strong);outline-offset:2px}
+    .pm-box table{display:table;width:100%;max-width:none;overflow:visible;border-collapse:collapse;font-size:14px}
     .pm-box th,.pm-box td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--border2);white-space:nowrap}
     .pm-box th:first-child,.pm-box td:first-child{text-align:left}
     .pm-box th{font-size:12px;font-weight:850;color:var(--muted2);white-space:normal}
     .pm-box tr.pm-yours td{font-weight:950;color:var(--text-strong)}
     .pm-risk{margin-top:10px;font-size:14px;line-height:1.5;color:var(--text)}
+    .pm-risk,.note{overflow-wrap:anywhere}
     .pm-risk b{color:var(--text-strong)}
     .pm-risk p{margin:0 0 6px}
     @media (max-width:420px){.pm-box th,.pm-box td{padding:7px 3px;font-size:13px}.pm-box th{font-size:11px}}
@@ -392,34 +402,54 @@
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-<title>Forex Pip Value Calculator | FYNX</title>
-<meta name="description" content="Estimate forex pip value using the currency pair, position size and account currency inputs for trade planning.">
-<meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
+
 <link rel="stylesheet" href="/assets/css/api-calculator-pilot.css">
 <style>.scenario-link-status{margin:10px 0 0;font-size:13px;line-height:1.5;color:inherit;opacity:.85}.scenario-link-status:empty{display:none}.scenario-link-box{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:16px;padding:10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit}</style>
 <script src="/assets/js/scenario-link.js?v=20261111-scenario-privacy-4" defer></script>
-<link rel="canonical" href="https://www.fynxfinanceworld.com/tools/pip.html">
-<meta property="og:title" content="Forex Pip Value Calculator | FYNX">
-<meta property="og:description" content="Estimate forex pip value using the currency pair, position size and account currency inputs for trade planning.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/tools/pip.html">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-resources.png">
-<meta property="og:image:alt" content="FYNX trading calculators, finance lessons and market research">
-<meta name="twitter:card" content="summary_large_image">
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script><!-- discovery-assets:end -->
-<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore.html?category=Tools"},{"@type":"ListItem","position":3,"name":"Forex Pip Value Calculator","item":"https://www.fynxfinanceworld.com/tools/pip.html"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/pip.html#webpage","url":"https://www.fynxfinanceworld.com/tools/pip.html","name":"Forex Pip Value Calculator | FYNX","description":"Estimate forex pip value using the currency pair, position size and account currency inputs for trade planning.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/pip.html#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/pip.html#tool","url":"https://www.fynxfinanceworld.com/tools/pip.html","name":"Forex Pip Value Calculator","description":"Estimate forex pip value using the currency pair, position size and account currency inputs for trade planning.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
+
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore?category=Tools"},{"@type":"ListItem","position":3,"name":"Forex Pip Value Calculator","item":"https://www.fynxfinanceworld.com/tools/pip"}]}</script><!-- discovery-schema:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/pip#webpage","url":"https://www.fynxfinanceworld.com/tools/pip","name":"FYNX Finance World | Forex Pip Value Calculator","description":"Estimate forex pip value using the currency pair, position size and account currency inputs for trade planning.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/pip#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/pip#tool","url":"https://www.fynxfinanceworld.com/tools/pip","name":"Forex Pip Value Calculator","description":"Estimate forex pip value using the currency pair, position size and account currency inputs for trade planning.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
 <!-- FYNX ADSENSE VERIFICATION START -->
 <script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
      crossorigin="anonymous"></script>
 <!-- FYNX ADSENSE VERIFICATION END -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Forex Pip Value Calculator</title>
+<meta name="description" content="Estimate forex pip value using the currency pair, position size and account currency inputs for trade planning.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/tools/pip">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Forex Pip Value Calculator">
+<meta property="og:description" content="Estimate forex pip value using the currency pair, position size and account currency inputs for trade planning.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/tools/pip">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Forex Pip Value Calculator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Forex Pip Value Calculator">
+<meta name="twitter:description" content="Estimate forex pip value using the currency pair, position size and account currency inputs for trade planning.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/tools/pip">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Forex Pip Value Calculator">
+<!-- site-metadata:end -->
 </head>
 
 <body data-fynx-layout="standalone" data-fynx-section="TOOLS">
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <div class="animated-bg">
     <div class="grid-overlay"></div>
     <div class="gradient-orb orb-1"></div>
@@ -431,13 +461,13 @@
       <div class="brand"><i class="fa-solid fa-wave-square"></i> FYNX Tools</div>
       <div class="nav-actions">
         <a class="btn" href="javascript:history.back()"><i class="fa-solid fa-arrow-left"></i> Back</a>
-        <a class="btn" href="../index.html"><i class="fa-solid fa-house"></i> Home</a>
+        <a class="btn" href="../"><i class="fa-solid fa-house"></i> Home</a>
       </div>
     </div>
   </header>
 
   <main>
-<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore.html?category=Tools">Tools</a></nav><div><a href="/explore.html">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
+<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Tools">Tools</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <div class="shell" id="tapDismiss">
       <h1 class="title">Pip Calculator</h1>
       <div class="subtitle">
@@ -523,13 +553,14 @@
             </div>
 
             <div class="pm-box" id="pipMoves">
-              <h4>What a move is worth</h4>
-              <div class="pm-wrap">
+              <h4 id="pipMovesHeading">What a move is worth</h4>
+              <div class="pm-wrap" tabindex="0" role="region" aria-labelledby="pipMovesHeading">
                 <table id="pipMoveTable">
                   <thead><tr><th scope="col">Move</th><th scope="col">Price distance</th><th scope="col">Value at your lots (account units)</th></tr></thead>
                   <tbody></tbody>
                 </table>
               </div>
+              <button id="downloadMovesBtn" class="ghost" type="button" style="margin-top:8px">Download moves CSV</button>
               <div class="pm-risk" id="riskOut" hidden></div>
             </div>
 
@@ -547,9 +578,9 @@
         Pip value = 100,000 × lots × pip size × quote-to-account conversion rate. Verify the contract size and conversion rate with your broker.
       </div>
     </div>
-  <section class="fynx-api-check" aria-label="Optional Risk API verification"><h2>Check this calculation with FYNX Risk API</h2><p>Uses this calculator’s 100,000-unit Forex lot, USD account and supplied conversion rate. The model label is not a verified broker symbol.</p><p>Optional: one successful request uses your free test allowance. Your inputs are sent to your FYNX developer workspace only when you select Check. No trade is placed.</p><button id="api-check" type="button">Check with FYNX Risk API</button> <a href="/api/workspace.html">Developer sign in</a><p id="api-check-result" role="status" aria-live="polite"></p></section>
+  <section class="fynx-api-check" aria-label="Optional Risk API verification"><h2>Check this calculation with FYNX Risk API</h2><p>Uses this calculator’s 100,000-unit Forex lot, USD account and supplied conversion rate. The model label is not a verified broker symbol.</p><p>Optional: one successful request uses your free test allowance. Your inputs are sent to your FYNX developer workspace only when you select Check. No trade is placed.</p><button id="api-check" type="button">Check with FYNX Risk API</button> <a href="/api/workspace">Developer sign in</a><p id="api-check-result" role="status" aria-live="polite"></p></section>
 <!-- tool-guide:start --><section class="tool-explainer" aria-labelledby="tool-guide-title"><div class="discovery-kicker">HOW TO USE THIS TOOL</div><h2 id="tool-guide-title">Translate a forex price move into account currency</h2><div class="tool-explainer-grid"><div><h3>Start with your inputs</h3><p>Match the units or lot size to the broker contract. Select the appropriate pip convention and account-currency conversion, then compare the result with your platform. Add an optional pip move or amount to risk to see what that move is worth and the stop or lot size your risk allows.</p><h3>The calculation or concept</h3><p>Pip value in quote currency = units × pip size. Convert that result into the account currency.</p></div><div class="tool-example"><h3>Worked example</h3><p>For 10,000 units of EUR/USD, a 0.0001 pip is $1. A 25-pip move is $25 before spread, fees and financing. A yen pair normally uses a different pip size.</p><small>Hypothetical example, not a current quote.</small></div></div><details><summary>Assumptions and limitations</summary><p>A pip is not always the smallest displayed price increment. Do not treat a fractional pip, exchange tick or point as interchangeable.</p></details></section><!-- tool-guide:end -->
-<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/forex.html"><strong>Forex Trade Planning Calculators</strong><span>Plan a forex trade with links to position sizing and pip value calculators using your account and risk inputs.</span></a><a href="/tools/position-size.html"><strong>Forex Position Size &amp; Risk Calculator</strong><span>Calculate forex position size using account balance, risk percentage and stop distance to plan risk before entering a trade.</span></a><a href="/tools/currency.html"><strong>Currency Conversion Calculator: Manual Rates</strong><span>Convert currencies using a verified exchange rate you enter. The calculator does not provide live exchange rates.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/forex"><strong>Forex Trade Planning Calculators</strong><span>Plan a forex trade with links to position sizing and pip value calculators using your account and risk inputs.</span></a><a href="/tools/position-size"><strong>Forex Position Size &amp; Risk Calculator</strong><span>Calculate forex position size using account balance, risk percentage and stop distance to plan risk before entering a trade.</span></a><a href="/tools/currency"><strong>Currency Conversion Calculator: Manual Rates</strong><span>Convert currencies using a verified exchange rate you enter. The calculator does not provide live exchange rates.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </main>
 
   <div class="toast" id="toast">Copied</div>
@@ -577,6 +608,7 @@
       copyBtn: document.getElementById("copyBtn"),
       shareBtn: document.getElementById("shareBtn"),
       downloadBtn: document.getElementById("downloadBtn"),
+      downloadMovesBtn: document.getElementById("downloadMovesBtn"),
 
       toast: document.getElementById("toast"),
       tapDismiss: document.getElementById("tapDismiss"),
@@ -815,6 +847,34 @@
       }
     }
 
+    function downloadMovesCSV(){
+      if (el.resultsBox.style.display === "none") return;
+      calculate();
+      if (el.resultsBox.style.display === "none" || !el.moveBody.rows.length) return;
+      const rows = [["Move (pips)", "Selected move", "Price distance", "Modeled value (before costs)", "Account currency", "Lots", "Quote-to-account rate"]];
+      const lots = String(parseNum(el.lots.value)), rate = String(parseNum(el.price.value));
+      for (const row of el.moveBody.rows){
+        const label = row.cells[0].textContent;
+        rows.push([label.split(" ")[0], label.endsWith(" (yours)") ? "Yes" : "No",
+          row.cells[1].textContent, row.cells[2].textContent, acctEl.value, lots, rate]);
+      }
+      let url, link;
+      try {
+        const csv = rows.map(row => row.join(",")).join("\r\n") + "\r\n";
+        url = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+        link = document.createElement("a");
+        link.href = url;
+        link.download = "fynx-pip-moves.csv";
+        document.body.appendChild(link);
+        link.click();
+      } catch (_) {
+        showToast("Download failed");
+      } finally {
+        if (link) link.remove();
+        if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    }
+
     async function downloadPNG(){
       try{
         const canvas = await html2canvas(el.resultsCard, {
@@ -878,8 +938,9 @@
         const date = data?.date;
         const observed = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? Date.parse(date + "T00:00:00Z") : NaN;
         const age = Date.now() - observed;
+        // Verify the response base before treating its rate as quote-to-account.
         // Never label a coerced, nonfinite or future-dated value as an observed reference rate.
-        if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(observed) ||
+        if (data?.base !== quote || !Number.isFinite(rate) || rate <= 0 || !Number.isFinite(observed) ||
             new Date(observed).toISOString().slice(0, 10) !== date || age < 0 || age > 7 * 86400000) throw new Error("rate");
         if (request !== rateRequest) return;
         rateMode = "reference"; el.price.value = String(Number(rate.toPrecision(6)));
@@ -894,20 +955,19 @@
     pairEl.addEventListener("change", fillRate); acctEl.addEventListener("change", fillRate);
     [el.price, el.lots, el.pipMove, el.riskAmount].forEach(inp => {
       inp.addEventListener("keydown", (e) => {
-        if (e.key === "Enter"){
+        if (e.key === "Enter" && !e.isComposing){
           e.preventDefault();
-          calculate();
-          document.activeElement.blur();
+          if (!e.repeat) calculate();
         }
       });
     });
 
     el.tapDismiss.addEventListener("click", (e) => {
-      const t = e.target;
-      const isInput = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA");
-      if (!isInput){
-        document.activeElement && document.activeElement.blur && document.activeElement.blur();
-      }
+      // Dismiss the touch keyboard on background taps, not when a control
+      // was activated or moved focus (for example Clear returns to the rate).
+      if (e.detail === 0 || e.target.closest?.("button, a, input, select, textarea, label, summary, [tabindex]")) return;
+      const active = document.activeElement;
+      if (active && el.tapDismiss.contains(active) && active.matches("input, textarea")) active.blur();
     });
 
     el.calcBtn.addEventListener("click", calculate);
@@ -915,6 +975,7 @@
     el.copyBtn.addEventListener("click", copyResult);
     el.shareBtn.addEventListener("click", shareResult);
     el.downloadBtn.addEventListener("click", downloadPNG);
+    el.downloadMovesBtn.addEventListener("click", downloadMovesCSV);
 
     resetResults();
 
@@ -945,7 +1006,7 @@ calculate();if(el.error.textContent)throw new Error(el.error.textContent);
     });
   </script>
 
-<script type="module" src="/assets/js/api-calculator-pilot.js"></script>
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<script type="module" src="/assets/js/api-calculator-pilot.js?v=20261206-clean-urls-1"></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

@@ -8,4 +8,4 @@
  */
 export const VAPID_PUBLIC_KEY = 'BESOj8FiBNTTdQHhS3nnn0w3lTpYIz69zYhqoh6qtLKB7ul-VUOzY77kEG9wqBG6usK4PZVXObWlg6ME_xstnYA';
 
-export const FCM_SW_PATH = '/firebase-messaging-sw.js';
+export const FCM_SW_PATH = '/firebase-messaging-sw.js?v=20261206-clean-urls-1';

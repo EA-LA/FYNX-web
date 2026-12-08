@@ -9,6 +9,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'tools', 'market-hours.h
 // Native controls must remain keyboard operable without custom key handlers.
 assert.match(html, /<button\b[^>]*\bid="refreshBtn"[^>]*>/);
 assert.match(html, /<button\b[^>]*\bid="refreshBtn"[^>]*\btype="button"/);
+assert.match(html, /<span\b[^>]*\bid="refreshStatus"[^>]*\brole="status"[^>]*><\/span>/);
 assert.match(html, /<div\b[^>]*\bid="tabs"[^>]*\brole="group"[^>]*\baria-label="Market type"/);
 assert.match(html, /\.btn:focus-visible,\s*\.tab:focus-visible/);
 assert.match(html, /\.axis \.tick:first-child\s*\{\s*transform:none;/);
@@ -73,6 +74,65 @@ for (let i = 0; i < buttons.length; i++) {
   assert.equal(buttons[i], original[i], 'refresh should preserve the focused button node');
 }
 console.log('Market Hours control semantics and stable renderer: PASS');
+
+// Background tabs can miss scheduled refreshes. Returning to the page must update
+// both the clock and all schedule output without waiting for the next interval.
+{
+  const start = html.indexOf('function renderAll(){');
+  const end = html.indexOf('</script>', start);
+  assert.ok(start >= 0 && end > start, 'production refresh controller exists');
+  let now = Date.parse('2026-12-24T17:59:00Z');
+  let renderedAt;
+  let renders = 0;
+  const listeners = {};
+  const intervals = [];
+  const document = {
+    visibilityState: 'visible',
+    addEventListener(event, handler) { listeners[event] = handler; }
+  };
+  const clockEl = {};
+  const refreshStatus = { textContent: '' };
+  const noop = () => {};
+  const STATE = { tz: 'America/New_York', active: 'stocks' };
+  const context = {
+    document, clockEl, refreshStatus, STATE,
+    Date: class extends Date { constructor() { super(now); } },
+    fmtTime: d => d.toISOString(), fmtDateLine: () => '',
+    renderSubtitle: noop, renderAxis: noop, buildTabs: noop,
+    renderBars: noop, renderList: noop, renderInsights: noop,
+    renderNextChange(market, tz, date) { renders++; renderedAt = date.toISOString(); },
+    buildTZMenu: noop, rememberTimezone: noop,
+    tzSelect: { addEventListener: noop },
+    refreshBtn: { addEventListener(event, handler) { listeners[event] = handler; } },
+    setInterval(fn, delay) { intervals.push(delay); }
+  };
+  vm.runInNewContext(html.slice(start, end), context, { timeout: 1000 });
+  assert.equal(renders, 1);
+  assert.deepEqual(intervals, [15000, 30000]);
+  assert.equal(typeof listeners.visibilitychange, 'function');
+  document.visibilityState = 'hidden';
+  now = Date.parse('2026-12-24T18:01:00Z');
+  listeners.visibilitychange();
+  assert.equal(renders, 1, 'hiding does not trigger extra work');
+  assert.equal(renderedAt, '2026-12-24T17:59:00.000Z');
+  document.visibilityState = 'visible';
+  listeners.visibilitychange();
+  assert.equal(renders, 2, 'returning refreshes immediately');
+  assert.equal(renderedAt, '2026-12-24T18:01:00.000Z');
+  assert.match(clockEl.textContent, /^2026-12-24T18:01:00\.000Z/);
+  assert.equal(STATE.tz, 'America/New_York');
+  assert.equal(STATE.active, 'stocks');
+  assert.equal(refreshStatus.textContent, '', 'initial and visibility refreshes do not announce');
+  now = Date.parse('2026-12-24T18:02:00Z');
+  listeners.click();
+  assert.equal(renders, 3);
+  assert.equal(refreshStatus.textContent, 'Schedule refreshed at 2026-12-24T18:02:00.000Z (America/New_York).');
+  now = Date.parse('2026-12-24T18:03:00Z');
+  listeners.visibilitychange();
+  assert.equal(renders, 4);
+  assert.match(refreshStatus.textContent, /18:02:00/);
+  console.log('Market Hours visibility refresh: PASS');
+}
 
 // Drive the actual public Stocks tab and timezone selector with a frozen clock.
 {

@@ -1,4 +1,4 @@
-/* Stock calculators (tools/stock.html, tools/profit-loss.html):
+/* Stock calculators (../../tools/stock, ../../tools/profit-loss):
    "Targets and cash check" card under the result.
    - 1R/2R/3R target prices (entry +/- k x risk per share) and the profit at the sized share count
    - cash check: when the shares cost more than the account, how many shares the cash covers
@@ -20,6 +20,9 @@
     if (!(account > 0) || !(entry > 0) || !(stop > 0) || entry === stop || !(shares >= 0)) return null;
     var risk = Math.abs(entry - stop);
     var long = entry > stop;
+    // Price movement is relative to entry, not to the account or position size.
+    var stopDistancePct = risk / entry * 100;
+    if (!Number.isFinite(stopDistancePct) || !(stopDistancePct > 0)) stopDistancePct = null;
     var dp = Math.min(4, Math.max(2, decimalsOf(entry), decimalsOf(stop)));
     var targets = [1, 2, 3].map(function (k) {
       var price = long ? entry + k * risk : entry - k * risk;
@@ -36,7 +39,7 @@
     var actualRiskPct = lossAtStop / account * 100;
     if (!Number.isFinite(account) || !Number.isFinite(lossAtStop) || !Number.isFinite(actualRiskPct) ||
         (shares > 0 && !(actualRiskPct > 0))) actualRiskPct = null;
-    return { long: long, shares: shares, dp: dp, targets: targets, cash: cash, actualRiskPct: actualRiskPct, streak: streak(account, input.riskPercent) };
+    return { long: long, shares: shares, dp: dp, targets: targets, cash: cash, actualRiskPct: actualRiskPct, stopDistancePct: stopDistancePct, streak: streak(account, input.riskPercent) };
   }
 
   // Losing streak when every trade is re-sized to risk the same % of the current balance:
@@ -99,6 +102,11 @@
     var body = doc.getElementById("stockPlanBody");
     body.textContent = "";
     if (!p) { box.hidden = true; return null; }
+
+    if (p.stopDistancePct != null) {
+      body.appendChild(el(doc, "div", "Calculated stop distance: " + sizedRiskLabel(p.stopDistancePct) +
+        (p.long ? " below" : " above") + " entry price (price movement, not account risk).", "stock-plan-note stock-plan-stop-distance"));
+    }
 
     if (p.actualRiskPct != null) {
       body.appendChild(el(doc, "div", "Risk at calculated share count: " + sizedRiskLabel(p.actualRiskPct) +

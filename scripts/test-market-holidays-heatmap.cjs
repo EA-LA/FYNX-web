@@ -126,13 +126,17 @@ console.log('Market Holidays heatmap regression checks passed');
     assert.equal(get('timelineTitle').textContent, 'November 2026');
     const day = (number) => get('timelineGrid').children[number - 1];
     const namesOn = number => [...day(number).querySelectorAll('.dayName')].map(node => node.textContent);
+    const statesOn = number => [...day(number).querySelectorAll('.dayMarketStatus')].map(node => node.textContent);
     const stockHoliday = 'Thanksgiving Day', fxWarning = 'Thanksgiving (FX Liquidity)';
     assert.deepEqual(namesOn(26), [stockHoliday, fxWarning]);
+    assert.deepEqual(statesOn(26), ['Market Closed', 'Liquidity Warning'], 'both status labels are visible without hover');
     assert.match(day(26).title, /Thanksgiving Day · Market Closed/);
     assert.match(day(26).title, /Thanksgiving \(FX Liquidity\) · Liquidity Warning/);
     assert.ok(day(26).querySelector('.impactHigh'));
     assert.deepEqual(namesOn(27), ['Day After Thanksgiving (Early Close)']);
+    assert.deepEqual(statesOn(27), ['Early Close']);
     assert.deepEqual(namesOn(25), []);
+    assert.deepEqual(statesOn(25), [], 'absence of events does not imply the market is open');
     const market = get('marketSel');
     function marketOnly(value) {
       market.value = value;
@@ -140,6 +144,7 @@ console.log('Market Holidays heatmap regression checks passed');
     }
     marketOnly('Forex');
     assert.deepEqual(namesOn(26), [fxWarning]);
+    assert.deepEqual(statesOn(26), ['Liquidity Warning']);
     assert.ok(day(26).querySelector('.impactMed'));
     assert.deepEqual(namesOn(27), []);
     marketOnly('Stocks');
@@ -355,6 +360,18 @@ console.log('Market Holidays heatmap regression checks passed');
     assert.equal(visible(), false, 'no upcoming matching European high-impact Stocks should not show an unrelated event');
     get('clearHolidayFilters').click();
     assert.equal(visible(), true);
+    assert.equal(next(), 'Day After Thanksgiving (Early Close)');
+    // A user can interact before a throttled background timer runs.
+    now = new NativeDate(2026, 10, 28, 0, 1).getTime();
+    choose('marketSel', 'Stocks');
+    assert.equal(visible(), true);
+    assert.notEqual(next(), 'Day After Thanksgiving (Early Close)', 'filter changes must read the current day before the timer fires');
+    choose('marketSel', 'all');
+    assert.notEqual(next(), 'Day After Thanksgiving (Early Close)');
+
+    // Independently check the periodic refresh after a clock correction.
+    now = new NativeDate(2026, 10, 27, 12).getTime();
+    tick();
     assert.equal(next(), 'Day After Thanksgiving (Early Close)');
     now = new NativeDate(2026, 10, 28, 0, 1).getTime();
     tick();

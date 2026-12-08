@@ -21,9 +21,9 @@
     const dir = type === 'sell' ? -1 : 1;
     const perPip = pipValue * lot;
     if (!Number.isFinite(perPip) || perPip <= 0) return [];
-    const yours = Math.round(spread * 1e6) / 1e6;
-    if (!Number.isFinite(yours)) return [];
-    const list = PRESETS.filter((s) => Math.abs(s - yours) > 1e-9).map((s) => ({ spread: s, yours: false }));
+    // Keep the entered spread unchanged so the comparison matches the main result.
+    const yours = spread;
+    const list = PRESETS.filter((s) => s !== yours).map((s) => ({ spread: s, yours: false }));
     list.push({ spread: yours, yours: true });
     list.sort((a, b) => a.spread - b.spread);
     const own = (yours * perPip) + commission;
@@ -63,7 +63,7 @@
         const tr = doc.createElement('tr');
         if (r.yours) tr.className = 'be-row';
         const cells = [
-          (+r.spread.toFixed(4)) + (r.yours ? ' (yours)' : ''),
+          String(r.spread) + (r.yours ? ' (yours)' : ''),
           r.pips.toFixed(2),
           r.breakEven === null ? 'below 0' : r.breakEven.toFixed(digits),
           money(r.cost).replace(/^\+/, ''),

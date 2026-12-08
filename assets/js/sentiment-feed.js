@@ -6,6 +6,8 @@
   const value = document.getElementById('sentimentValue');
   const classification = document.getElementById('sentimentClass');
   const meter = document.getElementById('sentimentMeter');
+  const REFRESH_MS = 15 * 60 * 1000;
+  let lastRequestedAt = 0;
   let busy = false;
   let lastVerified = null;
 
@@ -47,6 +49,7 @@
   async function load() {
     if (busy) return;
     busy = true;
+    lastRequestedAt = Date.now();
     // Expose the temporary state without removing keyboard focus.
     refresh.setAttribute('aria-disabled', 'true');
     status.textContent = lastVerified
@@ -101,6 +104,15 @@
     }
   }
 
+  // A daily observation can change while this page is open overnight.
+  // Recheck only while visible, and coalesce timers and return-to-page events.
+  function refreshVisible() {
+    if (!document.hidden && !busy && Date.now() - lastRequestedAt >= REFRESH_MS) load();
+  }
+
   refresh.addEventListener('click', load);
+  document.addEventListener('visibilitychange', refreshVisible);
+  window.addEventListener('pageshow', refreshVisible);
+  setInterval(refreshVisible, REFRESH_MS);
   load();
 })();

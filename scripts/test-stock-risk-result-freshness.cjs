@@ -152,3 +152,37 @@ test('status regions announce guidance and results without changing scenario lin
   assert.match(page, /data-scenario-fields="accountSize,riskPercent,entryPrice,stopLoss"/);
   assert.match(page, /data-scenario-run="calculateBtn"/);
 });
+
+for (const [name, values, shares, loss] of [
+  ['long exact decimal boundary', ['200', '1', '100.2', '100'], '10 shares', '$2.00'],
+  ['short exact decimal boundary', ['200', '1', '100', '100.2'], '10 shares', '$2.00'],
+  ['just outside the risk budget', ['199.999999999999', '1', '100.2', '100'], '9 shares', '$1.80'],
+  ['scientific notation', ['2e2', '1e0', '1.002e2', '1e2'], '10 shares', '$2.00'],
+  ['fractional risk percent', ['800', '.25', '100.2', '100'], '10 shares', '$2.00'],
+  ['small decimal values', ['0.3', '100', '.2', '.1'], '3 shares', '$0.30']
+]) {
+  test(name, () => {
+    const f = boot();
+    ['accountSize', 'riskPercent', 'entryPrice', 'stopLoss'].forEach((id, i) => f.edit(id, values[i]));
+    f.calculate();
+    assert.equal(f.elements.sharesValue.textContent, shares);
+    assert.equal(f.elements.maxLossValue.textContent, loss);
+  });
+}
+
+test('an unrepresentably large share count is not displayed as a financial result', () => {
+  const f = boot();
+  f.edit('accountSize', '1e30');
+  f.calculate();
+  assert.equal(f.elements.resultList.style.display, 'none');
+  assert.match(f.elements.emptyState.textContent, /too large/);
+});
+
+test('the native change following Enter does not clear the fresh result', () => {
+  const f = boot();
+  f.edit('stopLoss', '140');
+  f.elements.stopLoss.fire('keydown', { key: 'Enter' });
+  f.elements.stopLoss.fire('change');
+  assert.equal(f.elements.resultList.style.display, 'grid');
+  assert.equal(f.elements.sharesValue.textContent, '9 shares');
+});

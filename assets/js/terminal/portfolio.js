@@ -28,7 +28,7 @@
     if(shared?.sync.uid){if(!shared.sync.ready){T.say('Load your account before saving.');return;}const previous=shared.accountData('portfolios','terminal-default')||{};const work=k==='portfolio'?shared.save('portfolios','terminal-default',{kind:'manual',id:'terminal-default',name:previous.name||'Terminal portfolio',cash:previous.cash||0,currency:'USD',holdings:v.map(h=>{const old=(previous.holdings||[]).find(p=>p.symbol===h.symbol);return {...old,id:old?.id||crypto.randomUUID(),symbol:h.symbol,units:h.qty,averageCost:old?.averageCost??null,currency:old?.currency||'USD'};})}):shared.save('preferences','default',{terminalDrawings:{[k]:v}});work.then(()=>T.say('Saved to your account.')).catch(e=>T.say(e.message));return;}
     store.set(k,JSON.stringify(v));
   };
-  import('/assets/js/account-sync.js?v=20261115-intelligence-1').then(api=>{shared=api;api.subscribe(()=>{PG.rerender();});}).catch(()=>{});
+  import('/assets/js/account-sync.js?v=20261206-clean-urls-1').then(api=>{shared=api;api.subscribe(()=>{PG.rerender();});}).catch(()=>{});
 
   /* ===== CHART: candles, volume, compare, drawings ====================================== */
   const RANGES = [[21, '1M'], [63, '3M'], [126, '6M'], [252, '1Y'], [504, '2Y'], [1260, '5Y']];
@@ -300,7 +300,13 @@
     if (a.pl?.dates?.length > 5) res.append(drawdownSection(a));
     const g = PG.grid('pg-g2'), c1 = PG.section('Portfolio vs S&P 500 (SPY) · 1 year'); c1.append(T.compareChart([{label: 'Portfolio', rows: a.curve}, {label: 'SPY', rows: a.bench}], (host.clientWidth || innerWidth) < 700 ? {W: 640, H: 440, scale: 2} : {W: 620, H: 260})); g.append(c1);
     const c2 = PG.section('Where the risk comes from'), t2 = el('table', 'fx-table pg-table'), h2 = el('tr'); ['HOLDING', 'WEIGHT', 'VOL / YR', 'SHARE OF RISK'].forEach(x => h2.append(el('th', '', x))); t2.append(h2);
-    a.series.map((h, i) => ({h, i})).sort((x, y) => a.contrib[y.i] - a.contrib[x.i]).forEach(({h, i}) => { const tr = el('tr', 'pg-click'); tr.addEventListener('click', () => T.setSymbol({symbol: h.symbol})); tr.append(el('th', '', shortOf(h.symbol)), el('td', 'fx-num', (a.weights[i] * 100).toFixed(1) + '%'), el('td', 'fx-num', a.vols[i].toFixed(1) + '%'), el('td', 'fx-num', a.contrib[i].toFixed(1) + '%')); t2.append(tr); });
+    a.series.map((h, i) => ({h, i})).sort((x, y) => a.contrib[y.i] - a.contrib[x.i]).forEach(({h, i}) => {
+      const tr = el('tr', 'pg-click'), select = () => T.setSymbol({symbol: h.symbol});
+      tr.addEventListener('click', select);
+      const symbol = el('th'); symbol.scope = 'row';
+      symbol.append(btn(shortOf(h.symbol), 'fx-chip fx-chip-link', e => { e.stopPropagation(); select(); }, `Select ${h.symbol} in Terminal`));
+      tr.append(symbol, el('td', 'fx-num', (a.weights[i] * 100).toFixed(1) + '%'), el('td', 'fx-num', a.vols[i].toFixed(1) + '%'), el('td', 'fx-num', a.contrib[i].toFixed(1) + '%')); t2.append(tr);
+    });
     c2.append(t2, PG.sourceNote('Share of risk = each holding’s contribution to portfolio variance. It can exceed its weight when a holding is volatile or moves with the rest.')); g.append(c2); res.append(g);
     if (a.series.length >= 2 && a.series.length <= 14) {
       const c3 = PG.section('Correlation of daily returns · 1 year'), grid = el('div', 'fx-corr pg-corr'); grid.style.gridTemplateColumns = `64px repeat(${a.series.length}, minmax(0,1fr))`;
@@ -322,7 +328,16 @@
     host.append(PG.cards([['DIRECTORY', d.count.toLocaleString() + ' markets'], ['NEW IN 30 DAYS', String(d.newListings.length)], ['LAST SCAN', new Date(d.generatedAt).toLocaleString()]]));
     const tb = el('table', 'fx-table pg-table'), h = el('tr'); ['FIRST SEEN', 'SYMBOL', 'NAME', 'TYPE', 'EXCHANGE'].forEach(x => h.append(el('th', '', x))); tb.append(h);
     if (!d.newListings.length) host.append(el('p', 'pg-lead', 'No new listings yet: the daily scan compares each day with the last, so new names appear here from the day after the first scan.'));
-    for (const r of d.newListings) { const tr = el('tr', 'pg-click'); tr.addEventListener('click', () => T.setSymbol({symbol: r.symbol, name: r.name, type: r.type, exchange: r.exchange})); tr.append(el('td', '', r.firstSeen), el('th', '', r.symbol), el('td', 'pg-name', r.name), el('td', '', r.type), el('td', 'fx-dim', r.exchange)); tb.append(tr); }
+    for (const r of d.newListings) {
+      const tr = el('tr', 'pg-click'), select = () => T.setSymbol({symbol: r.symbol, name: r.name, type: r.type, exchange: r.exchange});
+      // Keep the native table row; the generic clickable-row fallback skips rows with tabindex.
+      tr.tabIndex = -1;
+      tr.addEventListener('click', select);
+      const symbol = el('th'); symbol.scope = 'row';
+      symbol.append(btn(r.symbol, 'fx-chip fx-chip-link', e => { e.stopPropagation(); select(); }, `Select ${r.symbol} in Terminal`));
+      tr.append(el('td', '', r.firstSeen), symbol, el('td', 'pg-name', r.name), el('td', '', r.type), el('td', 'fx-dim', r.exchange));
+      tb.append(tr);
+    }
     const w = el('div', 'pg-scroll'); w.append(tb); host.append(w, PG.sourceNote(d.source + '. Exchanges outside the US are searchable with Find any market.'));
   });
   T.PAGE_NAMES.push('CHART', 'PORT', 'LISTINGS');

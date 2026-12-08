@@ -32,12 +32,12 @@ function open(t) {
 test('free directory and Stock Calculator expose and isolate the new panel', t => {
   const dir = new JSDOM(read('calculator.html'));
   t.after(() => dir.window.close());
-  assert.ok(dir.window.document.querySelector('article a[href="/tools/stock.html"]'));
+  assert.ok(dir.window.document.querySelector('article a[href="/tools/stock"]'));
   const p = open(t);
   assert.ok(p.doc.querySelector('a[href="#stock-two-exits"]'));
   const src = Array.from(p.doc.scripts, script=>script.getAttribute('src')||'');
   const decimal = src.indexOf('/assets/vendor/decimal.js');
-  assert.ok(decimal>=0 && src.indexOf('/assets/js/stock-two-exit.js?v=20261126')>decimal);
+  assert.ok(decimal>=0 && src.indexOf('/assets/js/stock-two-exit.js?v=20261205-first-target-minimum-1')>decimal);
   assert.equal(p.id('shareScenarioBtn').dataset.scenarioFields,'accountSize,riskPercent,entryPrice,stopLoss');
   assert.doesNotMatch(p.script,/fetch\s*\(|XMLHttpRequest|localStorage|sessionStorage|clipboard/);
 });
@@ -74,4 +74,29 @@ test('invalid order and allocation suppress old figures; edits and Clear invalid
   p.id('clearBtn').click();
   assert.equal(p.id('stock-exit-results').hidden,true);
   assert.equal(p.id('stock-exit-status').textContent,'');
+});
+
+test('first target break-even counts use whole shares for both directions', t => {
+  const p = open(t);
+  const threshold = () => p.id('stock-exit-breakeven').textContent;
+  p.calculate(['100','98','100','33','104','110']);
+  assert.equal(threshold(), '34 of 100 shares');
+  assert.equal(p.id('stock-exit-reverse').textContent, '−$2.00');
+  p.calculate(['100','98','100','34','104','110']);
+  assert.equal(threshold(), '34 of 100 shares');
+  assert.equal(p.id('stock-exit-reverse').textContent, '+$4.00');
+  p.calculate(['100','103','100','50','97','90']);
+  assert.equal(threshold(), '50 of 100 shares');
+  assert.equal(p.id('stock-exit-reverse').textContent, '$0.00');
+  p.calculate(['1','0.99999999','2','1','1.00000001','1.00000003']);
+  assert.equal(threshold(), '1 of 2 shares');
+});
+
+test('no feasible two-target break-even when all shares would have to exit first', t => {
+  const p = open(t);
+  p.calculate(['100','90','2','1','101','102']);
+  assert.match(p.id('stock-exit-breakeven').textContent, /would need to exit all 2 shares/);
+  p.edit('stock-exit-target-one','');
+  assert.equal(p.id('stock-exit-breakeven').textContent, '');
+  assert.equal(p.id('stock-exit-results').hidden, true);
 });

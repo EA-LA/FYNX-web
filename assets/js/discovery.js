@@ -1,8 +1,9 @@
 /* Public discovery remains useful without this enhancement or browser storage. */
 (() => {
   'use strict';
+  const normalizeResource=url=>url.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
   const savedKey='fynx.saved-resources.v1', recentKey='fynx.recent-resources.v1';
-  const read=key=>{try{const data=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(data)?data.filter(x=>typeof x==='string'&&/^\/(?:[a-z0-9-]+\/)*(?:[a-z0-9-]+\.html)?$/.test(x)).map(url=>url==='/tools/options-payoff.html'?'/tools/debt-payoff.html':url).slice(0,100):[];}catch{return [];}};
+  const read=key=>{try{const data=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(data)?data.filter(x=>typeof x==='string'&&/^\/(?:[a-z0-9-]+\/)*(?:[a-z0-9-]+(?:\.html)?)?$/.test(x)).map(url=>normalizeResource(url)).map(url=>url==='/tools/options-payoff'?'/tools/debt-payoff':url).slice(0,100):[];}catch{return [];}};
   let saved=new Set(read(savedKey));
   let indexPromise;
   // Bounded resource-index loading: a stalled network must not leave Save buttons disabled forever.
@@ -15,11 +16,11 @@
       // A transient 200 response with an empty, truncated or malformed index
       // must not be mistaken for a valid resource library and cached forever.
       .then(rows=>{
-        const safePath=/^\/(?:[a-z0-9-]+\/)*(?:[a-z0-9-]+\.html)?$/;
+        const safePath=/^\/(?:[a-z0-9-]+\/)*(?:[a-z0-9-]+(?:\.html)?)?$/;
         if(!Array.isArray(rows)||!rows.length||rows.some(row=>!row||typeof row.url!=='string'||!safePath.test(row.url))) {
           throw new Error('Resource index unavailable');
         }
-        return rows;
+        return rows.map(row=>({...row,url:normalizeResource(row.url)}));
       });
     const timeout=new Promise((_,reject)=>{
       timeoutId=setTimeout(()=>{
@@ -63,7 +64,7 @@
     el.hidden=false;el.textContent=message;clearTimeout(notice);notice=setTimeout(()=>{el.hidden=true;},3500);
   }
   const canonicalPath=(()=>{try{return new URL(document.querySelector('link[rel=canonical]')?.href||location.href).pathname;}catch{return location.pathname;}})();
-  const saveURL=button=>button.dataset.saveResource||canonicalPath;
+  const saveURL=button=>normalizeResource(button.dataset.saveResource||canonicalPath);
   function updateSaves(){document.querySelectorAll('[data-save-resource]').forEach(button=>{
     const active=saved.has(saveURL(button));button.setAttribute('aria-pressed',String(active));
     button.textContent=button.closest('.discovery-card')?(active?'✓':'＋'):(active?'Saved':'Save resource');
@@ -75,7 +76,11 @@
   function setSavePending(url,pending){
     document.querySelectorAll('[data-save-resource]').forEach(button=>{
       if(saveURL(button)!==url)return;
-      button.disabled=pending;
+      // Explore bookmarks stay focusable while the pendingSaves guard blocks repeats.
+      if(button.closest('[data-discovery-library] .discovery-card')){
+        if(pending)button.setAttribute('aria-disabled','true');
+        else button.removeAttribute('aria-disabled');
+      }else button.disabled=pending;
       if(pending)button.setAttribute('aria-busy','true');
       else button.removeAttribute('aria-busy');
     });
@@ -121,7 +126,8 @@
       library.querySelector('.discovery-grid').before(storyMessage);
     }
     const normalize=s=>s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
-    const synonyms={leverage:['margin'],sizing:['position'],lot:['forex','position'],cpi:['inflation','economic'],nfp:['jobs','economic'],etf:['funds'],pnl:['profit'],rr:['reward'],tp:['target'],takeprofit:['target']};
+    // Search tokens are arbitrary user input; inherited object properties are not synonyms.
+    const synonyms=Object.assign(Object.create(null),{leverage:['margin'],sizing:['position'],lot:['forex','position'],cpi:['inflation','economic'],nfp:['jobs','economic'],etf:['funds'],pnl:['profit'],rr:['reward'],tp:['target'],takeprofit:['target']});
     function restore(){const params=new URLSearchParams(location.search);input.value=params.get('q')||'';selected=allowed.has(params.get('category'))?params.get('category'):'All';}
     // Short tokens (rsi, atr, pip) must start a word, so "rsi" no longer matches "conversion".
     const wordsOf=s=>s.split(/[^a-z0-9]+/).filter(Boolean);
@@ -165,8 +171,10 @@
       return best;
     }
     const matches=(tokens,i)=>tokens.every(t=>[t,...(synonyms[t]||[])].some(word=>hit(word,info[i])));
-    const inView=card=>isPublished(card)&&(selected==='All'||selected===card.dataset.category||(selected==='Saved'&&saved.has(card.dataset.resourceUrl)));
+    const inView=card=>isPublished(card)&&(selected==='All'||selected===card.dataset.category||(selected==='Saved'&&saved.has(normalizeResource(card.dataset.resourceUrl))));
     filterLibrary=()=>{
+      const grid=library.querySelector('.discovery-grid'), active=document.activeElement;
+      const cardFocus=grid.contains(active)?active:null;
       const query=input.value.trim();let tokens=normalize(query).replace(/\btake[\s-]+profits?\b/g,'takeprofit').split(/\s+/).filter(Boolean),fixed=null;
       const countFor=list=>cards.reduce((n,card,i)=>n+(matches(list,i)&&inView(card)?1:0),0);
       if(tokens.length&&!countFor(tokens)){const alt=tokens.map(correct);if(alt.join(' ')!==tokens.join(' ')&&countFor(alt)){fixed=alt.join(' ');tokens=alt;}}
@@ -177,7 +185,7 @@
         const row=info[i],titleWords=wordsOf(row.title);
         return {card,i,score:tokens.reduce((n,t)=>n+(titleWords.some(w=>w.startsWith(t))?10:row.title.includes(t)||(t.length>=6&&titleWords.join('').includes(t))?6:0),0)+(card.dataset.category==='Tools'&&tokens.length?1:0)};
       });
-      const grid=library.querySelector('.discovery-grid');ranked.sort((a,b)=>b.score-a.score||a.i-b.i).forEach(row=>grid.append(row.card));
+      ranked.sort((a,b)=>b.score-a.score||a.i-b.i).forEach(row=>grid.append(row.card));
       const label=`${count} ${count===1?'resource':'resources'}`;
       const countEl=document.getElementById('discovery-count');countEl.style.whiteSpace=fixed?'normal':'';countEl.style.flexBasis=fixed?'100%':'';countEl.textContent=fixed?`No exact match for \u201c${query}\u201d. Showing ${label} for \u201c${fixed}\u201d.`:`${label}${query?' found':''}`;
       if(storyMessage)storyMessage.hidden=selected!=='All'&&selected!=='Saved'&&![...storyCards.keys()].some(card=>card.dataset.category===selected);
@@ -185,6 +193,11 @@
       if(checking)countEl.textContent='Checking Intelligence stories…';
       document.getElementById('discovery-empty').hidden=count!==0||checking;
       buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===selected)));
+      if(cardFocus){
+        // A Saved item can disappear on removal. Return to the search rather than the page body.
+        if(cardFocus.closest('[hidden]'))input.focus();
+        else if(document.activeElement!==cardFocus)cardFocus.focus({preventScroll:true});
+      }
     };
     function urlUpdate(){const url=new URL(location.href);input.value.trim()?url.searchParams.set('q',input.value.trim()):url.searchParams.delete('q');selected==='All'?url.searchParams.delete('category'):url.searchParams.set('category',selected);try{history.replaceState(null,'',url);}catch{}filterLibrary();}
     input.addEventListener('input',urlUpdate);form.addEventListener('submit',e=>{e.preventDefault();urlUpdate();library.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
@@ -205,9 +218,7 @@
         .finally(()=>{
           checkingStories=false;
           if(!library.isConnected)return;
-          const focus=document.activeElement;
           filterLibrary();
-          if(library.contains(focus)&&!focus.closest('[hidden]')&&document.activeElement!==focus)focus.focus({preventScroll:true});
         });
     }
   }

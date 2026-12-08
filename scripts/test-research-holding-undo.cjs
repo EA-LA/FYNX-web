@@ -51,7 +51,7 @@ test('invalid removal snapshots are rejected before offering Undo', async () => 
   assert.throws(()=>stageHoldingRemoval({id:'a'},'scope',NaN,0),/invalid holding/);
 });
 test('production UI uses scoped local storage transaction and an accessible undo control', () => {
-  assert.match(personal,/import\s*\{[^}]*stageHoldingRemoval[^}]*canUndoHolding[^}]*restoreRemovedHolding[^}]*\}\s*from\s*['"]\.\/holding-undo\.js['"]/);
+  assert.match(personal,/import\s*\{[^}]*stageHoldingRemoval[^}]*canUndoHolding[^}]*restoreRemovedHolding[^}]*\}\s*from\s*['"]\.\/holding-undo\.js(?:\?v=[^'"]+)?['"]/);
   assert.match(personal,/data-undo-holding/);
   assert.match(personal,/aria-live="polite"/);
   assert.match(personal,/store\.transact\(s=>\{[\s\S]*?restoreRemovedHolding\(s\.holdings,queued\);[\s\S]*?\},queued\.scope\)/);

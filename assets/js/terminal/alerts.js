@@ -62,7 +62,7 @@
   (root.FynxTerminalPlugins = root.FynxTerminalPlugins || []).push((T, PG) => {
     const {S, el, btn, store, shortOf, nameOf, quoteFor, symClass, signed, fmt, digitsOf, say} = T;
     const $ = id => document.getElementById(id);
-    const A = {bridge: null, user: null, items: [], followed: [], rules: [], prefs: null, sent: new Set(), open: false};
+    const A = {bridge: null, user: null, items: [], followed: [], rules: [], prefs: null, prefPending: null, sent: new Set(), open: false};
     const C = root.FynxAlertsCore;
     // Bell in the Terminal header, next to Edit.
     const top = document.querySelector('.fx-top-actions, #fx-edit')?.parentElement;
@@ -74,7 +74,12 @@
       A.open = force ?? !A.open; drop.hidden = !A.open; bell.setAttribute('aria-expanded', String(A.open));
       if (A.open) { const r = bell.getBoundingClientRect(); drop.style.top = Math.round(r.bottom + 6) + 'px'; const vw = document.documentElement.clientWidth, w = Math.min(400, vw - 16); drop.style.right = 'auto'; drop.style.left = Math.round(Math.min(Math.max(8, r.right - w), vw - w - 8)) + 'px'; draw(); drop.querySelector('button, a')?.focus({preventScroll: true}); }
     }
-    document.addEventListener('click', e => { if (A.open && !drop.contains(e.target) && !wrap.contains(e.target)) toggle(false); });
+    document.addEventListener('click', e => {
+      if (!A.open) return;
+      // A control may already have been replaced by its own handler.
+      const path = e.composedPath();
+      if (!path.includes(drop) && !path.includes(wrap)) toggle(false);
+    });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && A.open) { toggle(false); bell.focus(); } });
     const unread = () => A.items.filter(i => !i.read && !i.archived);
     function paintBadge() { const n = unread().length; badge.hidden = !n; badge.textContent = n > 99 ? '99+' : String(n); bell.setAttribute('aria-label', n ? `Notifications: ${n} unread` : 'Notifications'); }
@@ -83,7 +88,7 @@
     function openItem(i) {
       if (A.bridge && !i.read) A.bridge.markRead(i.id).catch(() => {});
       i.read = true; paintBadge();
-      let u; try { u = new URL(i.sourceUrl || '/notifications.html', location.href); } catch { return; }
+      let u; try { u = new URL(i.sourceUrl || '/notifications', location.href); } catch { return; }
       if (u.origin !== location.origin) return;
       // Terminal destinations open inside this Terminal (no reload); FYNX articles and pages open in a new tab.
       if (/^\/terminal(\.html)?$/.test(u.pathname)) {
@@ -95,18 +100,43 @@
       }
       window.open(u.href, '_blank', 'noopener');
     }
-    function draw() {
+    const focusKeys = new WeakMap();
+    function draw(preserveView = true) {
+      const active = document.activeElement;
+      const wasInside = drop.contains(active);
+      const key = preserveView && wasInside ? focusKeys.get(active) : null;
+      const oldList = preserveView ? drop.querySelector('.fx-belllist') : null;
+      const scroll = oldList?.scrollTop || 0;
+      const rowOffset = key && oldList?.contains(active)
+        ? active.getBoundingClientRect().top - oldList.getBoundingClientRect().top : null;
+      renderDrop();
+      const list = drop.querySelector('.fx-belllist');
+      if (list) list.scrollTop = scroll;
+      if (!wasInside) return;
+      const target = key && [...drop.querySelectorAll('button, a')].find(node => focusKeys.get(node) === key);
+      if (target && rowOffset !== null && list?.contains(target)) {
+        const box = list.getBoundingClientRect(), row = target.getBoundingClientRect();
+        const visibleOffset = Math.max(0, Math.min(rowOffset, list.clientHeight - row.height));
+        list.scrollTop += row.top - box.top - visibleOffset;
+      }
+      (target || bell).focus({preventScroll: true});
+    }
+    function renderDrop() {
       drop.replaceChildren();
       const head = el('div', 'fx-bellhead'); head.append(el('b', '', 'NOTIFICATIONS'), el('span', '', A.user ? `${unread().length} unread` : ''));
-      if (A.user && unread().length) head.append(btn('Mark all read', 'fx-belllink', async () => { const ids = unread().map(i => i.id); A.items.forEach(i => { i.read = true; }); paintBadge(); draw(); try { await A.bridge.markAllRead(ids); } catch (e) { T.report('notify-readall', e); } }));
+      if (A.user && unread().length) {
+        const readAll = btn('Mark all read', 'fx-belllink', async () => { const ids = unread().map(i => i.id); A.items.forEach(i => { i.read = true; }); paintBadge(); draw(); try { await A.bridge.markAllRead(ids); } catch (e) { T.report('notify-readall', e); } });
+        focusKeys.set(readAll, 'mark-all'); head.append(readAll);
+      }
       drop.append(head);
       if (!A.bridge) { drop.append(el('p', 'fx-bellnote', 'Notifications are loading…')); return; }
-      if (!A.user) { const p = el('p', 'fx-bellnote', 'Sign in to follow markets and get alerts for them here and on your desktop. '); const a = el('a', 'fx-belllink', 'Sign in'); a.href = '/auth/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search); p.append(a); drop.append(p); return; }
+      if (!A.user) { const p = el('p', 'fx-bellnote', 'Sign in to follow markets and get alerts for them here and on your desktop. '); const a = el('a', 'fx-belllink', 'Sign in'); a.href = '/auth/login?returnTo=' + encodeURIComponent(location.pathname + location.search); focusKeys.set(a, 'login'); p.append(a); drop.append(p); return; }
       const list = el('div', 'fx-belllist');
       const shown = A.items.filter(i => !i.archived).slice(0, 30);
       if (!shown.length) list.append(el('p', 'fx-bellnote', A.followed.length ? `No alerts yet for the ${A.followed.length} markets you follow.` : 'Follow markets with ★ (focus a market, then ★ Follow) to get alerts for them.'));
       for (const i of shown) {
         const r = btn('', 'fx-bellitem' + (i.read ? '' : ' unread') + ' p-' + (i.priority || 'medium'), () => openItem(i), `${i.read ? '' : 'Unread. '}${i.title}`);
+        focusKeys.set(r, 'item:' + i.id);
         const sym = SYM_OF(i), line = el('span', 'fx-belltop');
         if (sym) line.append(el('em', 'fx-bellsym', shortOf(sym)));
         line.append(el('span', 'fx-bellcat', ({market_alerts: 'MARKET', breaking_news: 'BREAKING', market_news: 'NEWS', economic_calendar: 'CALENDAR', account_security: 'SECURITY', platform_updates: 'FYNX'})[i.category] || 'FYNX'), el('time', '', when(i.timestamp)));
@@ -116,11 +146,31 @@
       drop.append(list);
       // Preferences: the account's own notification preferences (shared with the Notification Center).
       const pr = A.prefs || {}, row = el('div', 'fx-bellprefs');
-      const toggleBtn = (label, key, on) => { const b = btn(`${on ? '●' : '○'} ${label}`, 'fx-bellpref' + (on ? ' on' : ''), async () => {
-        if (key === 'browserEnabled' && !on) { const r = await A.bridge.requestDesktop(); if (r?.permission !== 'granted') return say('Desktop notifications are blocked in this browser. Allow them in the site settings to turn them on.'); }
-        A.prefs = {...pr, [key]: !on}; draw(); try { await A.bridge.savePrefs({[key]: !on}); } catch (e) { say('Could not save the preference. Check your connection.'); T.report('notify-pref', e); } }); b.setAttribute('aria-pressed', String(on)); return b; };
+      const toggleBtn = (label, key, on) => {
+        const b = btn(A.prefs ? `${on ? '●' : '○'} ${label}` : label, 'fx-bellpref' + (A.prefs && on ? ' on' : ''), async () => {
+          if (!A.user || !A.prefs || A.prefPending) return;
+          const owner = A.user, pending = {}; A.prefPending = pending; draw();
+          try {
+            if (key === 'browserEnabled' && !on) {
+              const r = await A.bridge.requestDesktop();
+              if (A.user !== owner) return;
+              if (r?.permission !== 'granted') return say('Desktop notifications are blocked in this browser. Allow them in the site settings to turn them on.');
+            }
+            if (A.user !== owner) return;
+            await A.bridge.savePrefs({[key]: !on});
+          } catch (e) {
+            if (A.user === owner) { say('Could not save the preference. Check your connection.'); T.report('notify-pref', e); }
+          } finally {
+            if (A.prefPending === pending) { A.prefPending = null; if (A.open) draw(); }
+          }
+        });
+        if (A.prefs) b.setAttribute('aria-pressed', String(on));
+        b.setAttribute('aria-disabled', String(!A.prefs || !!A.prefPending));
+        if (A.prefPending) b.setAttribute('aria-busy', 'true');
+        focusKeys.set(b, 'pref:' + key); return b;
+      };
       row.append(toggleBtn('Market alerts', 'marketAlerts', pr.marketAlerts !== false), toggleBtn('Desktop', 'browserEnabled', !!pr.browserEnabled));
-      const center = el('a', 'fx-belllink', 'Notification Center ↗'); center.href = '/notifications.html'; center.target = '_blank'; center.rel = 'noopener';
+      const center = el('a', 'fx-belllink', 'Notification Center ↗'); center.href = '/notifications'; center.target = '_blank'; center.rel = 'noopener'; focusKeys.set(center, 'center');
       row.append(center); drop.append(row);
       drop.append(el('p', 'fx-bellfoot', A.followed.length ? `Following ${A.followed.length}: ${A.followed.slice(0, 12).map(shortOf).join(', ')}${A.followed.length > 12 ? '…' : ''}` : 'Follow markets with ★ to personalise alerts.'));
     }
@@ -157,8 +207,8 @@
     function remember(key) { A.sent.add(key); try { store.set(sentKey(), JSON.stringify([...A.sent].slice(-500))); } catch {} }
     let scanning = false;
     async function scan() {
-      if (scanning || !A.bridge || !A.user || A.prefs?.marketAlerts === false || !A.followed.length && !A.rules.length) return;
-      scanning = true;
+      if (scanning || !A.bridge || !A.user || !A.prefs || A.prefs.marketAlerts === false || !A.followed.length && !A.rules.length) return;
+      const owner = A.user; scanning = true;
       try {
         const out = [], now = Date.now(), heads = [...(S.briefing || []), ...Object.values(S.desks || {}).flatMap(x => x.items || [])];
         for (const raw of A.followed) {
@@ -166,13 +216,14 @@
           // Only real, current quotes: never alert from a stale snapshot older than a day.
           const fresh = q && (!q.asOf || now - Date.parse(q.asOf) < 36 * 3600e3);
           const m = fresh ? C.moveSignal(sym, cls, q, now) : null;
-          if (m) out.push({sig: m, sym, title: `${shortOf(sym)} ${signed(m.change, 2, '%')} today`, message: `${nm !== shortOf(sym) ? nm + ' · ' : ''}${m.z ? m.z.toFixed(1) + '× its typical daily move · ' : ''}last ${fmt(q.price, digitsOf(sym))}${q.delayed || q.snapshot ? ' (delayed)' : ''}`, url: `/terminal.html?sym=${encodeURIComponent(sym)}`, type: 'market.move'});
-          for (const n of C.newsSignals(sym, nm, heads, now).slice(0, 2)) { const h = n.headline, link = /^https:\/\//.test(h.url || '') ? '/news/article.html?url=' + encodeURIComponent(h.url) : `/terminal.html?sym=${encodeURIComponent(sym)}`; out.push({sig: n, sym, title: h.title.slice(0, 180), message: `${shortOf(sym)} in the news · ${h.source || 'FYNX'}`, url: link, type: 'market.news'}); }
-          if (cls === 'stock') { const e = C.earningsSignal(sym, S.earn?.events, now); if (e) out.push({sig: e, sym, title: `${shortOf(sym)} reports earnings ${e.when}`, message: `${e.event.time || 'Time not confirmed'}${Number.isFinite(e.event.epsForecast) ? ` · EPS forecast $${e.event.epsForecast.toFixed(2)}` : ''}`, url: `/terminal.html?sym=${encodeURIComponent(sym)}`, type: 'market.earnings'}); }
-          if (cls === 'fx' || /^(GC|SI)=F$/.test(sym)) for (const c of C.calendarSignals(T.symCurrencies ? T.symCurrencies(sym) : [], S.calendar?.events, now)) out.push({sig: c, sym, title: `${c.event.currency} ${c.event.title} at ${new Date(c.event.time).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}`, message: `High impact for ${shortOf(sym)}${c.event.forecast ? ` · forecast ${c.event.forecast}` : ''}${c.event.previous ? ` · previous ${c.event.previous}` : ''}`, url: `/terminal.html?sym=${encodeURIComponent(sym)}`, type: 'market.calendar'});
+          if (m) out.push({sig: m, sym, title: `${shortOf(sym)} ${signed(m.change, 2, '%')} today`, message: `${nm !== shortOf(sym) ? nm + ' · ' : ''}${m.z ? m.z.toFixed(1) + '× its typical daily move · ' : ''}last ${fmt(q.price, digitsOf(sym))}${q.delayed || q.snapshot ? ' (delayed)' : ''}`, url: `/terminal?sym=${encodeURIComponent(sym)}`, type: 'market.move'});
+          for (const n of C.newsSignals(sym, nm, heads, now).slice(0, 2)) { const h = n.headline, link = /^https:\/\//.test(h.url || '') ? '/news/article?url=' + encodeURIComponent(h.url) : `/terminal?sym=${encodeURIComponent(sym)}`; out.push({sig: n, sym, title: h.title.slice(0, 180), message: `${shortOf(sym)} in the news · ${h.source || 'FYNX'}`, url: link, type: 'market.news'}); }
+          if (cls === 'stock') { const e = C.earningsSignal(sym, S.earn?.events, now); if (e) out.push({sig: e, sym, title: `${shortOf(sym)} reports earnings ${e.when}`, message: `${e.event.time || 'Time not confirmed'}${Number.isFinite(e.event.epsForecast) ? ` · EPS forecast $${e.event.epsForecast.toFixed(2)}` : ''}`, url: `/terminal?sym=${encodeURIComponent(sym)}`, type: 'market.earnings'}); }
+          if (cls === 'fx' || /^(GC|SI)=F$/.test(sym)) for (const c of C.calendarSignals(T.symCurrencies ? T.symCurrencies(sym) : [], S.calendar?.events, now)) out.push({sig: c, sym, title: `${c.event.currency} ${c.event.title} at ${new Date(c.event.time).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}`, message: `High impact for ${shortOf(sym)}${c.event.forecast ? ` · forecast ${c.event.forecast}` : ''}${c.event.previous ? ` · previous ${c.event.previous}` : ''}`, url: `/terminal?sym=${encodeURIComponent(sym)}`, type: 'market.calendar'});
         }
-        for (const rule of A.rules) { const q = quoteFor(rule.symbol), r = C.ruleSignal(rule, q, now); if (r) out.push({sig: r, sym: rule.symbol, title: `${shortOf(rule.symbol)} alert: ${({priceAbove: 'price at or above', priceBelow: 'price at or below', changeAbove: 'day change at or above', changeBelow: 'day change at or below'})[rule.kind]} ${rule.kind.startsWith('change') ? rule.threshold + '%' : fmt(rule.threshold, digitsOf(rule.symbol))}`, message: `Now ${rule.kind.startsWith('change') ? signed(r.value, 2, '%') : fmt(r.value, digitsOf(rule.symbol))} · Research Desk rule`, url: `/terminal.html?sym=${encodeURIComponent(rule.symbol)}`, type: 'market.price-alert'}); }
+        for (const rule of A.rules) { const q = quoteFor(rule.symbol), r = C.ruleSignal(rule, q, now); if (r) out.push({sig: r, sym: rule.symbol, title: `${shortOf(rule.symbol)} alert: ${({priceAbove: 'price at or above', priceBelow: 'price at or below', changeAbove: 'day change at or above', changeBelow: 'day change at or below'})[rule.kind]} ${rule.kind.startsWith('change') ? rule.threshold + '%' : fmt(rule.threshold, digitsOf(rule.symbol))}`, message: `Now ${rule.kind.startsWith('change') ? signed(r.value, 2, '%') : fmt(r.value, digitsOf(rule.symbol))} · Research Desk rule`, url: `/terminal?sym=${encodeURIComponent(rule.symbol)}`, type: 'market.price-alert'}); }
         for (const a of out.slice(0, 12)) {
+          if (A.user !== owner || !A.prefs || A.prefs.marketAlerts === false) break;
           if (A.sent.has(a.sig.key)) continue; remember(a.sig.key);
           try { await A.bridge.emit({type: a.type, category: 'market_alerts', title: a.title, message: a.message, source: 'FYNX Terminal', sourceUrl: a.url, priority: a.sig.priority, metadata: {symbol: a.sym, kind: a.sig.kind}, deliveryChannels: ['in_app', 'browser'], dedupeKey: a.sig.key}); }
           catch (e) { T.report('notify-emit', e); }
@@ -187,9 +238,9 @@
     /* Bridge (module): account, notifications, preferences, watchlists. */
     function attach(b) {
       if (A.bridge) return; A.bridge = b;
-      b.onUser(user => { A.user = user; A.items = []; loadSent(); paintBadge(); if (A.open) draw(); });
+      b.onUser(user => { A.user = user; A.items = []; A.followed = []; A.rules = []; A.prefs = null; A.prefPending = null; loadSent(); paintBadge(); if (A.open) draw(false); });
       b.onNotifications(items => { A.items = items; paintBadge(); if (A.open) draw(); });
-      b.onAccount(({followed, rules, prefs}) => { A.followed = (followed || []).map(s => String(s).toUpperCase()); A.rules = rules || []; A.prefs = prefs || A.prefs; decorate(); if (A.open) draw(); T.R?.('mkts'); scan(); });
+      b.onAccount(({followed, rules, prefs}) => { A.followed = (followed || []).map(s => String(s).toUpperCase()); A.rules = rules || []; A.prefs = prefs || null; decorate(); if (A.open) draw(); T.R?.('mkts'); scan(); });
       if (A.open) draw();
     }
     if (root.FynxNotifyBridge) attach(root.FynxNotifyBridge); else root.addEventListener('fynx:notify-bridge', () => attach(root.FynxNotifyBridge), {once: true});

@@ -4,7 +4,7 @@
  * many wins at that risk % and reward-to-risk climb back out. Fixed-fractional
  * risk on the current balance (each loss = -r%, each win = +r% x RR).
  * Pure functions are exported for tests; the widget is wired on
- * risk-management.html.
+ * risk-management.
  */
 (function (root, factory) {
   const api = factory();
@@ -59,6 +59,16 @@
     };
   }
 
+  // Final equity relative to the original peak. The order changes interim
+  // drawdown, but not the product of fixed-fractional win/loss factors.
+  function mixedRecovery({riskPct, rr, drawdown, wins, losses}) {
+    if (validate({riskPct, rr, drawdown}) || !Number.isFinite(drawdown) ||
+        ![wins, losses].every(n => Number.isInteger(n) && n >= 0 && n <= 100)) return null;
+    const risk = riskPct / 100;
+    const logRatio = Math.log1p(-drawdown / 100) + wins * Math.log1p(risk * rr) + losses * Math.log1p(-risk);
+    return { ratio: Math.exp(logRatio), gapPct: 100 * Math.expm1(logRatio) };
+  }
+
   function parseNumber(text, unit) {
     let value = String(text == null ? '' : text).trim();
     if (value === '') return null;
@@ -82,6 +92,26 @@
     if (!box) return;
     const f = (id) => doc.getElementById(id);
     const status = f('ddrStatus'), body = f('ddrBody'), note = f('ddrNote'), balHead = f('ddrBalHead'), lossHead = f('ddrLossHead');
+    const mixWins = f('ddrMixWins'), mixLosses = f('ddrMixLosses'), mixStatus = f('ddrMixResult');
+    let mixBase = null;
+    // Small screens should not be forced to render very long cash amounts.
+    const concise = (value, decimals) => value >= 1e9 ? value.toExponential(3) :
+      value.toLocaleString('en-US', {minimumFractionDigits:decimals, maximumFractionDigits:decimals});
+    function renderMix() {
+      if (!mixWins || !mixLosses || !mixStatus) return;
+      const raw = [mixWins, mixLosses].map(field => field.value.trim());
+      if (raw.every(text => !text)) { mixStatus.textContent = ''; return; }
+      if (!mixBase) { mixStatus.textContent = 'Correct the recovery-table inputs above to see this scenario.'; return; }
+      const counts = raw.map(text => text === '' ? 0 : /^\d{1,3}$/.test(text) ? Number(text) : NaN);
+      const result = mixedRecovery({...mixBase, wins: counts[0], losses: counts[1]});
+      if (!result) { mixStatus.textContent = 'Use whole numbers from 0 to 100 for wins and losses.'; return; }
+      const {ratio, gapPct} = result;
+      const distance = Math.abs(gapPct);
+      const relative = distance < 1e-9 ? 'back at the old peak' :
+        (distance < 0.005 ? 'less than 0.005' : concise(distance, 2)) + '% ' + (gapPct > 0 ? 'above' : 'below') + ' the old peak';
+      mixStatus.textContent = `Starting ${mixBase.drawdown}% below the peak: ${counts[0]} ${counts[0] === 1 ? 'win' : 'wins'} and ${counts[1]} ${counts[1] === 1 ? 'loss' : 'losses'} leave equity ${relative}.` +
+        (mixBase.balance == null ? '' : ` Modeled ending balance: $${concise(mixBase.balance * ratio, 2)}.`);
+    }
     function render() {
       const riskPct = parseNumber(f('ddrRisk').value, '%');
       const rr = parseNumber(f('ddrRR').value, 'R');
@@ -89,12 +119,14 @@
       const balance = parseNumber(f('ddrBalance').value, 'USD');
       const res = rows({ riskPct: riskPct == null ? NaN : riskPct, rr: rr == null ? NaN : rr, drawdown, balance });
       body.textContent = '';
+      mixBase = null;
       if (res.error) {
         balHead.hidden = true;
         lossHead.hidden = true;
         status.textContent = res.error;
         status.hidden = false;
         note.textContent = '';
+        renderMix();
         return;
       }
       status.hidden = true;
@@ -121,10 +153,15 @@
         body.appendChild(tr);
       }
       const ref = res.rows.find((r) => r.yours) || res.rows.find((r) => r.drawdown === 20);
-      note.textContent = `At ${riskPct}% risk, ${ref.losses} losses in a row take the account down about ${ref.drawdown}%. Getting back needs a ${pct(ref.gain)} gain: about ${ref.wins} wins in a row at ${rr}R, or more trades with losses in between.` +
-        (showBal ? ` On ${money(balance)} that is ${money(ref.needed)} lost and ${money(ref.left)} left.` : '');
+      note.textContent = `At ${riskPct}% risk, ${ref.losses} consecutive ${ref.losses === 1 ? 'loss reaches or exceeds' : 'losses reach or exceed'} a ${ref.drawdown}% drawdown. From exactly ${ref.drawdown}% down, recovery needs a ${pct(ref.gain)} gain: ${ref.wins} consecutive ${ref.wins === 1 ? 'win' : 'wins'} at ${rr}R, or more trades with losses in between.` +
+        (showBal ? ` At that drawdown, on ${money(balance)} that is ${money(ref.needed)} lost and ${money(ref.left)} left.` : '');
+      mixBase = {riskPct, rr, drawdown: ref.drawdown, balance};
+      renderMix();
     }
-    box.addEventListener('input', render);
+    box.addEventListener('input', (e) => {
+      if (e.target === mixWins || e.target === mixLosses) renderMix();
+      else render();
+    });
     box.addEventListener('submit', (e) => { e.preventDefault(); render(); });
     render();
   }
@@ -134,5 +171,5 @@
     else mount(document);
   }
 
-  return { DEPTHS, gainNeeded, lossesToReach, winsToRecover, rows, parseNumber, validate };
+  return { DEPTHS, gainNeeded, lossesToReach, winsToRecover, rows, mixedRecovery, parseNumber, validate };
 });

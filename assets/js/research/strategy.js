@@ -1,4 +1,4 @@
-import {C,$,escape,number,money,percent,tone,time,errorHTML,empty,toast,download,options,metric,api} from './shared.js';
+import {C,$,escape,number,money,percent,tone,time,errorHTML,empty,toast,download,options,metric,api} from './shared.js?v=20261206-clean-urls-1';
 let history=null,result=null,loadID=0;
 options($('#history-symbol'),a=>a.group!=='FX');$('#history-symbol').value='SPY';
 function resetHistory(){history=null;result=null;$('#strategy-output').innerHTML=empty('Load your data first','A new data source clears the previous result, so every backtest uses the displayed history.');}

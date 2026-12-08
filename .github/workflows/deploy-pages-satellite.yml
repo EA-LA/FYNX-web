@@ -22,6 +22,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Build and verify page routing and metadata
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:site
+          npm run test:seo
+
       - name: Require MapTiler secret
         env:
           MAPTILER_API_KEY: ${{ secrets.MAPTILER_API_KEY }}
@@ -61,10 +72,13 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
+      - name: Package public website
+        run: node scripts/package-static.cjs
+
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: dist
 
   deploy:
     needs: build

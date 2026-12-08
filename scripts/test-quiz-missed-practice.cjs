@@ -45,7 +45,7 @@ test('Learning tab exposes the existing free quiz route', t => {
   page.window.eval(toggle.textContent);
   doc.getElementById('quizzes-toggle').click();
   assert.equal(doc.getElementById('quiz-content').classList.contains('active'), true);
-  assert.ok(doc.querySelector('#quiz-content a[href="trading-quizzes.html"]'));
+  assert.ok(doc.querySelector('#quiz-content a[href="trading-quizzes"]'));
 });
 
 test('practice includes only missed questions and uses fresh selection and focus', t => {
@@ -165,4 +165,51 @@ test('all-correct or all-missed results omit the no-op filter and show every exp
     assert.equal(q.document.querySelectorAll('#reviewList .review-card:not([hidden])').length,10);
     assert.equal(q.get('practiceMissedBtn').hidden, correct);
   }
+});
+
+test('retry and practice stay with the completed quiz, not the setup picker', t => {
+  const q = open(t);
+  const choose = key => q.document.querySelector(`.category-card[data-category="${key}"]`).click();
+  choose('forex');
+  q.get('startQuizBtn').click();
+  const prior = q.snapshot().activeQuestions;
+  for(let i=0;i<prior.length;i++) q.answer(i!==0);
+  choose('stocks');
+  q.get('practiceMissedBtn').click();
+  assert.deepEqual(q.snapshot().activeQuestions.map(x=>x.question), [prior[0].question]);
+  assert.equal(q.get('selectedCategoryLabel').textContent, 'Category: Forex');
+  q.answer(true);
+  assert.equal(q.events.length, 2, 'practice does not record a scored result');
+  q.get('retryBtn').click();
+  assert.equal(q.get('quizTitle').textContent, 'Forex Quiz');
+  assert.ok(q.snapshot().activeQuestions.every(x=>x.category==='forex'));
+  assert.equal(q.events.at(-1)[1].topic, 'forex');
+});
+
+test('a fresh Start still uses the newly selected category', t => {
+  const q = open(t);
+  const choose = key => q.document.querySelector(`.category-card[data-category="${key}"]`).click();
+  choose('bonds');
+  q.get('startQuizBtn').click();
+  const n = q.snapshot().activeQuestions.length;
+  for(let i=0;i<n;i++) q.answer(true);
+  q.get('newSetupBtn').click();
+  choose('crypto');
+  q.get('startQuizBtn').click();
+  assert.equal(q.get('quizTitle').textContent, 'Crypto Quiz');
+  assert.equal(q.events.at(-1)[1].topic, 'crypto');
+});
+
+test('Retry Same Category does not silently start the draft category', t => {
+  const q = open(t);
+  const choose = key => q.document.querySelector(`.category-card[data-category="${key}"]`).click();
+  choose('bonds');
+  q.get('startQuizBtn').click();
+  const n = q.snapshot().activeQuestions.length;
+  for(let i=0;i<n;i++) q.answer(true);
+  choose('stocks');
+  q.get('retryBtn').click();
+  assert.equal(q.get('quizTitle').textContent, 'Bonds Quiz');
+  assert.equal(q.events.at(-1)[1].topic, 'bonds');
+  assert.equal(q.document.querySelector('.category-card[data-category="bonds"]').getAttribute('aria-pressed'),'true');
 });

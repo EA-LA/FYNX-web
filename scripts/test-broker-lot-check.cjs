@@ -33,7 +33,7 @@ function open(t) {
 test('calculator directory and existing form link to the separate new broker check', t => {
   const dir = new JSDOM(read('calculator.html'));
   t.after(() => dir.window.close());
-  assert.ok(dir.window.document.querySelector('article a[href="/tools/position-size.html"]'));
+  assert.ok(dir.window.document.querySelector('article a[href="/tools/position-size"]'));
   const p = open(t);
   assert.ok(p.doc.querySelector('a[href="#broker-lot-check"]'));
   const scripts = Array.from(p.doc.scripts, s => s.getAttribute('src') || '');

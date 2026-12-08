@@ -61,7 +61,7 @@
   const waiting = new Map();
   function W() {
     if (worker) return worker;
-    worker = new Worker('/assets/js/kronos/kronos-worker.js?v=20261121-kronos-1');
+    worker = new Worker('/assets/js/kronos/kronos-worker.js?v=20261206-clean-urls-1');
     worker.onmessage = ev => {
       const m = ev.data || {};
       if (m.type === 'progress') { (m.id ? [waiting.get(m.id)] : [...waiting.values()]).forEach(w => w?.progress?.(m)); return; }
@@ -153,6 +153,49 @@
   const lean = p => p >= 0.6 ? ['KRONOS LEANS UP', '#3ecf8e'] : p <= 0.4 ? ['KRONOS LEANS DOWN', '#ff5a4f'] : ['NO CLEAR LEAN', '#ffb000'];
   const unitOf = tf => tf === '1h' ? 'hours' : 'trading days';
 
+  // Both counts use the same complete sampled paths; a high or low inside a
+  // bar does not establish that its close reached the level.
+  function sampledCloseTarget(paths, horizon, anchor, target) {
+    if (!Array.isArray(paths) || !Number.isInteger(horizon) || horizon < 1 ||
+        ![anchor, target].every(n => finite(n) && n > 0) || target === anchor) return null;
+    const direction = target > anchor ? 'above' : 'below';
+    const reaches = n => direction === 'above' ? n >= target : n <= target;
+    let usable = 0, touched = 0, finished = 0;
+    for (const path of paths) {
+      if (!Array.isArray(path) || path.length !== horizon || !Array.from(path).every(n => finite(n) && n > 0)) continue;
+      usable++;
+      if (path.some(reaches)) touched++;
+      if (reaches(path[horizon - 1])) finished++;
+    }
+    return {direction, usable, touched, finished, omitted: paths.length - usable};
+  }
+  function closeTargetCard(r) {
+    const {sm, c0, o} = r;
+    const details = el('details', 'fx-ql-card'), summary = el('summary', '', 'Check a price level across the sampled paths');
+    summary.style.cursor = 'pointer';
+    const label = el('label', '', 'Target closing price'), input = el('input', 'sym');
+    label.style.cssText = 'display:grid;gap:5px;max-width:17rem';
+    input.type = 'number'; input.step = 'any'; input.inputMode = 'decimal'; input.autocomplete = 'off';
+    input.placeholder = 'In this market’s price units'; label.append(input);
+    const output = el('p', 'fx-kr-status'); output.setAttribute('role', 'status'); output.setAttribute('aria-atomic', 'true');
+    details.append(summary, note(`Compare a level with the last close (${px(c0)}) across the next ${o.H} sampled bars. Only bar closes count, not intrabar highs or lows. These are counts from this model run, not real-world probabilities.`), label, output);
+    input.addEventListener('input', () => {
+      output.textContent = ''; input.removeAttribute('aria-invalid');
+      if (!input.value && !input.validity.badInput) return;
+      const result = sampledCloseTarget(sm.closes, o.H, c0, input.valueAsNumber);
+      if (!result) {
+        input.setAttribute('aria-invalid', 'true');
+        output.textContent = 'Enter a positive price different from the last close.';
+        return;
+      }
+      if (!result.usable) { output.textContent = 'No complete sampled close paths are available.'; return; }
+      const {usable, touched, finished, direction, omitted} = result;
+      output.textContent = `At or ${direction} the level: ${touched} of ${usable} reached it on a close; ${finished} of ${usable} finished there or beyond. ${touched - finished} reached it earlier but finished short of the level.` +
+        (omitted ? ` Excluded ${omitted} incomplete ${omitted === 1 ? 'path' : 'paths'}.` : '');
+    });
+    return details;
+  }
+
   function renderResult(out, r) {
     const {o, sm, B, N, c0, fut} = r, H = o.H, unit = unitOf(o.tf), [state, color] = lean(sm.pUp), M = MODELS[o.model];
     const med = sm.q50[H - 1] / c0 - 1, lo = sm.q10[H - 1] / c0 - 1, hi = sm.q90[H - 1] / c0 - 1, meanRet = sm.mean[H - 1].c / c0 - 1;
@@ -187,7 +230,7 @@
     }
     const sc = el('div', 'fx-kr-scroll'); sc.append(tbl);
     two.append(card(`EVERY SAMPLED FUTURE (${sm.S} PATHS)`, pc, note('Each thin line is one future Kronos generated, token by token. Where they bunch, the model is confident; where they fan out, it is not.')), card('FORECAST BY BAR', sc));
-    out.append(two);
+    out.append(two, closeTargetCard(r));
     // honest check
     const ck = el('div'), ckBody = el('div'); ckBody.style.cssText = 'display:flex;flex-direction:column;gap:10px';
     const ckRow = el('div', 'fx-kr-run'), ckSel = el('select'); [[6, '6 past dates'], [12, '12 past dates']].forEach(([n, t]) => { const op = el('option', '', t); op.value = n; if (n === KV.checks) op.selected = true; ckSel.append(op); });
@@ -316,5 +359,5 @@
   T.RENDER.kronos = renderPanel;
   const grp = T.EXTRA_GROUPS.find(g => g[0] === 'Strategy lab'); if (grp) grp[1].push('kronos'); else T.EXTRA_GROUPS.push(['Strategy lab', ['kronos']]);
   if (PG) { PG.add('kronos', 'Kronos AI forecast', renderPage); T.PAGE_NAMES.push('KRONOS'); }
-  T.Kronos = {futureBars, stampOf, summarize, MODELS};
+  T.Kronos = {futureBars, stampOf, summarize, sampledCloseTarget, MODELS};
 });

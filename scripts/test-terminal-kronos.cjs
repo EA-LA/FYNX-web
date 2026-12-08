@@ -41,5 +41,17 @@ const paths = Array.from({length: 10}, (_, s) => Array.from({length: 4}, (_, j) 
 const sm = K.summarize({paths, mean: Array.from({length: 4}, () => [100, 99, 101, 100, 10, 1000])}, 100);
 ok(sm.S === 10 && sm.H === 4 && Math.abs(sm.q50[3] - 100) < 1e-9 && sm.q10[3] < sm.q25[3] && sm.q75[3] < sm.q90[3], 'quantile bands ordered around the median');
 ok(sm.pUp === 0.5 && sm.mean[0].h === 101 && sm.mean[0].l === 99, 'P(up) and mean candle high/low repaired');
+const closePaths = [[104, 105, 99], [105, 106, 105], [100, 103, 104], [98, 97, 95], [102, NaN, 108], [107], [106, , 106]];
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+ok(same(K.sampledCloseTarget(closePaths, 3, 100, 105),
+  {direction:'above', usable:4, touched:2, finished:1, omitted:3}), 'higher target includes exact closes and separates reach from finish');
+ok(same(K.sampledCloseTarget(closePaths, 3, 100, 98),
+  {direction:'below', usable:4, touched:1, finished:1, omitted:3}), 'lower target uses the opposite comparison and exact equality');
+ok(same(K.sampledCloseTarget(closePaths, 3, 100, 200),
+  {direction:'above', usable:4, touched:0, finished:0, omitted:3}), 'true zero remains distinct from no usable sample');
+ok(K.sampledCloseTarget(closePaths, 3, 100, 100) === null &&
+   K.sampledCloseTarget(closePaths, 3, 100, 0) === null, 'equal and invalid target do not choose a direction silently');
+ok(K.sampledCloseTarget([[1, null, 3], [1, -1, 3]], 3, 100, 1).usable === 0, 'no complete usable paths has no denominator');
+
 console.log(fail ? `${fail} Kronos page check(s) failed` : 'Kronos Terminal page checks passed');
 process.exit(fail ? 1 : 0);

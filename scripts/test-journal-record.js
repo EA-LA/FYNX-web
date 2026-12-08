@@ -31,7 +31,7 @@ async function checkPublicReplay() {
   });
   const module = app.replace(/^\s*import .*;\r?$/gm,'')
     .replace('await authPersistenceReady;', '')
-    .replace("const {requireSync, save} = await import('./assets/js/account-sync.js?v=20261115-intelligence-1');", 'const requireSync = async () => {};');
+    .replace(/const \{requireSync, save\} = await import\('\.\/assets\/js\/account-sync\.js(?:\?[^']*)?'\);/, 'const requireSync = async () => {};');
   const until = async cond => {
     for (let i = 0; i < 20; i++) {
       if (cond()) return;

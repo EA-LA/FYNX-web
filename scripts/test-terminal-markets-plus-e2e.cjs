@@ -186,6 +186,11 @@ function fakeBridge(cfg) {
   const ucb = [], icb = [], acb = [];
   const acct = () => ({followed: st.followed, rules: st.rules, prefs: st.prefs});
   window.__bridge = st;
+  window.__bridgeFixture = {
+    replaceItems(items) { st.items = items; icb.forEach(cb => cb(st.items)); },
+    refreshAccount() { acb.forEach(cb => cb(acct())); },
+    switchUser(uid) { st.user = uid ? {uid} : null; ucb.forEach(cb => cb(st.user)); }
+  };
   window.FynxNotifyBridge = {
     onUser: cb => { ucb.push(cb); cb(st.user); }, onNotifications: cb => { icb.push(cb); cb(st.items); }, onAccount: cb => { acb.push(cb); cb(acct()); },
     markRead: async id => { st.read.push(id); }, markAllRead: async ids => { st.allRead.push(...ids); },
@@ -818,6 +823,54 @@ test('bell: unread count, read/unread, symbol chips, clicking opens the market i
   await ctx.close();
 });
 
+for (const width of [1365, 390]) {
+  test(`bell: background snapshots retain the focused control at ${width}px`, async () => {
+    const items = Array.from({length: 14}, (_, index) => ({id: 'msg-' + index, title: 'Fixture update ' + index,
+      category: 'platform_updates', read: true, timestamp: new Date(NOW - index * 60000).toISOString()}));
+    const {ctx, page, errors} = await boot({width, phone: width === 390, bridge: {items}});
+    const bell = page.locator('.fx-bell'), drop = page.locator('#fx-belldrop');
+    const hasFocus = locator => locator.evaluate(n => document.activeElement === n, null, {timeout: 3500});
+    try {
+      await bell.press('Enter');
+      const old = drop.getByRole('button', {name: 'Fixture update 11', exact: true});
+      await old.waitFor();
+      await old.focus();
+      await page.evaluate(() => {
+        const fresh = {...window.__bridge.items[0], id: 'new-msg', title: 'New fixture update'};
+        const items = window.__bridge.items.map(i => i.id === 'msg-11' ? {...i, title: 'Updated notification title'} : i);
+        window.__bridgeFixture.replaceItems([fresh, ...items]);
+      });
+      const updated = drop.getByRole('button', {name: 'Updated notification title'});
+      assert.equal(await hasFocus(updated), true, 'same alert ID retains focus after reordering/renaming');
+      assert.equal(await updated.evaluate(n => {
+        const row = n.getBoundingClientRect(), list = n.closest('.fx-belllist').getBoundingClientRect();
+        return row.top >= list.top - 1 && row.bottom <= list.bottom + 1;
+      }), true, 'focused alert remains visible in the scrolling list');
+      await page.evaluate(() => window.__bridgeFixture.replaceItems(window.__bridge.items.filter(i => i.id !== 'msg-11')));
+      assert.equal(await hasFocus(bell), true, 'a removed control falls back to the bell');
+      assert.equal(await bell.getAttribute('aria-expanded'), 'true');
+
+      const pref = drop.getByRole('button', {name: /Market alerts/});
+      await pref.focus();
+      await page.evaluate(() => window.__bridgeFixture.refreshAccount());
+      assert.equal(await hasFocus(pref), true, 'account snapshots do not interrupt preference navigation');
+      assert.equal(await pref.getAttribute('aria-pressed'), 'true');
+      await pref.press('Enter');
+      assert.equal(await hasFocus(pref), true, 'optimistic redraw and saved-account callback retain focus');
+      assert.equal(await pref.getAttribute('aria-pressed'), 'false');
+
+      await page.evaluate(() => window.__bridgeFixture.switchUser('u2'));
+      assert.equal(await hasFocus(bell), true, 'account changes never transfer focus into another user’s content');
+      assert.equal(await drop.getByRole('button', {name: 'New fixture update'}).count(), 0);
+      assert.deepEqual(await page.evaluate(() => [window.__bridge.read, window.__bridge.allRead, window.__bridge.emits]), [[], [], []]);
+      await page.keyboard.press('Escape');
+      assert.equal(await bell.getAttribute('aria-expanded'), 'false');
+      assert.equal(await hasFocus(bell), true);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+}
+
 test('follow ★: saves to the account watchlist, adds a ★ tab, alerts for followed markets are sent once', async () => {
   const rule = {id: 'r1', symbol: 'AAPL', kind: 'priceAbove', threshold: 1, enabled: true};
   const {ctx, page, errors} = await boot({bridge: {followed: ['^VIX'], rules: [rule]}});
@@ -837,7 +890,7 @@ test('follow ★: saves to the account watchlist, adds a ★ tab, alerts for fol
   assert.ok(keys.some(k => /^move:\^VIX:2026-11-26:down$/.test(k)), 'VIX −5% is a big move');
   assert.equal(new Set(keys).size, keys.length, 'never twice');
   const r = emits.find(e => e.dedupeKey === 'rule:r1:2026-11-26');
-  assert.equal(r.category, 'market_alerts'); assert.equal(r.priority, 'high'); assert.equal(r.sourceUrl, '/terminal.html?sym=AAPL'); assert.deepEqual(r.metadata, {symbol: 'AAPL', kind: 'rule'});
+  assert.equal(r.category, 'market_alerts'); assert.equal(r.priority, 'high'); assert.equal(r.sourceUrl, '/terminal?sym=AAPL'); assert.deepEqual(r.metadata, {symbol: 'AAPL', kind: 'rule'});
   // Turning market alerts off stops new ones.
   await page.click('.fx-bell'); await page.click('.fx-bellpref >> text=Market alerts');
   assert.equal(await page.evaluate(() => window.__bridge.prefs.marketAlerts), false);
@@ -1261,7 +1314,7 @@ test('FOCUS regression: META, BFLR and ANT never show EUR/USD, Apple’s stateme
     assert.doesNotMatch(b.opt.text, /AAPL|SPY/, `${label}: no other underlying's options`);
     assert.equal(await page.$eval('#tp-tools select', n => n.value), sym, `${label}: the position-size tool starts on ${sym}`);
     for (const id of ['committee', 'earnprev']) assert.doesNotMatch(b[id].text + b[id].title, /\b(MSFT|NVDA|AAPL)\b/, `${label}: ${id} reviews ${sym}`);
-    assert.equal(await page.title(), `FYNX Terminal · ${sym}`, label + ': page title');
+    assert.equal(await page.title(), `FYNX Finance World | Terminal · ${sym}`, label + ': page title');
     assert.deepEqual(errors, [], label);
     await ctx.close();
   }
@@ -1997,4 +2050,31 @@ test('OPTLAB held-out misses stay behind exhausted AI gate at ' + width + 'px', 
 });
 
 }
+}
+
+for (const width of [1365, 390]) {
+ test(`MLPRED Brier scores follow the calibration model at ${width}px`, async () => {
+  const phone = width === 390, f = mlpredDirectionFixture();
+  const {ctx, page, errors} = await boot({width, phone, plan: {tier: 'pro'}, blockSockets: true, intercept: f.intercept, seed: {'fx-term-mlpred': JSON.stringify({sym: 'SPY', step: 252})}});
+  try {
+   await command(page, phone ? 'PREDICT' : 'MLPRED');
+   const box = page.locator('.fx-ql-card').filter({has: page.getByRole('heading', {name: 'HOW WELL DID FORECAST PROBABILITIES MATCH?'})});
+   await box.waitFor({timeout: 20000});
+   const status=box.getByRole('status'), picker=box.getByLabel('Calibration model'), scores=[];
+   const charges=await usageCharges(page);
+   for (const model of ['Logistic regression','Random forest','Neural net']) {
+    await picker.selectOption({label:model});
+    const output=await status.innerText();
+    assert.match(output,new RegExp(model+' · 348 usable test days'));
+    const match=output.match(/Brier score\): (0\.\d{3}|1\.000) · Fixed 50% forecast: 0\.250/);
+    assert.ok(match, output);scores.push(match[1]);
+    assert.equal(await box.getByRole('row').count(),6);
+   }
+   assert.ok(new Set(scores).size>1, 'different models can score differently');
+   assert.equal(await box.locator('.fx-ml-probability-error').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
+   assert.deepEqual(f.calls,['SPY']);
+   assert.deepEqual(await usageCharges(page),charges);
+   assert.deepEqual(errors,[]);
+  } finally {await ctx.close();}
+ });
 }

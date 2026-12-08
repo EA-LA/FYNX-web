@@ -1,0 +1,173 @@
+[
+  {
+    "id": "home",
+    "title": "Finance World",
+    "description": "Research, tools and knowledge for a more informed process.",
+    "image": "/assets/social/fynx-home.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Finance World. Research, tools and knowledge for a more informed process."
+  },
+  {
+    "id": "terminal",
+    "title": "Terminal",
+    "description": "A focused workspace for research, market context and decision-making.",
+    "image": "/assets/social/fynx-terminal.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Terminal. A focused workspace for research, market context and decision-making."
+  },
+  {
+    "id": "intelligence",
+    "title": "Market Intelligence",
+    "description": "Connect the headlines. Understand the bigger picture.",
+    "image": "/assets/social/fynx-intelligence.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Market Intelligence. Connect the headlines. Understand the bigger picture."
+  },
+  {
+    "id": "news",
+    "title": "Market News",
+    "description": "Explore market news and the themes shaping the financial world.",
+    "image": "/assets/social/fynx-news.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Market News. Explore market news and the themes shaping the financial world."
+  },
+  {
+    "id": "journal",
+    "title": "Trading Journal",
+    "description": "Record your trades. Review your process. Build a clearer picture of your progress.",
+    "image": "/assets/social/fynx-journal.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Trading Journal. Record your trades. Review your process. Build a clearer picture of your progress."
+  },
+  {
+    "id": "calendar",
+    "title": "Economic Calendar",
+    "description": "Keep economic releases and key market events in view.",
+    "image": "/assets/social/fynx-calendar.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Economic Calendar. Keep economic releases and key market events in view."
+  },
+  {
+    "id": "research",
+    "title": "Research",
+    "description": "Explore companies, market themes and the context behind the numbers.",
+    "image": "/assets/social/fynx-research.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Research. Explore companies, market themes and the context behind the numbers."
+  },
+  {
+    "id": "pro",
+    "title": "Pro",
+    "description": "Explore FYNX Pro and the tools for a deeper research workflow.",
+    "image": "/assets/social/fynx-pro.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Pro. Explore FYNX Pro and the tools for a deeper research workflow."
+  },
+  {
+    "id": "markets",
+    "title": "Markets",
+    "description": "Explore asset classes, market context and the connections between them.",
+    "image": "/assets/social/fynx-markets.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Markets. Explore asset classes, market context and the connections between them."
+  },
+  {
+    "id": "tools",
+    "title": "Trading Tools",
+    "description": "Trading calculators and practical tools for a more considered process.",
+    "image": "/assets/social/fynx-tools.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Trading Tools. Trading calculators and practical tools for a more considered process."
+  },
+  {
+    "id": "learn",
+    "title": "Learning",
+    "description": "Explore finance concepts, trading lessons and practical knowledge.",
+    "image": "/assets/social/fynx-learn.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Learning. Explore finance concepts, trading lessons and practical knowledge."
+  },
+  {
+    "id": "accounts",
+    "title": "Accounts",
+    "description": "Bring account information into your FYNX research workflow.",
+    "image": "/assets/social/fynx-accounts.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Accounts. Bring account information into your FYNX research workflow."
+  },
+  {
+    "id": "api",
+    "title": "Finance API",
+    "description": "Explore financial calculations, API documentation and developer tools.",
+    "image": "/assets/social/fynx-api.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Finance API. Explore financial calculations, API documentation and developer tools."
+  },
+  {
+    "id": "community",
+    "title": "Community",
+    "description": "Explore the conversations and ideas across the FYNX community.",
+    "image": "/assets/social/fynx-community.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Community. Explore the conversations and ideas across the FYNX community."
+  },
+  {
+    "id": "company",
+    "title": "About FYNX",
+    "description": "Discover FYNX Finance World and the people behind the platform.",
+    "image": "/assets/social/fynx-company.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — About FYNX. Discover FYNX Finance World and the people behind the platform."
+  },
+  {
+    "id": "legal",
+    "title": "Trust & Policies",
+    "description": "Find FYNX policies, disclosures and information about your account.",
+    "image": "/assets/social/fynx-legal.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Trust & Policies. Find FYNX policies, disclosures and information about your account."
+  },
+  {
+    "id": "quant",
+    "title": "Quant Analyst",
+    "description": "Quantitative research and analytical tools for a more informed process.",
+    "image": "/assets/social/fynx-quant.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Quant Analyst. Quantitative research and analytical tools for a more informed process."
+  },
+  {
+    "id": "macro",
+    "title": "Macro Intelligence",
+    "description": "Explore economic context and the forces shaping global markets.",
+    "image": "/assets/social/fynx-macro.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Macro Intelligence. Explore economic context and the forces shaping global markets."
+  },
+  {
+    "id": "edge",
+    "title": "Edge Radar",
+    "description": "Explore research signals and the evidence behind market ideas.",
+    "image": "/assets/social/fynx-edge.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "FYNX Finance World — Edge Radar. Explore research signals and the evidence behind market ideas."
+  }
+]

@@ -34,7 +34,7 @@ window.FynxTerminalPages = T => {
   const go = (label, name, arg) => btn(label + ' ▸', 'fx-chip fx-chip-link', () => open(name, arg));
   const pageTabs = (items, current, onPick) => { const host = el('div', 'pg-tabs'); for (const [v, l] of items) { const b = btn(l, v === current ? 'on' : '', () => onPick(v)); b.setAttribute('aria-pressed', String(v === current)); host.append(b); } return host; };
   const sourceNote = text => el('p', 'pg-note', text);
-  function setHead(code, title, sub) { $('fx-page-code').textContent = code; $('fx-page-name').textContent = title; $('fx-page-sub').textContent = sub || ''; document.title = `${code} ${title} · FYNX Terminal`; }
+  function setHead(code, title, sub) { $('fx-page-code').textContent = code; $('fx-page-name').textContent = title; $('fx-page-sub').textContent = sub || ''; document.title = `FYNX Finance World | Terminal · ${code} ${title}`; }
   function crumbs() {
     const nav = $('fx-page-crumbs'); nav.replaceChildren();
     const home = btn(`${T.D().label} desk`, 'pg-crumb', () => closeAll()); nav.append(home);
@@ -126,7 +126,7 @@ window.FynxTerminalPages = T => {
   function show() {
     window.FYNXPlan?.closePaywall?.();
     const top = stack.at(-1), main = $('fx-main');
-    if (!top) { root.hidden = true; main.hidden = false; document.body.classList.remove('fx-paging'); document.title = `FYNX Terminal · ${T.D().label} desk`; return; }
+    if (!top) { root.hidden = true; main.hidden = false; document.body.classList.remove('fx-paging'); document.title = `FYNX Finance World | Terminal · ${T.D().label} desk`; return; }
     root.hidden = false; main.hidden = true; document.body.classList.add('fx-paging');
     body.replaceChildren(); body.scrollTop = 0; crumbs();
     const my = ++token;
@@ -312,7 +312,7 @@ window.FynxTerminalPages = T => {
     id = T.resolve(id) || id || S.focus;
     const q = T.quoteFor(id), inf = T.info(id), dg = T.digitsOf(id);
     setHead('DES', `${T.shortOf(id)} · ${T.nameOf(id)}`, `${inf.group || ''}${q?.asOf ? ' · as of ' + new Date(q.asOf).toLocaleString() : ''}`);
-    host.append(chips([btn('Chart on desk ▸', 'fx-chip fx-chip-link', () => { closeAll(); T.focusOn(id); }), S.opts?.underlyings?.[id] ? go('Options', 'options', id) : null, inf.group === 'Stocks' ? go('Financials', 'fa', id) : null, inf.group === 'Stocks' && PAGES.filings ? go('Filings', 'filings', id) : null, T.EDGE[id] ? go('Edge Radar', 'edge', id) : null, go('News', 'news', {q: T.shortOf(id), name: T.nameOf(id)}), link('Price alert ↗︎', '/tools/price-alerts.html', 'fx-chip fx-chip-link'), link('Backtest ↗︎', `/quant-analyst.html?symbol=${encodeURIComponent(id)}`, 'fx-chip fx-chip-link')]));
+    host.append(chips([btn('Chart on desk ▸', 'fx-chip fx-chip-link', () => { closeAll(); T.focusOn(id); }), S.opts?.underlyings?.[id] ? go('Options', 'options', id) : null, inf.group === 'Stocks' ? go('Financials', 'fa', id) : null, inf.group === 'Stocks' && PAGES.filings ? go('Filings', 'filings', id) : null, T.EDGE[id] ? go('Edge Radar', 'edge', id) : null, go('News', 'news', {q: T.shortOf(id), name: T.nameOf(id)}), link('Price alert ↗︎', '/tools/price-alerts', 'fx-chip fx-chip-link'), link('Backtest ↗︎', `/quant-analyst?symbol=${encodeURIComponent(id)}`, 'fx-chip fx-chip-link')]));
     if (q) host.append(cards([['LAST', fmt(q.price, dg), '', '', {key: 'px:' + id, value: q.price, live: 'num', digits: dg}], ['CHANGE', signed(q.changePercent, 2, '%'), tone(q.changePercent), '', finite(q.changePercent) ? {key: 'chg:' + id, value: q.changePercent, live: 'pct', digits: 2} : null], ['PREV CLOSE', fmt(q.previousClose, dg), '', '', {key: 'prev:' + id, value: q.previousClose}], ['DAY RANGE', finite(q.dayLow) ? `${fmt(q.dayLow, dg)}–${fmt(q.dayHigh, dg)}` : '—'], ['52W RANGE', finite(q.low52) ? `${fmt(q.low52, dg)}–${fmt(q.high52, dg)}` : '—'], ['VOLUME', count(q.volume)], ['20D VOL', finite(q.vol20) ? q.vol20.toFixed(2) + '% / day' : '—'], ['SOURCE', q.snapshot ? 'Yahoo (15-min snapshot)' : q.source || '—']]));
     const perf = [[5, '1W'], [21, '1M'], [63, '3M'], ['ytd', 'YTD'], [251, '1Y']].map(([w, l]) => { const r = T.periodReturn(id, w); return [l, finite(r) ? signed(r, 2, '%') : '—', tone(r)]; });
     if (perf.some(p => p[1] !== '—')) host.append(cards(perf));
@@ -452,7 +452,7 @@ window.FynxTerminalPages = T => {
     }
     const m = ms.find(x => x.symbol === sym), st = m.state || {}, q = T.quoteFor(sym), dg = T.digitsOf(sym);
     setHead('EDGE', `${sym} · ${T.nameOf(sym)}`, `Edge Radar market page · snapshot ${ago(S.edge.generatedAt)}`);
-    host.append(chips([btn('Chart on desk ▸', 'fx-chip fx-chip-link', () => { closeAll(); T.focusOn(sym); }), go('All markets', 'edge'), M.PAIRS.find(p => p.id === sym) ? go('Smart Bias', 'bias', sym) : null, link('Backtest ↗︎', `/quant-analyst.html?symbol=${sym}`, 'fx-chip fx-chip-link'), link('Edge Radar on the website ↗︎', `/edge-radar/${sym.toLowerCase()}/`, 'fx-chip fx-chip-link')]));
+    host.append(chips([btn('Chart on desk ▸', 'fx-chip fx-chip-link', () => { closeAll(); T.focusOn(sym); }), go('All markets', 'edge'), M.PAIRS.find(p => p.id === sym) ? go('Smart Bias', 'bias', sym) : null, link('Backtest ↗︎', `/quant-analyst?symbol=${sym}`, 'fx-chip fx-chip-link'), link('Edge Radar on the website ↗︎', `/edge-radar/${sym.toLowerCase()}/`, 'fx-chip fx-chip-link')]));
     const series = await T.loadSeries(sym); if (!alive()) return;
     const vd = M.volDistribution(series?.raw, {symbol: sym, pip: T.EDGE[sym]?.[1]});
     const pair = M.PAIRS.find(p => p.id === sym), b = pair ? M.smartBias(pair, {desk: S.desk, edgeMarket: m, livePrice: q?.price}) : null;
@@ -566,8 +566,8 @@ window.FynxTerminalPages = T => {
   PAGES.journal = host => {
     setHead('JRNL', 'Your trading journal', 'Your saved trades, synced from your FYNX account');
     const j = S.journal;
-    if (j.status === 'signed-out') return host.append(el('p', 'pg-lead', 'Sign in to see your saved trades here. Sign-in opens in a new tab; come back to this tab when you are done.'), chips([link('Sign in ↗︎', '/auth/login.html?return=/terminal.html%23journal', 'fx-chip fx-chip-link pg-primary'), link('Journal on the website ↗︎', '/journal.html', 'fx-chip fx-chip-link')]));
-    if (j.status === 'signed-out') { const p = el('p', 'fx-empty', 'Sign in to see your trading journal here: your own trades, win rate and P/L from the FYNX Journal. '); const a = el('a', 'fx-chip fx-chip-link', 'Sign in ▸'); a.href = '/auth/login.html?returnTo=' + encodeURIComponent(location.pathname + location.search + location.hash); p.append(a); return host.append(p); }
+    if (j.status === 'signed-out') return host.append(el('p', 'pg-lead', 'Sign in to see your saved trades here. Sign-in opens in a new tab; come back to this tab when you are done.'), chips([link('Sign in ↗︎', '/auth/login?return=/terminal%23journal', 'fx-chip fx-chip-link pg-primary'), link('Journal on the website ↗︎', '/journal', 'fx-chip fx-chip-link')]));
+    if (j.status === 'signed-out') { const p = el('p', 'fx-empty', 'Sign in to see your trading journal here: your own trades, win rate and P/L from the FYNX Journal. '); const a = el('a', 'fx-chip fx-chip-link', 'Sign in ▸'); a.href = '/auth/login?returnTo=' + encodeURIComponent(location.pathname + location.search + location.hash); p.append(a); return host.append(p); }
     if (j.status !== 'ready') return host.append(el('p', 'fx-empty', j.status === 'error' ? 'Journal sync is unavailable right now.' : 'Loading your journal…'));
     const t = j.trades, pls = t.map(x => x.pl).filter(finite), net = pls.reduce((s, v) => s + v, 0), wins = pls.filter(v => v > 0), losses = pls.filter(v => v < 0);
     const pf = losses.length ? wins.reduce((s, v) => s + v, 0) / Math.abs(losses.reduce((s, v) => s + v, 0)) : null;
@@ -580,7 +580,7 @@ window.FynxTerminalPages = T => {
     s2.append(tb);
     const s3 = section('All trades'), tt = el('table', 'fx-table pg-table'), h3 = el('tr'); ['DATE', 'MARKET', 'SIDE', 'SESSION', 'P/L'].forEach(x => h3.append(el('th', '', x))); tt.append(h3);
     [...sorted].reverse().forEach(x => { const tr = el('tr'); tr.append(el('td', '', x.date), el('th', '', x.symbol || '—'), el('td', '', x.side || ''), el('td', 'fx-dim', x.session || ''), el('td', 'fx-num ' + tone(x.pl), finite(x.pl) ? signed(x.pl, 2) : '—')); tt.append(tr); });
-    const w = el('div', 'pg-scroll'); w.append(tt); s3.append(w, chips([link('Add or edit trades on the website ↗︎', '/journal.html', 'fx-chip fx-chip-link')]));
+    const w = el('div', 'pg-scroll'); w.append(tt); s3.append(w, chips([link('Add or edit trades on the website ↗︎', '/journal', 'fx-chip fx-chip-link')]));
     host.append(s2, s3);
   };
 

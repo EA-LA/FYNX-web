@@ -2,7 +2,15 @@
 const PRODUCTS=['analytics','risk','scenarios','review','export','watchlist','portfolio','simulation'];
 const PLANS={starter:{name:'Essential',cents:599,products:PRODUCTS.slice(0,6),saved:25},plus:{name:'Plus',cents:1099,products:PRODUCTS.slice(0,7),saved:100},pro:{name:'Professional',cents:3099,products:PRODUCTS,saved:500}};
 // Accept actual decimal financial inputs, never JavaScript coercions of blanks, booleans or arrays.
-function decimalValue(v){const decimal=typeof v==='number'||(typeof v==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(v.trim()));return decimal?Number(v):NaN;}
+function decimalValue(v){
+ const decimal=typeof v==='number'||(typeof v==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(v.trim()));
+ if(!decimal)return NaN;
+ const n=Number(v);
+ // A nonzero decimal string that underflows to zero is not a genuine zero.
+ // Keep such records out of realized P/L statistics and reject them as model inputs.
+ if(n===0&&typeof v==='string'&&/[1-9]/.test(v.trim().split(/[eE]/,1)[0]))return NaN;
+ return n;
+}
 function number(v,name,min=0,max=1e9){const n=decimalValue(v);if(!Number.isFinite(n)||n<min||n>max)throw Error(`${name} must be between ${min} and ${max}.`);return n;}
 function label(v,max=120,message='Enter a valid name.'){if(typeof v!=='string'||!v.trim()||v.length>max)throw Error(message);return v.trim();}
 // The Journal stores a calendar date separately from its sorting timestamp. Do not
@@ -14,8 +22,28 @@ function recordedJournalDate(value){
 }
 // Use the same recorded currency label for analytics and exports; never infer a missing currency.
 function recordedCurrency(value){
- const code=typeof value==='string'?value.trim().toUpperCase():'';
- return /^[A-Z]{3}$/.test(code)?code:null;
+ const code=typeof value==='string'?value.trim():'';
+ // Validate the recorded spelling before case conversion: Unicode uppercasing can invent ASCII codes.
+ return /^[A-Za-z]{3}$/.test(code)?code.toUpperCase():null;
+}
+// Retain small realized P/L when large opposing amounts cancel. Keep the
+// existing unavailable-result behavior if an intermediate sum overflows.
+function journalAccumulator(){
+ let sum=0,correction=0;
+ return value=>{
+  const next=sum+value;
+  if(Number.isFinite(next)){
+   correction+=Math.abs(sum)>=Math.abs(value)?(sum-next)+value:(value-next)+sum;
+  }
+  sum=next;
+  return Number.isFinite(sum)?sum+correction:sum;
+ };
+}
+function journalTotal(values){
+ const add=journalAccumulator();
+ let total=0;
+ for(const value of values)total=add(value);
+ return total;
 }
 function analytics(trades){
  const realized=trades.map(trade=>({pl:decimalValue(trade?.pl),date:trade?.date,currency:recordedCurrency(trade?.currency)})).filter(trade=>Number.isFinite(trade.pl));
@@ -28,12 +56,12 @@ function analytics(trades){
  const milestone=ordinal=>({ordinal,date:ordinal===0?null:recordedJournalDate(realized[ordinal-1].date)});
  let equity=0,peak=0,drawdown=0,winStreak=0,lossStreak=0,longestWinStreak=0,longestLossStreak=0;
  let peakOrdinal=0,peakAtWorst=0,maxDrawdownPeriod=null;
- const curve=[];
+ const curve=[],addEquity=journalAccumulator();
  values.forEach((pl,index)=>{
   winStreak=pl>0?winStreak+1:0;lossStreak=pl<0?lossStreak+1:0;
   longestWinStreak=Math.max(longestWinStreak,winStreak);longestLossStreak=Math.max(longestLossStreak,lossStreak);
   if(!moneyAvailable)return;
-  equity+=pl;
+  equity=addEquity(pl);
   const ordinal=index+1;
   // On equal peaks, the last touch before the decline starts the period.
   if(equity>=peak)peakOrdinal=ordinal;
@@ -59,7 +87,7 @@ function analytics(trades){
  if(unit&&Number.isFinite(grossWin)&&grossWin>0){
   const largestWin=wins.reduce((a,b)=>Math.max(a,b),0);
   const omitted=values.indexOf(largestWin);
-  const remaining=values.reduce((total,pl,index)=>index===omitted?total:total+pl,0);
+  const remaining=journalTotal(values.filter((_,index)=>index!==omitted));
   if(Number.isFinite(remaining))outlierMetrics={
    netWithoutLargestWin:remaining,
    largestWinShareOfGrossWins:Number((100*(largestWin/grossWin)).toFixed(1))+'%'
@@ -68,7 +96,7 @@ function analytics(trades){
  // The callable supplies dated history oldest-first; exclude invalid P/L before taking the recent sample.
  const recent=values.slice(-20),recentTrades=recent.length;
  const recentWinRate=recentTrades?Number((recent.filter(pl=>pl>0).length*100/recentTrades).toFixed(1))+'%':null;
- const recentNetPL=moneyAvailable&&recentTrades?recent.reduce((sum,pl)=>sum+pl,0):null;
+ const recentNetPL=moneyAvailable&&recentTrades?journalTotal(recent):null;
  // Finite recorded P/L can still overflow when accumulated or divided.
  // Never send or persist Infinity/NaN as a financial result.
  const finiteOrNull=value=>Number.isFinite(value)?value:null;
@@ -183,6 +211,9 @@ function run(product,d={},trades=[]){
   const seen=new Set(),repeated=new Set();
   for(const raw of d.symbols){
    const symbol=label(raw,30).toUpperCase();
+   // Saved watchlists reopen as comma-separated text. Reject ambiguous entries
+   // and uppercase expansions that could not be submitted again unchanged.
+   if(/[,\r\n]/.test(symbol)||symbol.length>30)throw Error('Each symbol must be 1–30 characters after normalization, without commas or line breaks.');
    if(seen.has(symbol))repeated.add(symbol);
    else seen.add(symbol);
   }
@@ -190,7 +221,12 @@ function run(product,d={},trades=[]){
   const duplicateNotice=repeated.size?' Repeated symbols: '+[...repeated].join(', ')+'. Only the first occurrence of each is kept.':'';
   return {symbols,notes,uniqueSymbols:symbols.length,duplicateEntriesSkipped,notice:'A saved research list. Prices are not supplied by this tool.'+duplicateNotice};
  }
- if(product==='portfolio'){const balance=number(d.balance,'Balance',1),shock=number(d.shock,'Shock percent',-100,100);if(!Array.isArray(d.positions)||!d.positions.length||d.positions.length>30)throw Error('Enter 1–30 positions.');const rows=d.positions.map((p,i)=>{const position=i+1;if(!p||typeof p!=='object'||Array.isArray(p))throw Error(`Position ${position} needs a symbol and signed value.`);const value=number(p.value,`Signed position value for position ${position}`,-1e9,1e9);return {symbol:label(p.symbol,30,`Position ${position} needs a symbol (1–30 characters).`),value,scenarioPL:value*shock/100};});const grossExposure=rows.reduce((a,p)=>a+Math.abs(p.value),0);
+ if(product==='portfolio'){const balance=number(d.balance,'Balance',1),shock=number(d.shock,'Shock percent',-100,100);if(!Array.isArray(d.positions)||!d.positions.length||d.positions.length>30)throw Error('Enter 1–30 positions.');const rows=d.positions.map((p,i)=>{const position=i+1;if(!p||typeof p!=='object'||Array.isArray(p))throw Error(`Position ${position} needs a symbol and signed value.`);const value=number(p.value,`Signed position value for position ${position}`,-1e9,1e9);const symbol=label(p.symbol,30,`Position ${position} needs a symbol (1–30 characters).`);
+  // Saved portfolio inputs reopen as one comma-delimited position per line.
+  // Check the raw fields because trimming does not change the stored input.
+  if(/[,\r\n]/.test(p.symbol))throw Error(`Position ${position} symbol must not contain commas or line breaks.`);
+  if(typeof p.value==='string'&&/[\r\n]/.test(p.value))throw Error(`Signed position value for position ${position} must not contain line breaks.`);
+  return {symbol,value,scenarioPL:value*shock/100};});const grossExposure=rows.reduce((a,p)=>a+Math.abs(p.value),0);
   // Compensated summation retains small residuals when large opposing positions cancel.
   let sum=0,correction=0;
   for(const {value} of rows){

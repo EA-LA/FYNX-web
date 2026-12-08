@@ -192,3 +192,41 @@ test('custom exit estimates net profit or loss for the current valid trade only'
     dom.window.close();
   }
 });
+
+
+test('comparison keeps the exact entered spread and distinct nearby presets', () => {
+  const base = { type: 'buy', entry: 1.1, lot: 10000, pipSize: 0.0001, pipValue: 10, commission: 7 };
+  for (const spread of [0.1234567, 0.0000004, 0.9999999, 1, 0, 1.0000000001]) {
+    const rows = spreadRows({ ...base, spread });
+    const own = rows.find(r => r.yours);
+    assert.equal(rows.filter(r => r.yours).length, 1);
+    assert.equal(own.spread, spread);
+    assert.equal(own.cost, spread * 100000 + 7);
+    assert.equal(own.extra, 0);
+    assert.equal(rows.length, [0.2, 0.5, 1, 2, 3, 5, 10].includes(spread) ? 7 : 8);
+    near(rows.find(r => r.spread === 2).extra, 200000 - spread * 100000, 1e-8);
+  }
+});
+
+test('page comparison shows the exact spread label and matches the main cost', async () => {
+  const { JSDOM } = require('jsdom');
+  const html = readFileSync(join(__dirname, '..', 'tools', 'breakeven.html'), 'utf8');
+  const inline = html.match(/<script>\s*(function clearResults\([\s\S]*?)<\/script>/)[1];
+  const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), { runScripts: 'outside-only' });
+  try {
+    const { window } = dom;
+    const doc = window.document;
+    window.eval(inline);
+    window.eval(readFileSync(join(__dirname, '..', 'assets', 'js', 'breakeven-spreads.js'), 'utf8'));
+    doc.getElementById('lot').value = '1000';
+    doc.getElementById('spread').value = '0.01234567';
+    window.calc();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const own = doc.querySelector('#beSpreadsBody .be-row');
+    assert.equal(own.cells[0].textContent, '0.01234567 (yours)');
+    assert.equal(own.cells[3].textContent, '$130.46');
+    assert.equal(doc.getElementById('cost').innerText, '$130.46');
+  } finally {
+    dom.window.close();
+  }
+});

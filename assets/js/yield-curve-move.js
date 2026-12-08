@@ -33,7 +33,9 @@
   ];
 
   function parseNumber(text, signed) {
-    const s = String(text == null ? '' : text).trim().replace(/[%\s]/g, '').replace(/[−–]/g, '-');
+    let s = String(text == null ? '' : text).trim().replace(/^[−–]/, '-');
+    // Only yields may have one trailing percent sign; never join separated digits.
+    if (signed && s.endsWith('%')) s = s.slice(0, -1).trimEnd();
     if (!s) return NaN;
     const re = signed ? /^[+-]?(\d+(\.\d+)?|\.\d+)$/ : /^(\d+(\.\d+)?|\.\d+)$/;
     return re.test(s) ? Number(s) : NaN;

@@ -17,7 +17,7 @@ function harness(t,response,options={}){
 test('public story renders attributed facts and preserves exact internal links',async t=>{
  const h=harness(t,{story:story(),related:[{id:'b'.repeat(64),title:'Related local QA'}]});await tick();await tick();
  assert.equal(h.q('story').hidden,false);assert.equal(h.q('headline').textContent,story().title);assert.equal(h.q('sources').querySelector('a').href,story().sources[0].url);
- assert.equal(h.q('related').querySelector('a').getAttribute('href'),'/intelligence/story.html?id='+'b'.repeat(64));
+ assert.equal(h.q('related').querySelector('a').getAttribute('href'),'/intelligence/story?id='+'b'.repeat(64));
  assert.equal(h.q('app-link').getAttribute('href'),'fynx://intelligence/'+id);
 });
 test('private briefs, wrong IDs, expired content and unattributed facts fail closed',async t=>{
@@ -48,7 +48,7 @@ test('a malformed related item cannot prevent a valid related link from renderin
  await tick();await tick();
  assert.equal(h.q('story').hidden,false);assert.equal(h.q('related-section').hidden,false);
  assert.equal(h.q('related').children.length,1);
- assert.equal(h.q('related').querySelector('a').getAttribute('href'),'/intelligence/story.html?id='+relatedID);
+ assert.equal(h.q('related').querySelector('a').getAttribute('href'),'/intelligence/story?id='+relatedID);
 });
 
 test('missing AbortController cannot strand a public story and retry recovers',async t=>{
@@ -81,5 +81,5 @@ test('related story limit counts valid unique links, not rejected candidates',as
  const h=harness(t,{story:story(),related});await tick();await tick();
  assert.equal(h.q('story').hidden,false);
  assert.equal(h.q('related-section').hidden,false);
- assert.deepEqual(Array.from(h.q('related').children,a=>a.getAttribute('href')),relatedIDs.slice(0,5).map(id=>'/intelligence/story.html?id='+id));
+ assert.deepEqual(Array.from(h.q('related').children,a=>a.getAttribute('href')),relatedIDs.slice(0,5).map(id=>'/intelligence/story?id='+id));
 });

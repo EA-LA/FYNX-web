@@ -86,7 +86,7 @@ test('loading and failures have accessible announcements', () => {
 
 
 test('Symbol News Back links to News without script and only traverses same-site history', () => {
-  assert.match(html, /<a\b[^>]*id="symbolNewsBack" href="\/news\.html"/);
+  assert.match(html, /<a\b[^>]*id="symbolNewsBack" href="\/news"/);
   const source = section('    document.getElementById("symbolNewsBack")', '    const el = {');
   const origin = 'https://www.fynxfinanceworld.com';
   function run({referrer = origin + '/directory.html', length = 2, navigation, event = {}} = {}) {

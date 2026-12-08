@@ -1,4 +1,4 @@
-import { cloudCall, auth } from './cloud-client.js';
+import { cloudCall, auth } from './cloud-client.js?v=20261206-clean-urls-1';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
 const container=document.createElement('section');container.className='panel';container.style.cssText='margin:24px 0;padding:24px;border:1px solid var(--border);border-radius:6px';
 container.innerHTML=`<h2>Email reminders</h2><p>Get a reminder at your verified account email, even when this page is closed. Delivery is checked every minute and may arrive later depending on your email provider.</p><label style="display:block;margin:16px 0"><input id="cloudReminderConsent" type="checkbox"> Email me a reminder using the event details above</label><div class="button-row"><button type="button" class="btn" id="saveCloudReminder">Schedule email reminder</button><button type="button" class="btn" id="refreshCloudReminders">Refresh status</button></div><p id="cloudReminderStatus" role="status" style="margin:12px 0"></p><div id="cloudReminderList"></div>`;

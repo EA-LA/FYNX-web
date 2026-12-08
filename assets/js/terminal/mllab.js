@@ -117,19 +117,34 @@
     }
     return bins.map(({n, pSum, up}) => ({n, forecast: n ? pSum / n : null, observed: n ? up / n : null}));
   }
+  function probabilityError(probabilities, outcomes, test) {
+    let squaredError = 0, count = 0;
+    for (const i of test) {
+      const p = probabilities[i], y = outcomes[i];
+      if (!finite(p) || p < 0 || p > 1 || (y !== 0 && y !== 1)) continue;
+      squaredError += (p - y) ** 2;
+      count++;
+    }
+    return count ? squaredError / count : null;
+  }
   function calibrationCard(results) {
     const picker = el('select'); picker.style.minHeight = '44px';
     const label = el('label', '', 'Calibration model '); label.append(picker);
     for (const [i, model] of results.entries()) {
       const opt = el('option', '', model.name); opt.value = String(i); picker.append(opt);
     }
-    const status = note(''); status.setAttribute('role', 'status');
+    const summary = el('div'); summary.setAttribute('role', 'status'); summary.setAttribute('aria-atomic', 'true');
+    const status = note(''), score = note(''); score.classList.add('fx-ml-probability-error');
+    summary.append(status, score);
     const rows = el('div');
     const refresh = () => {
       const model = results[Number(picker.value)], bins = model.calibration;
       const labels = ['0–<20%', '20–<40%', '40–<60%', '60–<80%', '80–100%'];
       const n = bins.reduce((sum, b) => sum + b.n, 0);
       status.textContent = `${model.name} · ${n.toLocaleString('en-US')} usable test days`;
+      score.textContent = finite(model.probabilityError)
+        ? `Probability error (Brier score): ${model.probabilityError.toFixed(3)} · Fixed 50% forecast: 0.250`
+        : 'Probability error (Brier score): unavailable';
       const view = table(['Predicted up chance', 'Test days', 'Avg. prediction', 'Actual up-day rate'],
         bins.map((b, i) => [labels[i], String(b.n), pct(b.forecast, 1), b.n >= 20 ? pct(b.observed, 1) : b.n ? 'Too few days' : '—']));
       const tm = view.firstChild; tm.setAttribute('aria-label', 'Probability calibration by forecast range');
@@ -137,8 +152,9 @@
       rows.replaceChildren(view);
     };
     picker.addEventListener('change', refresh); refresh();
-    return card('HOW WELL DID FORECAST PROBABILITIES MATCH?', label, status, rows,
-      note('Compares predicted chances with how often the market actually closed higher on held-out days. Bins with fewer than 20 test days do not display an outcome rate. These historical rates do not adjust today’s forecast.'));
+    return card('HOW WELL DID FORECAST PROBABILITIES MATCH?', label, summary, rows,
+      note('Lower Brier scores mean smaller squared probability errors; zero is perfect. The 50% reference predicts the same odds each day, not the historical up-day rate. ' +
+        'Compares predicted chances with how often the market actually closed higher on held-out days. Bins with fewer than 20 test days do not display an outcome rate. These historical rates do not adjust today’s forecast.'));
   }
   function directionCallCounts(probabilities, outcomes, test) {
     const counts = {upRight: 0, upWrong: 0, notUpRight: 0, notUpWrong: 0, unavailable: 0};
@@ -192,7 +208,7 @@
       const longShare = test.filter(i => p[i] > 0.5).length / test.length;
       return {hits, acc, p: ML.binomTail(hits, test.length, Math.max(base, 1 - base)), strat, sharpe: ML.sharpe(strat), longShare};
     };
-    const res = MODELS.map((m, k) => ({name: m[0], color: m[1], ...evalModel(probs[k]), calibration: probabilityCalibration(probs[k], F.y, test), direction: directionCallCounts(probs[k], F.y, test)}));
+    const res = MODELS.map((m, k) => ({name: m[0], color: m[1], ...evalModel(probs[k]), calibration: probabilityCalibration(probs[k], F.y, test), probabilityError: probabilityError(probs[k], F.y, test), direction: directionCallCounts(probs[k], F.y, test)}));
     const bh = test.map(i => F.nxt[i]);
     // tomorrow: refit on everything
     const z = ML.standardizer(F.X), Xall = F.X.map(z), now = MODELS.map(m => m[2](Xall, F.y).predict(z(F.last)));
@@ -298,6 +314,45 @@
   }
   const volmlGet = () => cached(['volml', VV.sym, VV.H].join('|'), () => volmlRun(VV.sym, VV.H));
   const VNAMES = {naive: ['Naive (last 22 days)', GREY], garch: ['GARCH(1,1)', BLUE], har: ['HAR (1/5/22 days)', '#c084fc'], gbm: ['Gradient boosting', GREEN]};
+  function volatilityForecastSides(predictions, outcomes, test) {
+    const counts = {below: 0, exact: 0, above: 0, unavailable: 0, usable: 0};
+    for (const k of test) {
+      const forecast = predictions[k], actual = outcomes[k];
+      if (!finite(forecast) || !finite(actual)) { counts.unavailable++; continue; }
+      counts.usable++;
+      if (forecast < actual) counts.below++;
+      else if (forecast > actual) counts.above++;
+      else counts.exact++;
+    }
+    return counts;
+  }
+  function volatilityForecastSidesCard(r) {
+    const details = el('details', 'fx-ml-direction'), picker = el('select');
+    const field = el('label', '', 'Volatility forecast model '); field.append(picker);
+    const body = el('div'), status = el('p');
+    status.setAttribute('role', 'status');
+    for (const [key, [name]] of Object.entries(VNAMES)) {
+      const opt = el('option', '', name); opt.value = key; picker.append(opt);
+    }
+    const update = () => {
+      const counts = volatilityForecastSides(r.P[picker.value], r.y, r.test);
+      const n = v => v.toLocaleString('en-US');
+      const rows = [['Below realised volatility', counts.below], ['Exact match', counts.exact], ['Above realised volatility', counts.above]];
+      status.textContent = n(counts.usable) + ' scored of ' + n(r.test.length) + ' historical test days. ' + n(counts.unavailable) + ' unavailable.';
+      const view = table(['Forecast outcome', 'Days', 'Share'], rows.map(([name, count]) => [name, n(count), counts.usable ? pct(count / counts.usable, 1) : '—']));
+      const grid = view.firstChild;
+      grid.setAttribute('aria-label', 'Historical volatility forecasts compared with realised volatility');
+      for (const cell of grid.rows[0].cells) cell.scope = 'col';
+      for (const row of [...grid.rows].slice(1)) {
+        const first = el('th', '', row.cells[0].textContent); first.scope = 'row'; row.cells[0].replaceWith(first);
+      }
+      body.replaceChildren(view);
+    };
+    picker.addEventListener('change', update); update();
+    details.append(el('summary', '', 'Inspect past over- and under-forecasts'), field, status, body,
+      note('Counts use held-out forecasts at the selected horizon and compare unrounded values. Share excludes unavailable days. This does not predict future errors or measure their size.'));
+    return card('HOW OFTEN DID FORECASTS MISS HIGH OR LOW?', details);
+  }
   async function renderVolmlPanel() {
     const host = panel('volml'); empty(host, `Forecasting ${VV.sym} volatility…`);
     let r; try { r = await volmlGet(); } catch (e) { report('volml', e); return empty(host, e.message); }
@@ -322,7 +377,7 @@
     const cb = chartBox(300), bb = chartBox(240), two = el('div', 'fx-ml-grid');
     out.append(card(`LAST 500 TEST DAYS · REALISED ${r.H}-DAY VOLATILITY (WHITE) VS FORECASTS`, cb));
     two.append(card('OUT-OF-SAMPLE QLIKE BY MODEL (LOWER IS BETTER)', bb), card('SCORECARD', table(['Model', 'QLIKE', 'RMSE (log vol)', 'Forecast now'], order.map(k => [VNAMES[k][0], num(r.M[k].qlike, 3), num(r.M[k].rmse, 3), pct(r.now[k], 1)]), (i, j) => i === 0 && j === 1 ? GREEN : null), note('QLIKE punishes under-forecasting volatility more than over-forecasting, which matches how risk managers are hurt.')));
-    out.append(two);
+    out.append(two, volatilityForecastSidesCard(r));
     out.append(card('HOW IT WORKS', ...[`Target: realised volatility over the next ${r.H} trading days (root mean square of daily returns, annualised), in logs.`, 'Naive: the last 22 days’ volatility. GARCH(1,1): fitted by maximum likelihood on data before each test year, then filtered forward. HAR: a regression on 1-, 5- and 22-day volatility (Corsi 2009). Gradient boosting: 60 depth-3 trees on 1/5/22/66-day volatility, the Parkinson high-low range and 5/22-day returns (the leverage effect).', 'Walk-forward: every model is refitted once a year using only data available then. The boosting adjustment uses a held-out year whose forward returns do not overlap the helper model’s training labels. Without enough complete observations, the adjustment is omitted. Models of log volatility are shifted by their errors to target variance rather than its median. Diebold–Mariano tests compare squared errors with overlap-robust (Newey–West) standard errors; a negative t means the first model was more accurate.', 'Delayed Yahoo Finance data. Not advice.'].map(note)));
     requestAnimationFrame(() => {
       const last = r.test.slice(-500), ex = v => Math.exp(v);
@@ -839,5 +894,5 @@
       grid: {cols: '1fr 1fr 1fr', areas: ['s1 s2 s3', 's4 s5 s6']}};
     const si = T.DESK_ORDER.indexOf('strategy'), qi = T.DESK_ORDER.indexOf('quant'), at = si >= 0 ? si + 1 : qi >= 0 ? qi + 1 : 1; T.DESK_ORDER.splice(at, 0, 'ailab');
   }
-  T.MLLab = {pairSpreadSeries, pairValidationStatus, pairLaterP, regimeForwardStats, regimeHoldout, regimeTransitions, probabilityCalibration, directionCallCounts, dirFeatures, mlpredRun, gbmHeldoutBias, volmlRun, regimeRun, pcaRun, pairsRun, anomalyRun, anomalyOutcomeStats, rlRun};
+  T.MLLab = {pairSpreadSeries, pairValidationStatus, pairLaterP, regimeForwardStats, regimeHoldout, regimeTransitions, probabilityCalibration, probabilityError, directionCallCounts, dirFeatures, mlpredRun, gbmHeldoutBias, volatilityForecastSides, volmlRun, regimeRun, pcaRun, pairsRun, anomalyRun, anomalyOutcomeStats, rlRun};
 });

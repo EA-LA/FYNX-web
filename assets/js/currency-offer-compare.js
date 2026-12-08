@@ -8,6 +8,13 @@
   const from = id('fromCurrency');
   const to = id('toCurrency');
   const fields = ['offer-a-rate','offer-a-fee','offer-b-rate','offer-b-fee'].map(id);
+  const target = id('currency-target');
+  const targetLabel = id('currency-target-label');
+  const targetButton = id('currency-target-run');
+  const targetStatus = id('currency-target-status');
+  const targetResults = id('currency-target-results');
+  const targetBudget = [id('currency-target-a'),id('currency-target-b')];
+  const pairFields = target ? [...fields,target] : fields;
   const basis = id('currency-offer-basis');
   const status = id('currency-offer-status');
   const results = id('currency-offer-results');
@@ -19,10 +26,13 @@
   const currentPair = () => from.value + '/' + to.value;
   let pair = currentPair();
   const draftsByPair = new Map();
+  let targetSnapshot = '';
+  const targetInputs = () => JSON.stringify(pairFields.map(field => field.value.trim()));
   function showBasis() {
     basis.textContent = from.value && to.value
       ? `Rates in ${to.value} per 1 ${from.value}. Fees in ${from.value}.`
       : 'Choose the sending and receiving currencies above.';
+    if (targetLabel) targetLabel.textContent = 'Amount to receive' + (to.value ? ` (${to.value})` : '');
   }
   function clear(message = '') {
     results.hidden = true;
@@ -33,15 +43,23 @@
     }
     status.textContent = message;
   }
+  function clearTarget(message = '') {
+    if (!targetResults) return;
+    targetResults.hidden = true;
+    targetSnapshot = '';
+    targetBudget.forEach(el => { el.textContent = ''; });
+    targetStatus.textContent = message;
+  }
   function updatePair() {
     if (pair === currentPair()) return false;
-    const draft = fields.map(field => field.value);
+    const draft = pairFields.map(field => field.value);
     if (draft.some(value => value.trim())) draftsByPair.set(pair,draft);
     else draftsByPair.delete(pair);
     pair = currentPair();
     const recalled = draftsByPair.get(pair);
-    fields.forEach((field,index) => { field.value = recalled?.[index] ?? ''; });
+    pairFields.forEach((field,index) => { field.value = recalled?.[index] ?? ''; });
     showBasis();
+    clearTarget();
     clear(recalled
       ? 'Currency pair changed. Review the restored offers before comparing.'
       : 'Currency pair changed. Enter both offers in the new currencies.');
@@ -80,6 +98,30 @@
     }
     switchRow.hidden = false;
   }
+  function compareTarget() {
+    if (updatePair()) return;
+    if (!/^[A-Z]{3}$/.test(from.value) || !/^[A-Z]{3}$/.test(to.value) || from.value === to.value)
+      return clearTarget('Choose two different currencies above.');
+    const ratesAndFees = fields.map((field,i) => parse(field,i%2===1));
+    const desired = parse(target);
+    if (!desired || ratesAndFees.some(value => !value)) {
+      return clearTarget('Enter a positive receiving target and both rates. Fees can be 0. Use plain numbers up to 1 billion and 8 decimal places.');
+    }
+    const [rateA,feeA,rateB,feeB] = ratesAndFees;
+    const required = (rate,fee) => {
+      const budget = desired.div(rate).plus(fee).toDecimalPlaces(8,Decimal.ROUND_CEIL);
+      return budget.lte(maximum) ? budget : null;
+    };
+    const a = required(rateA,feeA), b = required(rateB,feeB);
+    if (!a && !b) return clearTarget('Both required budgets exceed the calculator’s 1 billion limit.');
+    targetBudget.forEach((el,i) => { const value = i === 0 ? a : b; el.textContent = value ? format(value,from.value) : 'Above the calculator limit'; });
+    targetSnapshot = targetInputs();
+    targetResults.hidden = false;
+    const difference = a && b ? a.minus(b) : null;
+    targetStatus.textContent = !difference ? `To receive ${format(desired,to.value)}, one offer exceeds the calculator limit.`
+      : difference.isZero() ? `Both offers require the same modeled budget to receive ${format(desired,to.value)}.`
+      : `To receive ${format(desired,to.value)}, Offer ${difference.gt(0) ? 'B' : 'A'} requires ${format(difference.abs(),from.value)} less in this model.`;
+  }
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (updatePair()) return;
@@ -109,9 +151,21 @@
     input.addEventListener('input',edit);
     input.addEventListener('change',edit);
   }
+  if (targetButton && target) {
+    for (const field of [...fields,target]) for (const action of ['input','change']) {
+      field.addEventListener(action,() => {
+        if (!targetResults.hidden && targetSnapshot !== targetInputs()) clearTarget('Inputs changed. Compare required budgets again.');
+      });
+    }
+    targetButton.addEventListener('click',compareTarget);
+    target.addEventListener('keydown',event => {
+      if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); compareTarget(); }
+    });
+    id('currency-target-fields').disabled = false;
+  }
   [from,to].forEach(select => select.addEventListener('change',updatePair));
   id('swapBtn').addEventListener('click',updatePair);
-  id('clearBtn').addEventListener('click',() => { clear();updatePair(); });
+  id('clearBtn').addEventListener('click',() => { clear();clearTarget();updatePair(); });
   showBasis();
   ['currency-offer-a','currency-offer-b','currency-offer-run'].forEach(name => { id(name).disabled = false; });
 })();

@@ -169,3 +169,41 @@ test("localized manual price retains ownership when an older reference rate arri
     assert.match(get('message').textContent,/Risk must be/);
   } finally {window.close();}
 });
+
+for(const [field,value,failed] of [["stopPips","50",false],["riskPercent","2",false],["quoteUsdRate","0.01",true],["balance","5000",false]]) {
+  test("editing "+field+" invalidates a pending cross-rate calculation",async()=>{
+    const {window}=new JSDOM(html,{url:"https://www.fynxfinanceworld.com/tools/position-size.html",runScripts:"outside-only"});
+    const promises=[];
+    const doc=window.document,get=id=>doc.getElementById(id),tick=()=>new Promise(resolve=>setImmediate(resolve));
+    const update=(id,value)=>{ get(id).value=value;get(id).dispatchEvent(new window.Event("input",{bubbles:true})); };
+    try{
+      window.AbortSignal.timeout=()=>new window.AbortController().signal;
+      window.fetch=url=>{
+        const u=new URL(url);
+        if(u.searchParams.get("base")==="JPY"&&u.searchParams.get("symbols")==="USD")return new Promise(resolve=>promises.push(resolve));
+        return Promise.reject(new Error("Use explicit manual reference"));
+      };
+      window.eval(decimalSrc);
+      window.eval(fs.readFileSync(path.resolve(__dirname,"../assets/js/calculator-decimal-input.js"),"utf8"));
+      window.eval([...doc.scripts].find(script=>script.textContent.includes("function syncRiskUI()")).textContent);
+      await tick();
+      get("pair").value="EUR/JPY";get("pair").dispatchEvent(new window.Event("change",{bubbles:true}));
+      get("manualModeBtn").click();update("manualPrice","155.5");
+      update("balance","10000");update("riskPercent","1");update("stopPips","25");
+      get("calcBtn").click();assert.equal(promises.length,1);
+      update(field,value);
+      promises[0](failed?{ok:false}:{ok:true,json:async()=>({base:"JPY",date:new Date().toISOString().slice(0,10),rates:{USD:0.008}})});
+      await tick();
+      assert.equal(get("lotsOut").textContent,"—");
+      assert.equal(get("stopsBox").hidden,true);
+      assert.doesNotMatch(get("message").textContent,/conversion failed/);
+      assert.equal(get("calcBtn").classList.contains("disabled"),false);
+      update("quoteUsdRate","0.008");
+      get("calcBtn").click();
+      await tick();
+      const lots={stopPips:"0.25",riskPercent:"1.00",quoteUsdRate:"0.50",balance:"0.25"}[field];
+      assert.equal(get("lotsOut").textContent,lots);
+      assert.equal(get("stopsBox").hidden,false);
+    }finally{window.close();}
+  });
+}

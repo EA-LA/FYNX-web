@@ -18,19 +18,19 @@ function run(values) {
   const doc = dom.window.document;
   for (const [id, value] of Object.entries(values)) doc.getElementById(id).value = value;
   doc.getElementById('calculateBtn').click();
-  const rows = [...doc.querySelectorAll('#moveTable tbody tr')].map(tr => [...tr.cells].map(td => {
-    const cell = td.cloneNode(true);
-    cell.querySelectorAll('.mv-roi-inline').forEach(n => n.remove()); // phone-only copy of the ROI column
-    return cell.textContent.trim();
-  }));
-  const inlineRoi = [...doc.querySelectorAll('#moveTable tbody .mv-roi-inline')].map(n => n.textContent);
+  const table = doc.getElementById('moveTable');
+  const headers = [...doc.querySelectorAll('#moveTable thead th[scope="col"]')].map(th => th.textContent.trim());
+  const rowHeaders = [...doc.querySelectorAll('#moveTable tbody th[scope="row"]')].map(th => th.textContent.trim());
+  const rows = [...doc.querySelectorAll('#moveTable tbody tr')].map(tr => [...tr.cells].map(cell => cell.textContent.trim()));
+  const region = table && [table.parentElement.getAttribute('role'), table.parentElement.tabIndex,
+    doc.getElementById(table.parentElement.getAttribute('aria-labelledby'))?.textContent];
   const text = doc.getElementById('resultArea').textContent.replace(/\s+/g, ' ');
   dom.window.close();
-  return { rows, text, inlineRoi };
+  return { rows, text, headers, rowHeaders, region };
 }
 
 test('long BTC example: moves, your exit and break-even after fees (checked in Python)', () => {
-  const { rows, text, inlineRoi } = run({ capital: '1000', entryPrice: '65000', exitPrice: '70000', feePercent: '0.1', tradeType: 'long' });
+  const { rows, text, headers, rowHeaders, region } = run({ capital: '1000', entryPrice: '65000', exitPrice: '70000', feePercent: '0.1', tradeType: 'long' });
   const byLabel = Object.fromEntries(rows.map(r => [r[0], r.slice(1)]));
   assert.deepEqual(byLabel['−50%'], ['$32,500.00', '−$501.50', '−50.15%']);
   assert.deepEqual(byLabel['+10%'], ['$71,500.00', '+$97.90', '+9.79%']);
@@ -38,7 +38,9 @@ test('long BTC example: moves, your exit and break-even after fees (checked in P
   assert.deepEqual(byLabel['Your exit'], ['$70,000.00', '+$74.85', '+7.48%']);
   assert.deepEqual(byLabel['Break-even'], ['$65,130.13', '$0.00', '0.00%']);
   assert.equal(rows.length, 9);
-  assert.deepEqual(inlineRoi, rows.map(r => r[3]), 'phone ROI line matches the ROI column');
+  assert.deepEqual(headers, ['Move','Exit price','Net P/L','ROI']);
+  assert.deepEqual(rowHeaders, rows.map(r => r[0]));
+  assert.deepEqual(region, ['region',0,'If the price moves']);
   const prices = rows.map(r => Number(r[1].replace(/[$,]/g, '')));
   assert.deepEqual(prices, [...prices].sort((a, b) => a - b), 'rows sorted by price');
   assert.match(text, /Net Profit: \$74\.85/);
@@ -135,4 +137,46 @@ test('unrepresentable optional target and stop show warnings without hiding the 
     assert.doesNotMatch(text, /NaN|∞|Infinity/);
     assert.equal(Object.keys(plan(values).rows).length, 0);
   }
+});
+
+test('price-move CSV matches the current table and excludes user-entered labels and plan fields', () => {
+  const dom = new JSDOM(page, { url: 'https://www.fynxfinanceworld.com/tools/crypto.html', runScripts: 'outside-only' });
+  dom.window.eval(inline);
+  const doc = dom.window.document;
+  const set = (id, value) => { doc.getElementById(id).value = value; };
+  const calculate = () => doc.getElementById('calculateBtn').click();
+  const link = () => doc.getElementById('moveExport');
+  const csv = () => decodeURIComponent(link().getAttribute('href').split(',').slice(1).join(','));
+  assert.equal(link(), null);
+  for (const [id, value] of Object.entries({ ...btc, coin: '=1+1', targetProfit: '159', stopPrice: '62000' })) set(id, value);
+  calculate();
+  assert.equal(link().download, 'fynx-crypto-price-moves.csv');
+  const lines = csv().trim().split(/\r?\n/);
+  assert.equal(lines.length, 10);
+  assert.equal(lines[0], 'Scenario,Exit price (USD),Net P/L (USD),ROI (%)');
+  assert.ok(lines.includes('Your exit,70000.00,74.85,7.48'));
+  assert.ok(lines.includes('Break-even,65130.13,0.00,0.00'));
+  assert.ok(lines.includes('Price move -50%,32500.00,-501.50,-50.15'));
+  assert.doesNotMatch(csv(), /=1\+1|62000|159/);
+  set('exitPrice', '60000');
+  doc.getElementById('exitPrice').dispatchEvent(new dom.window.Event('input'));
+  assert.equal(link(), null);
+  set('tradeType', 'short');
+  calculate();
+  assert.match(csv(), /Your exit,60000\.00,75\.00,7\.50/);
+  set('entryPrice', '0.1234');
+  set('exitPrice', '0.15');
+  set('capital', '500');
+  set('tradeType', 'long');
+  calculate();
+  assert.match(csv(), /Break-even,0\.1236,0\.00,0\.00/);
+  set('capital', '');
+  calculate();
+  assert.equal(link(), null);
+  set('capital', '500');
+  calculate();
+  assert.ok(link());
+  doc.getElementById('clearBtn').click();
+  assert.equal(link(), null);
+  dom.window.close();
 });

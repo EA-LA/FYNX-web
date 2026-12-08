@@ -178,6 +178,8 @@
 .fx-qr-mini th{color:var(--mu);font-size:9.5px;font-weight:600;letter-spacing:.06em}
 .fx-qr-mini td:first-child,.fx-qr-mini th:first-child{text-align:left}
 .fx-qr-mini tr.go{cursor:pointer}.fx-qr-mini tr.go:hover td{background:#101715}
+.fx-qr-market{background:transparent;color:inherit;border:0;padding:3px 4px;font:inherit;text-align:start;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.fx-qr-market:focus-visible{outline:2px solid var(--tx,#fff);outline-offset:1px;border-radius:2px}
 .fx-qr-bar{position:relative;display:inline-block;width:70px;height:8px;background:#141c19;vertical-align:middle;border-radius:2px;overflow:hidden}
 .fx-qr-bar i{position:absolute;top:0;bottom:0;border-radius:2px}
 .fx-qr-bar b{position:absolute;top:-2px;bottom:-2px;left:50%;width:1px;background:#4b5953}
@@ -228,10 +230,17 @@
     const t = el('table', 'fx-qr-mini'), hr = el('tr'); for (const h of compact ? ['MARKET', 'VOL NOW', 'VS NORMAL', 'α+β', 'HALF-LIFE'] : ['MARKET', 'VOL NOW (GARCH)', 'LONG-RUN VOL', 'NOW VS NORMAL', 'PERSISTENCE α+β', 'HALF-LIFE', 'P(BIG→BIG)', 'STATE']) hr.append(el('th', '', h)); t.append(hr);
     for (const a of list.slice().sort((x, y) => y.ratio - x.ratio)) {
       const tr = el('tr', 'go'), bar = betaBar(a.ratio - 1, 1, ['#ff5a4f', '#5b8def']); tr.title = `Open ${a.sym} in the volatility clustering detector`;
-      tr.addEventListener('click', () => { vSym = a.sym; store.set('vclust-sym', vSym); T.openPage('vclust', a.sym); });
+      const open = () => { vSym = a.sym; store.set('vclust-sym', vSym); T.openPage('vclust', a.sym); };
+      tr.addEventListener('click', open);
+      const marketName = compact ? a.name || a.sym : `${a.name || a.sym} · ${a.sym}`;
+      const market = btn(marketName, 'fx-qr-market', e => {
+        e.stopPropagation(); // Keep the pointer row shortcut without double-opening from the button.
+        open();
+      }, `Open ${marketName} in volatility clustering detector`);
+      const marketCell = el('td'); marketCell.append(market);
       const ratioCell = el('td'); ratioCell.append(bar, el('span', '', ' ' + a.ratio.toFixed(2) + '×'));
-      const cells = compact ? [el('td', '', a.name || a.sym), el('td', '', pct(a.vNow)), ratioCell, el('td', '', a.g.pers.toFixed(3)), el('td', '', a.halfLife < 999 ? Math.round(a.halfLife) + 'd' : '∞')]
-        : [el('td', '', `${a.name || a.sym} · ${a.sym}`), el('td', '', pct(a.vNow)), el('td', '', pct(a.vLong)), ratioCell, el('td', '', a.g.pers.toFixed(3)), el('td', '', a.halfLife < 999 ? Math.round(a.halfLife) + ' days' : '∞'), el('td', '', pct(a.pBig, 0)), (() => { const c = el('td'); c.append(pill(a.state[0], a.state[1])); return c; })()];
+      const cells = compact ? [marketCell, el('td', '', pct(a.vNow)), ratioCell, el('td', '', a.g.pers.toFixed(3)), el('td', '', a.halfLife < 999 ? Math.round(a.halfLife) + 'd' : '∞')]
+        : [marketCell, el('td', '', pct(a.vNow)), el('td', '', pct(a.vLong)), ratioCell, el('td', '', a.g.pers.toFixed(3)), el('td', '', a.halfLife < 999 ? Math.round(a.halfLife) + ' days' : '∞'), el('td', '', pct(a.pBig, 0)), (() => { const c = el('td'); c.append(pill(a.state[0], a.state[1])); return c; })()];
       cells[0].style.color = a.state[1]; tr.append(...cells); t.append(tr);
     }
     return t;
@@ -246,7 +255,7 @@
     const w = el('div', 'fx-ql'); host.append(w);
     const hd = el('div', 'fx-ql-head'); hd.append(el('span', 'fx-ql-state', hot ? `${hot} IN HIGH-VOL CLUSTERS` : 'NO HOT CLUSTERS'), el('span', 'fx-ql-sub', 'GARCH(1,1) volatility now vs each market’s long-run level'));
     hd.firstChild.style.color = hot ? '#ff5a4f' : '#3ecf8e'; hd.firstChild.style.fontSize = '14px';
-    w.append(hd, vScanTable(list, {compact: true}), note('Large moves follow large moves: when α+β is near 1 a volatility shock fades slowly. Click a market for the full test.'));
+    w.append(hd, vScanTable(list, {compact: true}), note('Large moves follow large moves: when α+β is near 1 a volatility shock fades slowly. Select a market name for the full test.'));
   }
   function fittedBandCoverage(returns, dailyVol, center, span) {
     if (!finite(center) || !Number.isInteger(span) || span < 1 || returns.length < span) return null;
@@ -384,7 +393,7 @@
           label(s, w - padR, padT + 10, `slope −${num(a.decay, 2)} · blue = noise band`, {'text-anchor': 'end', fill: '#aeb9b3'}); }
         c5.replaceChildren(s); }
     });
-    vScanAll().then(list => { if (!scanCard.isConnected) return; scanCard.replaceChildren(el('h3', '', 'CROSS-MARKET SCAN (5 YEARS)'), vScanTable(list), note('Sorted by how far volatility now sits above each market’s own long-run level. Click a row to analyze it.')); }).catch(() => scanCard.replaceChildren(el('h3', '', 'CROSS-MARKET SCAN'), note('Unavailable right now.')));
+    vScanAll().then(list => { if (!scanCard.isConnected) return; scanCard.replaceChildren(el('h3', '', 'CROSS-MARKET SCAN (5 YEARS)'), vScanTable(list), note('Sorted by how far volatility now sits above each market’s own long-run level. Select a market name to analyze it.')); }).catch(() => scanCard.replaceChildren(el('h3', '', 'CROSS-MARKET SCAN'), note('Unavailable right now.')));
   }
 
   /* ================================ ISEAS: intraday seasonality map ==================================== */
@@ -456,6 +465,16 @@
       return [{hour, n: c.n, move, moveRatio: c.v, volumeRatio}];
     });
   }
+  function weekdayHourOutcomes(analysis, weekday) {
+    const counts = new Map(weekdayHourRows(analysis, weekday).map(x => [x.hour, {expected: x.n, up: 0, down: 0, flat: 0}]));
+    for (const x of analysis.R || []) {
+      if (x.dow !== weekday || !finite(x.tod) || !finite(x.r)) continue;
+      const bucket = counts.get(Math.floor(x.tod / 60));
+      if (bucket) bucket[x.r > 0 ? 'up' : x.r < 0 ? 'down' : 'flat']++;
+    }
+    return new Map([...counts].flatMap(([hour, {expected, up, down, flat}]) =>
+      up + down + flat === expected ? [[hour, {up, down, flat}]] : []));
+  }
   function weekdayHourCard(H, city, currentDay) {
     const label = el('label', '', 'Weekday ');
     const picker = el('select'); picker.style.minHeight = '44px'; label.append(picker);
@@ -464,28 +483,31 @@
     }
     picker.value = String(H.days.includes(currentDay) ? currentDay : H.days[0]);
     const status = note(''); status.setAttribute('role', 'status');
-    const scroll = el('div'); scroll.style.overflowX = 'auto';
+    const scroll = el('div'); scroll.style.overflowX = 'auto'; scroll.tabIndex = 0;
+    scroll.setAttribute('role', 'region'); scroll.setAttribute('aria-label', 'Hourly seasonality table');
     const table = el('table', 'fx-ql-tbl'), thead = el('thead'), tr = el('tr'), body = el('tbody');
     table.setAttribute('aria-label', 'Hourly seasonality by weekday');
-    for (const name of ['Local hour', 'Samples', 'Avg. absolute move', 'Move vs average', 'Volume vs average']) {
+    for (const name of ['Local hour', 'Samples', 'Avg. absolute move', 'Move vs average', 'Volume vs average', 'Historical direction']) {
       const th = el('th', '', name); th.scope = 'col'; tr.append(th);
     }
     thead.append(tr); table.append(thead, body); scroll.append(table);
     const ratio = v => finite(v) ? v.toFixed(2) + '×' : '—';
     const refresh = () => {
-      const day = Number(picker.value), rows = weekdayHourRows(H, day);
+      const day = Number(picker.value), rows = weekdayHourRows(H, day), outcomes = weekdayHourOutcomes(H, day);
       status.textContent = rows.length ? `${DOWS[day]} · ${rows.length} hour slot${rows.length === 1 ? '' : 's'} · ${city} time` : `${DOWS[day]} · No hours have at least eight samples.`;
       scroll.hidden = !rows.length; body.textContent = '';
       for (const x of rows) {
         const row = el('tr'), hour = el('th', '', hhmm(x.hour * 60)); hour.scope = 'row';
         row.append(hour, el('td', '', String(x.n)), el('td', '', pct(x.move, 3)),
           el('td', '', ratio(x.moveRatio)), el('td', '', ratio(x.volumeRatio)));
+        const direction = outcomes.get(x.hour);
+        row.append(el('td', '', direction ? `${direction.up} up · ${direction.down} down · ${direction.flat} flat` : '—'));
         body.append(row);
       }
     };
     picker.addEventListener('change', refresh); refresh();
     return card('HOURLY SEASONALITY DETAILS', label, status, scroll,
-      note('Moves are absolute hourly log returns, using the same observations as the heatmap. “Average” means all hourly samples for this market. Slots with fewer than eight samples are omitted; a dash means a ratio is unavailable.'));
+      note('Moves are absolute hourly log returns, using the same observations as the heatmap. “Average” means all hourly samples for this market. Direction counts use those same returns: flat means exactly unchanged. These are historical observations, not a forecast. Slots with fewer than eight samples are omitted; a dash means unavailable.'));
   }
   async function renderIseasPage(host, arg) {
     if (arg && SYM_RE.test(String(arg).toUpperCase())) { iSym = String(arg).toUpperCase(); store.set('iseas-sym', iSym); }
@@ -865,5 +887,5 @@
     T.PAGE_NAMES.push('VCLUST', 'GARCH', 'ISEAS', 'SEASONALITY', 'FACTOR', 'RMOM', 'MOMENTUM');
   }
   if (T.DESK_DEFS?.quant) Object.assign(T.DESK_DEFS.quant, {slots: ['oflow', 'panic', 'mcvar', 'vclust', 'iseas', 'factor', 'rmom'], grid: {cols: '1fr 1fr 1fr 1fr 1fr 1fr', areas: ['s1 s1 s1 s2 s2 s2', 's1 s1 s1 s2 s2 s2', 's3 s3 s4 s4 s5 s5', 's6 s6 s6 s7 s7 s7']}});
-  T.QuantResearch = {acf, garch, rmomPauseSummary, rmomPauseReturnText, rollingBetaSummary, weekdayHourRows, fittedBandCoverage, fittedBandMisses, ols, ljungBox, chi2p, intradayReturns, loadBars, mean, sd, ui: {frame, label, lineChart, heatmap, heatColor, legendScale, card, chartBox, note, chips, symbolBox, pill, betaBar}};
+  T.QuantResearch = {acf, garch, rmomPauseSummary, rmomPauseReturnText, rollingBetaSummary, weekdayHourRows, weekdayHourOutcomes, fittedBandCoverage, fittedBandMisses, ols, ljungBox, chi2p, intradayReturns, loadBars, mean, sd, ui: {frame, label, lineChart, heatmap, heatColor, legendScale, card, chartBox, note, chips, symbolBox, pill, betaBar}};
 });

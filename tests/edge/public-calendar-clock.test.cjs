@@ -39,7 +39,7 @@ test('an exhausted public snapshot is not represented as a clear calendar',async
  assert.equal(projected.brief,'Historical fit was 80.');
  assert.doesNotMatch(eventRisk(projected.markets[0]),/Clear 24h|Archived CPI/);
  assert.match(eventRisk(projected.markets[0]),/Not verified/);
- assert.match(events(projected.markets,'UTC',true),/href="\/calendar\.html"/);
+ assert.match(events(projected.markets,'UTC',true),/href="\/calendar"/);
  assert.doesNotMatch(eventTile(null,'UTC',true),/data-countdown/);
  assert.equal(publicCalendar({...snapshot,publicResearch:false},[m],'UTC',now),null);
  assert.match(eventRisk(m),/Archived CPI/,'leave private view behavior unchanged');
@@ -58,4 +58,27 @@ test('all checked-in Edge routes and the release builder pin the same public eve
   const src=readFileSync(path.join(root,file),'utf8');
   assert.equal(rewriteReferences(src,file,assets),src,file+' differs from built pins');
  }
+});
+
+test('public fit explains snapshot event risk without presenting old releases as upcoming today',async()=>{
+ const {fitBreakdown}=await view;
+ const old='At least one upcoming release lacks historical move coverage.';
+ const fit={strategyId:'ex',strategyName:'Example',score:80,label:'fit',why:'Frozen model explanation.',
+  parts:[{id:'events',label:'Event risk',min:-20,max:0,points:null,reason:old},{id:'regime',label:'Regime',min:0,max:20,points:10,reason:'Preserved rationale.'}],
+  reasons:[old,'No qualifying samples.']};
+ const m={fits:[fit]};
+ const privateBefore=fitBreakdown(m,fit,'ex');
+ const html=fitBreakdown(m,fit,'ex','2026-11-23T15:14:35.475Z');
+ assert.match(html,/Research snapshot · 2026-11-23 UTC/);
+ assert.match(html,/Event risk below is from that snapshot, not today’s calendar/);
+ assert.match(html,/The snapshot included a scheduled release without historical move coverage/);
+ assert.doesNotMatch(html,/one upcoming release/);
+ assert.match(html,/Preserved rationale/);
+ assert.match(html,/No qualifying samples/);
+ assert.match(html,/80\.0 \/ 100/);
+ assert.equal(fit.parts[0].reason,old);
+ assert.equal(fit.reasons[0],old);
+ assert.equal(fitBreakdown(m,fit,'ex'),privateBefore);
+ assert.match(privateBefore,/one upcoming release/);
+ assert.doesNotMatch(privateBefore,/Research snapshot/);
 });

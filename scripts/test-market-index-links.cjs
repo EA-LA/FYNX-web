@@ -13,7 +13,7 @@ test('market directory exposes real, crawlable links to all nine implemented sec
   assert.match(html, /<nav class="market-grid" aria-label="Market research sections">/);
   assert.equal((html.match(/class="market-card"/g) || []).length, sections.length);
   for (const section of sections) {
-    assert.match(html, new RegExp('<a class="market-card" href="/markets/' + section + '\\.html" data-market="' + section + '">'));
+    assert.match(html, new RegExp('<a class="market-card" href="/markets/' + section + '" data-market="' + section + '">'));
     const page = path.join(root, 'markets', section + '.html');
     assert.ok(fs.existsSync(page), section + ' must have a real destination');
     assert.match(fs.readFileSync(page, 'utf8'), /<h1[^>]*>[^<]+/i);
@@ -41,7 +41,7 @@ const inline = html.match(/<script data-market-redirect>([\s\S]*?)<\/script>/);
 function redirect(query) {
   assert.ok(inline, 'legacy route script exists');
   const replaced = [];
-  const links = sections.map(section => ({ dataset: { market: section }, href: 'https://www.fynxfinanceworld.com/markets/' + section + '.html' }));
+  const links = sections.map(section => ({ dataset: { market: section }, href: 'https://www.fynxfinanceworld.com/markets/' + section }));
   const location = { search: query, replace: url => replaced.push(url) };
   vm.runInNewContext(inline[1], {
     URLSearchParams,
@@ -56,10 +56,10 @@ function redirect(query) {
 
 test('legacy ?section= routes replace the placeholder URL with their working page', () => {
   for (const section of sections) {
-    assert.deepEqual(redirect('?section=' + section), ['https://www.fynxfinanceworld.com/markets/' + section + '.html']);
+    assert.deepEqual(redirect('?section=' + section), ['https://www.fynxfinanceworld.com/markets/' + section]);
   }
   assert.deepEqual(redirect('?section=VIX'), []);
-  assert.deepEqual(redirect('?section=CRYPTO'), ['https://www.fynxfinanceworld.com/markets/crypto.html']);
+  assert.deepEqual(redirect('?section=CRYPTO'), ['https://www.fynxfinanceworld.com/markets/crypto']);
 });
 
 test('unknown and injection-shaped section queries never navigate', () => {
@@ -630,7 +630,7 @@ test('Crypto market can confirm an iframe at the deadline without MutationObserv
 
 test('Indicators handoff opens a one-month chart for all eight exact provider symbols', () => {
   const h=indicatorHarness();
-  assert.match(indicators, /<a class="btn" id="techHistoryLink" href="historical-data.html" hidden>/);
+  assert.match(indicators, /<a class="btn" id="techHistoryLink" href="historical-data" hidden>/);
   const expected=[
     ['FX:EURUSD','eurusd','EUR/USD'],['FX:GBPUSD','gbpusd','GBP/USD'],
     ['FX:USDJPY','usdjpy','USD/JPY'],['OANDA:XAUUSD','gold','Gold'],
@@ -641,7 +641,7 @@ test('Indicators handoff opens a one-month chart for all eight exact provider sy
     h.els.techMarket.value=symbol; h.els.techMarket.fire('change');
     const link=h.els.techHistoryLink;
     assert.equal(link.hidden,false);
-    assert.equal(link.href,'historical-data.html?market='+id+'&period=1m');
+    assert.equal(link.href,'historical-data?market='+id+'&period=1m');
     assert.ok(link.textContent.includes(label));
     const dest=historicalHarness('EUR/USD','1 Week',true,{location:historyURL('?market='+id+'&period=1m')});
     assert.equal(dest.els.asset.value,label);
@@ -654,7 +654,7 @@ test('Indicators handoff opens a one-month chart for all eight exact provider sy
 test('Indicators handoff retains a correct link on invalid input, theme changes and provider failure', () => {
   const h=indicatorHarness({market:'NASDAQ:AAPL'});
   const link=h.els.techHistoryLink;
-  const expected='historical-data.html?market=aapl&period=1m';
+  const expected='historical-data?market=aapl&period=1m';
   assert.equal(link.href,expected);
   h.els.techMarket.value='javascript:alert(1)';h.els.techMarket.fire('change');
   assert.equal(link.href,expected);

@@ -46,7 +46,7 @@ assert.match(home, /\.fynx-skip-link:focus\s*\{\s*transform: none/);
 const sessions = home.match(/<section class="nr-sessions">[\s\S]*?<\/section>/);
 assert.ok(sessions, 'Home trading sessions must exist');
 assert.deepEqual([...sessions[0].matchAll(/href="([^"]+)"/g)].map(m => m[1]),
-  ['/tools/market-hours.html', '/tools/market-hours.html#fx-overlap', '/tools/market-holidays.html']);
+  ['/tools/market-hours', '/tools/market-hours#fx-overlap', '/tools/market-holidays']);
 assert.match(sessions[0], /Indicative weekday FX sessions\. Local holidays may vary\./);
 assert.match(sessions[0], />Plan a session overlap<\/a>/);
 assert.match(sessions[0], />Check market holidays<\/a>/);
@@ -62,8 +62,8 @@ assert.match(home, /\.nr-session-planning a:focus-visible\s*\{[^}]*outline: 2px 
 // actual width of the Home dashboard (including when navigation takes space).
 const learning = home.match(/<section class="nr-learning">[\s\S]*?<\/section>/);
 assert.ok(learning, 'Home learning section must exist');
-assert.deepEqual([...learning[0].matchAll(/href="(\/learn\/[^"]+-howto\.html)"/g)].map(m => m[1]),
-  ['forex', 'stocks', 'crypto', 'funds', 'futures', 'indices'].map(topic => '/learn/' + topic + '-howto.html'));
+assert.deepEqual([...learning[0].matchAll(/href="(\/learn\/[^"]+-howto)"/g)].map(m => m[1]),
+  ['forex', 'stocks', 'crypto', 'funds', 'futures', 'indices'].map(topic => '/learn/' + topic + '-howto'));
 assert.match(home, /#fynx-home-content \.nr-learning\s*\{\s*container:\s*home-learning\s*\/\s*inline-size/);
 for (const [width, columns] of [[18, 2], [28, 3], [56, 6]]) {
   assert.ok(home.includes('@container home-learning (min-width: ' + width + 'rem) {\n        #fynx-home-content .nr-learning-grid { grid-template-columns: repeat(' + columns + ', minmax(0, 1fr)); }'));
@@ -76,14 +76,21 @@ const os = require('node:os');
 const { inject } = require('./build-company-products.cjs');
 const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'fynx-landmark-'));
 try {
-  const sources = { 'index.html': html, 'home.html': home };
+  const connection = fs.readFileSync(path.join(__dirname, '..', 'accessibility.html'), 'utf8');
+  assert.match(connection, /<body[^>]*>\s*<a class="fynx-skip-link discovery-skip" href="#main">Skip to content<\/a>/);
+  assert.match(connection, /<main id="main" tabindex="-1">/);
+  const sources = { 'index.html': html, 'home.html': home, 'accessibility.html': connection };
   for (const [file, source] of Object.entries(sources)) fs.writeFileSync(path.join(fixture, file), source);
   for (let pass = 0; pass < 2; pass++) {
     inject(fixture);
     for (const file of Object.keys(sources)) {
       const built = fs.readFileSync(path.join(fixture, file), 'utf8');
-      assert.ok(built.indexOf('class="fynx-skip-link"') < built.indexOf('<!-- company-products:launch:start -->'), file + ': build must preserve the skip link before generated navigation');
-      assert.equal([...built.matchAll(/class="fynx-skip-link"/g)].length, 1, file + ': build must not duplicate the bypass');
+      const skips = [...built.matchAll(/class="fynx-skip-link(?: discovery-skip)?"/g)];
+      assert.equal(skips.length, 1, file + ': build must not duplicate the bypass');
+      assert.ok(skips[0].index < built.indexOf('<!-- company-products:launch:start -->'), file + ': build must preserve the skip link before generated navigation');
+      if (file === 'accessibility.html') {
+        assert.match(built, /<main id="main" tabindex="-1">/);
+      }
     }
   }
 } finally {

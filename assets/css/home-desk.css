@@ -178,3 +178,67 @@ html[data-theme=dark] .hd-news-meta time { color: #ff8e96; }
   .hd-check label { min-height: 44px; }
 }
 @media (max-width: 640px), (pointer: coarse) { .hd-links { gap: 0 18px; margin-top: 4px; } .hd-links a { display: inline-flex; align-items: center; min-height: 44px; } }
+
+/* Let the market map's ranking columns follow card width, not screen width. */
+.hd-leaders { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 16px 24px; }
+.hd-lead-col { min-width: 0; }
+.hd-lead-list { container-type: inline-size; }
+.hd-lead-list li { grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, max-content); }
+.hd-lead-name { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.hd-lead-name b { display: block; font-size: .75rem; margin-right: 0; }
+.hd-lead-name small { display: block; font-size: .6875rem; white-space: normal; overflow: visible; }
+.hd-lead-price, .hd-lead-list > li > b { min-width: 0; overflow-wrap: anywhere; font-size: .75rem; }
+@container (max-width: 15rem) {
+  .hd-lead-list li { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+  .hd-lead-name { grid-column: 1 / -1; }
+}
+
+/* Keep watchlist names, quotes and alert controls readable in narrow dashboard cards. */
+.hd-watch { container-type: inline-size; }
+.hd-watch-row { grid-template-columns: minmax(0, 1fr) minmax(0, max-content); }
+.hd-watch-name { overflow-wrap: anywhere; }
+.hd-watch-name small { white-space: normal; overflow: visible; font-size: .6875rem; }
+.hd-watch-name b { font-size: .8125rem; }
+.hd-watch-fig { min-width: 0; overflow-wrap: anywhere; font-size: .75rem; }
+.hd-watch-fig small { font-size: .6875rem; }
+.hd-alert-tag { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+@container (max-width: 13rem) {
+  .hd-watch-row { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
+  .hd-watch-fig { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; text-align: left; }
+  .hd-watch-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hd-watch-tools input { grid-column: 1 / -1; }
+}
+
+/* Reflow the two home planning cards by available card width. */
+.hd-card[aria-labelledby="hdRiskTitle"], .hd-card[aria-labelledby="hdSizeTitle"] { container: hd-planning / inline-size; }
+.hd-card:is([aria-labelledby="hdRiskTitle"], [aria-labelledby="hdSizeTitle"]) .hd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hd-card:is([aria-labelledby="hdRiskTitle"], [aria-labelledby="hdSizeTitle"]) .hd-stats dt { font-size: .6875rem; overflow-wrap: anywhere; }
+.hd-card:is([aria-labelledby="hdRiskTitle"], [aria-labelledby="hdSizeTitle"]) .hd-stats dd { font-size: .8125rem; }
+.hd-card[aria-labelledby="hdRiskTitle"] .hd-line { flex-wrap: wrap; align-items: baseline; }
+.hd-card[aria-labelledby="hdRiskTitle"] .hd-line > *, .hd-card[aria-labelledby="hdRiskTitle"] .hd-verdict { min-width: 0; overflow-wrap: anywhere; }
+@container hd-planning (max-width: 15rem) {
+  .hd-form, .hd-card:is([aria-labelledby="hdRiskTitle"], [aria-labelledby="hdSizeTitle"]) .hd-stats { grid-template-columns: minmax(0, 1fr); }
+  .hd-field-wide { grid-column: auto; }
+}
+
+/* Size home heat-map tiles for their container and user text settings. */
+.hd-map { grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.75rem), 1fr)); }
+.hd-map > li, .hd-tile > * { min-width: 0; }
+.hd-tile { min-height: 3rem; height: 100%; overflow-wrap: anywhere; }
+.hd-tile b { font-size: .75rem; }
+.hd-tile span { font-size: .6875rem; }
+.hd-map-group .hd-map-label { flex-wrap: wrap; gap: 2px 8px; font-size: .6875rem; overflow-wrap: anywhere; }
+.hd-map-group .hd-map-label small { font-size: .6875rem; }
+.hd-tile:focus-visible { outline: 2px solid var(--terminal-text); outline-offset: -2px; }
+
+/* Keep upcoming economic releases readable at narrow card widths and larger text sizes. */
+.hd-event-top { flex-wrap: wrap; gap: 4px 8px; }
+.hd-event-top > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.hd-ccy { font-size: .6875rem; }
+.hd-countdown { font-size: .75rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.hd-event-title { font-size: .8125rem; overflow-wrap: anywhere; }
+.hd-event-meta, .hd-affects, #hdEvents .hd-note { font-size: .75rem; overflow-wrap: anywhere; }
+.hd-event-title:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (max-width: 640px), (pointer: coarse) {
+  .hd-event-title { min-height: 44px; padding-block: 8px; }
+}

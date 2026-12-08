@@ -94,6 +94,17 @@
   }
 
   /* ------------------------------------------------ RIVALS ------------------------------------------------ */
+  function rivalBenchmark(self, closest) {
+    return [['cap', 'Market cap'], ['revenue', 'Reported annual revenue']].map(([key, label]) => {
+      const positive = n => finite(n) && n > 0;
+      const values = closest.map(c => c?.[key]).filter(positive).sort((a, b) => a - b);
+      const n = values.length, i = Math.floor(n / 2);
+      const median = n < 2 ? null : n % 2 ? values[i] : values[i - 1] + (values[i] - values[i - 1]) / 2;
+      const value = positive(self?.[key]) ? self[key] : null;
+      const ratio = value !== null && median !== null ? value / median : null;
+      return {label, value, median, ratio: positive(ratio) ? ratio : null, used: n, total: closest.length};
+    });
+  }
   async function renderRivals(host, arg) {
     const S = state('rivals', {sym: 'AMD'}); if (typeof arg === 'string' && SYM_RE.test(arg.toUpperCase())) { S.sym = arg.toUpperCase(); save('rivals', S); }
     const w = page(host, 'RIVALS', `Every rival to ${S.sym}`, 'All US-listed companies in the same SEC industry, grouped by size, with the closest rivals');
@@ -105,6 +116,13 @@
     kpis(w, [['INDUSTRY', d.industry || 'SIC ' + d.sic, `SEC code ${d.sic}`], ['US-LISTED', String(d.listed), `${d.total} SEC filers in the code`], [`${S.sym} SIZE`, money(d.self?.cap), (d.sizes.find(s => s.id === d.self?.size)?.label || 'size unknown').split(' · ')[0]],
       ['RANK BY VALUE', d.self?.cap ? `${priced.filter(c => c.cap > d.self.cap).length + 1} of ${priced.length}` : '—', 'by market cap']]);
     const row = c => [marketBtn(c.symbol), c.name, c.exchange || '—', money(c.cap), money(c.revenue), c.price ? '$' + c.price.toFixed(2) : '—'];
+    const benchmark = card(`${S.sym} VS CLOSEST RIVALS`);
+    kpis(benchmark, rivalBenchmark(d.self, d.closest).map(({label, value, median, ratio, used, total}) => [
+      label, ratio === null ? 'Unavailable' : (ratio < 0.01 ? '<0.01' : ratio.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})) + '×',
+      `${S.sym}: ${money(value)} · Peer median: ${money(median)} · ${used} of ${total} rivals with data`
+    ]));
+    benchmark.append(note('Each ratio divides the selected company’s value by the median of the closest rivals shown below. A median needs data from at least two rivals. Only positive values count. Annual revenue is from one SEC calendar-year frame, but fiscal year ends can differ. A larger ratio does not imply a better investment.'));
+    w.append(benchmark);
     w.append(card(`10 CLOSEST RIVALS TO ${S.sym} BY SIZE`, table(['Ticker', 'Company', 'Exchange', 'Market cap', 'Revenue (last FY)', 'Price'], d.closest.map(row)),
       note('Closest = nearest market cap on a log scale (nearest revenue when no price is available). Same SEC industry code; companies that report under a different code (e.g. a chip designer filed as a computer maker) are not included.')));
     for (const s of d.sizes.concat([{id: 'unknown', label: 'Size unknown · no recent price or share count'}])) {
@@ -117,7 +135,7 @@
 
   /* ------------------------------------------------ PRC (Plotly) ------------------------------------------------ */
   let plotly = null;
-  const loadPlotly = () => plotly ||= new Promise((resolve, reject) => { if (window.Plotly) return resolve(window.Plotly); const s = el('script'); s.src = '/assets/js/quant/plotly.min.js'; s.onload = () => resolve(window.Plotly); s.onerror = () => { s.remove(); plotly = null; reject(new Error('The chart library could not load.')); }; document.head.append(s); });
+  const loadPlotly = () => plotly ||= new Promise((resolve, reject) => { if (window.Plotly) return resolve(window.Plotly); const s = el('script'); s.src = '/assets/js/quant/plotly.min.js?v=20261206-clean-urls-1'; s.onload = () => resolve(window.Plotly); s.onerror = () => { s.remove(); plotly = null; reject(new Error('The chart library could not load.')); }; document.head.append(s); });
   function prcFigure(sym, c, q) {
     const a = c?.series?.[sym], b = c?.series?.SPY, dates = c?.dates;
     if (!Array.isArray(a) || !a.length) throw new Error(`No price history for ${sym}.`);
@@ -154,7 +172,7 @@
     P.newPlot(box, fig.data, fig.layout, {responsive: true, displaylogo: false, toImageButtonOptions: {filename: `${S.sym}-vs-SP500`}});
     w.append(chips([['html', 'Save as HTML file (opens in any browser, zoomable, works offline)']], '', async () => {
       try {
-        T.say('Building the file…'); const lib = await (await fetch('/assets/js/quant/plotly.min.js')).text();
+        T.say('Building the file…'); const lib = await (await fetch('/assets/js/quant/plotly.min.js?v=20261206-clean-urls-1')).text();
         const json = JSON.stringify(fig).replace(/</g, '\\u003c');
         download(`${S.sym}-vs-SP500-${S.range}.html`, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${S.sym} vs S&amp;P 500 · FYNX</title><style>html,body{margin:0;height:100%;background:#0b0f0e}#c{height:100vh}</style></head><body><div id="c"></div><script>${lib.replace(/<\/script/gi, '<\\/script')}<\/script><script>const f=${json};Plotly.newPlot('c',f.data,f.layout,{responsive:true,displaylogo:false});<\/script></body></html>`, 'text/html');
         T.say('Saved ' + S.sym + ' chart');
@@ -171,17 +189,37 @@
     const list = [...new Set((S.list ? S.list.split(/[\s,]+/) : own).map(s => s.trim().toUpperCase()).filter(s => /^[A-Z0-9.\-=^]{1,12}$/.test(s)))].slice(0, 15);
     const w = page(host, 'BRIEF', 'Morning brief on what you own', 'The five headlines that matter for your holdings, one line each, opinion pieces left out');
     const f = el('form', 'fx-ql-row'), i = el('input', 'sym'); i.value = list.join(' '); i.placeholder = 'Your holdings: AAPL MSFT VTI'; i.setAttribute('aria-label', 'Holdings'); i.style.width = '320px';
-    f.append(i, btn('Brief me', 'fx-ql-btn pri')); f.addEventListener('submit', e => { e.preventDefault(); S.list = i.value.trim().toUpperCase(); save('brief', S); memo.delete('brief'); PG.rerender(); });
+    const submit = el('button', 'fx-ql-btn pri', 'Brief me'); submit.type = 'submit';
+    f.append(i, submit); f.addEventListener('submit', e => { e.preventDefault(); S.list = i.value.trim().toUpperCase(); save('brief', S); memo.delete('brief'); PG.rerender(); });
     w.append(card(S.list ? 'HOLDINGS (YOUR LIST)' : own.length ? 'HOLDINGS (FROM YOUR TERMINAL PORTFOLIO)' : 'HOLDINGS', f, S.list && own.length ? chips([['p', 'Use my portfolio instead']], '', () => { S.list = ''; save('brief', S); PG.rerender(); }) : el('span')));
     if (!list.length) return w.append(note('Type the tickers you own, or add holdings on the PORT page (or import a broker file with IMPORT).'));
     const st = status(w, `Reading headlines for ${list.length} holding${list.length === 1 ? '' : 's'}…`);
-    const items = [], names = {};
+    const items = [], names = {}, checked = new Set();
     let cursor = 0;
-    await Promise.all(Array.from({length: Math.min(4, list.length)}, async () => { while (cursor < list.length) { const s = list[cursor++]; try { const d = await T.fnMarket({op: 'search', q: s}, 15000); const q = (d.quotes || []).find(x => x.symbol === s); if (q) names[s] = q.name; for (const n of d.news || []) items.push({...n, symbol: s}); } catch (e) { report('kit-brief', e); } } }));
+    await Promise.all(Array.from({length: Math.min(4, list.length)}, async () => {
+      while (cursor < list.length) {
+        const s = list[cursor++];
+        try {
+          const d = await T.fnMarket({op: 'search', q: s}, 15000);
+          // An explicit empty array is a successful search. An incomplete response isn't.
+          if (!Array.isArray(d?.news)) throw new Error('News response missing');
+          checked.add(s);
+          const q = Array.isArray(d.quotes) ? d.quotes.find(x => x?.symbol === s) : null;
+          if (q) names[s] = q.name;
+          for (const n of d.news) items.push({...n, symbol: s});
+        } catch (e) { report('kit-brief', e); }
+      }
+    }));
     if (!w.isConnected) return;
+    const missing = list.filter(s => !checked.has(s));
+    if (!checked.size) {
+      st.textContent = `Headlines unavailable for ${missing.join(', ')}. Select Brief me to try again.`;
+      return;
+    }
     const b = K.morningBrief(items, {names});
-    st.textContent = `${b.considered} fresh headlines across ${list.length} holdings · ${b.droppedOpinion} opinion piece${b.droppedOpinion === 1 ? '' : 's'} left out · last 72 hours.`;
-    if (!b.top.length) return w.append(note('No fresh news on these holdings right now.'));
+    const coverage = missing.length ? ` · ${checked.size} of ${list.length} holdings checked. Headlines unavailable for ${missing.join(', ')}.` : '';
+    st.textContent = `${b.considered} eligible headline${b.considered === 1 ? '' : 's'} · ${b.droppedOpinion} opinion piece${b.droppedOpinion === 1 ? '' : 's'} left out${coverage || ` · ${list.length} holding${list.length === 1 ? '' : 's'} checked.`}`;
+    if (!b.top.length) return w.append(note(missing.length ? 'No fresh news for the holdings that were checked.' : 'No fresh news on these holdings right now.'));
     const ol = el('ol'); ol.style.cssText = 'margin:0;padding-left:20px;line-height:1.6';
     for (const n of b.top) {
       const li = el('li'), a = el('a', '', n.title); a.href = n.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.style.color = 'var(--tx,#fff)';
@@ -234,5 +272,5 @@
     ['prc', 'Price vs S&P 500 with revenue', renderPrc, ['pricerev']], ['brief', 'Morning brief', renderBrief, ['mybrief']], ['import', 'Broker import & real return', renderImport, ['wealthfolio', 'realreturn']]];
   for (const [name, label, render, alias] of PAGES_) for (const n of [name, ...alias]) PG.add(n, label, render);
   T.PAGE_NAMES.push(...PAGES_.flatMap(([n, , , a]) => [n, ...a].map(x => x.toUpperCase())));
-  T.InvestorKit = {prcFigure};
+  T.InvestorKit = {prcFigure, rivalBenchmark};
 });

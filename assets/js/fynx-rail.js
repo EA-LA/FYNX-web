@@ -58,7 +58,7 @@
     const rows = items.map(i => {
       const ch = i.changePercent, cls = num(ch) ? (ch >= 0 ? 'fr-pos' : 'fr-neg') : '';
       const s = Array.isArray(i.spark) ? i.spark : [];
-      return '<a class="fr-row fr-quote" href="/terminal.html?sym=' + encodeURIComponent(i.symbol) + '"><span class="fr-name">' + esc(i.label) + '</span>'
+      return '<a class="fr-row fr-quote" href="/terminal?sym=' + encodeURIComponent(i.symbol) + '"><span class="fr-name">' + esc(i.label) + '</span>'
         + spark(s, s.length > 1 ? s[s.length - 1] >= s[0] : (ch || 0) >= 0)
         + '<span class="fr-px">' + esc(fmt(i.symbol, i.price)) + '</span><span class="fr-ch ' + cls + '">' + (num(ch) ? (ch >= 0 ? '+' : '') + ch.toFixed(2) + '%' : '—') + '</span></a>';
     }).join('');
@@ -75,17 +75,17 @@
   }
   function eventHref(e) {
     const id = /^[a-f0-9]{64}$/.test(String(e.stableEventID || '')) ? e.stableEventID : '';
-    return '/tools/economic-calendar.html' + (id ? '?event=' + id : '');
+    return '/tools/economic-calendar' + (id ? '?event=' + id : '');
   }
   function releases() {
     if (!cal) return panel('Next key releases', waiting('Loading the economic calendar…'));
     const now = Date.now();
     const next = cal.list.filter(e => e.currency !== 'All' && ['high', 'medium'].includes(e.impact) && Date.parse(e.time) > now).slice(0, 6);
-    if (!next.length) return panel('Next key releases', '<p class="fr-wait">The rest of this week’s high-impact releases are out. Next week’s schedule appears here as soon as it is published.</p><a class="fr-link" href="/calendar.html">Open the economic calendar →</a>');
+    if (!next.length) return panel('Next key releases', '<p class="fr-wait">The rest of this week’s high-impact releases are out. Next week’s schedule appears here as soon as it is published.</p><a class="fr-link" href="/calendar">Open the economic calendar →</a>');
     const rows = next.map(e => '<a class="fr-row fr-event' + (e.impact === 'high' ? ' is-high' : '') + '" href="' + esc(eventHref(e)) + '">'
       + '<span class="fr-when">' + esc(until(Date.parse(e.time) - now)) + '<small>' + esc(new Date(e.time).toLocaleString([], {weekday: 'short', hour: 'numeric', minute: '2-digit'})) + '</small></span>'
       + '<span class="fr-what"><b>' + esc(e.currency) + '</b> ' + esc(e.title) + (e.forecast ? '<small>Forecast ' + esc(e.forecast) + (e.previous ? ' · Previous ' + esc(e.previous) : '') + '</small>' : e.previous ? '<small>Previous ' + esc(e.previous) + '</small>' : '') + '</span></a>').join('');
-    return panel('Next key releases', rows + '<a class="fr-link" href="/calendar.html">Full economic calendar →</a>');
+    return panel('Next key releases', rows + '<a class="fr-link" href="/calendar">Full economic calendar →</a>');
   }
   function week() {
     if (!cal) return panel('This week at a glance', waiting('Loading the economic calendar…'));
@@ -125,7 +125,7 @@
       return '<div class="fr-row fr-session' + (open ? ' is-open' : '') + '"><span class="fr-dot" aria-hidden="true"></span><span class="fr-name">' + esc(s[0]) + '<small>' + esc(clock) + ' local</small></span><span class="fr-state">' + (open ? 'Open' : 'Closed') + (change ? '<small>' + (open ? 'closes in ' : 'opens in ') + esc(dur(change - t)) + '</small>' : '') + '</span></div>';
     }).join('');
     const overlap = isOpen(SESSIONS[2], t) && isOpen(SESSIONS[3], t);
-    return panel('Trading sessions now', rows + '<p class="fr-note">' + (overlap ? 'London and New York overlap now: usually the most active hours for USD, EUR and GBP pairs.' : 'Forex trades around the clock on weekdays; activity is highest when two sessions overlap.') + '</p><a class="fr-link" href="/tools/market-hours.html">Market hours →</a>');
+    return panel('Trading sessions now', rows + '<p class="fr-note">' + (overlap ? 'London and New York overlap now: usually the most active hours for USD, EUR and GBP pairs.' : 'Forex trades around the clock on weekdays; activity is highest when two sessions overlap.') + '</p><a class="fr-link" href="/tools/market-hours">Market hours →</a>');
   }
 
   /* ---- Headlines ---- */
@@ -140,11 +140,11 @@
     return headLoad[category];
   }
   const fresh = items => (items || []).filter(i => i && i.title && i.kind !== 'official-release');
-  const href = item => window.FYNXNewsReaderData?.href?.(item) || '/news.html#headlines';
+  const href = item => window.FYNXNewsReaderData?.href?.(item) || '/news#headlines';
   function headlines() {
     const items = fresh(heads.macro || heads.all).slice(0, 5);
     if (!items.length) return panel('Macro headlines', waiting('Loading the latest macro coverage…'));
-    return panel('Macro headlines', items.map(i => '<a class="fr-row fr-head" href="' + esc(href(i)) + '"><span>' + esc(i.title) + '<small>' + esc(i.source || '') + (Number.isFinite(Date.parse(i.publishedAt)) ? ' · ' + esc(new Date(i.publishedAt).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})) : '') + '</small></span></a>').join('') + '<a class="fr-link" href="/news.html">All headlines →</a>');
+    return panel('Macro headlines', items.map(i => '<a class="fr-row fr-head" href="' + esc(href(i)) + '"><span>' + esc(i.title) + '<small>' + esc(i.source || '') + (Number.isFinite(Date.parse(i.publishedAt)) ? ' · ' + esc(new Date(i.publishedAt).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})) : '') + '</small></span></a>').join('') + '<a class="fr-link" href="/news">All headlines →</a>');
   }
   const TOPICS = [['Fed & rates', /\b(fed|fomc|powell|rate cuts?|rate hikes?|interest rates?|treasur(y|ies)|yields?)\b/i], ['Jobs', /\b(jobs?|payrolls?|unemployment|labor market|hiring)\b/i], ['Inflation', /\b(inflation|cpi|pce|prices)\b/i],
     ['AI & chips', /\b(ai|nvidia|chips?|semiconductor\w*|openai|tsmc|data cent(er|re)s?)\b/i], ['Bitcoin & crypto', /\b(bitcoin|crypto\w*|ether(eum)?|stablecoins?|btc)\b/i], ['Oil & energy', /\b(oil|crude|opec|brent|natural gas|energy)\b/i],
@@ -165,7 +165,7 @@
     const v = t.cached('videos'); t.load('videos');
     const list = (v?.items || []).slice(0, 4);
     if (!list.length) return panel('On FYNX TV', waiting('Loading the latest programmes…'));
-    return panel('On FYNX TV', list.map(x => '<button type="button" class="fr-row fr-video" data-ftv-play="videos:' + esc(x.id) + '"><span class="fr-thumb"><img src="https://i.ytimg.com/vi/' + esc(x.id) + '/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"></span><span>' + esc(x.title) + '<small>' + esc(x.show || x.publisher) + '</small></span></button>').join('') + '<a class="fr-link" href="/news.html#watch-listen">More videos, live coverage and podcasts →</a>');
+    return panel('On FYNX TV', list.map(x => '<button type="button" class="fr-row fr-video" data-ftv-play="videos:' + esc(x.id) + '"><span class="fr-thumb"><img src="https://i.ytimg.com/vi/' + esc(x.id) + '/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"></span><span>' + esc(x.title) + '<small>' + esc(x.show || x.publisher) + '</small></span></button>').join('') + '<a class="fr-link" href="/news#watch-listen">More videos, live coverage and podcasts →</a>');
   }
 
   const PANELS = {snapshot, releases, week, sessions, trending, headlines, tv};
@@ -193,7 +193,7 @@
     host.addEventListener('click', e => {
       const b = e.target.closest('[data-fr-topic]'); if (!b) return;
       const re = TOPICS.find(x => x[0] === b.dataset.frTopic)?.[1], search = document.querySelector('[data-news-search]');
-      if (!search) { location.href = '/news.html#headlines'; return; }
+      if (!search) { location.href = '/news#headlines'; return; }
       // Use the topic's most frequent word in the headlines as the search phrase.
       const hit = fresh(heads.all).map(i => (i.title.match(re) || [])[0]).filter(Boolean);
       const word = hit.sort((a, c) => hit.filter(x => x === c).length - hit.filter(x => x === a).length)[0] || b.dataset.frTopic;

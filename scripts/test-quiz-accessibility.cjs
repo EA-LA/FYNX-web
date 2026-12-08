@@ -84,7 +84,7 @@ function questionHarness() {
     currentIndex: 0, selectedAnswers: [null],
     CATEGORY_LABELS: { forex: 'Forex' },
     progressMeta: {}, progressFill: { style: {} },
-    questionCategoryTag: {}, questionText: {}, nextBtn: {}, optionsWrap,
+    questionCategoryTag: {}, questionText: {}, nextBtn: {}, optionsWrap, requiredAnswerHint: {hidden:true},
   });
   vm.runInContext(extractFunctionGroup('    function renderQuestion(){', '    function finishQuiz(){'), context);
   vm.runInContext('renderQuestion()', context);
@@ -173,8 +173,16 @@ test('keyboard journey follows changing questions, results, retry and confirmed 
     assert.equal(question.getAttribute('aria-describedby'), 'progressMeta');
     assert.match(get('progressMeta').textContent, /Question 1 of 10/);
     click(next);
-    assert.equal(alerts.length, 1, 'answer validation remains in place');
-    assert.equal(doc.activeElement, next, 'an invalid Next does not advance focus or question');
+    const firstOption = doc.querySelector('#optionsWrap .option');
+    const hint = get('requiredAnswerHint');
+    assert.equal(alerts.length, 0, 'validation does not interrupt with a modal alert');
+    assert.equal(get('progressMeta').textContent, 'Question 1 of 10');
+    assert.equal(hint.hidden, false);
+    assert.equal(doc.activeElement, firstOption, 'focus returns to the first answer');
+    assert.equal(firstOption.getAttribute('aria-describedby'), hint.id);
+    click(firstOption);
+    assert.equal(hint.hidden, true, 'choosing an answer clears the hint');
+    assert.equal(firstOption.hasAttribute('aria-describedby'), false);
     for (let i = 1; i <= 10; i++) {
       click(doc.querySelector('#optionsWrap button'));
       click(next);

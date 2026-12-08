@@ -886,3 +886,105 @@ test('Portfolio Stress mirrors only the chosen parallel shock using the compensa
  const zero=run('portfolio',{balance:10000,shock:0,positions:[{symbol:'AAPL',value:6000}]});
  for(const k of ['oppositeShock','oppositeShockPL','oppositeShockEquity'])assert.equal(Object.hasOwn(zero,k),false);
 });
+
+test('paid Journal preserves small realized totals after offsetting large trades',()=>{
+ const r=usdAnalytics([{pl:1e16},{pl:1},{pl:-1e16}]);
+ assert.equal(r.netPL,1);
+ assert.equal(r.recentNetPL,1);
+ assert.equal(r.expectancy,1/3);
+ assert.deepEqual(r.curve,[1e16,1e16,1]);
+ const reversed=usdAnalytics([{pl:-1e16},{pl:-1},{pl:1e16}]);
+ assert.equal(reversed.netPL,-1);
+ assert.equal(reversed.recentNetPL,-1);
+});
+test('paid Journal retains small remaining P/L after omitting one largest win',()=>{
+ const r=usdAnalytics([{pl:2e16},{pl:1e16},{pl:1},{pl:-1e16}]);
+ assert.equal(r.netWithoutLargestWin,1);
+});
+
+test('paid Journal rejects Unicode spellings that uppercase into ASCII currency codes',()=>{
+ for(const [invalid,canonical] of [['u\u017fd','USD'],['\u0131qd','IQD'],['\u00dfp','SSP']]){
+  const rows=[{pl:100,currency:canonical},{pl:-25,currency:invalid}];
+  const r=run('analytics',{},rows);
+  assert.deepEqual(r.journalCurrency,{unit:null,recorded:[canonical],unlabeled:1});
+  assert.equal(r.netPL,null);
+  assert.equal(r.winRate,50);
+  assert.equal(r.trades,2);
+  assert.deepEqual(r.curve,[]);
+  const exported=run('export',{},rows);
+  assert.equal(exported.rows,2);
+  assert.ok(exported.csv.split('\r\n')[1].endsWith(',"'+canonical+'"'));
+  assert.ok(exported.csv.split('\r\n')[2].endsWith(',""'));
+ }
+});
+test('paid Journal retains ASCII lowercase and trimmed currency compatibility',()=>{
+ const rows=[{pl:100,currency:' usd '},{pl:-25,currency:'UsD'}];
+ const r=run('analytics',{},rows);
+ assert.equal(r.netPL,75);
+ assert.deepEqual(r.journalCurrency,{unit:'USD',recorded:['USD'],unlabeled:0});
+ assert.ok(run('export',{},rows).csv.split('\r\n').slice(1).every(line=>line.endsWith(',"USD"')));
+});
+
+test('paid watchlist rejects entries that cannot round-trip through the saved editor',()=>{
+ for(const symbol of ['AAPL,MSFT','AAPL\nMSFT','AAPL\rMSFT','ß'.repeat(30)]){
+  assert.throws(()=>run('watchlist',{symbols:[symbol]}),/without commas or line breaks/);
+ }
+});
+test('paid watchlist preserves supported ticker punctuation, case normalization and notes',()=>{
+ const symbols=[' brk.b ','FX:EURUSD','^GSPC','BTC-USD','GC=F','BTC/USD','a'.repeat(30),'BRK.B'];
+ const result=run('watchlist',{symbols,notes:'Research only'});
+ assert.deepEqual(result.symbols,['BRK.B','FX:EURUSD','^GSPC','BTC-USD','GC=F','BTC/USD','A'.repeat(30)]);
+ assert.equal(result.duplicateEntriesSkipped,1);
+ assert.equal(result.notes,'Research only');
+ assert.deepEqual(run('watchlist',{symbols:result.symbols.join(', ').split(',').map(s=>s.trim())}).symbols,result.symbols);
+});
+
+test('paid Portfolio Stress rejects raw position fields that cannot reopen in the saved editor',()=>{
+ const base={balance:10000,shock:-5};
+ for(const symbol of ['A,B','A\nB','A\rB','\nA','A\r']){
+  assert.throws(()=>run('portfolio',{...base,positions:[{symbol:'BASE',value:6000},{symbol,value:12}]}),{message:'Position 2 symbol must not contain commas or line breaks.'});
+ }
+ for(const value of ['\n12','12\r','\r\n-12']){
+  assert.throws(()=>run('portfolio',{...base,positions:[{symbol:'BASE',value:6000},{symbol:'A',value}]}),{message:'Signed position value for position 2 must not contain line breaks.'});
+ }
+});
+test('paid Portfolio Stress preserves supported symbols and values through the saved editor',()=>{
+ const base={balance:10000,shock:-5};
+ const positions=[{symbol:' BRK.B ',value:' -100.5 '},{symbol:'FX:EURUSD',value:'2e3'},{symbol:'BTC-USD',value:0},{symbol:'GC=F',value:5},{symbol:'BTC/USD',value:1}];
+ const result=run('portfolio',{...base,positions});
+ const reopened=positions.map(p=>p.symbol+', '+p.value).join('\n').split('\n').map(line=>{const [symbol,value]=line.split(',');return {symbol:symbol.trim(),value:value.trim()};});
+ assert.deepEqual(run('portfolio',{...base,positions:reopened}),result);
+ assert.deepEqual(result.rows.map(row=>row.symbol),['BRK.B','FX:EURUSD','BTC-USD','GC=F','BTC/USD']);
+});
+
+test('paid Journal excludes nonzero decimal strings that underflow instead of counting them as break-even',()=>{
+ const rows=[{pl:'1e-999'},{pl:'-1e-999'},{pl:'0e-999'},{pl:'-0.00e999'},{pl:10},{pl:-5}];
+ const r=usdAnalytics(rows);
+ assert.equal(r.trades,4);
+ assert.equal(r.excludedTrades,2);
+ assert.equal(r.breakEvenTrades,2);
+ assert.equal(r.winRate,25);
+ assert.equal(r.netPL,5);
+ const exported=run('export',{},rows);
+ assert.equal(exported.rows,6);
+ assert.ok(exported.csv.includes('"\'1e-999"'));
+ assert.ok(exported.csv.includes('"\'-1e-999"'));
+ assert.equal(exported.csv.split('\r\n')[3].split(',')[3],'"0"');
+});
+test('paid models reject underflowing nonzero decimal inputs but retain true zeros and representable subnormals',()=>{
+ const portfolio={balance:10000,shock:0,positions:[{symbol:'A',value:100}]};
+ const simulation={balance:10000,riskPct:1,winRate:0,rewardRisk:2,trades:10};
+ for(const value of ['1e-999','-1e-999','2e-324',' -0.01e-999 ']){
+  assert.throws(()=>run('portfolio',{...portfolio,shock:value}),/Shock percent/);
+  assert.throws(()=>run('portfolio',{...portfolio,positions:[{symbol:'A',value}]}),/Signed position value/);
+  assert.throws(()=>run('simulation',{...simulation,winRate:value}),/Win rate/);
+ }
+ for(const value of ['0e-999','0.000e999','-0.0e-999']){
+  assert.equal(run('portfolio',{...portfolio,shock:value}).scenarioPL,0);
+  assert.equal(run('simulation',{...simulation,winRate:value}).lossFrequency,100);
+ }
+ const tiny=usdAnalytics([{pl:'5e-324'}]);
+ assert.equal(tiny.trades,1);
+ assert.equal(tiny.winningTrades,1);
+ assert.equal(tiny.netPL,Number.MIN_VALUE);
+});

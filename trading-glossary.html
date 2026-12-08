@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261127-sync-1"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <style>
@@ -348,6 +348,12 @@
       font-weight:700;
       transition:.2s ease;
     }
+    .alpha-link:focus-visible,
+    section[id^="letter-"]:focus-visible{
+      outline:2px solid var(--text);
+      outline-offset:3px;
+    }
+    section[id^="letter-"]{scroll-margin-top:84px}
     .alpha-link:hover{
       color:var(--text);
       border-color:var(--line-strong);
@@ -501,35 +507,55 @@
   </style>
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-<title>Finance &amp; Trading Glossary: Market Terms Explained | FYNX</title>
-<meta name="description" content="Learn financial market terminology covering forex, crypto, stocks, futures, options, technical analysis and trading psychology.">
-<meta name="robots" content="index, follow, max-image-preview:large">
-<script src="/assets/js/glossary-search.js?v=20261204-keyboard-focus" defer></script>
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
+
+<script src="/assets/js/glossary-search.js?v=20261206-history-focus-1" defer></script>
 <script src="/assets/js/glossary-study.js?v=20261130-shuffle-1" defer></script>
-<link rel="canonical" href="https://www.fynxfinanceworld.com/trading-glossary.html">
-<meta property="og:title" content="Finance &amp; Trading Glossary: Market Terms Explained | FYNX">
-<meta property="og:description" content="Learn financial market terminology covering forex, crypto, stocks, futures, options, technical analysis and trading psychology.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/trading-glossary.html">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-resources.png">
-<meta property="og:image:alt" content="FYNX trading calculators, finance lessons and market research">
-<meta name="twitter:card" content="summary_large_image">
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script><!-- discovery-assets:end -->
-<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Learning","item":"https://www.fynxfinanceworld.com/explore.html?category=Learning"},{"@type":"ListItem","position":3,"name":"Finance & Trading Glossary: Market Terms Explained","item":"https://www.fynxfinanceworld.com/trading-glossary.html"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/trading-glossary.html#webpage","url":"https://www.fynxfinanceworld.com/trading-glossary.html","name":"Finance & Trading Glossary: Market Terms Explained | FYNX","description":"Learn financial market terminology covering forex, crypto, stocks, futures, options, technical analysis and trading psychology.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
+
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Learning","item":"https://www.fynxfinanceworld.com/explore?category=Learning"},{"@type":"ListItem","position":3,"name":"Finance & Trading Glossary: Market Terms Explained","item":"https://www.fynxfinanceworld.com/trading-glossary"}]}</script><!-- discovery-schema:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/trading-glossary#webpage","url":"https://www.fynxfinanceworld.com/trading-glossary","name":"FYNX Finance World | Finance & Trading Glossary: Market Terms Explained","description":"Learn financial market terminology covering forex, crypto, stocks, futures, options, technical analysis and trading psychology.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
 <!-- FYNX ADSENSE VERIFICATION START -->
 <script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
      crossorigin="anonymous"></script>
 <!-- FYNX ADSENSE VERIFICATION END -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | Finance &amp; Trading Glossary: Market Terms Explained</title>
+<meta name="description" content="Learn financial market terminology covering forex, crypto, stocks, futures, options, technical analysis and trading psychology.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/trading-glossary">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | Finance &amp; Trading Glossary: Market Terms Explained">
+<meta property="og:description" content="Learn financial market terminology covering forex, crypto, stocks, futures, options, technical analysis and trading psychology.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/trading-glossary">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-learn.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-learn.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — Finance &amp; Trading Glossary: Market Terms Explained">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | Finance &amp; Trading Glossary: Market Terms Explained">
+<meta name="twitter:description" content="Learn financial market terminology covering forex, crypto, stocks, futures, options, technical analysis and trading psychology.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/trading-glossary">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-learn.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Finance &amp; Trading Glossary: Market Terms Explained">
+<!-- site-metadata:end -->
 </head>
 <body id="top" data-fynx-layout="standalone" data-fynx-section="FINANCE WORLD">
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
-<header class="site-resource-header"><a class="site-wordmark" href="/index.html">↗︎ FYNX</a><nav aria-label="Resource navigation"><a href="/calculator.html">Tools</a><a href="/learn.html">Learn</a><a href="/partners.html">Partners</a><button type="button" data-journal-theme aria-label="Switch theme">◐</button></nav></header>
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<header class="site-resource-header"><a class="site-wordmark" href="/">↗︎ FYNX</a><nav aria-label="Resource navigation"><a href="/calculator">Tools</a><a href="/learn">Learn</a><a href="/partners">Partners</a><button type="button" data-journal-theme aria-label="Switch theme">◐</button></nav></header>
   <main class="page">
-<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore.html?category=Learning">Learning</a></nav><div><a href="/explore.html">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
+<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Learning">Learning</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <section class="hero">
       <div class="eyebrow">FYNX Learning Module</div>
       <h1>Trading Glossary</h1>
@@ -542,8 +568,8 @@
       <div class="hero-actions">
         <a class="btn primary" href="#letter-a">Start Reading</a>
         <a class="btn secondary" id="glossary-study-link" href="#glossary-study" hidden>Study term cards</a>
-        <a class="btn secondary" href="/trading-glossary.html?topic=Risk#glossary-search" data-glossary-topic="Risk">Risk Terms</a>
-        <a class="btn secondary" href="/trading-glossary.html?topic=Technical#glossary-search" data-glossary-topic="Technical">Technical Terms</a>
+        <a class="btn secondary" href="/trading-glossary?topic=Risk#glossary-search" data-glossary-topic="Risk">Risk Terms</a>
+        <a class="btn secondary" href="/trading-glossary?topic=Technical#glossary-search" data-glossary-topic="Technical">Technical Terms</a>
       </div>
 
       <div class="hero-stats">
@@ -612,27 +638,27 @@
         </div>
       </div>
     </section>
-    <nav class="alpha-nav">
-      <a class="alpha-link" href="#letter-a">A</a>
-      <a class="alpha-link" href="#letter-b">B</a>
-      <a class="alpha-link" href="#letter-c">C</a>
-      <a class="alpha-link" href="#letter-d">D</a>
-      <a class="alpha-link" href="#letter-e">E</a>
-      <a class="alpha-link" href="#letter-f">F</a>
-      <a class="alpha-link" href="#letter-g">G</a>
-      <a class="alpha-link" href="#letter-h">H</a>
-      <a class="alpha-link" href="#letter-i">I</a>
-      <a class="alpha-link" href="#letter-l">L</a>
-      <a class="alpha-link" href="#letter-m">M</a>
-      <a class="alpha-link" href="#letter-o">O</a>
-      <a class="alpha-link" href="#letter-p">P</a>
-      <a class="alpha-link" href="#letter-r">R</a>
-      <a class="alpha-link" href="#letter-s">S</a>
-      <a class="alpha-link" href="#letter-t">T</a>
-      <a class="alpha-link" href="#letter-v">V</a>
+    <nav class="alpha-nav" aria-label="Glossary alphabet">
+      <a class="alpha-link" href="#letter-a" aria-label="Terms starting with A">A</a>
+      <a class="alpha-link" href="#letter-b" aria-label="Terms starting with B">B</a>
+      <a class="alpha-link" href="#letter-c" aria-label="Terms starting with C">C</a>
+      <a class="alpha-link" href="#letter-d" aria-label="Terms starting with D">D</a>
+      <a class="alpha-link" href="#letter-e" aria-label="Terms starting with E">E</a>
+      <a class="alpha-link" href="#letter-f" aria-label="Terms starting with F">F</a>
+      <a class="alpha-link" href="#letter-g" aria-label="Terms starting with G">G</a>
+      <a class="alpha-link" href="#letter-h" aria-label="Terms starting with H">H</a>
+      <a class="alpha-link" href="#letter-i" aria-label="Terms starting with I">I</a>
+      <a class="alpha-link" href="#letter-l" aria-label="Terms starting with L">L</a>
+      <a class="alpha-link" href="#letter-m" aria-label="Terms starting with M">M</a>
+      <a class="alpha-link" href="#letter-o" aria-label="Terms starting with O">O</a>
+      <a class="alpha-link" href="#letter-p" aria-label="Terms starting with P">P</a>
+      <a class="alpha-link" href="#letter-r" aria-label="Terms starting with R">R</a>
+      <a class="alpha-link" href="#letter-s" aria-label="Terms starting with S">S</a>
+      <a class="alpha-link" href="#letter-t" aria-label="Terms starting with T">T</a>
+      <a class="alpha-link" href="#letter-v" aria-label="Terms starting with V">V</a>
     </nav>
 
-    <section id="letter-a" class="section">
+    <section id="letter-a" class="section" role="group" aria-label="Terms starting with A" tabindex="-1">
       <div class="section-title">
         <h2>A</h2>
         <p>Core terms starting with A.</p>
@@ -655,7 +681,7 @@
       </div>
     </section>
 
-    <section id="letter-b" class="section">
+    <section id="letter-b" class="section" role="group" aria-label="Terms starting with B" tabindex="-1">
       <div class="section-title">
         <h2>B</h2>
         <p>Price movement, order flow, and directional terms.</p>
@@ -692,7 +718,7 @@
       </div>
     </section>
 
-    <section id="letter-c" class="section">
+    <section id="letter-c" class="section" role="group" aria-label="Terms starting with C" tabindex="-1">
       <div class="section-title">
         <h2>C</h2>
         <p>Structure, charting, and market flow terms.</p>
@@ -729,7 +755,7 @@
       </div>
     </section>
 
-    <section id="letter-d" class="section">
+    <section id="letter-d" class="section" role="group" aria-label="Terms starting with D" tabindex="-1">
       <div class="section-title">
         <h2>D</h2>
         <p>Risk and performance terms starting with D.</p>
@@ -752,7 +778,7 @@
       </div>
     </section>
 
-    <section id="letter-e" class="section">
+    <section id="letter-e" class="section" role="group" aria-label="Terms starting with E" tabindex="-1">
       <div class="section-title">
         <h2>E</h2>
         <p>Execution and market event terms.</p>
@@ -782,7 +808,7 @@
       </div>
     </section>
 
-    <section id="letter-f" class="section">
+    <section id="letter-f" class="section" role="group" aria-label="Terms starting with F" tabindex="-1">
       <div class="section-title">
         <h2>F</h2>
         <p>Fast-moving concepts used daily by traders.</p>
@@ -812,7 +838,7 @@
       </div>
     </section>
 
-    <section id="letter-g" class="section">
+    <section id="letter-g" class="section" role="group" aria-label="Terms starting with G" tabindex="-1">
       <div class="section-title">
         <h2>G</h2>
         <p>Gap and growth related terms.</p>
@@ -828,7 +854,7 @@
       </div>
     </section>
 
-    <section id="letter-h" class="section">
+    <section id="letter-h" class="section" role="group" aria-label="Terms starting with H" tabindex="-1">
       <div class="section-title">
         <h2>H</h2>
         <p>Structure and protection terms.</p>
@@ -851,7 +877,7 @@
       </div>
     </section>
 
-    <section id="letter-i" class="section">
+    <section id="letter-i" class="section" role="group" aria-label="Terms starting with I" tabindex="-1">
       <div class="section-title">
         <h2>I</h2>
         <p>Invalidation and indicator language.</p>
@@ -874,7 +900,7 @@
       </div>
     </section>
 
-    <section id="letter-l" class="section">
+    <section id="letter-l" class="section" role="group" aria-label="Terms starting with L" tabindex="-1">
       <div class="section-title">
         <h2>L</h2>
         <p>Liquidity, leverage, and downside terms.</p>
@@ -911,7 +937,7 @@
       </div>
     </section>
 
-    <section id="letter-m" class="section">
+    <section id="letter-m" class="section" role="group" aria-label="Terms starting with M" tabindex="-1">
       <div class="section-title">
         <h2>M</h2>
         <p>Broad terms used across all markets.</p>
@@ -941,7 +967,7 @@
       </div>
     </section>
 
-    <section id="letter-o" class="section">
+    <section id="letter-o" class="section" role="group" aria-label="Terms starting with O" tabindex="-1">
       <div class="section-title">
         <h2>O</h2>
         <p>Options and order terms.</p>
@@ -964,7 +990,7 @@
       </div>
     </section>
 
-    <section id="letter-p" class="section">
+    <section id="letter-p" class="section" role="group" aria-label="Terms starting with P" tabindex="-1">
       <div class="section-title">
         <h2>P</h2>
         <p>Execution and measurement terms.</p>
@@ -1001,7 +1027,7 @@
       </div>
     </section>
 
-    <section id="letter-r" class="section">
+    <section id="letter-r" class="section" role="group" aria-label="Terms starting with R" tabindex="-1">
       <div class="section-title">
         <h2>R</h2>
         <p>Risk and reward terms every trader should know.</p>
@@ -1038,7 +1064,7 @@
       </div>
     </section>
 
-    <section id="letter-s" class="section">
+    <section id="letter-s" class="section" role="group" aria-label="Terms starting with S" tabindex="-1">
       <div class="section-title">
         <h2>S</h2>
         <p>Structure, spreads, and protection terms.</p>
@@ -1089,7 +1115,7 @@
       </div>
     </section>
 
-    <section id="letter-t" class="section">
+    <section id="letter-t" class="section" role="group" aria-label="Terms starting with T" tabindex="-1">
       <div class="section-title">
         <h2>T</h2>
         <p>Trend, technical, and timing terms.</p>
@@ -1126,7 +1152,7 @@
       </div>
     </section>
 
-    <section id="letter-v" class="section">
+    <section id="letter-v" class="section" role="group" aria-label="Terms starting with V" tabindex="-1">
       <div class="section-title">
         <h2>V</h2>
         <p>Volatility and volume terms.</p>
@@ -1162,7 +1188,7 @@
         <a class="btn primary" href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'}); return false;">Back to Top</a>
       </div>
     </section>
-  <!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/learn/lessons/stocks/a-beginners-guide-to-stock-market-structure.html"><strong>A Beginner’s Guide to Stock Market Structure</strong><span>How exchanges, sessions, and liquidity windows shape your entries.</span></a><a href="/learn/lessons/bonds/bond-prices-and-yields-explained.html"><strong>Bond Prices and Yields Explained</strong><span>The inverse relationship and practical trading implications.</span></a><a href="/learn/bonds-glossary.html"><strong>Bonds — Glossary</strong><span>Learn Bonds terminology with a practical glossary of market concepts and trading definitions.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+  <!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/learn/lessons/stocks/a-beginners-guide-to-stock-market-structure"><strong>A Beginner’s Guide to Stock Market Structure</strong><span>How exchanges, sessions, and liquidity windows shape your entries.</span></a><a href="/learn/lessons/bonds/bond-prices-and-yields-explained"><strong>Bond Prices and Yields Explained</strong><span>The inverse relationship and practical trading implications.</span></a><a href="/learn/bonds-glossary"><strong>Bonds — Glossary</strong><span>Learn Bonds terminology with a practical glossary of market concepts and trading definitions.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </main>
 
   <script>
@@ -1184,6 +1210,6 @@
     });
   </script>
 
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

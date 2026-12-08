@@ -15,8 +15,8 @@ const checkoutOutcome=()=>new URLSearchParams(location.search).get('checkout');
 function rememberTool(tool){try{sessionStorage.setItem(checkoutToolKey,tool);}catch{}}
 // Prefer the explicit server return route (or a later tool selection); storage is only a legacy fallback.
 const requestedTool=()=>{let key=new URLSearchParams(location.search).get('tool');if(!Object.hasOwn(catalog,key)&&['complete','cancelled'].includes(checkoutOutcome())){try{const saved=sessionStorage.getItem(checkoutToolKey);if(Object.hasOwn(catalog,saved))key=saved;}catch{}}return Object.hasOwn(catalog,key)?key:'analytics';};
-const returnPath=()=>'/pro.html?tool='+selected+'#workbench';
-const signInPath=()=>'/auth/login.html?returnTo='+encodeURIComponent(returnPath());
+const returnPath=()=>'/pro?tool='+selected+'#workbench';
+const signInPath=()=>'/auth/login?returnTo='+encodeURIComponent(returnPath());
 const title=k=>k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase()).replace(/PL/g,'P/L');
 // Position sizing returns values down to 0.000001; rounding units to 3 decimals can falsely show zero.
 const fmt=(v,key,digits=key==='units'?6:3)=>{
@@ -67,14 +67,14 @@ function updateNewsDraftLink(){
  if(!authEpoch)return;
  try{
   const key='fynx.news.researchDraft.v1',draft=JSON.parse(sessionStorage.getItem(key));
-  if(!draft||!Number.isFinite(draft.createdAt)||draft.createdAt>Date.now()||Date.now()-draft.createdAt>7200000||!['/news.html','/news/news.html','/market-analysis.html'].includes(draft.returnPath))return;
+  if(!draft||!Number.isFinite(draft.createdAt)||draft.createdAt>Date.now()||Date.now()-draft.createdAt>7200000||typeof draft.returnPath!=='string'||!/^\/(?:news(?:\/news)?|market-analysis)(?:\.html)?$/.test(draft.returnPath))return;
   if(draft.ownerUid&&draft.ownerUid!==user?.uid){sessionStorage.removeItem(key);return;}
   if(!draft.ownerUid){if(!draft.claimOnSignIn)return;if(user){draft.ownerUid=user.uid;draft.claimOnSignIn=false;sessionStorage.setItem(key,JSON.stringify(draft));}}
   const note=node('p','Your news research draft is kept in this tab for up to two hours. ');note.id='newsDraftReturn';
-  const link=node('a','Return to your research note');link.href=draft.returnPath+'?resumeResearch=1';note.append(link);$('accessMessage').after(note);
+  const link=node('a','Return to your research note');link.href=draft.returnPath.replace(/\.html$/, '')+'?resumeResearch=1';note.append(link);$('accessMessage').after(note);
  }catch{}
 }
-function updateAccess(){if(selected==='export')for(const field of $('fields').querySelectorAll('[data-export-date-control]'))field.hidden=!entitled();const plan=state.plans[state.tier];$('membershipTitle').textContent=plan?(state.accessProvider==='owner'?(state.membershipLabel||'FYNX Owner — Lifetime Unlimited Access'):state.accessProvider==='apple'?'FYNX Pro · App Store':plan.name+' membership'):state.billingUnavailable?'Membership unavailable':user?'Free account':'Free to explore';$('membershipText').textContent=plan&&state.accessProvider==='owner'?'Complimentary lifetime access to every FYNX product and every future premium feature. No subscription, no payment, no daily limits.':plan&&state.accessProvider==='apple'?'Verified App Store access. Manage renewal through Apple.':plan?`${plan.products.length} advanced tools · ${plan.saved} saved workspaces. ${state.subscription?.cancelAtPeriodEnd?'Cancels at period end.':'Monthly subscription active.'}`:state.billingUnavailable?(state.hasBillingAccount?'We could not verify your membership. Refresh to try again; Manage subscription remains available for payment details and cancellation.':'We could not verify your membership. Refresh to try again.'):'Free dashboard, news, learning and standard tools. Pro remains optional.';$('manageBilling').hidden=!state.hasBillingAccount;$('signIn').textContent=user?'Profile':'Sign in';$('signIn').href=user?'/profile.html':signInPath();$('accessMessage').replaceChildren();if(!user){$('accessMessage').append(node('span','Browsing is free. '));const a=node('a','Sign in to save work or choose a membership.');a.href=signInPath();$('accessMessage').append(a);}else if(state.billingUnavailable){$('accessMessage').textContent='Membership verification is temporarily unavailable. Refresh before using a paid tool.';}else if(!entitled()){$('accessMessage').textContent=`${catalog[selected][1]} or higher unlocks this tool. Choose a monthly membership above.`;}else $('accessMessage').textContent='Included in your membership.';updateNewsDraftLink();}
+function updateAccess(){if(selected==='export')for(const field of $('fields').querySelectorAll('[data-export-date-control]'))field.hidden=!entitled();const plan=state.plans[state.tier];$('membershipTitle').textContent=plan?(state.accessProvider==='owner'?(state.membershipLabel||'FYNX Owner — Lifetime Unlimited Access'):state.accessProvider==='apple'?'FYNX Pro · App Store':plan.name+' membership'):state.billingUnavailable?'Membership unavailable':user?'Free account':'Free to explore';$('membershipText').textContent=plan&&state.accessProvider==='owner'?'Complimentary lifetime access to every FYNX product and every future premium feature. No subscription, no payment, no daily limits.':plan&&state.accessProvider==='apple'?'Verified App Store access. Manage renewal through Apple.':plan?`${plan.products.length} advanced tools · ${plan.saved} saved workspaces. ${state.subscription?.cancelAtPeriodEnd?'Cancels at period end.':'Monthly subscription active.'}`:state.billingUnavailable?(state.hasBillingAccount?'We could not verify your membership. Refresh to try again; Manage subscription remains available for payment details and cancellation.':'We could not verify your membership. Refresh to try again.'):'Free dashboard, news, learning and standard tools. Pro remains optional.';$('manageBilling').hidden=!state.hasBillingAccount;$('signIn').textContent=user?'Profile':'Sign in';$('signIn').href=user?'/profile':signInPath();$('accessMessage').replaceChildren();if(!user){$('accessMessage').append(node('span','Browsing is free. '));const a=node('a','Sign in to save work or choose a membership.');a.href=signInPath();$('accessMessage').append(a);}else if(state.billingUnavailable){$('accessMessage').textContent='Membership verification is temporarily unavailable. Refresh before using a paid tool.';}else if(!entitled()){$('accessMessage').textContent=`${catalog[selected][1]} or higher unlocks this tool. Choose a monthly membership above.`;}else $('accessMessage').textContent='Included in your membership.';updateNewsDraftLink();}
 function selectTool(key,input,{reset=false}={}){if(!Object.hasOwn(catalog,key))return;
  if(reset){toolDrafts.clear();simulationBaseline=null;}
  else if($('fields')?.querySelector('[name]')){
@@ -158,12 +158,49 @@ function renderPortfolioDrivers(area,rows){
  if(flatCount)details.append(node('p',`${flatCount} ${flatCount===1?'symbol has':'symbols have'} no net change.`));
  area.append(details);
 }
+// Invert the existing linear shock model without re-running or saving it.
+function renderPortfolioLossTarget(area,result,historical){
+ if(selected!=='portfolio'||!user||!entitled()||!Number.isFinite(result.netExposure))return;
+ const exposure=result.netExposure,uid=user.uid,epoch=authEpoch,revision=inputRevision;
+ const panel=node('details',undefined,'portfolio-loss-target');
+ panel.append(node('summary','Find the shock for a loss amount'),node('p',
+  (historical?'Based on this saved result. ':'')+'Uses the same uniform price move across all positions. Enter a positive loss in account currency. This is a model, not a forecast or liquidation level.'));
+ const field=node('label','Modeled loss amount (account currency)'),input=node('input');
+ input.type='text';input.inputMode='decimal';input.autocomplete='off';input.maxLength=18;input.placeholder='e.g. 250.00';
+ field.append(input);panel.append(field);
+ const message=node('p');message.setAttribute('role','status');message.setAttribute('aria-atomic','true');
+ panel.append(message);
+ input.oninput=()=>{
+  message.textContent='';input.removeAttribute('aria-invalid');
+  if(!accountIsCurrent(uid,epoch)||revision!==inputRevision||selected!=='portfolio'||!hasCurrentResult||!entitled()){panel.remove();return;}
+  const raw=input.value.trim();
+  if(!raw)return;
+  const target=Number(raw);
+  if(!/^(?:\d{1,15}(?:\.\d{1,2})?|\.\d{1,2})$/.test(raw)||!(target>0)){
+   input.setAttribute('aria-invalid','true');message.textContent='Enter a positive loss amount with up to two decimal places.';return;
+  }
+  const size=Math.abs(exposure);
+  if(size===0){message.textContent='No uniform price move reaches this loss with zero net exposure.';return;}
+  if(target>size){message.textContent='The required move is outside the supported −100% to +100% range.';return;}
+  const pct=target/size*100;
+  const magnitude=pct<0.001?'less than 0.001%':pct.toLocaleString('en-US',{maximumFractionDigits:6})+'%';
+  message.textContent=`A uniform ${exposure>0?'fall':'rise'} of ${magnitude} would produce about ${target.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} in modeled losses.`;
+ };
+ area.append(panel);
+}
+
 // Compare only successful runs in this page, never a saved snapshot with an unknown model version.
 function renderSimulationComparison(area,result,input){
- const keys=['endingEquityMedian','drawdownP90','lossFrequency'];
- if(!keys.every(key=>Number.isFinite(result[key])))return;
+ const metrics=[
+  ['endingEquityMedian','Median ending equity (account currency)',false],
+  ['drawdownP90','P90 maximum drawdown',true],
+  ['lossFrequency','Paths ending below starting equity',true],
+  ['endingEquityP10','Lower ending equity (P10, account currency)',false,true],
+  ['endingEquityP90','Upper ending equity (P90, account currency)',false,true]
+ ];
+ if(!metrics.every(([key,,,optional])=>optional||Number.isFinite(result[key])))return;
  const latest={
-  metrics:Object.fromEntries(keys.map(key=>[key,result[key]])),
+  metrics:Object.fromEntries(metrics.map(([key,,,optional])=>[key,optional&&(!Number.isFinite(result[key])||result[key]<0)?null:result[key]])),
   assumptions:Object.fromEntries(['balance','riskPct','winRate','rewardRisk','trades'].map(key=>[key,Number(input[key])]))
  };
  if(!Object.values(latest.assumptions).every(Number.isFinite))return;
@@ -194,15 +231,20 @@ function renderSimulationComparison(area,result,input){
    table.append(node('caption','Simulated outcomes: baseline versus latest'));
    for(const label of ['Metric','Baseline','Latest','Change']){const cell=node('th',label);cell.scope='col';header.append(cell);}
    thead.append(header);table.append(thead);
-   const labels=['Median ending equity (account currency)','P90 maximum drawdown','Paths ending below starting equity'];
-   keys.forEach((key,i)=>{
-    const before=baseline.metrics[key],after=latest.metrics[key],delta=after-before;
-    const row=node('tr'),header=node('th',labels[i]);header.scope='row';
-    const percent=i>0,difference=delta,change=fmt(difference);
-    row.append(header,node('td',fmt(before)+(percent?'%':'')),node('td',fmt(after)+(percent?'%':'')),node('td',(difference>0?'+':'')+change+(percent?' pp':'')));
+   for(const [key,label,percent,optional] of metrics){
+    const before=baseline.metrics[key],after=latest.metrics[key],hasBefore=Number.isFinite(before),hasAfter=Number.isFinite(after);
+    if(optional&&!hasBefore&&!hasAfter)continue;
+    const delta=hasBefore&&hasAfter?after-before:null;
+    const row=node('tr'),header=node('th',label);header.scope='row';
+    const value=n=>Number.isFinite(n)?fmt(n)+(percent?'%':''):'—';
+    const change=Number.isFinite(delta)?(delta>0?'+':'')+fmt(delta)+(percent?' pp':''):'—';
+    row.append(header,node('td',value(before)),node('td',value(after)),node('td',change));
     body.append(row);
-   });
-   table.append(body);wrap.append(table);panel.append(wrap,node('p','pp = percentage points. Simulated outcomes are not forecasts.'));
+   }
+   table.append(body);wrap.append(table);panel.append(wrap);
+   if(metrics.some(([key,,,optional])=>optional&&(Number.isFinite(baseline.metrics[key])||Number.isFinite(latest.metrics[key]))))
+    panel.append(node('p','P10 and P90 mark the lower and upper ends of the middle 80% of simulated ending balances. They are not worst- or best-case limits.'));
+   panel.append(node('p','pp = percentage points. Simulated outcomes are not forecasts.'));
   }
   if(restoreFocus)(pin.disabled?remove:pin).focus({preventScroll:true});
  }
@@ -384,9 +426,10 @@ function render(result,simulationInput=null,historical=false){clearExportUrl();h
   table.append(tbody);wrap.append(table);area.append(wrap);
  }
  renderPortfolioDrivers(area,result.rows);
+ renderPortfolioLossTarget(area,result,historical);
  renderRiskIncrement(area,result,historical);
  renderScenarioDelta(area,result.scenarios,historical);
- if(result.symbols){const list=node('ul');result.symbols.forEach(symbol=>{const li=node('li'),a=node('a',symbol+' — research news ↗︎');a.href='/tools/symbol-news.html?q='+encodeURIComponent(symbol);li.append(a);list.append(li);});area.append(list);}
+ if(result.symbols){const list=node('ul');result.symbols.forEach(symbol=>{const li=node('li'),a=node('a',symbol+' — research news ↗︎');a.href='/tools/symbol-news?q='+encodeURIComponent(symbol);li.append(a);list.append(li);});area.append(list);}
  for(const key of ['completed','missing'])if(result[key])area.append(node('p',`${title(key)}: ${result[key].join(', ')||'None'}`));if(result.notes)area.append(node('p',result.notes));if(shownNotice)area.append(node('p',shownNotice));renderReviewChecklistDownload(area,result,historical);}
 let savedDateFormatter;
 function journalSnapshotDate(createdAt){
@@ -414,12 +457,21 @@ function renderJournalSnapshot(saved,createdAt){
   const wrap=resultTableWrap('Saved vs. current recorded Journal results'),table=node('table'),thead=node('thead'),head=node('tr'),tbody=node('tbody');
   table.append(node('caption','Saved vs. current recorded Journal results'),thead,tbody);thead.append(head);
   for(const label of ['Metric','Saved','Current','Change']){const th=node('th',label);th.scope='col';head.append(th);}
-  for(const [key,label,unit,deltaUnit] of [['trades','Trades with valid realized P/L','',''],['netPL','Net P/L','',''],['winRate','Win rate','%',' pp']]){
-   const read=r=>Number.isFinite(r?.[key])&&(key!=='winRate'||r.trades>0)?r[key]:null;
-   const monetary=key==='netPL';
-   // Only genuinely legacy snapshots (no currency metadata at all) may show unverified saved money.
-   const before=monetary&&!savedUnit&&Object.hasOwn(saved,'journalCurrency')?null:read(saved),after=monetary&&!currentUnit?null:read(current);
-   const hasDelta=before!==null&&after!==null&&(!monetary||!!sharedUnit);
+  for(const [key,label,unit,deltaUnit] of [['trades','Trades with valid realized P/L','',''],['netPL','Net P/L','',''],['winRate','Win rate','%',' pp'],['expectancy','Avg. realized P/L per trade','',''],
+    ['profitFactor','Profit factor','×','×'],['payoffRatio','Payoff ratio','×','×']]){
+   const average=key==='expectancy',ratio=key==='profitFactor'||key==='payoffRatio';
+   const read=r=>{
+    if(!Number.isFinite(r?.[key]))return null;
+    if((average||ratio)&&(!Number.isSafeInteger(r.trades)||r.trades<=0))return null;
+    if(ratio&&(r[key]<0||r.losingTrades===0||(key==='payoffRatio'&&(r[key]===0||r.winningTrades===0))))return null;
+    if(key==='winRate'&&!(r.trades>0))return null;
+    return r[key];
+   };
+   const monetary=key==='netPL'||average;
+   // Preserve the legacy Net P/L display, but require a verified currency for the new average.
+   const before=!savedUnit&&(ratio||monetary&&(average||Object.hasOwn(saved,'journalCurrency')))?null:read(saved);
+   const after=!currentUnit&&(monetary||ratio)?null:read(current);
+   const hasDelta=before!==null&&after!==null&&(!(monetary||ratio)||!!sharedUnit);
    const digits=key==='winRate'?2:3;
    // The comparison applies its own percent and percentage-point units below.
    const format=v=>fmt(v,undefined,digits);
@@ -432,10 +484,10 @@ function renderJournalSnapshot(saved,createdAt){
    tbody.append(tr);
   }
   wrap.append(table);
-  output.append(wrap,node('p','Net P/L change is shown only when both results have the same recorded currency. pp = percentage points. This compares recorded trades with valid realized P/L, not equal time periods. The saved snapshot is unchanged.'));
+  output.append(wrap,node('p','P/L changes are shown only when both results have the same recorded currency. The average is for recorded trades with valid realized P/L, not a forecast, and needs a verified currency. Profit factor divides total winnings by total losses. Payoff ratio divides the average win by the size of the average loss. Dashes mark unavailable ratios or changes; ratio changes require the same recorded currency. pp = percentage points. This comparison does not assume equal time periods. The saved snapshot is unchanged.'));
   if(current.journalCurrency&&current.notice)output.append(node('p','Current Journal: '+current.notice));
   status('Journal comparison ready. The saved snapshot was not changed.');
- });
+ },compare);
 }
 // Only the operation that owns the lock may restore its button states.
 function releaseOperation(operation){
@@ -530,6 +582,61 @@ function savedActionContexts(items){
   return label+' ('+index+' of '+count+')';
  });
 }
+function combinedWatchlistCopy(first,second,allowed){
+ const symbols=[...new Set([...first,...second])].sort();
+ const area=node('div',undefined,'wide');
+ if(symbols.some(value=>/[,\r\n]/.test(value))){
+  area.append(node('p','Combined copy is unavailable because a legacy symbol includes a separator.'));
+  return area;
+ }
+ const count=node('p',symbols.length+' unique symbols across both lists.'+
+  (symbols.length>30?' The FYNX Watchlist Builder accepts up to 30 entries per list.':''));
+ const firstSet=new Set(first),secondSet=new Set(second);
+ const groups=[
+  ['Combined symbols',symbols],
+  ['Shared symbols',first.filter(symbol=>secondSet.has(symbol))],
+  ['Symbols only in first watchlist',first.filter(symbol=>!secondSet.has(symbol))],
+  ['Symbols only in second watchlist',second.filter(symbol=>!firstSet.has(symbol))]
+ ];
+ const groupLabel=node('label','Symbols to copy','saved-tool-filter'),group=node('select');
+ groups.forEach(([name,values],i)=>{
+  const option=node('option',name+' ('+values.length+')');option.value=String(i);
+  option.disabled=!values.length;group.append(option);
+ });
+ groupLabel.append(group);
+ const copy=node('button','Copy combined symbols');copy.type='button';
+ const notice=node('p');notice.setAttribute('role','status');notice.setAttribute('aria-atomic','true');
+ const label=node('label'),labelText=node('span','Combined symbols to copy'),field=node('textarea');
+ label.hidden=true;field.readOnly=true;field.rows=2;label.append(labelText,field);
+ const current=()=>area.isConnected&&allowed();
+ let revision=0;
+ const reset=()=>{label.hidden=true;field.value='';notice.textContent='';};
+ group.onchange=()=>{
+  revision++;reset();
+  const name=groups[Number(group.value)]?.[0]||'symbols';
+  copy.textContent='Copy '+name.toLowerCase();
+  labelText.textContent=name+' to copy';
+ };
+ copy.onclick=async()=>{
+  if(!current())return;
+  const values=groups[Number(group.value)]?.[1];
+  if(!values?.length)return;
+  const requested=++revision;
+  const stillCurrent=()=>current()&&revision===requested;
+  reset();
+  const text=values.join(', ');
+  try{
+   await window.navigator.clipboard.writeText(text);
+   if(stillCurrent())notice.textContent='Copied '+values.length+' symbols.';
+  }catch{
+   if(!stillCurrent())return;
+   field.value=text;label.hidden=false;
+   notice.textContent='Copy unavailable. Select the symbols below to copy them manually.';
+  }
+ };
+ area.append(count,groupLabel,copy,notice,label);
+ return area;
+}
 function compareSavedWatchlists(items,labels,isCurrent){
  const allowed=()=>isCurrent()&&state.plans[state.tier]?.products?.includes('watchlist');
  if(!allowed())return null;
@@ -571,6 +678,7 @@ function compareSavedWatchlists(items,labels,isCurrent){
    else{const list=node('ul');list.append(...symbols.map(symbol=>node('li',symbol)));group.append(list);}
    results.append(group);
   }
+  results.append(combinedWatchlistCopy(a.symbols,b.symbols,allowed));
   status.textContent=groups.map(([label,symbols])=>label+': '+symbols.length).join('. ')+'.';
  };
  for(const control of controls)control.addEventListener('change',update);
@@ -689,7 +797,7 @@ function showMembershipStatus(fallback){
 selectTool(requestedTool());
 try {
  const [config, authSDK, functionsSDK]=await Promise.all([
-  import('../../auth/firebase.js'),
+  import('../../auth/firebase.js?v=20261206-clean-urls-1'),
   import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js'),
   import('https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js')
  ]);

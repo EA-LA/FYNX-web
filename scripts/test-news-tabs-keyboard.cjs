@@ -12,8 +12,8 @@ for (const current of ['heatmap.html', 'sentiment.html', 'challenges.html']) {
   const nav = source.match(/<div class="tabs-inner" role="navigation" aria-label="Market news sections">([\s\S]*?)<\/div>/);
   assert.ok(nav, 'Market news navigation must have an accessible name');
   assert.deepEqual([...nav[1].matchAll(/href="([^"]+)"/g)].map(match => match[1]),
-    ['news.html', 'heatmap.html', 'sentiment.html', 'challenges.html']);
-  assert.ok(nav[1].includes(`class="tab active" href="${current}" aria-current="page"`), current + ": active link must match the current page");
+    ['news', 'heatmap', 'sentiment', 'challenges']);
+  assert.ok(nav[1].includes(`class="tab active" href="${current.replace(/\.html$/, '')}" aria-current="page"`), current + ": active link must match the current page");
   assert.equal((nav[1].match(/aria-current="page"/g) || []).length, 1);
   assert.equal((nav[1].match(/<i[^>]*aria-hidden="true"/g) || []).length, 4);
   assert.match(source, /\.tabs-inner\s*\{[^}]*flex-wrap:\s*wrap/);
@@ -39,7 +39,7 @@ for (const id of ids.slice(1)) {
 const match = html.match(/<script>\s*(const isLightTheme[\s\S]*?)<\/script>/);
 assert.ok(match, 'News tab controller should be present');
 const { JSDOM } = require('jsdom');
-const dom = new JSDOM(html, { url: 'https://www.fynxfinanceworld.com/news.html', runScripts: 'outside-only' });
+const dom = new JSDOM(html, { url: 'https://www.fynxfinanceworld.com/news', runScripts: 'outside-only' });
 const { window } = dom;
 const { document } = window;
 const tabs = ids.map(id => document.getElementById('news-tab-' + id));
@@ -246,3 +246,66 @@ try {
   }
   console.log('Practice Challenges: guest storage denial, quota failure and normal persistence passed');
 }
+
+
+// Public heatmap: defer hidden third-party widgets and preserve selection and theme.
+function checkHeatmapEmbeds(source, assert) {
+  const script = source.match(/<script>\s*(const THEME_KEY = "fynx_theme";[\s\S]*?)<\/script>/);
+  assert.ok(script, 'Heatmap controller exists');
+  const keys = ['stocks','crypto','forex','etf'];
+  const ids = ['tv-stock-heatmap','tv-crypto-heatmap','tv-forex-cross','tv-etf-heatmap'];
+  const nodes = new Map(), listeners = {}, windowListeners = {}, timers = new Map();
+  const created = [];
+  let nextTimer = 0, observeTheme;
+  function node() {
+    const classes = new Set(), attributes = new Map();
+    return {style:{}, dataset:{}, textContent:'', classList:{
+      add:k=>classes.add(k), remove:k=>classes.delete(k), contains:k=>classes.has(k),
+      toggle(k,on){if(on)classes.add(k);else classes.delete(k);}
+    }, setAttribute:(k,v)=>attributes.set(k,v), getAttribute:k=>attributes.get(k),
+    replaceChildren(frame){this.frame=frame;created.push(frame);}};
+  }
+  const buttons = keys.map(view=>Object.assign(node(),{dataset:{view}}));
+  for (const id of [...ids,...keys.map(k=>k+'Panel'),'currentViewLabel','themeStatus','viewButtons']) nodes.set(id,node());
+  nodes.get('viewButtons').addEventListener=(name,fn)=>{listeners[name]=fn;};
+  const body=node();
+  const doc={body,getElementById:id=>nodes.get(id),querySelectorAll:()=>buttons,createElement:()=>node()};
+  const win={FynxPreferences:{getItem:()=>null},addEventListener:(name,fn)=>{windowListeners[name]=fn;}};
+  function Observer(fn){observeTheme=fn;this.observe=()=>{};}
+  const setTimer=fn=>{const id=++nextTimer;timers.set(id,fn);return id;};
+  const clearTimer=id=>timers.delete(id);
+  new Function('document','window','MutationObserver','setTimeout','clearTimeout',script[1])(doc,win,Observer,setTimer,clearTimer);
+  function selected(view) {
+    for (const button of buttons) {
+      assert.equal(button.getAttribute('aria-pressed'),String(button.dataset.view===view));
+      assert.equal(button.classList.contains('active'),button.dataset.view===view);
+      assert.equal(nodes.get(button.dataset.view+'Panel').style.display,button.dataset.view===view?'block':'none');
+    }
+  }
+  function click(view){listeners.click({target:{closest:()=>buttons.find(b=>b.dataset.view===view)||{dataset:{view}}}});}
+  function flush(){const queued=[...timers.values()];timers.clear();queued.forEach(fn=>fn());}
+  assert.equal(created.length,1,'Only the visible stock widget should initialize');
+  assert.ok(nodes.get(ids[0]).frame.srcdoc.includes('embed-widget-stock-heatmap.js'));
+  selected('stocks');
+  click('crypto');assert.equal(created.length,2);selected('crypto');
+  const crypto=nodes.get(ids[1]).frame;
+  click('crypto');assert.equal(created.length,2);assert.equal(nodes.get(ids[1]).frame,crypto);
+  click('stocks');assert.equal(created.length,2);selected('stocks');
+  body.classList.add('dark-mode');observeTheme();flush();
+  assert.equal(created.length,3,'Only visible widget should rebuild on theme change');
+  assert.ok(nodes.get(ids[0]).frame.srcdoc.includes('"theme":"dark"'));
+  assert.equal(nodes.get(ids[1]).frame,crypto,'Hidden widget must not rebuild yet');
+  click('crypto');assert.equal(created.length,4);selected('crypto');
+  assert.ok(nodes.get(ids[1]).frame.srcdoc.includes('"colorTheme":"dark"'));
+  click('forex');click('etf');assert.equal(created.length,6);selected('etf');
+  assert.ok(nodes.get(ids[2]).frame.srcdoc.includes('embed-widget-forex-cross-rates.js'));
+  assert.ok(nodes.get(ids[3]).frame.srcdoc.includes('embed-widget-etf-heatmap.js'));
+  click('invalid');assert.equal(created.length,6);selected('etf');
+  windowListeners.storage({key:'fynx_theme',newValue:'light'});flush();
+  assert.equal(created.length,7);assert.ok(nodes.get(ids[3]).frame.srcdoc.includes('"theme":"light"'));
+  observeTheme();flush();assert.equal(created.length,7,'Unchanged theme must not reload a widget');
+  assert.match(source,/id="viewButtons" role="group" aria-label="Heatmap market"/);
+  for (const key of keys) assert.match(source,new RegExp('data-view="'+key+'" aria-pressed="'+(key==='stocks')+'" aria-controls="'+key+'Panel"'));
+}
+checkHeatmapEmbeds(fs.readFileSync(path.join(__dirname, '..', 'news', 'heatmap.html'), 'utf8'), assert);
+console.log('Market heatmap: deferred embeds, per-panel theme refresh and accessible selection passed');

@@ -6,7 +6,7 @@
  * Messages out also include {type:'progress', id?, stage, done, total}. */
 /* global importScripts, KronosEngine */
 'use strict';
-importScripts('/assets/js/kronos/kronos-engine.js?v=20261121-kronos-1');
+importScripts('/assets/js/kronos/kronos-engine.js?v=20261206-clean-urls-1');
 
 const HF = 'https://huggingface.co/';
 const MODELS = {

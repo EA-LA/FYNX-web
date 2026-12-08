@@ -74,7 +74,7 @@ export function exemptPath(path = location.pathname) {
   return /^\/auth\//.test(path) || /^\/(terms|privacy|contact|cookies|legal)(\.html)?$/.test(path);
 }
 export function verifyUrl(returnTo = location.pathname + location.search + location.hash) {
-  const url = new URL('/auth/verify.html', location.origin);
+  const url = new URL('/auth/verify', location.origin);
   if (returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') && !/^\/auth\//.test(returnTo)) url.searchParams.set('returnTo', returnTo);
   return url.pathname + url.search;
 }

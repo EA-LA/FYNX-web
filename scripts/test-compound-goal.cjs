@@ -156,3 +156,61 @@ test("optional goal and inflation warnings clear when corrected, including expli
   assert.match(get("goalList").innerHTML, /In today's money: \$49,308\.12/);
   assert.doesNotMatch(get("goalList").innerHTML, /Enter a goal above|Enter inflation between/);
 });
+
+test("a goal reached today can still be short at the projection horizon", () => {
+  const { run, get } = projectionHarness(html);
+  get("startingBalance").value = "1000";
+  get("monthlyDeposit").value = "0";
+  get("annualRate").value = "-12";
+  get("years").value = "1";
+  get("goalAmount").value = "1000";
+  run();
+  assert.equal(get("endingBalance").textContent, "$886.38");
+  assert.match(get("goalList").innerHTML, /Goal reached today, but not at the end/);
+  assert.match(get("goalList").innerHTML, /Short of goal: \$886\.38 vs \$1,000\.00/);
+  assert.match(get("goalList").innerHTML, /\$113\.62 short after 1 year/);
+  assert.match(get("goalList").innerHTML, /\$10\.0[01]\/month reaches it/);
+  assert.doesNotMatch(get("goalList").innerHTML, /Time to goal|Not reached within/);
+  assert.equal(get("downloadCompoundCsv").disabled, false);
+  get("monthlyDeposit").value = "10.01";
+  run();
+  assert.equal(get("endingBalance").textContent, "$1,000.11");
+  assert.match(get("goalList").innerHTML, /Goal already reached/);
+  assert.doesNotMatch(get("goalList").innerHTML, /Short of goal|not at the end/);
+});
+
+test("unrepresentable goal deposits do not display infinite, zero or imprecise monthly requirements", () => {
+  for (const values of [
+    { annualRate: "0", years: "1", goalAmount: "1e308" },
+    { annualRate: "0", years: "1", goalAmount: "1e16" },
+    { startingBalance: "0", monthlyDeposit: "0", annualRate: "1200", years: "100", goalAmount: "100000" }
+  ]) {
+    const { run, get } = projectionHarness(html);
+    for (const [id, value] of Object.entries(values)) get(id).value = value;
+    run();
+    assert.match(get("goalList").innerHTML, /Monthly deposit estimate unavailable/);
+    assert.doesNotMatch(get("goalList").innerHTML, /∞|NaN|\/month reaches it/);
+    assert.notEqual(get("endingBalance").textContent, "—");
+    assert.equal(get("downloadCompoundCsv").disabled, false);
+    get("startingBalance").value = "1000";
+    get("monthlyDeposit").value = "200";
+    get("annualRate").value = "12";
+    get("years").value = "10";
+    get("goalAmount").value = "100000";
+    run();
+    assert.match(get("goalList").innerHTML, /\$420\.37\/month reaches it/);
+    assert.doesNotMatch(get("goalList").innerHTML, /estimate unavailable/);
+  }
+});
+
+test("time-to-goal overflow beyond the valid projection is disclosed separately", () => {
+  const { run, get } = projectionHarness(html);
+  for (const [id, value] of Object.entries({
+    startingBalance: "1e300", monthlyDeposit: "0", annualRate: "1200", years: "1", goalAmount: "1.7e308"
+  })) get(id).value = value;
+  run();
+  assert.match(get("goalList").innerHTML, /Time to goal estimate unavailable/);
+  assert.doesNotMatch(get("goalList").innerHTML, /∞|NaN|Balance then:/);
+  assert.notEqual(get("endingBalance").textContent, "—");
+  assert.equal(get("downloadCompoundCsv").disabled, false);
+});

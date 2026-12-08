@@ -172,3 +172,56 @@ test('valid copied scenarios keep their payoff; invalid legacy values on replay 
   link.searchParams.set('strikePrice', '1e2');
   await replay(link, /without scientific notation/, false);
 });
+
+test('the option result announces a short summary and keeps the scenario table navigable', () => {
+  const { doc, dom } = run({ optionType: 'call', positionType: 'long', strikePrice: '100', premium: '3', stockPrice: '110', contracts: '1' });
+  try {
+    const live = doc.getElementById('optionPayoffAnnouncement');
+    const table = doc.querySelector('#payoffTable');
+    const scroll = table.closest('.move-scroll');
+    assert.equal(live.getAttribute('role'), 'status');
+    assert.equal(live.textContent, 'Expiration profit: $700.00. Break-even: $103.00. Payoff table available.');
+    assert.equal(table.closest('[aria-live], [role=status]'), null, 'the full table must not be read as one live update');
+    assert.equal(scroll.getAttribute('role'), 'region');
+    assert.equal(scroll.tabIndex, 0);
+    assert.equal(scroll.getAttribute('aria-label'), 'Scroll payoff scenarios');
+    assert.equal(doc.getElementById(table.getAttribute('aria-labelledby')).textContent, 'Payoff at expiration');
+    doc.getElementById('stockPrice').dispatchEvent(new dom.window.Event('input'));
+    assert.match(live.textContent, /Inputs changed/);
+    assert.equal(doc.querySelector('#payoffTable'), null);
+    doc.getElementById('contracts').value = '1.5';
+    doc.getElementById('calculateBtn').click();
+    assert.match(live.textContent, /whole number of contracts/);
+    doc.getElementById('clearBtn').click();
+    assert.match(live.textContent, /result will appear here/);
+  } finally { dom.window.close(); }
+});
+
+test('put premium above strike has no break-even, even at a zero stock price', () => {
+  for (const positionType of ['long', 'short']) {
+    const { dom, doc, state } = run({ optionType:'put', positionType, strikePrice:'5', premium:'6', stockPrice:'0', contracts:'2' });
+    try {
+      assert.match(state.text, /Break-even Price:\s*None \(premium exceeds the strike\)/);
+      assert.match(state.note, /No break-even price exists/);
+      assert.doesNotMatch(state.text, /\$-1\.00|\$-200\.00/);
+      assert.ok(state.rows.every(row => !row.label.includes('Break-even')));
+      const long = positionType === 'long';
+      assert.match(state.text, long ? /Min Loss \(at \$0\)\s*\$200\.00/ : /Min Profit \(at \$0\)\s*\$200\.00/);
+      assert.match(state.text, long ? /Max Loss\s*\$1,200\.00/ : /Max Profit\s*\$1,200\.00/);
+      assert.equal(byPrice(state.rows)['$0.00'].pnl, long ? '−$200.00' : '+$200.00');
+      assert.match(doc.getElementById('optionPayoffAnnouncement').textContent, /No break-even price exists/);
+    } finally { dom.window.close(); }
+  }
+});
+
+test('put premium equal to a positive strike can break even at a zero stock price', () => {
+  for (const positionType of ['long', 'short']) {
+    const { dom, state } = run({ optionType:'put', positionType, strikePrice:'5', premium:'5', stockPrice:'0', contracts:'1' });
+    try {
+      assert.match(state.text, /Break-even Price:\s*\$0\.00/);
+      assert.doesNotMatch(state.text, /Min (Loss|Profit)/);
+      assert.match(byPrice(state.rows)['$0.00'].label, /Break-even/);
+      assert.equal(byPrice(state.rows)['$0.00'].pnl, '$0.00');
+    } finally { dom.window.close(); }
+  }
+});

@@ -1,4 +1,4 @@
-/* Market views storage, shared by /views.html and the Home summary.
+/* Market views storage, shared by /views and the Home summary.
  * Signed in: views are researchNotes records in account sync, so the server timestamps
  * every revision and they appear in My workspace on web and iPhone.
  * Signed out: views stay in this browser until the person signs in and moves them. */

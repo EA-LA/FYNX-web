@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261127-sync-1"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
@@ -404,7 +404,9 @@
     #sizeError:not(:empty){display:block}
     .rowLine span:last-child{text-align:right;overflow-wrap:anywhere}
     /* [site-qa] run 117: Same ATR, other multiples table. */
-    .multWrap{margin-top:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:14px;border:1px solid var(--border2)}
+    #multCard{min-inline-size:0}
+    .multWrap:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+    .multWrap{max-inline-size:100%;margin-top:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:14px;border:1px solid var(--border2)}
     .multTable{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
     .multTable th,.multTable td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--border2);white-space:nowrap}
     .multTable thead th{font-size:11px;font-weight:950;text-transform:uppercase;letter-spacing:.3px;color:var(--muted2);white-space:normal;vertical-align:bottom}
@@ -414,40 +416,64 @@
     .multTable td{font-weight:800}
     .multTable tr.yours td,.multTable tr.yours th{font-weight:950;background:rgba(127,127,127,.12)}
     .multTable .yTag{display:inline-block;margin-left:4px;font-size:10.5px;font-weight:950;text-transform:uppercase;color:var(--muted)}
-    @media (max-width:430px){.multTable th:nth-child(4),.multTable td:nth-child(4){display:none}}
+    #multScrollHelp{display:none}
+    @media (max-width:430px){
+      .multTable{min-inline-size:22rem}
+      .multWrap:not([hidden]) + #multScrollHelp{display:block}
+    }
     @media (max-width:360px){.multTable th,.multTable td{padding-left:5px;padding-right:5px;font-size:12px}}
   </style>
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
-  <link rel="stylesheet" href="/assets/site-design.css?v=20261114-consistency-2">
-<title>ATR Stop-Loss Calculator | FYNX</title>
-<meta name="description" content="Estimate a volatility-based stop-loss distance using average true range and a chosen multiplier before planning a trade.">
-<meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
+
 <link rel="stylesheet" href="/assets/css/api-calculator-pilot.css">
 <style>.scenario-link-status{margin:10px 0 0;font-size:13px;line-height:1.5;color:inherit;opacity:.85}.scenario-link-status:empty{display:none}.scenario-link-box{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:16px;padding:10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit}</style>
 <script src="/assets/js/scenario-link.js?v=20261111-scenario-privacy-4" defer></script>
-<link rel="canonical" href="https://www.fynxfinanceworld.com/tools/atr-stop.html">
-<meta property="og:title" content="ATR Stop-Loss Calculator | FYNX">
-<meta property="og:description" content="Estimate a volatility-based stop-loss distance using average true range and a chosen multiplier before planning a trade.">
-<meta property="og:url" content="https://www.fynxfinanceworld.com/tools/atr-stop.html">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-resources.png">
-<meta property="og:image:alt" content="FYNX trading calculators, finance lessons and market research">
-<meta name="twitter:card" content="summary_large_image">
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261113-site-qa-95" defer></script><!-- discovery-assets:end -->
-<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore.html?category=Tools"},{"@type":"ListItem","position":3,"name":"ATR Stop-Loss Calculator","item":"https://www.fynxfinanceworld.com/tools/atr-stop.html"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/atr-stop.html#webpage","url":"https://www.fynxfinanceworld.com/tools/atr-stop.html","name":"ATR Stop-Loss Calculator | FYNX","description":"Estimate a volatility-based stop-loss distance using average true range and a chosen multiplier before planning a trade.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/atr-stop.html#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/atr-stop.html#tool","url":"https://www.fynxfinanceworld.com/tools/atr-stop.html","name":"ATR Stop-Loss Calculator","description":"Estimate a volatility-based stop-loss distance using average true range and a chosen multiplier before planning a trade.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
+
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore?category=Tools"},{"@type":"ListItem","position":3,"name":"ATR Stop-Loss Calculator","item":"https://www.fynxfinanceworld.com/tools/atr-stop"}]}</script><!-- discovery-schema:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/atr-stop#webpage","url":"https://www.fynxfinanceworld.com/tools/atr-stop","name":"FYNX Finance World | ATR Stop-Loss Calculator","description":"Estimate a volatility-based stop-loss distance using average true range and a chosen multiplier before planning a trade.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/atr-stop#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/atr-stop#tool","url":"https://www.fynxfinanceworld.com/tools/atr-stop","name":"ATR Stop-Loss Calculator","description":"Estimate a volatility-based stop-loss distance using average true range and a chosen multiplier before planning a trade.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
 <!-- FYNX ADSENSE VERIFICATION START -->
 <script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
      crossorigin="anonymous"></script>
 <!-- FYNX ADSENSE VERIFICATION END -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261114-consistency-2"><script src="/assets/js/company-products-data.js?v=20261113-shared-account-2" defer></script><script src="/assets/js/company-products.js?v=20261114-consistency-2" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- site-metadata:start -->
+<title>FYNX Finance World | ATR Stop-Loss Calculator</title>
+<meta name="description" content="Estimate a volatility-based stop-loss distance using average true range and a chosen multiplier before planning a trade.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.fynxfinanceworld.com/tools/atr-stop">
+<meta name="application-name" content="FYNX Finance World">
+<meta name="apple-mobile-web-app-title" content="FYNX">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FYNX Finance World">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="FYNX Finance World | ATR Stop-Loss Calculator">
+<meta property="og:description" content="Estimate a volatility-based stop-loss distance using average true range and a chosen multiplier before planning a trade.">
+<meta property="og:url" content="https://www.fynxfinanceworld.com/tools/atr-stop">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FYNX Finance World — ATR Stop-Loss Calculator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FYNX Finance World | ATR Stop-Loss Calculator">
+<meta name="twitter:description" content="Estimate a volatility-based stop-loss distance using average true range and a chosen multiplier before planning a trade.">
+<meta name="twitter:url" content="https://www.fynxfinanceworld.com/tools/atr-stop">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — ATR Stop-Loss Calculator">
+<!-- site-metadata:end -->
 </head>
 
 <body data-fynx-layout="standalone" data-fynx-section="TOOLS">
-<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products.html" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
+<!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <div class="animated-bg">
     <div class="grid-overlay"></div>
     <div class="gradient-orb orb-1"></div>
@@ -459,13 +485,13 @@
       <div class="brand"><i class="fa-solid fa-compass-drafting"></i> FYNX Tools</div>
       <div class="nav-actions">
         <a class="btn" href="javascript:history.back()"><i class="fa-solid fa-arrow-left"></i> Back</a>
-        <a class="btn" href="../index.html"><i class="fa-solid fa-house"></i> Home</a>
+        <a class="btn" href="../"><i class="fa-solid fa-house"></i> Home</a>
       </div>
     </div>
   </header>
 
   <main>
-<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore.html?category=Tools">Tools</a></nav><div><a href="/explore.html">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
+<!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Tools">Tools</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <div class="shell" id="tapDismiss">
       <h1 class="title">ATR Stop Suggestion</h1>
       <div class="subtitle">
@@ -588,26 +614,27 @@
         </section>
         <!-- [site-qa] run 117: compare ATR multiples side by side. -->
         <div class="card" id="multCard">
-          <h3>Same ATR, Other Multiples</h3>
+          <h3 id="multTitle">Same ATR, Other Multiples</h3>
           <p class="sizeNote" id="multIntro">A wider stop gives the trade more room but, for the same dollar risk, allows a smaller position. Enter a balance in "Size This Stop" to see sizes.</p>
-          <div class="multWrap" id="multWrap" hidden>
+          <div class="multWrap" id="multWrap" role="region" tabindex="0" aria-labelledby="multTitle" aria-describedby="multScrollHelp" hidden>
             <table class="multTable" aria-describedby="multIntro">
               <thead><tr><th scope="col">Multiple</th><th scope="col">Stop</th><th scope="col">Pips</th><th scope="col">2R target</th><th scope="col" id="multSizeHead">Size</th></tr></thead>
               <tbody id="multBody"></tbody>
             </table>
           </div>
+          <p class="sizeNote" id="multScrollHelp">If columns are out of view, swipe the table or focus it and use the arrow keys.</p>
           <p class="sizeNote" id="multNote" hidden></p>
         </div>
 
       </div>
     </div>
-  <section class="fynx-api-check" aria-label="Optional Risk API verification"><h2>Check this calculation with FYNX Risk API</h2><p>Compares the theoretical Forex stop at the displayed precision. Gold and crypto verification are outside this rollout.</p><p>Optional: one successful request uses your free test allowance. Your inputs are sent to your FYNX developer workspace only when you select Check. No trade is placed.</p><button id="api-check" type="button">Check with FYNX Risk API</button> <a href="/api/workspace.html">Developer sign in</a><p id="api-check-result" role="status" aria-live="polite"></p></section>
+  <section class="fynx-api-check" aria-label="Optional Risk API verification"><h2>Check this calculation with FYNX Risk API</h2><p>Compares the theoretical Forex stop at the displayed precision. Gold and crypto verification are outside this rollout.</p><p>Optional: one successful request uses your free test allowance. Your inputs are sent to your FYNX developer workspace only when you select Check. No trade is placed.</p><button id="api-check" type="button">Check with FYNX Risk API</button> <a href="/api/workspace">Developer sign in</a><p id="api-check-result" role="status" aria-live="polite"></p></section>
 <!-- tool-guide:start --><section class="tool-explainer" aria-labelledby="tool-guide-title"><div class="discovery-kicker">HOW TO USE THIS TOOL</div><h2 id="tool-guide-title">Use volatility to compare stop distances</h2><div class="tool-explainer-grid"><div><h3>Start with your inputs</h3><p>Use an ATR value measured on the timeframe of your plan. Select direction and multiplier, then check the suggested distance against market structure. Optionally enter your account balance and risk per trade to see the position size that stop allows, the loss at that rounded-down size and 1R, 2R and 3R targets.</p><h3>The calculation or concept</h3><p>Illustrative stop distance = average true range × selected multiplier.</p></div><div class="tool-example"><h3>Worked example</h3><p>If ATR is 1.5 price units and the multiplier is 2, the distance is 3 units. A long entry at 100 would place that illustrative level at 97.</p><small>Hypothetical example, not a current quote.</small></div></div><details><summary>Assumptions and limitations</summary><p>ATR describes historical movement. It does not predict the next move or guarantee that a stop will execute at its stated price.</p></details></section><!-- tool-guide:end -->
-<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/position-size.html"><strong>Forex Position Size &amp; Risk Calculator</strong><span>Calculate forex position size using account balance, risk percentage and stop distance to plan risk before entering a trade.</span></a><a href="/tools/risk-reward.html"><strong>Risk-to-Reward Ratio Calculator</strong><span>Compare potential trade risk and reward using entry, stop-loss and target prices before planning a position.</span></a><a href="/tools/margin.html"><strong>Forex Margin &amp; Leverage Calculator</strong><span>Estimate required margin, notional position size, free margin and margin level for a leveraged forex trade.</span></a><a href="/explore.html"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+<!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/position-size"><strong>Forex Position Size &amp; Risk Calculator</strong><span>Calculate forex position size using account balance, risk percentage and stop distance to plan risk before entering a trade.</span></a><a href="/tools/risk-reward"><strong>Risk-to-Reward Ratio Calculator</strong><span>Compare potential trade risk and reward using entry, stop-loss and target prices before planning a position.</span></a><a href="/tools/margin"><strong>Forex Margin &amp; Leverage Calculator</strong><span>Estimate required margin, notional position size, free margin and margin level for a leveraged forex trade.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </main>
 
   <script src="/assets/vendor/decimal.js"></script>
-  <script src="/assets/js/atr-multiples.js?v=20261127-site-qa-117"></script>
+  <script src="/assets/js/atr-multiples.js?v=20261206-clean-urls-1"></script>
   <script src="/assets/js/calculator-decimal-input.js?v=20261129-1"></script>
   <script src="/assets/js/atr-stop-fill.js?v=20261130-fill-1"></script>
 <script>
@@ -952,7 +979,7 @@ updateCalc();if(errorBox.style.display==='block')throw new Error('Enter valid en
 };
 </script>
 
-<script type="module" src="/assets/js/api-calculator-pilot.js"></script>
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261115-intelligence-1"></script>
+<script type="module" src="/assets/js/api-calculator-pilot.js?v=20261206-clean-urls-1"></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>

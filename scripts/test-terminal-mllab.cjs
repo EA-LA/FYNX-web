@@ -48,12 +48,26 @@ let fail = 0; const ok = (c, m) => { if (!c || process.env.VERBOSE) console.log(
   ok(bins.map(b => b.n).join(',') === '1,2,1,1,2' && bins[1].observed === .5 && bins[4].observed === .5 &&
     Math.abs(bins[4].forecast - .9) < 1e-12, 'MLPRED: reliability bins handle boundaries and skip invalid forecasts/outcomes');
   ok(L.probabilityCalibration([.5], [1], [])[2].observed === null, 'MLPRED: empty holdouts do not fabricate a zero outcome');
+  const score = L.probabilityError([1, 0, .25, .9, NaN, -1, 1.1, .5], [0, 0, 1, 0, 1, 1, 0, 2], [1, 2, 3, 4, 5, 6, 7]);
+  ok(Math.abs(score - (.75 ** 2 + .9 ** 2) / 3) < 1e-12, 'MLPRED Brier: scores only valid probabilities on held-out days');
+  ok(L.probabilityError([0, 1], [0, 1], [0, 1]) === 0 && L.probabilityError([1, 0], [0, 1], [0, 1]) === 1,
+    'MLPRED Brier: retains exact zero and one at the two extremes');
+  ok(L.probabilityError([.5, .5, .5], [0, 1, 1], [0, 1, 2]) === .25, 'MLPRED Brier: a fixed 50% forecast always scores .25');
+  ok(L.probabilityError([NaN, .8], [1, null], [0, 1]) === null && L.probabilityError([.5], [1], []) === null,
+    'MLPRED Brier: all-invalid and empty samples are unavailable');
+  ok(p.res.every(m => Number.isFinite(m.probabilityError) && m.probabilityError >= 0 && m.probabilityError <= 1),
+    'MLPRED Brier: all three walk-forward model results include a valid score');
   const calls = L.directionCallCounts([1, .51, .5, 0, .5, -1, 1.1, NaN, .9], [1, 0, 1, 0, 0, 1, 0, 1, 2], [0,1,2,3,4,5,6,7,8]);
   ok(calls.upRight === 1 && calls.upWrong === 1 && calls.notUpWrong === 1 && calls.notUpRight === 2 &&
     calls.usable === 5 && calls.unavailable === 4, 'MLPRED: matches strict threshold, retains flat/lower and zero, and excludes unavailable samples');
   ok(L.directionCallCounts([.8], [1], []).usable === 0, 'MLPRED: no test days are not a measured miss');
   ok(p.res.every(m => m.calibration.reduce((n, b) => n + b.n, 0) === p.test.length &&
     Math.abs(m.calibration.reduce((n, b) => n + b.n * (b.observed || 0), 0) - p.ups) < 1e-8), 'MLPRED: real run calibration reconciles with holdout days and up days');
+  const forecastSides = L.volatilityForecastSides;
+  const sides = forecastSides([99, -3, -2, 0, NaN, Infinity, -1], [0, -2, -2, -1, -1, -1, NaN], [1, 2, 3, 4, 5, 6, 7]);
+  ok(JSON.stringify(sides) === JSON.stringify({below: 1, exact: 1, above: 1, unavailable: 4, usable: 3}),
+    'VOLML sides: test indices only, exact unrounded ties, valid zero, and missing or nonfinite results');
+  ok(forecastSides([1], [2], []).usable === 0, 'VOLML sides: empty sample is not a measured error');
   const fitGBM = M.gbmFit;
   let v;
   for (const H of [5, 10, 22]) {
@@ -63,6 +77,13 @@ let fail = 0; const ok = (c, m) => { if (!c || process.env.VERBOSE) console.log(
     try { result = await L.volmlRun('SPY', H); }
     finally { M.gbmFit = fitGBM; }
     if (H === 5) v = result;
+    for (const [model, predictions] of Object.entries(result.P)) {
+      const f = forecastSides(predictions, result.y, result.test);
+      const expected = result.test.filter(k => Math.exp(predictions[k]) < Math.exp(result.y[k])).length;
+      ok(f.below === expected && f.below + f.exact + f.above === f.usable &&
+        f.usable + f.unavailable === result.test.length && f.usable > 0,
+        `VOLML H=${H} ${model}: sides agree with realised and forecast volatility over the held-out sample`);
+    }
     const ends = [];
     for (let t0 = result.start; t0 < result.n; t0 += 252) ends.push(t0 - H);
     ends.push(result.n);

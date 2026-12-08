@@ -1,5 +1,5 @@
-import {sync,subscribe,save as saveShared,requireSync,accountData} from './account-sync.js?v=20261115-intelligence-1';
-import { cloudCall, auth } from './cloud-client.js?v=20260928-learning';
+import {sync,subscribe,save as saveShared,requireSync,accountData} from './account-sync.js?v=20261206-clean-urls-1';
+import { cloudCall, auth } from './cloud-client.js?v=20261206-clean-urls-1';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
 const topics = new Set(['general','forex','stocks','crypto','funds','futures','indices','bonds','economy','options']);
 const topic = new URLSearchParams(location.search).get('topic') || document.body.dataset.learningTopic || 'general';
@@ -12,7 +12,7 @@ const title = document.createElement('h2'); title.textContent='Your learning pro
 const status = document.createElement('p'); status.setAttribute('role','status'); status.id='learningSyncStatus';
 const retry = document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='Retry sync';retry.hidden=true;
 const history = document.createElement('div');history.id='learningHistory';
-const signIn = document.createElement('a');signIn.className='btn';signIn.textContent='Sign in to sync';signIn.href='/auth/login.html?returnTo='+encodeURIComponent(location.pathname+location.search);
+const signIn = document.createElement('a');signIn.className='btn';signIn.textContent='Sign in to sync';signIn.href='/auth/login?returnTo='+encodeURIComponent(location.pathname+location.search);
 panel.append(title,status,retry,signIn,history);
 const host=document.querySelector('.lesson-cards') || document.querySelector('#resultsSection') || document.querySelector('main');
 if(host){if(host.matches('.lesson-cards')||host.id==='resultsSection')host.before(panel);else host.prepend(panel);}

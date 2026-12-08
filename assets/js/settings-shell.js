@@ -5,14 +5,14 @@
   'use strict';
   const page = document.body.dataset.fynxSettings; if (!page) return;
   const TABS = [
-    ['profile', 'Overview', '/profile.html'],
-    ['workspace','My workspace','/workspace.html'],
-    ['account-settings', 'Account', '/account-settings.html'],
-    ['security', 'Security', '/security.html'],
-    ['notifications', 'Notifications', '/notifications.html'],
-    ['preferences', 'Preferences', '/preferences.html'],
+    ['profile', 'Overview', '/profile'],
+    ['workspace','My workspace','/workspace'],
+    ['account-settings', 'Account', '/account-settings'],
+    ['security', 'Security', '/security'],
+    ['notifications', 'Notifications', '/notifications'],
+    ['preferences', 'Preferences', '/preferences'],
     ['accounts', 'Trading accounts', '/profile/accounts/'],
-    ['membership', 'Membership', '/pro.html#plans']
+    ['membership', 'Membership', '/pro#plans']
   ];
   const BLURB = {
     'account-settings': 'Your name, photo, trading profile and support links.',

@@ -38,7 +38,7 @@ test('cache versioning reaches module importers without touching runtime express
     write('index.html','<script src="assets/js/entry.js?v=old"></script><script src="fynx-nav.js?mode=reader&amp;v=old#anchor"></script><script src="https://cdn.example/fynx-nav.js?v=old"></script><script src="vendor/fynx-nav.js?v=old"></script>');
     write('assets/js/entry.js',"import './session-bootstrap.js?v=old';");
     write('assets/js/session-bootstrap.js','import {bootstrapSession} from "./session-manager.js?v=old";');
-    const runtime="const selector='#dateChip';const other='#file.js';const color='#24332b';const fragment='#';const query='?';const lookalike='?file.js';const kind='a';const conditional=kind==='a'?'b':'c';";
+    const runtime="const selector='#dateChip';const other='#file.js';const color='#24332b';const fragment='#';const query='?';const lookalike='?file.js';const kind='a';const conditional=kind==='a'?'b':'c'; const nodeOnly=typeof module==='object'?require('./session-manager.js'):null;";
     write('assets/js/terminal-home.js',runtime);
     write('auth/login.html','<script src="./auth-form.js?v=old"></script>');
     write('tools/nested.html','<script src="../fynx-nav.js"></script>');
@@ -77,4 +77,19 @@ test('reader uses the shared news script version and its independent stylesheet 
  assert(rewritten.includes('news-reader-links.js?v=preserved'));assert.equal(rewriteReferences(rewritten,'news/article.html',targets),rewritten);
  const page=fs.readFileSync(path.join(__dirname,'../news/article.html'),'utf8');
  assert.equal(rewriteReferences(page,'news/article.html',targets),page,'The checked-in reader page uses the release manifest versions');
+});
+
+test('clean URL cache migration refreshes dependency importers with the same release identity',()=>{
+ const root=path.join(__dirname,'..');
+ const routingAssets=new Set(require('./routing-assets.json'));
+ for(const asset of routingAssets)assert.equal(ASSET_VERSIONS[asset],VERSION,asset);
+ for(const file of publicSiteFiles(root,{extensions:['.js'],exclude:['assets/vendor']})){
+  const source=fs.readFileSync(path.join(root,file),'utf8');
+  for(const match of source.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)(["'])([^"']+)\1/g)){
+   const reference=match[2];
+   if(!reference.startsWith('.'))continue;
+   const dependency=new URL(reference,'https://cache-check.invalid/'+file).pathname.slice(1);
+   if(routingAssets.has(dependency))assert(routingAssets.has(file),'Importer must refresh with its migrated dependency: '+file+' → '+dependency);
+  }
+ }
 });

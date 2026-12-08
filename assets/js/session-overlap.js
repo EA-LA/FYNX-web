@@ -86,9 +86,14 @@
     const guess = Date.UTC(date.y, date.m - 1, date.d) + minutes * MIN;
     let t = guess - offsetAt(guess, tz) * MIN;
     const t2 = guess - offsetAt(t, tz) * MIN;
-    if (t2 !== t) t = Math.max(t, t2);
-    const w = wall(t, tz);
-    const shifted = w.hour * 60 + w.minute !== minutes || w.day !== date.d;
+    const matches = (instant) => {
+      const w = wall(instant, tz);
+      return w.year === date.y && w.month === date.m && w.day === date.d && w.hour * 60 + w.minute === minutes;
+    };
+    // Use a real matching wall time when an offset changes between guesses.
+    // Only move forward when neither candidate represents the requested time.
+    if (t2 !== t && !matches(t)) t = matches(t2) ? t2 : Math.max(t, t2);
+    const shifted = !matches(t);
     return { t, shifted };
   }
 
@@ -117,6 +122,15 @@
       if (x.ny[0] === x.ny[1]) throw new Error('The New York session needs different start and end times.');
       if (get('rel')) x.rel = time('rel', 'the release time (New York time), or leave it blank', '08:30');
       if (!validZone(x.tz)) throw new Error('Pick a time zone from the list.');
+      // Moving a skipped spring-forward time ahead can collapse or reverse a session.
+      for (const date of x.dates) {
+        for (const [label, span, zone] of [['London', x.lon, LON], ['New York', x.ny, NY]]) {
+          const interval = session(date, span, zone);
+          if (interval.end <= interval.start) {
+            throw new Error(`The ${label} session ends at or before its start after the clock change on ${dayText(date)}. Adjust the session hours.`);
+          }
+        }
+      }
       return x;
     } catch (e) {
       return { error: e.message };

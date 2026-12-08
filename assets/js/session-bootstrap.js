@@ -1,10 +1,11 @@
-import { auth } from "../../auth/firebase.js";
-import { bootstrapSession } from "./session-manager.js?v=20261119-signout-1";
+import { auth } from "../../auth/firebase.js?v=20261206-clean-urls-1";
+import { bootstrapSession } from "./session-manager.js?v=20261206-clean-urls-1";
 
 // Public browsing is the default, including the dashboard. Personal account screens require a session.
 // Keep in sync with PRIVATE_PAGES in auth-gate.js (checked by scripts/test-auth-gate.cjs).
-const privatePages = new Set(["profile.html", "account-settings.html", "security.html", "notifications.html", "preferences.html"]);
-const protectedPage = privatePages.has((location.pathname.split("/").pop() || "").toLowerCase());
+const privatePages = new Set(["profile", "account-settings", "security", "notifications", "preferences"]);
+const pageName = (location.pathname.split("/").pop() || "").toLowerCase().replace(/\.html$/, '');
+const protectedPage = [...privatePages].some(name => name.replace(/\.html$/, '') === pageName);
 
 function removeLegacyRestoreUi() {
   const selectors = [
@@ -33,12 +34,12 @@ function runSessionBootstrap() {
     auth,
     protectedPage,
     loginPage: false,
-    loginRedirect: "home.html"
+    loginRedirect: "/home"
   }).then((result) => {
     // Reveal a members-only page only for a confirmed, unexpired session; otherwise go to sign in.
     if (!protectedPage) return;
     if (result?.user && !result.redirected) window.FynxAuthGate?.release();
-    else if (!result?.redirected) location.replace(window.FynxAuthGate?.loginUrl() || "/auth/login.html");
+    else if (!result?.redirected) location.replace(window.FynxAuthGate?.loginUrl() || "/auth/login");
   }).catch((error) => {
     window.FynxMonitor?.report('auth', 'session-bootstrap', error);
     console.error("Session bootstrap failed", error);

@@ -161,3 +161,22 @@ test('small opposing moves are twists, not parallel rises or falls', () => {
   assert.equal(Y.classify(-2, -3).label, 'Roughly parallel fall');
   assert.equal(Y.classify(-0.4, 0.4).label, 'Little change');
 });
+
+test('yield fields reject embedded spaces, misplaced and repeated percent signs', () => {
+  const ok = ['4.0', '4.5', '', '4.4', '4.5', ''];
+  for (const malformed of ['4 2', '4%2', '%42', '4.2%%', '4. 2', '− 4', '4\u00a02']) {
+    assert.match(Y.readInputs(raw([malformed, ...ok.slice(1)])).error, /two-year yield before/, malformed);
+  }
+  assert.equal(Y.readInputs(raw(['  −0.5 % ', ...ok.slice(1)])).y2a, -0.5);
+  assert.equal(Y.readInputs(raw(['+.5%', ...ok.slice(1)])).y2a, 0.5);
+});
+
+test('modified duration accepts decimal years but not percentage-marked or split inputs', () => {
+  const ok = Y.PRESETS.lesson.v;
+  for (const malformed of ['2%', '1 .9', '1.9 %', '%8']) {
+    assert.match(Y.readInputs(raw(ok, malformed)).error, /short holding's modified duration/, malformed);
+    assert.match(Y.readInputs(raw(ok, '1.9', malformed)).error, /long holding's modified duration/, malformed);
+  }
+  assert.equal(Y.readInputs(raw(ok, ' 1.9 ', '0')).durShort, 1.9);
+  assert.equal(Y.readInputs(raw(ok, ' 1.9 ', '0')).durLong, 0);
+});

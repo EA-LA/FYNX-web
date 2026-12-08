@@ -9,6 +9,7 @@ const script = fs.readFileSync(path.join(__dirname, '../assets/js/terminal/portf
 function element(_tag, className) {
   return {
     className,
+    style: {},
     children: [],
     dataset: {},
     clientWidth: 390,
@@ -38,7 +39,7 @@ function setup(initial = {}) {
   const T = {
     S: {focus: 'AAPL'},
     el: element,
-    btn: (label, _cls, onClick) => { const b = element(); b.label = label; b.click = onClick; buttons.push(b); return b; },
+    btn: (label, _cls, onClick, name) => { const b = element(); b.label = label; b.name = name; b.click = onClick; buttons.push(b); return b; },
     svg: (tag, attrs) => {drawn.push({tag, attrs}); return element();},
     store: {get: key => storage[key] ?? null, set: (key, value) => {storage[key] = value;}},
     finite: Number.isFinite,
@@ -53,6 +54,7 @@ function setup(initial = {}) {
     symHistory: async () => ({source: 'Test history', rows: history}),
     compareChart(series, options) {comparisons.push({series, options}); return element("figure", "comparison");},
     setSymbol() {},
+    kv() {},
     openPage() {},
     openFinder({onPick}) {onPick({symbol: 'MSFT'});},
     say() {},
@@ -62,6 +64,7 @@ function setup(initial = {}) {
   const PG = {
     add: (key, _label, fn) => {pages[key] = fn;},
     setHead() {},
+    section: element, cards: element, grid: element, sourceNote: element,
     chips: element,
     go: element,
     pageTabs: (options, _current, onPick) => {
@@ -179,4 +182,67 @@ test('price readout uses SVG chart coordinates rather than the letterboxed CSS b
   svg.getScreenCTM = () => null;
   svg.listeners.pointermove({clientX: 999, clientY: 0});
   assert.match(readout.textContent, /^2026-11-10 · O 100 /, 'missing transform should not change the readout');
+});
+
+
+test('Portfolio risk rows provide a labeled button without firing twice', async () => {
+  const input = JSON.stringify([{symbol:'AAPL', qty: 2}]);
+  const h = setup({portfolio:input}), selected = [], host = element('main');
+  h.T.symHistory = async () => ({rows: Array.from({length:45}, (_, i) => ({
+    date: new Date(Date.UTC(2026, 8, 1 + i)).toISOString().slice(0, 10),
+    close: 100 + i / 2 + Math.sin(i)
+  }))});
+  h.T.setSymbol = m => selected.push(m.symbol);
+  await h.pages.port(host, null, () => true);
+  const button = h.buttons.find(b => b.name === 'Select AAPL in Terminal');
+  assert.equal(button?.label, 'AAPL');
+  const descendants = n => [n, ...(n?.children || []).flatMap(descendants)];
+  const row = descendants(host).find(n => n?.className === 'pg-click');
+  let bubble = true;
+  button.click({stopPropagation() {bubble = false;}});
+  if (bubble) row.listeners.click();
+  assert.deepEqual(selected, ['AAPL']);
+  row.listeners.click();
+  assert.deepEqual(selected, ['AAPL','AAPL']);
+  assert.equal(h.storage.portfolio, input);
+});
+
+test('Terminal New Listings provides a native named symbol action and keeps row pointer selection', async () => {
+  const h = setup(), selected = [];
+  h.T.WDATA = '/fixture/';
+  const listing = {symbol: 'BFLR', name: 'Synthetic listing', type: 'EQUITY', exchange: 'NMS', firstSeen: '2026-11-23'};
+  const {firstSeen: _firstSeen, ...market} = listing;
+  const requests = [];
+  h.T.getJSON = async url => {
+    requests.push(url);
+    return {count: 1, generatedAt: '2026-11-24', source: 'Fixture', newListings: [listing]};
+  };
+  h.T.setSymbol = item => selected.push({...item});
+  const host = element();
+  await h.pages.listings(host, null, () => true);
+  assert.deepEqual(requests, ['/fixture/symbols.json']);
+  const button = h.buttons.find(b => b.name === 'Select BFLR in Terminal');
+  assert.ok(button, 'Listing must have a named keyboard action');
+  assert.equal(button.label, 'BFLR');
+  const row = host.children[1].children[0].children[1];
+  assert.equal(row.tabIndex, -1, 'Only the symbol button is a tab stop');
+  assert.equal(row.children[1].scope, 'row');
+  assert.equal(row.children[1].children[0], button);
+  let stopped = 0;
+  button.click({stopPropagation() { stopped++; }});
+  assert.equal(stopped, 1, 'Button click must not also activate the row');
+  assert.deepEqual(selected, [market]);
+  row.listeners.click();
+  assert.deepEqual(selected, [market, market]);
+});
+
+test('Terminal New Listings renders no symbol actions after navigation or with an empty directory', async () => {
+  const h = setup();
+  h.T.getJSON = async () => ({count: 100, generatedAt: '2026-11-24', source: 'Fixture', newListings: []});
+  const gone = element(), empty = element();
+  await h.pages.listings(gone, null, () => false);
+  assert.equal(gone.children.length, 1, 'Only the prior loading node; does not render off-page');
+  await h.pages.listings(empty, null, () => true);
+  assert.equal(h.buttons.length, 0);
+  assert.equal(empty.children[2].children[0].children.length, 1, 'Header only');
 });

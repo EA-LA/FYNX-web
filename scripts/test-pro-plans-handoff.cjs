@@ -16,7 +16,7 @@ function start({initial=paid(), refresh, search='?checkout=complete'}={}) {
  return {emit,redirects,now,calls:()=>calls};
 }
 test('verified same-account membership redirects using the actual tier',async()=>{
- const h=start({initial:{...paid(),verified:false},refresh:(n,emit)=>{const s=paid('a','pro');emit(s);return s;}});await tick();assert.deepEqual(h.redirects,['/welcome.html?plan=pro']);assert.equal(h.calls(),1);
+ const h=start({initial:{...paid(),verified:false},refresh:(n,emit)=>{const s=paid('a','pro');emit(s);return s;}});await tick();assert.deepEqual(h.redirects,['/welcome?plan=pro']);assert.equal(h.calls(),1);
 });
 test('unverified paid hint never redirects and polling remains bounded',async()=>{
  const h=start({refresh:()=>({...paid(),verified:false})});await tick();assert.deepEqual(h.redirects,[]);assert.equal(h.calls(),8);

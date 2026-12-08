@@ -34,7 +34,7 @@ async function run() {
     heading.textContent = 'Link unavailable'; report('This link is incomplete or unsupported. Open the full link from your email.', true); retry.hidden = false; return;
   }
   try {
-    const { auth } = await import('./firebase.js');
+    const { auth } = await import('./firebase.js?v=20261206-clean-urls-1');
     const api = await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js');
     if (mode === 'resetPassword') {
       await api.verifyPasswordResetCode(auth, code);
