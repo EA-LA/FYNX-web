@@ -7,8 +7,8 @@ const {JSDOM}=require('jsdom');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 const script=read('assets/js/pattern-examples.js');
 
-function open(t, oldMarkup=false){
-  const dom=new JSDOM(read('markets/patterns.html'),{runScripts:'outside-only'});
+function open(t, oldMarkup=false, url='https://www.fynxfinanceworld.com/markets/patterns'){
+  const dom=new JSDOM(read('markets/patterns.html'),{runScripts:'outside-only',url});
   t.after(()=>dom.window.close());
   const {window}=dom,id=name=>window.document.getElementById(name);
   assert.equal(id('patternCompare').hidden,true);
@@ -120,4 +120,55 @@ test('prior page without practice markup still displays the reference and two-pa
   assert.equal(p.id('patternPractice'),null);
   assert.equal(p.id('patternExample').querySelector('h2').textContent,'Head and Shoulders');
   assert.equal(p.id('patternCompareGrid').querySelectorAll('svg').length,2);
+});
+
+const compareTitles=p=>[...p.id('patternCompareGrid').querySelectorAll('h3')].map(el=>el.textContent);
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+test('exact share link round trips the ordered pair from the clean or legacy route',t=>{
+ const p=open(t,false,'https://www.fynxfinanceworld.com/markets/patterns.html?unused=value');
+ p.change('patternCompareFirst',8);p.change('patternCompareSecond',2);
+ const field=p.id('patternShareUrl');
+ assert.equal(field.readOnly,true);
+ assert.equal(field.value,'https://www.fynxfinanceworld.com/markets/patterns?patternA=range-box&patternB=double-top#patternCompare');
+ const reopened=open(t,false,field.value);
+ assert.deepEqual(compareTitles(reopened),['Range / Box','Double Top']);
+ assert.equal(reopened.id('patternExample').querySelector('h2').textContent,'Head and Shoulders');
+ assert.equal(reopened.id('patternPracticeAnswer').value,'');
+ p.change('patternCompareSecond',8);
+ assert.equal(p.id('patternShare').hidden,true);
+ assert.equal(field.value,'');
+});
+test('invalid, incomplete, duplicate and repeated share fields fall back to the original pair',t=>{
+ const q=[
+  '?patternA=wedge',
+  '?patternA=wedge&patternB=missing',
+  '?patternA=wedge&patternB=wedge',
+  '?patternA=wedge&patternA=double-top&patternB=range-box'
+ ];
+ for(const query of q){
+  const p=open(t,false,'https://www.fynxfinanceworld.com/markets/patterns'+query);
+  assert.deepEqual(compareTitles(p),['Ascending Triangle','Descending Triangle']);
+  assert.match(p.id('patternCompareStatus').textContent,/link is unavailable/);
+  assert.equal(new URL(p.id('patternShareUrl').value).searchParams.get('patternA'),'ascending-triangle');
+ }
+});
+test('copy uses the exact URL and denied clipboard leaves a selectable fallback',async t=>{
+ const p=open(t);const field=p.id('patternShareUrl'),button=p.id('patternShareCopy'),status=p.id('patternShareStatus');let written;
+ Object.defineProperty(p.window.navigator,'clipboard',{value:{writeText:async text=>{written=text;}},configurable:true});
+ button.click();await flush();
+ assert.equal(written,field.value);
+ assert.equal(status.textContent,'Comparison link copied.');
+ Object.defineProperty(p.window.navigator,'clipboard',{value:{writeText:async()=>{throw Error('blocked');}},configurable:true});
+ button.focus();button.click();await flush();
+ assert.match(status.textContent,/Select and copy/);
+ assert.equal(p.window.document.activeElement,field);
+ assert.equal(field.selectionEnd,field.value.length);
+});
+test('a late copy result never overwrites the new selection status or takes focus',async t=>{
+ const p=open(t);const button=p.id('patternShareCopy'),status=p.id('patternShareStatus');let reject;
+ Object.defineProperty(p.window.navigator,'clipboard',{value:{writeText:()=>new Promise((_,r)=>{reject=r;})},configurable:true});
+ button.click();p.change('patternCompareSecond',8);reject(Error('blocked'));
+ await flush();
+ assert.equal(status.textContent,'');
+ assert.equal(p.window.document.activeElement,p.id('patternCompareSecond'));
 });

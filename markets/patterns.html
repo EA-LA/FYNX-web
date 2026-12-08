@@ -36,6 +36,10 @@
     .pattern-compare-card{min-width:0;border:1px solid var(--border);border-radius:.75rem;padding:1rem;overflow-wrap:anywhere}
     .pattern-compare-card svg{display:block;width:100%;height:auto;margin:.35rem 0}
     .pattern-compare-card svg text{fill:currentColor;font-size:18px}
+    #patternShare[hidden]{display:none}
+    #patternShare label{display:grid;gap:.3rem;margin:.7rem 0;max-width:40rem}
+    #patternShare input{min-width:0;width:100%;min-height:44px;box-sizing:border-box;padding:.55rem;border:1px solid var(--border);border-radius:.55rem;background:var(--panel);color:inherit;font:inherit}
+    #patternShare button{min-height:44px}
     @media(max-width:650px){.pattern-compare-grid{grid-template-columns:minmax(0,1fr)}}
     #patternPractice,#patternPracticeChart{scroll-margin-top:6rem}
     #patternPractice{margin-top:1.1rem}
@@ -144,6 +148,14 @@
       </div>
       <p id="patternCompareStatus" class="desc" role="status" aria-live="polite" aria-atomic="true"></p>
       <div id="patternCompareGrid" class="pattern-compare-grid"></div>
+      <details id="patternShare" hidden>
+        <summary>Share this pattern comparison</summary>
+        <label for="patternShareUrl">Link to these two patterns
+          <input id="patternShareUrl" type="url" readonly>
+        </label>
+        <button type="button" class="btn" id="patternShareCopy">Copy comparison link</button>
+        <p id="patternShareStatus" class="desc" role="status" aria-atomic="true"></p>
+      </details>
     </section>
     <section class="card" id="patternPractice" aria-labelledby="patternPracticeTitle" hidden>
       <h2 id="patternPracticeTitle">Practice spotting a pattern</h2>
@@ -161,7 +173,7 @@
   </div>
 <!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/markets/cot"><strong>CFTC Commitments of Traders: Weekly Positions</strong><span>Explore the latest published CFTC Legacy Futures Only positions, including net commercial and non-commercial positions and open interest.</span></a><a href="/markets/liquidity"><strong>Crypto Liquidity: Coinbase Bid, Ask &amp; Spread</strong><span>View Coinbase BTC/USD and ETH/USD best bid, ask, spread and displayed size, refreshed every 15 seconds while visible.</span></a><a href="/markets/crypto"><strong>Crypto Market Overview: Bitcoin, Ethereum &amp; Altcoins</strong><span>Explore Bitcoin, Ethereum and other cryptocurrency markets with charts and market context for your research.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
 </main>
-<script src="../assets/js/pattern-examples.js?v=20261129-practice-1" defer></script>
+<script src="../assets/js/pattern-examples.js?v=20261207-compare-share" defer></script>
 
 <script>
   const THEME_KEY="fynx_theme";
