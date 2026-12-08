@@ -143,3 +143,31 @@ test("stop-risk note renders, refreshes and clears with the existing card", () =
   assert.equal(note(), undefined);
   assert.equal(doc.getElementById("stockPlan").hidden, true);
 });
+
+
+test("stop distance is relative to entry, independent of position size", () => {
+  const base = { accountSize: 1000, entryPrice: 50, stopLoss: 46, shares: 2, riskPercent: 1 };
+  assert.equal(plan(base).stopDistancePct, 8);
+  assert.equal(plan({ ...base, shares: 0 }).stopDistancePct, 8);
+  assert.equal(plan({ ...base, stopLoss: 52 }).stopDistancePct, 4);
+  assert.equal(plan({ ...base, entryPrice: 1e-308, stopLoss: 1e308 }).stopDistancePct, null);
+  assert.equal(plan({ ...base, entryPrice: Infinity }).stopDistancePct, null);
+});
+
+test("stop distance identifies direction, handles tiny moves, and clears with the card", () => {
+  const doc = new JSDOM('<div id="stockPlan" hidden><div id="stockPlanBody"></div></div>').window.document;
+  const note = () => doc.querySelector(".stock-plan-stop-distance")?.textContent;
+  const base = { accountSize: 1000, entryPrice: 50, stopLoss: 46, shares: 2, riskPercent: 1 };
+  render(base, doc);
+  assert.match(note(), /8\.00% below entry price \(price movement, not account risk\)/);
+  assert.match(doc.querySelector(".stock-plan-sized-risk").textContent, /0\.80% of the account/);
+  render({ ...base, stopLoss: 52 }, doc);
+  assert.match(note(), /4\.00% above entry price/);
+  render({ ...base, stopLoss: 49.999 }, doc);
+  assert.match(note(), /<0\.01% below entry price/);
+  render({ ...base, stopLoss: 50 }, doc);
+  assert.equal(note(), undefined);
+  render(base, doc);
+  clear(doc);
+  assert.equal(note(), undefined);
+});

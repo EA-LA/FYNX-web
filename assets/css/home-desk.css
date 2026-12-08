@@ -230,3 +230,15 @@ html[data-theme=dark] .hd-news-meta time { color: #ff8e96; }
 .hd-map-group .hd-map-label { flex-wrap: wrap; gap: 2px 8px; font-size: .6875rem; overflow-wrap: anywhere; }
 .hd-map-group .hd-map-label small { font-size: .6875rem; }
 .hd-tile:focus-visible { outline: 2px solid var(--terminal-text); outline-offset: -2px; }
+
+/* Keep upcoming economic releases readable at narrow card widths and larger text sizes. */
+.hd-event-top { flex-wrap: wrap; gap: 4px 8px; }
+.hd-event-top > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.hd-ccy { font-size: .6875rem; }
+.hd-countdown { font-size: .75rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.hd-event-title { font-size: .8125rem; overflow-wrap: anywhere; }
+.hd-event-meta, .hd-affects, #hdEvents .hd-note { font-size: .75rem; overflow-wrap: anywhere; }
+.hd-event-title:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (max-width: 640px), (pointer: coarse) {
+  .hd-event-title { min-height: 44px; padding-block: 8px; }
+}

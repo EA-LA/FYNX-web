@@ -356,6 +356,10 @@
       overflow:auto;
       background:var(--surface-2);
     }
+    .table-wrap:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+    .table-wrap table{display:table;max-width:none;overflow:visible;font-variant-numeric:tabular-nums}
+    .table-wrap caption{padding:.9rem .85rem;text-align:left;font-weight:800;color:var(--text-strong)}
+    .table-wrap :is(th,td):not(:first-child){text-align:right}
     table{
       width:100%;
       border-collapse:collapse;
@@ -599,6 +603,12 @@
         </div>
       </div>
 
+      <section class="summary-box" id="principalMilestones" aria-labelledby="principalMilestoneTitle" hidden>
+        <h3 id="principalMilestoneTitle">Principal repayment milestones</h3>
+        <p class="faster-note">The first monthly payment that repays at least 25%, 50% and 75% of the starting loan balance. Includes any recurring extra payment, but not the separate one-time payment.</p>
+        <ul class="faster-list" id="principalMilestoneList"></ul>
+      </section>
+
       <section class="summary-box" aria-labelledby="scheduleExportTitle">
         <h3 id="scheduleExportTitle">Use the monthly schedule in a spreadsheet</h3>
         <p id="scheduleExportHelp">The CSV contains the regular schedule shown below, including any extra monthly payment. It does not include the separate one-time payment comparison. Amounts are modeled in USD and rounded to cents.</p>
@@ -607,16 +617,17 @@
         </div>
         <p id="scheduleExportStatus" role="status" aria-atomic="true"></p>
       </section>
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Monthly payoff schedule">
         <table>
+          <caption>Monthly payoff schedule</caption>
           <thead>
             <tr>
-              <th>Month</th>
-              <th>Starting Balance</th>
-              <th>Interest</th>
-              <th>Payment</th>
-              <th>Principal Paid</th>
-              <th>Ending Balance</th>
+              <th scope="col">Month</th>
+              <th scope="col">Starting Balance</th>
+              <th scope="col">Interest</th>
+              <th scope="col">Payment</th>
+              <th scope="col">Principal Paid</th>
+              <th scope="col">Ending Balance</th>
             </tr>
           </thead>
           <tbody id="scheduleBody">
@@ -717,7 +728,16 @@
       }
     });
 
+    function renderPrincipalMilestones(milestones = []) {
+      const box = document.getElementById("principalMilestones");
+      box.hidden = milestones.length !== 3;
+      document.getElementById("principalMilestoneList").innerHTML = box.hidden ? "" :
+        milestones.map(({percent, month, balance, interest}) =>
+          `<li><strong>${percent}% of principal repaid</strong><span>Month ${month} · ${formatCurrency(balance)} balance left · ${formatCurrency(interest)} interest paid so far</span></li>`).join("");
+    }
+
     function resetOutput(){
+      renderPrincipalMilestones();
       setScheduleExport();
       document.getElementById("resultStatus").className = "result-status";
       document.getElementById("resultStatus").textContent = "Enter your numbers and calculate.";
@@ -942,6 +962,7 @@
       let rows = "";
       const csvRows = [];
       let allRowsFinite = true;
+      const milestonePercents = [25, 50, 75], milestones = [];
 
       while (balance > 0.005 && month < MAX_PAYOFF_MONTHS) {
         month++;
@@ -957,6 +978,14 @@
         const principalPaid = payment - interest;
         balance = startingBalance + interest - payment;
         totalPaid += payment;
+        const remaining = Math.max(0, balance);
+        while (milestones.length < milestonePercents.length) {
+          const percent = milestonePercents[milestones.length];
+          const threshold = originalLoan * (1 - percent / 100);
+          // Allow only floating-point noise for payments landing exactly on the threshold.
+          if (!Number.isFinite(remaining) || remaining - threshold > Number.EPSILON * originalLoan * 4) break;
+          milestones.push({percent, month, balance: remaining, interest: totalInterest});
+        }
 
         const amounts = [startingBalance, interest, payment, principalPaid, Math.max(0, balance)];
         const displayed = amounts.map(formatCurrency);
@@ -1021,6 +1050,7 @@
       renderTargets(originalLoan, monthlyRate, monthlyPaymentInput, targetMonths);
       scheduleBody.innerHTML = rows;
       setScheduleExport(allRowsFinite ? csvRows : null);
+      renderPrincipalMilestones(allRowsFinite && Number.isFinite(totalInterest) ? milestones : []);
       renderUpfrontComparison(originalLoan, monthlyRate, monthlyPaymentInput);
     }
 

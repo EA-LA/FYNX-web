@@ -938,8 +938,9 @@
         const date = data?.date;
         const observed = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? Date.parse(date + "T00:00:00Z") : NaN;
         const age = Date.now() - observed;
+        // Verify the response base before treating its rate as quote-to-account.
         // Never label a coerced, nonfinite or future-dated value as an observed reference rate.
-        if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(observed) ||
+        if (data?.base !== quote || !Number.isFinite(rate) || rate <= 0 || !Number.isFinite(observed) ||
             new Date(observed).toISOString().slice(0, 10) !== date || age < 0 || age > 7 * 86400000) throw new Error("rate");
         if (request !== rateRequest) return;
         rateMode = "reference"; el.price.value = String(Number(rate.toPrecision(6)));
@@ -954,20 +955,19 @@
     pairEl.addEventListener("change", fillRate); acctEl.addEventListener("change", fillRate);
     [el.price, el.lots, el.pipMove, el.riskAmount].forEach(inp => {
       inp.addEventListener("keydown", (e) => {
-        if (e.key === "Enter"){
+        if (e.key === "Enter" && !e.isComposing){
           e.preventDefault();
-          calculate();
-          document.activeElement.blur();
+          if (!e.repeat) calculate();
         }
       });
     });
 
     el.tapDismiss.addEventListener("click", (e) => {
-      const t = e.target;
-      const isInput = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA");
-      if (!isInput){
-        document.activeElement && document.activeElement.blur && document.activeElement.blur();
-      }
+      // Dismiss the touch keyboard on background taps, not when a control
+      // was activated or moved focus (for example Clear returns to the rate).
+      if (e.detail === 0 || e.target.closest?.("button, a, input, select, textarea, label, summary, [tabindex]")) return;
+      const active = document.activeElement;
+      if (active && el.tapDismiss.contains(active) && active.matches("input, textarea")) active.blur();
     });
 
     el.calcBtn.addEventListener("click", calculate);

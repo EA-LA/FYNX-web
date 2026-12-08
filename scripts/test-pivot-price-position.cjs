@@ -281,3 +281,20 @@ test('finite candle inputs that overflow any pivot method reject the whole calcu
     }
   }
 });
+
+test('live Current Price updates preserve the comparison position, but a new calculation starts at the selected method', () => {
+  const dom = run({...EUR, method:'camarilla', price:'1.08702'});
+  try {
+    const doc = dom.window.document, price = doc.getElementById('price');
+    const scroll = () => doc.querySelector('#pxCompare .px-wrap');
+    scroll().scrollLeft = 37;
+    price.focus();
+    price.value = '1.25';
+    price.dispatchEvent(new dom.window.Event('input'));
+    assert.equal(scroll().scrollLeft, 37);
+    assert.equal(doc.activeElement, price);
+    assert.match(text(dom, 'pxPosition'), /above every Camarilla level/i);
+    doc.getElementById('calculateBtn').click();
+    assert.equal(scroll().scrollLeft, 0);
+  } finally { dom.window.close(); }
+});

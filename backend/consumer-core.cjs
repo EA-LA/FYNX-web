@@ -2,7 +2,15 @@
 const PRODUCTS=['analytics','risk','scenarios','review','export','watchlist','portfolio','simulation'];
 const PLANS={starter:{name:'Essential',cents:599,products:PRODUCTS.slice(0,6),saved:25},plus:{name:'Plus',cents:1099,products:PRODUCTS.slice(0,7),saved:100},pro:{name:'Professional',cents:3099,products:PRODUCTS,saved:500}};
 // Accept actual decimal financial inputs, never JavaScript coercions of blanks, booleans or arrays.
-function decimalValue(v){const decimal=typeof v==='number'||(typeof v==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(v.trim()));return decimal?Number(v):NaN;}
+function decimalValue(v){
+ const decimal=typeof v==='number'||(typeof v==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(v.trim()));
+ if(!decimal)return NaN;
+ const n=Number(v);
+ // A nonzero decimal string that underflows to zero is not a genuine zero.
+ // Keep such records out of realized P/L statistics and reject them as model inputs.
+ if(n===0&&typeof v==='string'&&/[1-9]/.test(v.trim().split(/[eE]/,1)[0]))return NaN;
+ return n;
+}
 function number(v,name,min=0,max=1e9){const n=decimalValue(v);if(!Number.isFinite(n)||n<min||n>max)throw Error(`${name} must be between ${min} and ${max}.`);return n;}
 function label(v,max=120,message='Enter a valid name.'){if(typeof v!=='string'||!v.trim()||v.length>max)throw Error(message);return v.trim();}
 // The Journal stores a calendar date separately from its sorting timestamp. Do not

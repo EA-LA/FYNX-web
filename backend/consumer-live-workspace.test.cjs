@@ -630,3 +630,30 @@ test('tracked checkout must match live customer, account, product and original p
   }
  }
 });
+
+test('paid Trade Review reopens historical checklist flags with the same literal-true semantics as scoring',async()=>{
+ const h=harness({paid:true}),path='fynxConsumerLive/owner/saved/legacy-review';
+ const input={plan:'false',risk:1,event:[],execution:true,review:{},notes:'Keep the original note'};
+ const result=(await h.call({action:'run',product:'review',input})).result;
+ h.data.set(path,{name:'Legacy review',product:'review',createdAt:1234,input,result});
+ const item=(await h.call({action:'list'})).items[0];
+ assert.deepEqual(JSON.parse(JSON.stringify(item.input)),{plan:false,risk:false,event:false,execution:true,review:false,notes:input.notes});
+ const reopened=(await h.call({action:'run',product:'review',input:item.input})).result;
+ assert.equal(reopened.score,20);
+ assert.equal(JSON.stringify(reopened.completed),JSON.stringify(result.completed));
+ assert.equal(JSON.stringify(h.data.get(path).input),JSON.stringify(input));
+});
+
+test('paid Trade Review returns consistent checklist flags after saving without changing stored inputs or quota',async()=>{
+ const h=harness({paid:true});
+ const input={plan:true,risk:false,event:'true',review:null,notes:'Preserve note spacing '};
+ const saved=await h.call({action:'save',product:'review',name:'Review',input});
+ const item=(await h.call({action:'list'})).items[0];
+ assert.deepEqual(JSON.parse(JSON.stringify(item.input)),{plan:true,risk:false,event:false,review:false,notes:input.notes});
+ assert.equal(Object.hasOwn(item.input,'execution'),false);
+ const reopened=(await h.call({action:'run',product:'review',input:item.input})).result;
+ assert.equal(reopened.score,saved.result.score);
+ assert.equal(JSON.stringify(reopened.missing),JSON.stringify(saved.result.missing));
+ assert.equal(JSON.stringify(h.data.get('fynxConsumerLive/owner/saved/'+saved.id).input),JSON.stringify(input));
+ assert.equal(h.data.get('fynxConsumerLive/owner').savedCount,1);
+});
