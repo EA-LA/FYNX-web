@@ -304,6 +304,11 @@
       box-shadow: var(--focus);
       border-color: color-mix(in oklab, var(--text) 18%, var(--line));
     }
+    .search-group{display:flex;gap:8px;width:100%;max-width:440px;align-items:stretch;}
+    .search-group .search{flex:1;min-width:0;}
+    .search-clear{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);font:inherit;font-size:.875rem;font-weight:800;cursor:pointer;}
+    .search-clear:disabled{color:var(--muted);cursor:default;}
+    .search-clear:focus-visible{outline:2px solid currentColor;outline-offset:2px;}
     .free-filter:not([hidden]){
       display:inline-flex;
       align-items:center;
@@ -454,7 +459,7 @@
         align-items:stretch;
         gap:10px;
       }
-      .search{ max-width: 100%; }
+      .search,.search-group{ max-width: 100%; }
       .count{ text-align:left; }
     }
   </style>
@@ -568,7 +573,10 @@
         </div>
 
         <div class="filters">
-          <input id="searchInput" aria-label="Search calculators" class="search" type="text" placeholder="Search calculators..." />
+          <div class="search-group">
+            <input id="searchInput" aria-label="Search calculators" class="search" type="text" placeholder="Search calculators..." />
+            <button class="search-clear" id="clearSearch" type="button" aria-controls="toolsGrid" hidden disabled>Clear search</button>
+          </div>
           <label class="free-filter" id="freeFilter" hidden><input type="checkbox" id="freeOnly" aria-controls="toolsGrid"> Free tools only</label>
           <div class="count" id="countText" role="status" aria-live="polite">62 tools</div>
         </div>
@@ -1018,6 +1026,7 @@
 
     const toolsGrid = document.getElementById("toolsGrid");
     const searchInput = document.getElementById("searchInput");
+    const clearSearch = document.getElementById("clearSearch");
     const countText = document.getElementById("countText");
     const freeOnly = document.getElementById("freeOnly");
     const toolsEmpty = document.getElementById("toolsEmpty");
@@ -1041,6 +1050,7 @@
     }
 
     function filterTools() {
+      clearSearch.disabled = searchInput.value.length === 0;
       const q = searchInput.value.toLowerCase().trim();
       const filtered = tools.filter(t =>
         (!freeOnly.checked || t.access === "Free tool") &&
@@ -1051,7 +1061,13 @@
 
     searchInput.addEventListener("input", filterTools);
     freeOnly.addEventListener("change", filterTools);
+    clearSearch.addEventListener("click", () => {
+      searchInput.value = "";
+      searchInput.focus();
+      filterTools();
+    });
     filterTools();
+    clearSearch.hidden = false;
     document.getElementById("freeFilter").hidden = false;
 
   </script>
