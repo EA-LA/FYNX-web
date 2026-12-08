@@ -36,8 +36,18 @@ test('newer sign-out event takes precedence over the ready snapshot',async()=>{
 test('ordinary visits and canceled checkouts do not poll or redirect',async()=>{
  for(const search of ['', '?checkout=cancelled']){const h=start({search});await tick();assert.equal(h.calls(),0);assert.deepEqual(h.redirects,[]);assert.equal(h.now.hidden,false);}
 });
-test('temporary refresh failure leaves customer on Pro page',async()=>{
- const h=start({refresh:()=>{throw Error('unavailable');}});await tick();assert.deepEqual(h.redirects,[]);assert.equal(h.calls(),1);
+test('persistent refresh failures leave customer on Pro page after the existing retry budget',async()=>{
+ const h=start({refresh:()=>{throw Error('unavailable');}});await tick();assert.deepEqual(h.redirects,[]);assert.equal(h.calls(),8);
+});
+test('temporary refresh rejection can recover to a verified paid membership',async()=>{
+ const h=start({initial:{...paid(),verified:false},refresh:(n,emit)=>{if(n===1)throw Error('unavailable');const s=paid('a','pro');emit(s);return s;}});
+ await tick();assert.deepEqual(h.redirects,['/welcome?plan=pro']);assert.equal(h.calls(),2);
+});
+test('account changes during a rejected refresh cancel the old checkout retry',async()=>{
+ for(const changes of [[paid('b','pro')],[guest,paid()]]){
+  const h=start({refresh:(n,emit)=>{changes.forEach(emit);throw Error('unavailable');}});
+  await tick();assert.deepEqual(h.redirects,[]);assert.equal(h.calls(),1);
+ }
 });
 test('newer account event updates banner but cannot inherit an old checkout return',async()=>{
  const h=start();h.emit(paid('b','pro'));await tick();assert.equal(h.now.children[1].textContent,'Professional plan');assert.equal(h.calls(),0);assert.deepEqual(h.redirects,[]);
