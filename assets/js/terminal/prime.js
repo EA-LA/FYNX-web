@@ -205,6 +205,51 @@
   }
   const legendDist = () => { const l = el('div', 'pm-legend'); [['Histogram', '#5a5f5c'], ['Bell curve (normal fit)', '#ff8a3d'], ['Current', '#ffb000']].forEach(([t, col]) => { const i = el('span'), sw = el('i'); sw.style.background = col; i.append(sw, document.createTextNode(t)); l.append(i); }); return l; };
   function barRow(labels, values, unit) { const max = Math.max(...values.filter(finite)); const box = el('div', 'pm-bars'); labels.forEach((lab, i) => { const v = values[i], col = el('div'), b = el('i'); b.style.height = finite(v) ? (v / max * 100).toFixed(0) + '%' : '0'; col.append(el('span', 'fx-num', finite(v) ? v.toFixed(2) + unit : '—'), b, el('b', '', lab)); box.append(col); }); return box; }
+  function moveFrequencyCard(rows) {
+    const card = PG.section('Historical move frequency', 'pg-vstat-frequency');
+    const input = el('input');
+    input.type = 'number'; input.min = '0.01'; input.max = '1000';
+    input.step = 'any'; input.inputMode = 'decimal'; input.value = '2';
+    input.id = 'vstat-move-threshold';
+    input.setAttribute('aria-describedby', 'vstat-move-method');
+    // An invalid close excludes both adjacent pairs; do not bridge gaps or treat a missing close as zero.
+    const returns = rows.slice(1).flatMap((row, i) => {
+      const prev = rows[i]?.close, next = row?.close;
+      if (!finite(prev) || !finite(next) || prev <= 0 || next <= 0) return [];
+      const move = (next / prev - 1) * 100;
+      return finite(move) ? [move] : [];
+    });
+    const label = el('label', '', 'Move threshold (%)');
+    label.htmlFor = input.id;
+    const method = PG.sourceNote('Counts moves at or beyond the threshold between consecutive valid closing prices in the loaded range. Missing closes are skipped without joining across the gap. Historical frequency, not a forecast.');
+    method.id = 'vstat-move-method';
+    const result = el('p', 'pm-lead');
+    result.setAttribute('role', 'status');
+    result.setAttribute('aria-atomic', 'true');
+    const update = () => {
+      const threshold = input.valueAsNumber;
+      if (!finite(threshold) || !input.validity.valid) {
+        result.textContent = 'Enter a threshold from 0.01% to 1,000%.';
+        return;
+      }
+      if (!returns.length) {
+        result.textContent = 'No valid close-to-close observations are available.';
+        return;
+      }
+      let up = 0, down = 0;
+      // Keep exact threshold hits inclusive despite floating-point rounding.
+      for (const move of returns) {
+        if (move >= threshold - 1e-9) up++;
+        else if (move <= -threshold + 1e-9) down++;
+      }
+      const frequency = count => `${count.toLocaleString()} of ${returns.length.toLocaleString()} (${(100 * count / returns.length).toLocaleString(undefined, {maximumFractionDigits: 2})}%)`;
+      result.textContent = `Up: ${frequency(up)} · Down: ${frequency(down)} · Either direction: ${frequency(up + down)}`;
+    };
+    input.addEventListener('input', update);
+    card.append(label, document.createTextNode(' '), input, method, result);
+    update();
+    return card;
+  }
   T.PANELS.vstat = ['VSTAT', 'Volatility stats', 'vstat'];
   T.PANEL_DESC.vstat = 'Return distribution with bell curve, today’s move and average daily range';
   T.LINK_LABEL.vstat = 'Full stats';
@@ -227,6 +272,7 @@
       ['90% OF ' + per.toUpperCase() + 'S', `${st.p5.toFixed(2)} / ${signed(st.p95, 2, '%')}`, '', '5th to 95th percentile'], ['FAT TAILS', st.beyond2.toFixed(1) + '% beyond 2σ', st.beyond2 > 4.6 ? 'dn' : '', `normal curve: 4.6% · excess kurtosis ${st.kurt.toFixed(1)}`],
       ['SKEW', st.skew.toFixed(2), tone(st.skew), st.skew < -0.2 ? 'larger falls than rises' : st.skew > 0.2 ? 'larger rises than falls' : 'roughly symmetric']]));
     const s1 = PG.section(`Distribution chart · ${T.nameOf(sym)} · ${per === 'day' ? 'daily' : 'weekly'} returns ${String(st.from).slice(0, 10)} → ${String(st.to).slice(0, 10)}`); s1.append(legendDist(), distChart(st, fit(host, 190))); s1.append(PG.sourceNote(`Bars count ${per}s by return. The orange curve is a normal distribution with the same mean and σ — where bars sit above it in the tails, big moves happen more often than a bell curve predicts. Largest rise ${signed(st.up.v, 2, '%')} (${String(st.up.date).slice(0, 10)}), largest fall ${signed(st.dn.v, 2, '%')} (${String(st.dn.date).slice(0, 10)}).`)); box.append(s1);
+    box.append(moveFrequencyCard(h.rows));
     const g = PG.grid('pg-g2'), s2 = PG.section(`Average ${st.hasHL ? 'high–low range' : 'absolute move'} by period`), tb = el('table', 'fx-table pg-table'), hh = el('tr'); ['PERIOD', 'AVERAGE', 'VS 1 YEAR'].forEach(x => hh.append(el('th', '', x))); tb.append(hh);
     if (range !== '5y') [['1 week', st.avg.w], ['1 month', st.avg.m], ['3 months', st.avg.q], ['1 year', st.avg.y]].forEach(([k, v]) => { const tr = el('tr'); tr.append(el('th', '', k), el('td', 'fx-num', v.toFixed(2) + '%'), el('td', 'fx-num ' + tone(v - st.avg.y), signed((v / st.avg.y - 1) * 100, 0, '%'))); tb.append(tr); });
     const last = h.rows.at(-1), dg = T.digitsOf(sym); if (finite(last.high) && finite(last.low) && range !== '5y') { const tr = el('tr'); tr.append(el('th', '', `Latest bar ${String(last.date).slice(0, 10)}`), el('td', 'fx-num', `${fmt(last.low, dg)} – ${fmt(last.high, dg)}`), el('td', 'fx-num', ((last.high - last.low) / last.close * 100).toFixed(2) + '%')); tb.append(tr); }
