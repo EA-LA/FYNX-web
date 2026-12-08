@@ -5,6 +5,7 @@ const {readFileSync} = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const {JSDOM} = require('jsdom');
+const {ASSET_VERSIONS} = require('./build-release-assets.cjs');
 
 const source = readFileSync(path.join(__dirname, '..', 'assets/js/terminal/heatmaps.js'), 'utf8');
 
@@ -156,7 +157,10 @@ test('a valid recently published headline still produces a news heat map', async
 
 test('Terminal boot page requests the fixed heatmap JavaScript rather than a cached version', () => {
   const html = readFileSync(path.join(__dirname, '..', 'terminal.html'), 'utf8');
-  assert.match(html, /assets\/js\/terminal\/heatmaps\.js\?v=20261127-focus-1/);
+  const expected = '20261208-terminal-queue-1';
+  assert.equal(ASSET_VERSIONS['assets/js/terminal/heatmaps.js'], expected);
+  assert.deepEqual([...html.matchAll(/src="\/assets\/js\/terminal\/heatmaps\.js\?v=([^"]+)"/g)]
+    .map(match => match[1]), [expected], 'exactly one boot reference matches the release manifest');
 });
 
 const cryptoFixture = {

@@ -79,10 +79,33 @@ test('reader uses the shared news script version and its independent stylesheet 
  assert.equal(rewriteReferences(page,'news/article.html',targets),page,'The checked-in reader page uses the release manifest versions');
 });
 
-test('clean URL cache migration refreshes dependency importers with the same release identity',()=>{
+const TERMINAL_QUEUE_PIN = '20261208-terminal-queue-1';
+const TERMINAL_QUEUE_PLUGINS = [
+ 'quantlab-research','earnings','optlab','kronos','analyst','comply','prime','orderflow',
+ 'factorloop','heatmaps','quantlab-strategy','portfolio','satellite-map','alerts','builder'
+];
+const TERMINAL_MANIFEST_OVERRIDES = new Set(['alerts','builder','heatmaps','kronos','portfolio','quantlab-strategy']
+ .map(name=>'assets/js/terminal/'+name+'.js'));
+
+test('Terminal backlog refresh pins only selected build-managed assets and preserves the boot URLs',()=>{
+ const page=fs.readFileSync(path.join(__dirname,'../terminal.html'),'utf8');
+ const managed=new Set(ASSETS);
+ const overrides=Object.keys(ASSET_VERSIONS).filter(asset=>ASSET_VERSIONS[asset]===TERMINAL_QUEUE_PIN).sort();
+ assert.deepEqual(overrides,[...TERMINAL_MANIFEST_OVERRIDES].sort());
+ const loaded=[...page.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(match=>match[1]);
+ const expected=TERMINAL_QUEUE_PLUGINS.map(name=>'/assets/js/terminal/'+name+'.js?v='+TERMINAL_QUEUE_PIN).sort();
+ assert.deepEqual(loaded.filter(src=>src.endsWith('?v='+TERMINAL_QUEUE_PIN)).sort(),expected);
+ for(const src of expected){
+  const asset=src.split('?')[0];
+  assert.equal(loaded.filter(url=>url.split('?')[0]===asset).length,1,asset);
+ }
+ assert.equal(rewriteReferences(page,'terminal.html',managed),page,'Packaging preserves every checked-in boot URL');
+});
+
+test('clean URL cache migration refreshes dependency importers while keeping scoped Terminal overrides',()=>{
  const root=path.join(__dirname,'..');
  const routingAssets=new Set(require('./routing-assets.json'));
- for(const asset of routingAssets)assert.equal(ASSET_VERSIONS[asset],VERSION,asset);
+ for(const asset of routingAssets)assert.equal(ASSET_VERSIONS[asset],TERMINAL_MANIFEST_OVERRIDES.has(asset)?TERMINAL_QUEUE_PIN:VERSION,asset);
  for(const file of publicSiteFiles(root,{extensions:['.js'],exclude:['assets/vendor']})){
   const source=fs.readFileSync(path.join(root,file),'utf8');
   for(const match of source.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)(["'])([^"']+)\1/g)){
