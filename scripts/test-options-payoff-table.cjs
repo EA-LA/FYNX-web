@@ -196,3 +196,32 @@ test('the option result announces a short summary and keeps the scenario table n
     assert.match(live.textContent, /result will appear here/);
   } finally { dom.window.close(); }
 });
+
+test('put premium above strike has no break-even, even at a zero stock price', () => {
+  for (const positionType of ['long', 'short']) {
+    const { dom, doc, state } = run({ optionType:'put', positionType, strikePrice:'5', premium:'6', stockPrice:'0', contracts:'2' });
+    try {
+      assert.match(state.text, /Break-even Price:\s*None \(premium exceeds the strike\)/);
+      assert.match(state.note, /No break-even price exists/);
+      assert.doesNotMatch(state.text, /\$-1\.00|\$-200\.00/);
+      assert.ok(state.rows.every(row => !row.label.includes('Break-even')));
+      const long = positionType === 'long';
+      assert.match(state.text, long ? /Min Loss \(at \$0\)\s*\$200\.00/ : /Min Profit \(at \$0\)\s*\$200\.00/);
+      assert.match(state.text, long ? /Max Loss\s*\$1,200\.00/ : /Max Profit\s*\$1,200\.00/);
+      assert.equal(byPrice(state.rows)['$0.00'].pnl, long ? '−$200.00' : '+$200.00');
+      assert.match(doc.getElementById('optionPayoffAnnouncement').textContent, /No break-even price exists/);
+    } finally { dom.window.close(); }
+  }
+});
+
+test('put premium equal to a positive strike can break even at a zero stock price', () => {
+  for (const positionType of ['long', 'short']) {
+    const { dom, state } = run({ optionType:'put', positionType, strikePrice:'5', premium:'5', stockPrice:'0', contracts:'1' });
+    try {
+      assert.match(state.text, /Break-even Price:\s*\$0\.00/);
+      assert.doesNotMatch(state.text, /Min (Loss|Profit)/);
+      assert.match(byPrice(state.rows)['$0.00'].label, /Break-even/);
+      assert.equal(byPrice(state.rows)['$0.00'].pnl, '$0.00');
+    } finally { dom.window.close(); }
+  }
+});

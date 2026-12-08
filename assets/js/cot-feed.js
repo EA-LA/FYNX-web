@@ -3,6 +3,7 @@
  const host=document.getElementById('cotRows'),status=document.getElementById('cotStatus'),search=document.getElementById('cotSearch'),refresh=document.getElementById('cotRefresh'),exportButton=document.getElementById('cotExport'),exportStatus=document.getElementById('cotExportStatus'),savedOnly=document.getElementById('cotSavedOnly'),savedStatus=document.getElementById('cotSavedStatus');
  if(!host||!status||!search||!refresh||!exportButton||!exportStatus||!savedOnly||!savedStatus)return;
  const netPercent=document.getElementById('cotNetPercent'),noncommercialHeading=document.getElementById('cotNoncommercialHeading'),commercialHeading=document.getElementById('cotCommercialHeading');
+ const direction=document.getElementById('cotDirection'),matchStatus=document.getElementById('cotMatchStatus');
  const sortMenu=document.getElementById('cotSort'),interestHeading=document.getElementById('cotInterestHeading');
  const sortModes=new Map([
   ['noncommercial-desc',{side:'noncomm',order:'descending',heading:noncommercialHeading}],
@@ -158,11 +159,17 @@
   button.title=canSave?'':'The CFTC report did not provide a valid contract code. You can still search and export this observation.';
   button.disabled=Boolean(savedIssue)||!canSave;
  }
+ const matchesDirection=row=>{
+  const mode=direction?.value;
+  if(mode!=='long'&&mode!=='short'&&mode!=='flat')return true;
+  const net=Number(row.noncomm_positions_long_all)-Number(row.noncomm_positions_short_all);
+  return mode==='long'?net>0:mode==='short'?net<0:net===0;
+ };
  const matchingRows=()=>{
   const query=search.value.trim().toLowerCase();
   return rows.filter(r=>
    (r.market_and_exchange_names.toLowerCase().includes(query)||codeOf(r).toLowerCase().includes(query))&&
-   (!savedOnly.checked||savedCodes.has(codeOf(r)))
+   (!savedOnly.checked||savedCodes.has(codeOf(r)))&&matchesDirection(r)
   );
  };
  function orderForView(filtered){
@@ -196,7 +203,7 @@
  function downloadCSV(){
   if(busy||!reportDate||!retrievedAt||!rows.length)return;
   const selected=matchingRows();
-  if(!selected.length){exportStatus.textContent='No matching contracts to export. Clear or change the search.';updateExportAvailability();return;}
+  if(!selected.length){exportStatus.textContent='No matching contracts to export. Clear or change the filters.';updateExportAvailability();return;}
   const header=['Source','Report date','Retrieved UTC','Contract / exchange','CFTC contract code','Non-commercial long','Non-commercial short','Non-commercial net','Commercial long','Commercial short','Commercial net','Open interest'];
   const lines=[header.map(v=>csvField(v)).join(',')];
   for(const r of selected){
@@ -219,7 +226,7 @@
    document.body.append(anchor);
    anchor.click();
    anchor.remove();
-   exportStatus.textContent='Prepared '+selected.length+' verified contract'+(selected.length===1?'':'s')+' for CSV export, as of '+reportDate.slice(0,10)+'. Search filter applied. Weekly observations, not live quotes.';
+   exportStatus.textContent='Prepared '+selected.length+' verified contract'+(selected.length===1?'':'s')+' for CSV export, as of '+reportDate.slice(0,10)+'. Active filters applied. Weekly observations, not live quotes.';
   }catch{
    exportStatus.textContent='CSV export could not start in this browser. Try again or use the official CFTC report.';
   }finally{
@@ -230,6 +237,7 @@
   host.replaceChildren();
   visibleNetCells=[];
   const filtered=matchingRows();
+  if(matchStatus&&rows.length)matchStatus.textContent=`Showing ${filtered.length} of ${rows.length} contracts.`;
   for(const r of orderForView(filtered)){
    const tr=document.createElement('tr');
    const openInterest=Number(r.open_interest_all);
@@ -253,7 +261,7 @@
   }
   if(rows.length&&!filtered.length){
    const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;
-   td.textContent=savedOnly.checked?(savedCodes.size?'No saved contracts match the current search or published report. Clear the search or show all contracts.':'No saved contracts yet. Show all contracts and select Save next to a market.'):'No matching contracts. Try a currency, commodity or exchange name.';
+   td.textContent=direction?.value&&direction.value!=='all'?'No contracts match the current filters. Try All positions or clear another filter.':savedOnly.checked?(savedCodes.size?'No saved contracts match the current search or published report. Clear the search or show all contracts.':'No saved contracts yet. Show all contracts and select Save next to a market.'):'No matching contracts. Try a currency, commodity or exchange name.';
    tr.append(td);host.append(tr);
   }
   updateNetDisplay();updateExportAvailability();
@@ -290,7 +298,7 @@
    result.push(...page);if(page.length<1000)break;if(offset===9000)throw Error('Report exceeds supported size');
   }
   if(!result.length||result.some(r=>typeof r.market_and_exchange_names!=='string'||!r.market_and_exchange_names.trim()||r.report_date_as_yyyy_mm_dd!==date||fields.some(k=>typeof r[k]!=='string'||!/^\d+$/.test(r[k])||!Number.isSafeInteger(Number(r[k])))))throw Error('Invalid positions');
-  rows=result;reportDate=date;retrievedAt=new Date().toISOString();render();updateComparisonReport();status.textContent=summary();exportStatus.textContent='';
+  rows=result;reportDate=date;retrievedAt=new Date().toISOString();if(direction)direction.disabled=false;render();updateComparisonReport();status.textContent=summary();exportStatus.textContent='';
  }catch(e){if(rows.length&&canCompare){compareRefreshFailed=true;showComparison();}window.FynxMonitor?.report('feed','feed-load',e);status.textContent=rows.length?summary()+' Refresh failed — previous observations retained; check the official report.':'CFTC data is unavailable right now. Open the official report below or retry. No estimated positions are shown.';}finally{busy=false;refresh.disabled=false;updateExportAvailability();}}
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
  window.addEventListener('pageshow',event=>{if(event.persisted)load();});
@@ -303,6 +311,7 @@
   if(mode&&mode.side!=='interest')render();
   else updateNetDisplay();
  });
+ direction?.addEventListener('change',()=>{render();exportStatus.textContent='';});
  search.addEventListener('input',()=>{render();exportStatus.textContent='';});
  savedOnly.addEventListener('change',()=>{render();exportStatus.textContent='';updateSavedStatus();});
  window.addEventListener('storage',event=>{

@@ -356,6 +356,10 @@
       overflow:auto;
       background:var(--surface-2);
     }
+    .table-wrap:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+    .table-wrap table{display:table;max-width:none;overflow:visible;font-variant-numeric:tabular-nums}
+    .table-wrap caption{padding:.9rem .85rem;text-align:left;font-weight:800;color:var(--text-strong)}
+    .table-wrap :is(th,td):not(:first-child){text-align:right}
     table{
       width:100%;
       border-collapse:collapse;
@@ -613,16 +617,17 @@
         </div>
         <p id="scheduleExportStatus" role="status" aria-atomic="true"></p>
       </section>
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Monthly payoff schedule">
         <table>
+          <caption>Monthly payoff schedule</caption>
           <thead>
             <tr>
-              <th>Month</th>
-              <th>Starting Balance</th>
-              <th>Interest</th>
-              <th>Payment</th>
-              <th>Principal Paid</th>
-              <th>Ending Balance</th>
+              <th scope="col">Month</th>
+              <th scope="col">Starting Balance</th>
+              <th scope="col">Interest</th>
+              <th scope="col">Payment</th>
+              <th scope="col">Principal Paid</th>
+              <th scope="col">Ending Balance</th>
             </tr>
           </thead>
           <tbody id="scheduleBody">

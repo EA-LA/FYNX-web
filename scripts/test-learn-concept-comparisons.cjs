@@ -119,3 +119,29 @@ test('keyboard tablist keeps a single stop and moves focus, selection and panel 
   tabs[0].click();
   verify(0);
 });
+
+test('Learning hub links identify the market even when announced outside their card', t => {
+  const { document } = open('learn.html', t).window;
+  const topics = ['Forex','Stocks','Crypto','Funds','Futures','Indices','Bonds','Economy','Options'];
+  const cards = [...document.querySelectorAll('#learn-content article.learning-card')];
+  assert.deepEqual(cards.map(card => card.querySelector('h2').textContent), topics);
+  const seen = new Set();
+  for (const [i, card] of cards.entries()) {
+    const topic = topics[i];
+    const links = [...card.querySelectorAll('a')];
+    assert.equal(links.length, 3);
+    const expected = [
+      ['howto', 'Start learning about ' + topic, 'Start learning →'],
+      ['quizzes', 'Quiz: ' + topic, 'Quiz'],
+      ['glossary', 'Glossary: ' + topic, 'Glossary']
+    ];
+    for (const [j, [suffix, label, visible]] of expected.entries()) {
+      const link = links[j];
+      assert.equal(link.getAttribute('href'), 'learn/' + topic.toLowerCase() + '-' + suffix);
+      assert.equal(link.getAttribute('aria-label'), label);
+      assert.equal(link.textContent, visible);
+      assert.ok(!seen.has(label));
+      seen.add(label);
+    }
+  }
+});
