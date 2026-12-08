@@ -2502,3 +2502,48 @@ test('Professional compares unrecovered first 10% drawdowns over all paths at th
   assert.equal(doc.querySelector('.simulation-compare'),null);
  }finally{h.close();}
 });
+
+test('same-account saved watchlist refresh preserves eligible choices and current focus without keeping old results',async()=>{
+ const watch=(id,symbol)=>({id,name:'Synthetic '+id,product:'watchlist',result:{symbols:[symbol]}});
+ let items=[watch('a','AAA'),watch('b','BBB'),watch('c','CCC')], pendingList, delay=false;
+ const h=await load({user:true,tier:'starter',query:'?tool=watchlist',handler:d=>{
+  if(d.action!=='list')return;
+  return delay?new Promise(resolve=>{pendingList=resolve;}):{items,limit:25};
+ }});
+ try{
+  const doc=h.document,panel=()=>doc.querySelector('.saved-watchlist-compare'),fields=()=>panel().querySelectorAll(':scope > label > select');
+  const choose=(field,id)=>{field.value=id;field.dispatchEvent(new doc.defaultView.Event('change'));};
+  const refresh=async (next, whilePending)=>{
+   delay=true;pendingList=null;
+   const request=doc.getElementById('loadSaved').onclick();
+   await new Promise(resolve=>setImmediate(resolve));
+   assert.equal(typeof pendingList,'function');
+   whilePending?.();
+   items=next;pendingList({items,limit:25});
+   await request;delay=false;
+  };
+  panel().open=true;
+  choose(fields()[0],'a');choose(fields()[1],'b');
+  await refresh([watch('b','REPLACED'),watch('a','AAA'),watch('c','NEW')],()=>{
+   choose(fields()[1],'c');
+   fields()[1].focus();
+  });
+  assert.equal(panel().open,true);
+  assert.deepEqual([...fields()].map(e=>e.value),['a','c']);
+  assert.equal(doc.activeElement,fields()[1]);
+  assert.match(panel().querySelector('.saved-watchlist-results').textContent,/AAA.*NEW/);
+  assert.doesNotMatch(panel().querySelector('.saved-watchlist-results').textContent,/BBB|CCC|REPLACED/);
+  const search=doc.getElementById('savedSearch');
+  await refresh([items[0],items[1],{...items[2],locked:true}],()=>{
+   panel().open=false;search.focus();
+  });
+  assert.equal(panel().open,false);
+  assert.equal(doc.activeElement,search);
+  assert.deepEqual([...fields()].map(e=>e.value),['a','']);
+  assert.equal(panel().querySelectorAll('.saved-watchlist-results li').length,0);
+  await h.changeUser({uid:'another-synthetic-account'});
+  assert.equal(panel().open,false);
+  assert.deepEqual([...fields()].map(e=>e.value),['','']);
+  assert.deepEqual(h.calls.map(d=>d.action),Array(4).fill(['status','list']).flat());
+ }finally{h.close();}
+});

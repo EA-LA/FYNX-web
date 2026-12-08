@@ -547,6 +547,7 @@ async function refresh(revision){
  if(revision!==membershipRevision)return false;
  if(!next.plans?.[next.tier]?.products?.includes('simulation'))simulationBaseline=null;
  if(!next.plans?.[next.tier]?.products?.includes('review'))$('savedItems').querySelector('[data-saved-review-summary]')?.remove();
+ if(!next.plans?.[next.tier]?.products?.includes('watchlist'))$('savedItems').querySelector('[data-saved-watchlist-compare]')?.remove();
  const stillEntitled=next.plans?.[next.tier]?.products?.includes(selected);
  if(!stillEntitled&&hasCurrentResult){
   clearExportUrl();hasCurrentResult=false;
@@ -659,9 +660,12 @@ function combinedWatchlistCopy(first,second,allowed){
  area.append(count,groupLabel,copy,notice,label);
  return area;
 }
-function compareSavedWatchlists(items,labels,isCurrent){
- const allowed=()=>isCurrent()&&state.plans[state.tier]?.products?.includes('watchlist');
- if(!allowed())return null;
+function watchlistComparisonControls(panel){
+ return [panel?.querySelector('summary'),...(panel?.querySelectorAll('[data-compare-watchlist-select]')||[])];
+}
+function compareSavedWatchlists(items,labels,{isCurrent,accountCurrent,open,selections}){
+ const allowed=()=>accountCurrent()&&state.plans[state.tier]?.products?.includes('watchlist');
+ if(!allowed()||!isCurrent())return null;
  const records=new Map();
  for(const [index,item] of items.entries()){
   if(item.product!=='watchlist'||item.locked===true||typeof item.id!=='string'||!item.id||records.has(item.id))continue;
@@ -671,11 +675,15 @@ function compareSavedWatchlists(items,labels,isCurrent){
  }
  if(records.size<2)return null;
  const panel=node('details',null,'saved-watchlist-compare');
+ panel.setAttribute('data-saved-watchlist-compare','');
+ panel.open=open;
  panel.append(node('summary','Compare saved watchlists'),node('p','See which symbols are shared or unique. This uses the saved lists already loaded here, not live prices.'));
- const controls=['First saved watchlist','Second saved watchlist'].map(label=>{
+ const controls=['First saved watchlist','Second saved watchlist'].map((label,i)=>{
   const field=node('label',label,'saved-tool-filter'),select=node('select');
+  select.setAttribute('data-compare-watchlist-select','');
   const placeholder=node('option','Choose a watchlist');placeholder.value='';select.append(placeholder);
   for(const [id,record] of records){const option=node('option',record.label);option.value=id;select.append(option);}
+  if(records.has(selections[i]))select.value=selections[i];
   field.append(select);panel.append(field);return select;
  });
  const status=node('p','Choose two different watchlists.');
@@ -685,6 +693,7 @@ function compareSavedWatchlists(items,labels,isCurrent){
  const update=()=>{
   results.replaceChildren();
   if(!allowed()){panel.remove();return;}
+  if(!isCurrent()){status.textContent='Refreshing saved watchlists. Available choices will be kept.';return;}
   const [a,b]=controls.map(control=>records.get(control.value));
   if(!a||!b||a===b){status.textContent='Choose two different watchlists.';return;}
   const first=new Set(a.symbols),second=new Set(b.symbols);
@@ -700,10 +709,11 @@ function compareSavedWatchlists(items,labels,isCurrent){
    else{const list=node('ul');list.append(...symbols.map(symbol=>node('li',symbol)));group.append(list);}
    results.append(group);
   }
-  results.append(combinedWatchlistCopy(a.symbols,b.symbols,allowed));
+  results.append(combinedWatchlistCopy(a.symbols,b.symbols,()=>allowed()&&isCurrent()));
   status.textContent=groups.map(([label,symbols])=>label+': '+symbols.length).join('. ')+'.';
  };
  for(const control of controls)control.addEventListener('change',update);
+ update();
  return panel;
 }
 function savedReviewSummary(items){
@@ -757,9 +767,19 @@ async function loadSaved(revision=membershipRevision){
  const previousReview=$('savedItems').querySelector('[data-saved-review-summary]');
  const wasReviewOpen=previousReview?.open===true;
  const reviewHadFocus=!!previousReview&&document.activeElement===previousReview.querySelector('summary');
+ const previousComparison=$('savedItems').querySelector('[data-saved-watchlist-compare]');
+ const previousControls=watchlistComparisonControls(previousComparison);
+ const comparisonFocus=previousControls.indexOf(document.activeElement);
  $('savedSearchControls').hidden=false;$('savedItems').replaceChildren(node('p',`${d.items.length} / ${d.limit} saved`));const actionContexts=savedActionContexts(d.items);
- const comparison=compareSavedWatchlists(d.items,actionContexts,()=>current()&&accountIsCurrent(uid,epoch));
- if(comparison)$('savedItems').append(comparison);
+ const comparison=compareSavedWatchlists(d.items,actionContexts,{
+  isCurrent:current,accountCurrent:()=>accountIsCurrent(uid,epoch),open:previousComparison?.open===true,
+  selections:previousControls.slice(1).map(control=>control.value)
+ });
+ if(comparison){
+  $('savedItems').append(comparison);
+  if(comparisonFocus===0||(comparison.open&&comparisonFocus>0))
+   watchlistComparisonControls(comparison)[comparisonFocus]?.focus({preventScroll:true});
+ }
  if(accountIsCurrent(uid,epoch)&&state.plans[state.tier]?.products?.includes('review')){
   const summary=savedReviewSummary(d.items);
   if(summary){
