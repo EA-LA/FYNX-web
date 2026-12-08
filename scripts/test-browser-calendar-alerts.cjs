@@ -223,3 +223,33 @@ console.log('Calendar alerts: UTF-8 byte folding, continuation space, scalar-saf
   }
 }
 console.log('Calendar alerts: future reminder ordering independent of event order passed.');
+
+// Bulk export includes only future, usable browser events, preserves their UTC instants and lead times,
+// and uses the same calendar identities as the existing single-alert action.
+const batchNow = '2026-12-08T12:00:00Z';
+const timely = [{...malicious, id:'later', name:'Later; release', eventAt:Date.parse('2026-12-09T17:30:00Z'), reminderOffset:30},
+  {...malicious, id:'first', name:'First, release', eventAt:Date.parse('2026-12-09T15:30:00Z'), reminderOffset:10}];
+const batchFixture = [...timely,
+  {...timely[1], name:'Duplicate record'},
+  {...timely[0], id:'old', name:'Past release', eventAt:Date.parse(batchNow)},
+  {...timely[0], id:'invalid', name:'Invalid instant', eventAt:'2026-12-09T12:00:00Z'},
+  {...timely[0], id:'sample-1', name:'US CPI'}];
+const batch = mount(batchFixture,batchNow);
+assert.equal(batch.get('exportUpcomingBtn').disabled,false);
+const savedBeforeBatch = batch.saved.fynx_calendar_alerts;
+batch.listeners['exportUpcomingBtn:click']();
+assert.equal(batch.saved.fynx_calendar_alerts,savedBeforeBatch,'export never changes alerts');
+const bulkIcs = batch.exported[0];
+assert.equal((bulkIcs.match(/BEGIN:VCALENDAR/g)||[]).length,1);
+assert.equal((bulkIcs.match(/BEGIN:VEVENT/g)||[]).length,2);
+assert.match(bulkIcs,/UID:first@fynxfinanceworld\.com[\s\S]*DTSTART:20261209T153000Z[\s\S]*TRIGGER:-PT10M[\s\S]*UID:later@fynxfinanceworld\.com[\s\S]*DTSTART:20261209T173000Z[\s\S]*TRIGGER:-PT30M/);
+assert.ok(bulkIcs.includes('SUMMARY:First\\, release'));
+assert.ok(bulkIcs.includes('SUMMARY:Later\\; release'));
+assert.doesNotMatch(bulkIcs,/Duplicate record|Past release|Invalid instant|US CPI/);
+assert.match(batch.get('exportUpcomingStatus').textContent,/2 upcoming events/);
+vm.runInNewContext("downloadCalendarFile('first')",batch.context);
+assert.match(batch.exported[1],/UID:first@fynxfinanceworld\.com[\s\S]*TRIGGER:-PT10M/);
+const emptyBulk = mount([batchFixture[3],batchFixture[4]],batchNow);
+assert.equal(emptyBulk.get('exportUpcomingBtn').disabled,true);
+emptyBulk.listeners['exportUpcomingBtn:click']();
+assert.deepEqual(emptyBulk.exported,[]);
