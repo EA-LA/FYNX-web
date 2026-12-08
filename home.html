@@ -1012,6 +1012,13 @@
       #fynx-home-content .nr-section-head { align-items: center; }
       #fynx-home-content .nr-section-head > a { display: inline-flex; align-items: center; min-height: 44px; }
     }
+    /* Keep newsroom status and refresh readable and usable in narrow dashboard columns. */
+    #fynx-home-content .nr-feed-status p { font-size: .8125rem; line-height: 1.5; overflow-wrap: anywhere; }
+    #fynx-home-content .nr-feed-status button {
+      box-sizing: border-box; min-height: 44px; max-width: 100%;
+      font-size: .875rem; line-height: 1.4; white-space: normal; overflow-wrap: anywhere;
+    }
+    #fynx-home-content .nr-feed-status button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     /* Keep the public resource search usable at narrow widths and enlarged text. */
     #fynx-home-content .nr-daily-bar > div { min-width: 0; overflow-wrap: anywhere; }
     #fynx-home-content .nr-search { min-width: 0; flex-wrap: wrap; }
