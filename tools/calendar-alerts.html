@@ -742,20 +742,35 @@
       const link = document.createElement("a");
       link.href = url;
       link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      try {
+        document.body.appendChild(link);
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }
     }
     function downloadCalendarFile(id){
       const alert = getAlerts().find(a => a.id === id);
       if(!alert) return;
       const start = eventDateFor(alert);
-      if (!Number.isFinite(new Date(start.getTime() + 30 * 60000).getTime())) return;
+      if (!Number.isFinite(new Date(start.getTime() + 30 * 60000).getTime())) {
+        setStatus("bad", "Calendar file unavailable", "The saved event time is unavailable. Check the event time before creating a new alert.");
+        return;
+      }
+      // A row can remain visible after its event time passes. Recheck at activation.
+      if (start.getTime() <= Date.now()) {
+        setStatus("warn", "Event already passed", "Only upcoming events can be added to your calendar.");
+        return;
+      }
       const offset = Math.max(0, parseInt(alert.reminderOffset, 10) || 0);
       const filename = `${(String(alert.name).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event").slice(0, 40)}-${alert.date}.ics`;
-      downloadEventCalendar([{alert, start}], filename);
-      setStatus("good", "Calendar file ready", `Open the downloaded file to add ${alert.name} to your calendar with a reminder ${offset} min before. It works even when this page is closed.`);
+      try {
+        downloadEventCalendar([{alert, start}], filename);
+        setStatus("good", "Calendar file ready", `Open the downloaded file to add ${alert.name} to your calendar with a reminder ${offset} min before. It works even when this page is closed.`);
+      } catch {
+        setStatus("bad", "Calendar file unavailable", "This browser could not prepare the calendar file. Try again or use another browser.");
+      }
     }
     function upcomingCalendarEvents(alerts, now = Date.now()){
       const ids = new Set();

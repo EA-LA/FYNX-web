@@ -7,7 +7,7 @@ const html = fs.readFileSync('tools/calendar-alerts.html', 'utf8');
 const match = html.match(/<script>\s*(const THEME_KEY = "fynx_theme";[\s\S]*?)<\/script>/);
 assert.ok(match, 'Calendar browser-alert source is present');
 const source = match[1];
-function mount(alerts, nowISO, Notification) {
+function mount(alerts, nowISO, Notification, download = {}) {
   const nodes = new Map(), listeners = {};
   const exported = [];
   const saved = { fynx_calendar_alerts: JSON.stringify(alerts) };
@@ -26,10 +26,10 @@ function mount(alerts, nowISO, Notification) {
   }
   const context = {
     document: { body: { classList: classes, appendChild() {} }, getElementById: get,
-      createElement() { return { click() {}, remove() {} }; } },
+      createElement() { return { click() { if (download.failClick) throw new Error('Download blocked'); }, remove() { download.removed = (download.removed || 0) + 1; } }; } },
     Blob: class { constructor(parts) { exported.push(parts.join('')); } },
-    URL: { createObjectURL() { return 'blob:fixture'; }, revokeObjectURL() {} },
-    setTimeout() {},
+    URL: { createObjectURL() { if (download.failURL) throw new Error('URL unavailable'); return 'blob:fixture'; }, revokeObjectURL() { download.revoked = (download.revoked || 0) + 1; } },
+    setTimeout(callback) { if (download.runCleanup) callback(); },
     window: { FynxPreferences: { getItem() { return null; }, setItem() {} }, addEventListener() {} },
     localStorage: {
       getItem(key) { return Object.hasOwn(saved, key) ? saved[key] : null; },
@@ -253,3 +253,39 @@ const emptyBulk = mount([batchFixture[3],batchFixture[4]],batchNow);
 assert.equal(emptyBulk.get('exportUpcomingBtn').disabled,true);
 emptyBulk.listeners['exportUpcomingBtn:click']();
 assert.deepEqual(emptyBulk.exported,[]);
+
+
+// Single and bulk downloads must report failures without leaking temporary
+// elements or URLs. A stale per-row button must not export an expired event.
+{
+  const now = '2026-12-10T13:14:00Z';
+  const row = { id:'export-test', name:'Synthetic release', date:'2026-12-10', time:'06:30', eventAt:Date.parse('2026-12-10T13:30:00Z'), impact:'high', category:'employment', reminderOffset:15, notified:false };
+  const expired = mount([{...row, eventAt:Date.parse(now)}], now);
+  vm.runInNewContext("downloadCalendarFile('export-test')", expired.context);
+  assert.equal(expired.exported.length, 0);
+  assert.equal(expired.get('statusTitle').textContent, 'Event already passed');
+  for (const fail of ['failClick', 'failURL']) {
+    const download = { [fail]:true, runCleanup:true };
+    const fixture = mount([row], now, undefined, download);
+    const stored = fixture.saved.fynx_calendar_alerts;
+    vm.runInNewContext("downloadCalendarFile('export-test')", fixture.context);
+    assert.equal(fixture.get('statusTitle').textContent, 'Calendar file unavailable');
+    assert.match(fixture.get('statusDesc').textContent, /could not prepare/);
+    fixture.listeners['exportUpcomingBtn:click']();
+    assert.match(fixture.get('exportUpcomingStatus').textContent, /could not prepare/);
+    assert.equal(download.removed || 0, fail === 'failClick' ? 2 : 0);
+    assert.equal(download.revoked || 0, fail === 'failClick' ? 2 : 0);
+    assert.equal(fixture.saved.fynx_calendar_alerts, stored);
+    download[fail] = false;
+    vm.runInNewContext("downloadCalendarFile('export-test')", fixture.context);
+    assert.equal(fixture.get('statusTitle').textContent, 'Calendar file ready');
+    assert.equal(download.removed || 0, fail === 'failClick' ? 3 : 1);
+    assert.equal(download.revoked || 0, fail === 'failClick' ? 3 : 1);
+    assert.equal(fixture.saved.fynx_calendar_alerts, stored);
+  }
+  const invalid = mount([{...row, eventAt:'invalid'}], now);
+  vm.runInNewContext("downloadCalendarFile('export-test')", invalid.context);
+  assert.equal(invalid.exported.length, 0);
+  assert.match(invalid.get('statusDesc').textContent, /saved event time is unavailable/);
+}
+console.log('Calendar alerts: stale export guard, failure status, retry, and URL cleanup passed.');
