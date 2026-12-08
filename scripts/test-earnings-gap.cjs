@@ -198,3 +198,18 @@ test('lesson page carries the box, its TOC link and assets; config matches', () 
   const entry = cfg['/learn/lessons/stocks/earnings-trading-gap-fade-or-continuation.html'];
   assert.ok(entry && html.includes(entry.html) && html.includes(entry.head));
 });
+
+
+test('reject embedded whitespace instead of silently changing prices or share counts', () => {
+  for (const text of ['1 08', '10\t0', '1\n03', '1, 234.50', '1. 25', '$1 00', '1\u00a0234']) {
+    assert.ok(Number.isNaN(E.parseNumber(text)), text);
+    assert.ok(Number.isNaN(E.parseOptional(text)), text);
+  }
+  for (const [text, expected] of [[' $ 108 ', 108], ['$108', 108], [' 108 ', 108], ['1,234.50', 1234.5], ['.25', 0.25]]) {
+    assert.equal(E.parseNumber(text), expected);
+  }
+  assert.equal(E.parseOptional('  '), null);
+  assert.match(E.validate({ ...base, open: E.parseNumber('1 08') }), /opening price/);
+  assert.match(E.validate({ ...base, shares: E.parseNumber('1 00') }), /whole number/);
+  assert.match(E.validate({ ...base, stop: E.parseOptional('9 9'), entry: 100 }), /entry and stop/);
+});
