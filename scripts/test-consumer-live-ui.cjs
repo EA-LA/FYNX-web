@@ -2429,3 +2429,40 @@ test('paid review summary needs two complete entries and disappears on access lo
   }finally{h.close();}
  }
 });
+
+test('same-account review refresh preserves the current disclosure state and its focus only',async()=>{
+ const initial=[savedReview('a',12),savedReview('b',11)];
+ const updated=[initial[0],savedReview('c',13,['risk'])];
+ let release,listCalls=0;
+ const h=await load({user:true,tier:'starter',handler:d=>{
+  if(d.action!=='list')return;
+  if(++listCalls===1)return {items:initial,limit:25};
+  return new Promise(resolve=>{release=resolve;});
+ }});
+ try{
+  const doc=h.document, panel=()=>doc.querySelector('[data-saved-review-summary]');
+  const refresh=async (items,change)=>{
+   release=null;
+   const pending=doc.getElementById('loadSaved').onclick();
+   await new Promise(resolve=>setImmediate(resolve));
+   assert.equal(typeof release,'function');
+   change();
+   release({items,limit:25});
+   await pending;
+  };
+  panel().open=true;
+  await refresh(updated,()=>panel().querySelector('summary').focus());
+  assert.equal(panel().open,true);
+  assert.equal(doc.activeElement,panel().querySelector('summary'));
+  assert.match(panel().textContent,/Risk budget checked: unchecked in 1 of 2/);
+  const search=doc.getElementById('savedSearch');
+  await refresh(updated,()=>{panel().open=false;search.focus();});
+  assert.equal(panel().open,false,'honor closing the disclosure while the refresh is pending');
+  assert.equal(doc.activeElement,search,'do not pull focus away from search');
+  await refresh(updated.slice(0,1),()=>{panel().open=true;panel().querySelector('summary').focus();});
+  assert.equal(panel(),null,'do not leave the previous summary visible');
+  await refresh(updated,()=>{});
+  assert.equal(panel().open,false,'a newly available summary starts closed');
+  assert.deepEqual(h.calls.map(c=>c.action),Array(5).fill(['status','list']).flat());
+ }finally{h.close();}
+});

@@ -732,12 +732,20 @@ async function loadSaved(revision=membershipRevision){
  }
  if(epoch!==authEpoch)throw Error('Account changed. Please retry.');
  if(!current())return false;
+ // Capture only the live, same-account disclosure state immediately before replacement.
+ const previousReview=$('savedItems').querySelector('[data-saved-review-summary]');
+ const wasReviewOpen=previousReview?.open===true;
+ const reviewHadFocus=!!previousReview&&document.activeElement===previousReview.querySelector('summary');
  $('savedSearchControls').hidden=false;$('savedItems').replaceChildren(node('p',`${d.items.length} / ${d.limit} saved`));const actionContexts=savedActionContexts(d.items);
  const comparison=compareSavedWatchlists(d.items,actionContexts,()=>current()&&accountIsCurrent(uid,epoch));
  if(comparison)$('savedItems').append(comparison);
  if(accountIsCurrent(uid,epoch)&&state.plans[state.tier]?.products?.includes('review')){
   const summary=savedReviewSummary(d.items);
-  if(summary)$('savedItems').append(summary);
+  if(summary){
+   summary.open=wasReviewOpen;
+   $('savedItems').append(summary);
+   if(reviewHadFocus)summary.querySelector('summary').focus({preventScroll:true});
+  }
  }
  const rows=[],symbolsByRow=new WeakMap();
  for(const [index,item] of d.items.entries()){const el=node('article');el.dataset.product=String(item.product||'');el.dataset.search=(String(item.name||'')+' '+(catalog[item.product]?.[0]||item.product||'')).toLocaleLowerCase();el.append(node('strong',item.name),node('p',catalog[item.product]?.[0]||item.product));
