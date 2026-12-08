@@ -41,7 +41,7 @@ test('quick taps during index lookup toggle a resource only once and restore but
   assert.equal(two.disabled, true);
   assert.equal(one.getAttribute('aria-busy'), 'true');
   two.click();
-  requests[0].resolve({ ok: true, json: async () => [{ url: resource }] });
+  requests[0].resolve({ ok: true, json: async () => [{ url: resource, title: 'Position size' }] });
   await flush();
   assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [cleanResource]);
   assert.equal(one.disabled, false);
@@ -65,7 +65,7 @@ test('failed index request unlocks buttons and allows a successful retry', async
   assert.match(dom.window.document.querySelector('.discovery-toast').textContent, /cannot be saved/i);
   one.click();
   assert.equal(requests.length, 2, 'failed index fetch must not be cached forever');
-  requests[1].resolve({ ok: true, json: async () => [{ url: resource }] });
+  requests[1].resolve({ ok: true, json: async () => [{ url: resource, title: 'Position size' }] });
   await flush();
   assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [cleanResource]);
   dom.window.close();
@@ -78,7 +78,7 @@ test('distinct resources remain independently actionable during a pending save',
   assert.equal(two.disabled, false);
   two.click();
   assert.equal(requests.length, 1, 'same index request should be shared');
-  requests[0].resolve({ ok: true, json: async () => [{ url: resource }, { url: secondResource }] });
+  requests[0].resolve({ ok: true, json: async () => [{ url: resource, title: 'Position size' }, { url: secondResource, title: 'Debt payoff' }] });
   await flush();
   assert.deepEqual(new Set(JSON.parse(dom.window.localStorage.getItem(key))), new Set([cleanResource, cleanSecondResource]));
   assert.equal(one.disabled, false);
@@ -110,7 +110,7 @@ test('a stalled resource index times out, unlocks Save, and supports a new reque
   assert.match(dom.window.document.querySelector('.discovery-toast').textContent, /cannot be saved/i);
   one.click();
   assert.equal(requests.length, 2, 'timed-out index request must be retryable');
-  requests[1].resolve({ ok: true, json: async () => [{ url: resource }] });
+  requests[1].resolve({ ok: true, json: async () => [{ url: resource, title: 'Position size' }] });
   await flush();
   assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [cleanResource]);
   assert.equal(one.disabled, false);
@@ -126,7 +126,7 @@ test('HTTP 200 with an empty index remains retryable instead of caching a false 
   assert.match(dom.window.document.querySelector('.discovery-toast').textContent, /cannot be saved/i);
   one.click();
   assert.equal(requests.length, 2, 'empty index should be fetched again after recovery');
-  requests[1].resolve({ ok: true, json: async () => [{ url: resource }] });
+  requests[1].resolve({ ok: true, json: async () => [{ url: resource, title: 'Position size' }] });
   await flush();
   assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [cleanResource]);
   dom.window.close();
@@ -135,14 +135,14 @@ test('HTTP 200 with an empty index remains retryable instead of caching a false 
 test('malformed index rows fail safely without freezing Save and can recover', async () => {
   const { dom, requests, one } = setup();
   one.click();
-  requests[0].resolve({ ok: true, json: async () => [{ url: resource }, null] });
+  requests[0].resolve({ ok: true, json: async () => [{ url: resource, title: 'Position size' }, null] });
   await flush();
   assert.equal(one.disabled, false);
   assert.equal(one.hasAttribute('aria-busy'), false);
   assert.equal(dom.window.localStorage.getItem(key), null);
   one.click();
   assert.equal(requests.length, 2, 'malformed index should be retryable');
-  requests[1].resolve({ ok: true, json: async () => [{ url: resource }] });
+  requests[1].resolve({ ok: true, json: async () => [{ url: resource, title: 'Position size' }] });
   await flush();
   assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [cleanResource]);
   dom.window.close();
@@ -151,13 +151,13 @@ test('malformed index rows fail safely without freezing Save and can recover', a
 test('index entries with unsafe off-site paths fail closed and can recover', async () => {
   const { dom, requests, one } = setup();
   one.click();
-  requests[0].resolve({ ok: true, json: async () => [{ url: 'https://example.com/' }] });
+  requests[0].resolve({ ok: true, json: async () => [{ url: 'https://example.com/', title: 'External fixture' }] });
   await flush();
   assert.equal(one.disabled, false);
   assert.equal(dom.window.localStorage.getItem(key), null);
   one.click();
   assert.equal(requests.length, 2);
-  requests[1].resolve({ ok: true, json: async () => [{ url: resource }] });
+  requests[1].resolve({ ok: true, json: async () => [{ url: resource, title: 'Position size' }] });
   await flush();
   assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), [cleanResource]);
   dom.window.close();
@@ -297,7 +297,7 @@ test('cross-tab local storage clear resets saved controls', async () => {
   const {dom, requests, one, two} = setup();
   try {
     one.click();
-    requests[0].resolve({ok: true, json: async () => [{url: resource}]});
+    requests[0].resolve({ok: true, json: async () => [{ url: resource, title: 'Position size' }]});
     await flush();
     assert.equal(one.getAttribute('aria-pressed'), 'true');
     dom.window.localStorage.clear();
@@ -347,7 +347,7 @@ test('saved resources can be removed without fetching the current publisher inde
     assert.match(dom.window.document.querySelector('.discovery-toast').textContent, /Removed from saved/);
     one.click();
     assert.equal(requests.length, 1, 'new saves must still verify index membership');
-    requests[0].resolve({ok:true,json:async()=>[{url:secondResource}]});
+    requests[0].resolve({ok:true,json:async()=>[{ url: secondResource, title: 'Debt payoff' }]});
     await flush();
     assert.equal(one.getAttribute('aria-pressed'), 'false');
     assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)), []);
@@ -390,7 +390,7 @@ test('Explore keeps a focused Save control during a single pending request and a
     assert.equal(button.disabled, false);
     assert.equal(button.getAttribute('aria-disabled'),'true');
     assert.equal(doc.activeElement,button);
-    requests[0].resolve({ok:true,json:async()=>[{url:resource}]});
+    requests[0].resolve({ok:true,json:async()=>[{ url: resource, title: 'Position size' }]});
     await flush();
     assert.equal(button.hasAttribute('aria-disabled'),false);
     assert.equal(button.getAttribute('aria-pressed'),'true');
@@ -411,7 +411,7 @@ test('Explore leaves focus where the reader moved and re-enables a failed Save',
     assert.match(doc.querySelector('.discovery-toast').textContent,/cannot be saved/i);
     button.click();
     assert.equal(requests.length,2);
-    requests[1].resolve({ok:true,json:async()=>[{url:resource}]});
+    requests[1].resolve({ok:true,json:async()=>[{ url: resource, title: 'Position size' }]});
     await flush();
     assert.equal(doc.activeElement,input);
     assert.equal(button.getAttribute('aria-pressed'),'true');
@@ -422,7 +422,7 @@ test('Explore sends focus to Search when removal hides the last focused saved ca
   const {dom,doc,input,button,requests} = setupExplore();
   try {
     button.click();
-    requests[0].resolve({ok:true,json:async()=>[{url:resource}]});
+    requests[0].resolve({ok:true,json:async()=>[{ url: resource, title: 'Position size' }]});
     await flush();
     doc.querySelector('[data-filter="Saved"]').click();
     button.focus(); button.click();
