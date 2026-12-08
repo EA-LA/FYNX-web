@@ -132,7 +132,7 @@
     const m = r.move;
     let why;
     if (m.key === 'none') why = 'Neither yield moved by a basis point or more, so there is no curve move to name.';
-    else if (m.key === 'parallel') why = `Both yields moved by about the same amount, so the slope barely changed (under ${PARALLEL_BP} bp): a ${m.label.toLowerCase()}. Long-duration holdings still move more in price, because the same yield change is multiplied by a larger duration.`;
+    else if (m.key === 'parallel') why = `The slope changed by less than ${PARALLEL_BP} bp: a ${m.label.toLowerCase()}. Compare each holding's modified duration and its own yield change; a larger duration increases price sensitivity for the same yield move.`;
     else if (m.twist) why = `The two ends moved in opposite directions, so this is a ${m.label.toLowerCase()} rather than a bull or bear move.`;
     else {
       const leg = m.leadShort ? 'two-year' : 'ten-year';
@@ -142,8 +142,8 @@
     }
     out.push(legs + ' ' + why);
     if (r.inverted) out.push(`The curve inverted: the two-year now yields more than the ten-year. Inversions have often come before slowdowns, but the lag has varied widely and they do not give timing on their own.`);
-    else if (r.disinverted) out.push(`The curve is no longer inverted. A curve can dis-invert because the two-year fell (often rate-cut expectations) or because the ten-year rose; ${r.d2 < 0 && Math.abs(r.d2) >= Math.abs(r.d10) ? 'here the two-year falling did most of it' : 'here the ten-year rising did most of it'}.`);
-    else out.push(r.shapeBefore === r.shapeAfter ? `The curve is still ${r.shapeAfter} (flat here means a 2s10s spread of 0 to 10 bp).` : `The curve went from ${r.shapeBefore} to ${r.shapeAfter} (flat here means a 2s10s spread of 0 to 10 bp).`);
+    else if (r.disinverted) out.push(`The curve is no longer inverted. A curve can dis-invert because the two-year fell (often rate-cut expectations) or because the ten-year rose; ${-r.d2 === r.d10 ? 'here both contributed equally' : -r.d2 > r.d10 ? 'here the two-year falling did most of it' : 'here the ten-year rising did most of it'}.`);
+    else out.push(r.shapeBefore === r.shapeAfter ? `The curve is still ${r.shapeAfter} (flat here means a 2s10s spread of 0 to less than 10 bp).` : `The curve went from ${r.shapeBefore} to ${r.shapeAfter} (flat here means a 2s10s spread of 0 to less than 10 bp).`);
     if (r.flyChange != null) {
       const mid = Math.abs(r.flyChange) < 2 ? 'The five-year moved in line with the ends, so the two-point spread tells most of the story.' :
         `The five-year moved ${signedBp(r.d5)}, so the middle ${r.flyChange > 0 ? 'cheapened (rose relative to the ends)' : 'richened (fell relative to the ends)'} by ${signedBp(r.flyChange).replace(/^[+−]/, '')}: a change the 2s10s spread alone does not show.`;
