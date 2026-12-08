@@ -16,9 +16,17 @@ async function processEvent(event,s){
  const eventRef=ref.collection('billingEvents').doc(event.id);
  if((await eventRef.get()).exists)return 'duplicate';
  const state=await entitlement(uid,s);
- await ref.set({billingObservedAt:Date.now(),billingTier:state.tier,billingSubscription:state.subscription||null},{merge:true});
- await eventRef.set({type:event.type,stripeCreated:event.created,processedAt:Date.now()});
- return 'processed';
+ // Commit the observation and event marker together. Concurrent deliveries can
+ // both reach Stripe, but only one may write; recheck the customer binding too.
+ return ref.firestore.runTransaction(async tx=>{
+  const current=(await tx.get(ref)).data();
+  if(current?.customer!==customerId)return 'ignored';
+  if((await tx.get(eventRef)).exists)return 'duplicate';
+  const now=Date.now();
+  tx.set(ref,{billingObservedAt:now,billingTier:state.tier,billingSubscription:state.subscription||null},{merge:true});
+  tx.set(eventRef,{type:event.type,stripeCreated:event.created,processedAt:now});
+  return 'processed';
+ });
 }
 async function webhook(req,res){
  if(req.method!=='POST')return res.status(405).send('Method not allowed');

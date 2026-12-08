@@ -3,9 +3,21 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 function setup(options={}){
  const entries=new Map(),writes=[];let reconciles=0;
  const profile={customer:'cus_owner',...options.profile};
- const root=()=>({get:async()=>({data:()=>profile}),set:async value=>writes.push(value),collection:()=>({doc:id=>({get:async()=>({exists:entries.has(id)}),set:async value=>entries.set(id,value)})})});
+ let queue=Promise.resolve();
+ const firestore={runTransaction(fn){
+  const work=queue.then(async()=>{
+   const pending=[];
+   const result=await fn({get:ref=>ref.get(),set:(ref,value)=>pending.push(()=>ref.set(value))});
+   if(options.commitFail)throw Error('Firestore commit failed');
+   for(const write of pending)await write();
+   return result;
+  });
+  queue=work.catch(()=>{});
+  return work;
+ }};
+ const root=()=>({firestore,get:async()=>({data:()=>profile}),set:async value=>writes.push(value),collection:()=>({doc:id=>({get:async()=>({exists:entries.has(id)}),set:async value=>entries.set(id,value)})})});
  const s={customers:{retrieve:async()=>({id:'cus_owner',livemode:true,metadata:{product:'fynx_consumer_live',fynx_uid:'owner'},...options.customer})},webhooks:Stripe.webhooks};
- const modules={'firebase-functions/v1':{runWith:()=>({https:{onRequest:f=>f}})},'firebase-functions/logger':{info(){},error(){}},'./consumer-live-workspace.cjs':{stripe:()=>s,root,entitlement:async()=>{reconciles++;if(options.fail)throw Error('Stripe down');return {tier:options.tier||null};}}};
+ const modules={'firebase-functions/v1':{runWith:()=>({https:{onRequest:f=>f}})},'firebase-functions/logger':{info(){},error(){}},'./consumer-live-workspace.cjs':{stripe:()=>s,root,entitlement:async()=>{reconciles++;if(options.fail)throw Error('Stripe down');options.onReconcile?.(profile);return {tier:options.tier||null};}}};
  const module={exports:{}};vm.runInNewContext(fs.readFileSync(__dirname+'/consumer-live-events.cjs','utf8'),{module,exports:module.exports,require:n=>modules[n],Date,process:{env:{FYNX_CONSUMER_STRIPE_WEBHOOK_SECRET:'whsec_UNIT_TEST_ONLY'}}});
  return {...module.exports._test,s,writes,get reconciles(){return reconciles;}};
 }
@@ -35,4 +47,26 @@ test('unsupported events and missing customer bindings never reconcile billing',
  }
  assert.equal(h.reconciles,0);
  assert.equal(h.writes.length,0);
+});
+
+test('concurrent duplicate billing deliveries commit only one observation',async()=>{
+ const h=setup({tier:'plus'});
+ const results=await Promise.all([h.processEvent(event(),h.s),h.processEvent(event(),h.s)]);
+ assert.deepEqual(results.sort(),['duplicate','processed']);
+ assert.equal(h.writes.length,1);
+ assert.equal(h.writes[0].billingTier,'plus');
+});
+test('customer rebinding during Stripe reconciliation prevents a stale observation',async()=>{
+ const h=setup({tier:'pro',onReconcile:profile=>{profile.customer='cus_new';}});
+ assert.equal(await h.processEvent(event(),h.s),'ignored');
+ assert.equal(h.writes.length,0);
+});
+test('failed atomic commit leaves no observation or event marker and can be retried',async()=>{
+ const options={tier:'plus',commitFail:true},h=setup(options);
+ await assert.rejects(h.processEvent(event(),h.s),/Firestore commit failed/);
+ assert.equal(h.writes.length,0);
+ options.commitFail=false;
+ assert.equal(await h.processEvent(event(),h.s),'processed');
+ assert.equal(h.writes.length,1);
+ assert.equal(await h.processEvent(event(),h.s),'duplicate');
 });
