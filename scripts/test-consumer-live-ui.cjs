@@ -2372,3 +2372,97 @@ test('Professional simulation compares lower and upper ending balances without i
   assert.deepEqual(h.calls.slice(inputsBefore).map(call=>call.action),['run']);
  }finally{h.close();}
 });
+
+const reviewKeys=['plan','risk','event','execution','review'];
+const savedReview=(id,time,missing=[],extra={})=>({
+ id,name:'Sensitive '+id,product:'review',createdAt:time,input:{notes:'Private review '+id},
+ result:{completed:reviewKeys.filter(k=>!missing.includes(k)),missing,notes:'Private result '+id},...extra
+});
+
+test('paid saved-review patterns count only newest five usable unique reviews and retain ties',async()=>{
+ const items=[
+  savedReview('older',1,['review']),
+  savedReview('a',12,['event','risk']),
+  savedReview('b',11,['event','risk']),
+  savedReview('c',10,['execution']),
+  savedReview('d',9),savedReview('e',8),
+  savedReview('a',7,['review']),
+  savedReview('bad',19,[],{result:{completed:['plan','plan','risk'],missing:['event','execution']}}),
+  savedReview('undated',null,['review']),
+  savedReview('locked',20,['review'],{locked:true}),
+  savedReview('other',21,['review'],{product:'watchlist'}),
+  savedReview('no-id',22,['review'],{id:''})
+ ];
+ const h=await load({user:true,tier:'starter',handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const doc=h.document,panel=doc.querySelector('[data-saved-review-summary]');
+  assert.ok(panel);assert.equal(panel.open,false);
+  assert.match(panel.textContent,/newest 5 complete saved checklists/i);
+  const counts=[...panel.querySelectorAll('li')].map(li=>li.textContent);
+  assert.deepEqual(counts,[
+   'Entry plan defined: unchecked in 0 of 5','Risk budget checked: unchecked in 2 of 5',
+   'Scheduled events checked: unchecked in 2 of 5','Execution followed the plan: unchecked in 1 of 5',
+   'Outcome and lesson recorded: unchecked in 0 of 5'
+  ]);
+  assert.match(panel.textContent,/Most often unchecked: Risk budget checked; Scheduled events checked\./);
+  assert.match(panel.textContent,/self-assessment.*not a performance rating/i);
+  assert.doesNotMatch(panel.textContent,/Sensitive|Private review|Private result/);
+  panel.open=true;
+  assert.deepEqual(h.calls.map(c=>c.action),['status','list']);
+  await h.changeUser(null);
+  assert.equal(doc.querySelector('[data-saved-review-summary]'),null);
+ }finally{h.close();}
+});
+
+test('paid review summary needs two complete entries and disappears on access loss before list recovery',async()=>{
+ const items=[savedReview('a',12),savedReview('b',11)];
+ for(const [tier,count,expected] of [[null,2,false],['starter',1,false],['starter',2,true]]){
+  const h=await load({user:true,statusTier:n=>n===1?tier:null,
+   handler:d=>d.action==='list'?{items:items.slice(0,count),limit:25}:undefined});
+  try{
+   const doc=h.document,panel=()=>doc.querySelector('[data-saved-review-summary]');
+   assert.equal(!!panel(),expected);
+   if(expected)assert.match(panel().textContent,/No steps were unchecked/i);
+   await doc.getElementById('loadSaved').onclick();
+   assert.equal(panel(),null);
+   assert.equal(h.calls.filter(c=>c.action==='list').length,tier?1:0);
+  }finally{h.close();}
+ }
+});
+
+test('same-account review refresh preserves the current disclosure state and its focus only',async()=>{
+ const initial=[savedReview('a',12),savedReview('b',11)];
+ const updated=[initial[0],savedReview('c',13,['risk'])];
+ let release,listCalls=0;
+ const h=await load({user:true,tier:'starter',handler:d=>{
+  if(d.action!=='list')return;
+  if(++listCalls===1)return {items:initial,limit:25};
+  return new Promise(resolve=>{release=resolve;});
+ }});
+ try{
+  const doc=h.document, panel=()=>doc.querySelector('[data-saved-review-summary]');
+  const refresh=async (items,change)=>{
+   release=null;
+   const pending=doc.getElementById('loadSaved').onclick();
+   await new Promise(resolve=>setImmediate(resolve));
+   assert.equal(typeof release,'function');
+   change();
+   release({items,limit:25});
+   await pending;
+  };
+  panel().open=true;
+  await refresh(updated,()=>panel().querySelector('summary').focus());
+  assert.equal(panel().open,true);
+  assert.equal(doc.activeElement,panel().querySelector('summary'));
+  assert.match(panel().textContent,/Risk budget checked: unchecked in 1 of 2/);
+  const search=doc.getElementById('savedSearch');
+  await refresh(updated,()=>{panel().open=false;search.focus();});
+  assert.equal(panel().open,false,'honor closing the disclosure while the refresh is pending');
+  assert.equal(doc.activeElement,search,'do not pull focus away from search');
+  await refresh(updated.slice(0,1),()=>{panel().open=true;panel().querySelector('summary').focus();});
+  assert.equal(panel(),null,'do not leave the previous summary visible');
+  await refresh(updated,()=>{});
+  assert.equal(panel().open,false,'a newly available summary starts closed');
+  assert.deepEqual(h.calls.map(c=>c.action),Array(5).fill(['status','list']).flat());
+ }finally{h.close();}
+});
