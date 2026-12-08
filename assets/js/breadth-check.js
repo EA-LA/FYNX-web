@@ -28,9 +28,13 @@
   };
 
   function parseNumber(text) {
-    const s = String(text == null ? '' : text).trim().replace(/[$,%\s]/g, '').replace(/[−–]/g, '-');
-    if (!s) return NaN;
-    return /^[+-]?(\d+(\.\d+)?|\.\d+)$/.test(s) ? Number(s) : NaN;
+    const s = String(text == null ? '' : text).trim().replace(/[−–]/g, '-');
+    // Remove only a leading currency marker or a trailing percent marker.
+    // Commas must form complete thousands groups; never join separated digits.
+    const match = s.match(/^([+-]?)\s*(\$?)\s*((?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?|\.\d+)\s*(%?)$/);
+    if (!match || (match[2] && match[4])) return NaN;
+    const value = Number(match[1] + match[3].replace(/,/g, ''));
+    return Number.isFinite(value) ? value : NaN;
   }
 
   // "120, -40; 60" or one per line -> numbers, or null when any item is not a number.
