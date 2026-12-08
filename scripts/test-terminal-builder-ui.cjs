@@ -594,3 +594,60 @@ test('Builder separators support keyboard resize and persist local pane widths',
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+for (const width of [1365, 390]) {
+  test(`Builder no-op replacements keep a saved project and preview at ${width}px`, {timeout: 60000}, async () => {
+    const server = await startServer();
+    const browser = await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage'],
+      ...(process.env.FYNX_CHROMIUM_PATH ? {executablePath:process.env.FYNX_CHROMIUM_PATH} : {})});
+    try {
+      const phone = width === 390;
+      const page = await browser.newPage({viewport:{width,height:880},isMobile:phone,hasTouch:phone});
+      await mockFirebase(page);
+      await page.goto(`http://127.0.0.1:${server.address().port}/builder-ui.html`, {waitUntil:'domcontentloaded'});
+      await page.evaluate(() => { window.__fxbDeny = false; window.__fxbOpen(); });
+      await page.waitForFunction(() => document.querySelector('[data-fxb-status]')?.textContent === 'Private to your account');
+      await page.getByRole('textbox',{name:'Project name',exact:true}).fill('Replace fixture');
+      const save = page.locator('.fxb-tools').getByRole('button',{name:'Save',exact:true});
+      await save.click();
+      const label = page.locator('[data-fxb-save]'), status = page.locator('[data-fxb-console]');
+      await page.waitForFunction(() => /^Synced to your account · v1/.test(document.querySelector('[data-fxb-save]')?.textContent));
+      await page.locator('.fxb-tools').getByRole('button',{name:'Run',exact:true}).click();
+      await page.waitForFunction(() => /snapshot price|No prices are in this terminal snapshot/.test(document.querySelector('[data-fxb-console]')?.textContent || ''));
+      const initial = await page.evaluate(() => JSON.stringify(window.__fxbDocs));
+      const find = page.locator('[data-fxb-find]'), replacement = page.locator('[data-fxb-replace]');
+      const all = page.getByRole('button',{name:'All',exact:true});
+      const replace = page.getByRole('button',{name:'Replace',exact:true});
+      const source = () => page.locator('.CodeMirror').evaluate(el => el.CodeMirror.getValue());
+      const before = await source();
+      await page.evaluate(() => { window.__initialPreview = document.querySelector('[data-fxb-preview] iframe'); });
+      await find.fill('__no_such_fixture_match__');
+      await replacement.fill('changed');
+      await all.click();
+      assert.match(await status.textContent(), /No match/);
+      assert.equal(await label.textContent(), 'Synced to your account · v1', 'a search with no match is not a source edit');
+
+      await find.fill('render'); await replacement.fill('render');
+      await all.click();
+      assert.match(await status.textContent(), /already matches the replacement/);
+      assert.equal(await label.textContent(), 'Synced to your account · v1');
+      await find.press('Enter');
+      await replace.click();
+      assert.equal(await label.textContent(), 'Synced to your account · v1', 'identical single replacement also leaves it saved');
+      assert.equal(await source(), before);
+      await page.waitForTimeout(2000); // longer than the existing 1.8s autosave debounce
+      assert.equal(await page.evaluate(() => JSON.stringify(window.__fxbDocs)), initial);
+      assert.equal(await page.evaluate(() => !!window.__initialPreview &&
+        document.querySelector('[data-fxb-preview] iframe') === window.__initialPreview), true);
+
+      await find.fill('root');
+      await replacement.fill('fixtureRoot');
+      await all.click();
+      assert.match(await status.textContent(), /Replaced \d+ matches/);
+      assert.equal(await label.textContent(), 'Unsaved changes');
+      assert.match(await source(), /function render\(fixtureRoot,/);
+      await page.waitForFunction(() => /^Synced to your account · v2/.test(document.querySelector('[data-fxb-save]')?.textContent));
+      assert.notEqual(await page.evaluate(() => JSON.stringify(window.__fxbDocs)), initial);
+    } finally { await browser.close(); server.close(); }
+  });
+}
