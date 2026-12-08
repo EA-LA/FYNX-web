@@ -959,6 +959,7 @@
       let month = 0;
       let totalInterest = 0;
       let totalPaid = 0;
+      let finalPayment = null;
       let rows = "";
       const csvRows = [];
       let allRowsFinite = true;
@@ -978,6 +979,7 @@
         const principalPaid = payment - interest;
         balance = startingBalance + interest - payment;
         totalPaid += payment;
+        finalPayment = payment;
         const remaining = Math.max(0, balance);
         while (milestones.length < milestonePercents.length) {
           const percent = milestonePercents[milestones.length];
@@ -1024,6 +1026,10 @@
       firstInterestEl.textContent = formatCurrency(firstMonthInterest);
 
       summaryEl.textContent = `A ${formatCurrency(originalLoan)} debt at ${annualRate.toFixed(2)}% interest with monthly payments of ${formatCurrency(monthlyPaymentInput)} will be paid off in ${plural(month, "month")} (${yearsRounded} years). You will pay ${formatCurrency(totalInterest)} in interest and ${formatCurrency(totalPaid)} in total.`;
+
+      if (allRowsFinite && Number.isFinite(finalPayment)) {
+        summaryEl.textContent += ` Your estimated final scheduled payment is ${formatCurrency(finalPayment)} in month ${month}.`;
+      }
 
       const extraUsed = monthlyPaymentInput - basePayment;
       const baseCannotReduceBalance = basePayment <= firstMonthInterest;
