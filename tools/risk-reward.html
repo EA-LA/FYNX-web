@@ -325,8 +325,18 @@
     }
     .optional-tag{font-weight:700;color:var(--muted2);font-size:12px;text-transform:none;letter-spacing:0}
     #winRateHint{margin-top:6px;grid-column:1/-1}
-    .kv > div:first-child{min-width:0}
-    .kv .v{white-space:nowrap;flex-shrink:0}
+    .kv > div:first-child,.rrHighlight > div:first-child{
+      min-inline-size:0;
+      overflow-wrap:anywhere;
+    }
+    .kv .v,.rrBadge{
+      max-inline-size:100%;
+      min-inline-size:0;
+      margin-inline-start:auto;
+      flex-shrink:0;
+      overflow-wrap:anywhere;
+      text-align:end;
+    }
     /* Results */
     .resultsBox{
       display:flex;
@@ -336,6 +346,7 @@
     }
     .kv{
       display:flex;
+      flex-wrap:wrap;
       justify-content:space-between;
       align-items:flex-end;
       gap:12px;
@@ -368,6 +379,7 @@
     }
     .rrHighlight{
       display:flex;
+      flex-wrap:wrap;
       justify-content:space-between;
       align-items:center;
       gap:12px;
