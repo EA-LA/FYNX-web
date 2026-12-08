@@ -84,3 +84,12 @@
     background:var(--bg);border-inline-end:1px solid var(--line);
   }
 }
+
+/* At larger text sizes, fit the sticky label and final value in one viewport. */
+@supports (width: 1cqi){
+  @media screen and (max-width:600px){
+    #workbench #result [aria-labelledby="journal-snapshot-title"] .table-wrap{container-type:inline-size}
+    #workbench #result [aria-labelledby="journal-snapshot-title"] .table-wrap > table{min-width:min(22rem,200cqi)}
+    #workbench #result [aria-labelledby="journal-snapshot-title"] .table-wrap th:first-child{width:min(7rem,42cqi)}
+  }
+}
