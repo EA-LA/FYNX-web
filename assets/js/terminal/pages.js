@@ -232,15 +232,18 @@ window.FynxTerminalPages = T => {
 
   PAGES.news = async (host, arg = {}, alive) => {
     let cat = arg.cat || (arg.q ? 'search' : T.D().news), q = arg.q || '';
+    let drawRevision = 0;
     setHead('NEWS', q ? `News: ${arg.name || q}` : 'News', 'Every desk from the FYNX newsroom · click a headline for the full article page');
     const bar = el('form', 'pg-search'); const input = el('input'); input.type = 'search'; input.placeholder = 'Search headlines (company, country, topic)…'; input.value = q; input.setAttribute('aria-label', 'Search headlines'); bar.append(input, el('button', '', 'Search')); host.append(bar);
     const tabsHost = el('div'), list = el('div', 'pg-list'); host.append(tabsHost, list);
     const draw = async () => {
+      // Tab and search changes share this page instance, so alive() alone cannot guard a result.
+      const revision = ++drawRevision, current = () => alive() && revision === drawRevision && list.isConnected;
       tabsHost.replaceChildren(pageTabs([...(q ? [['search', 'Search']] : []), ...T.NEWS_CATS, ['official', 'Official']], cat, v => { cat = v; draw(); }));
       list.replaceChildren(el('p', 'fx-empty', 'Loading headlines…'));
-      if (cat === 'search') { await Promise.allSettled(T.D().newsTabs.slice(0, 4).map(c => T.loadNews(c))); if (!alive()) return; list.replaceChildren(); return newsList(list, matchNews([q, arg.name]), `No headlines mention “${q}” right now.`); }
+      if (cat === 'search') { await Promise.allSettled(T.D().newsTabs.slice(0, 4).map(c => T.loadNews(c))); if (!current()) return; list.replaceChildren(); return newsList(list, matchNews([q, arg.name]), `No headlines mention “${q}” right now.`); }
       if (cat === 'official') { list.replaceChildren(); return newsList(list, S.briefing.filter(h => h.kind === 'official-release'), 'No official releases in the current feed.'); }
-      const r = await T.loadNews(cat); if (!alive()) return;
+      const r = await T.loadNews(cat); if (!current()) return;
       list.replaceChildren(); newsList(list, r?.items || [], 'No current stories for this desk.');
       list.append(sourceNote('Headlines from publisher and official feeds, newest first. Every story opens as a FYNX page with its source credited by name; nothing sends you to another site.'));
     };

@@ -390,6 +390,57 @@ test('WIRE: a slow previous category cannot overwrite the selected column', asyn
   }
 });
 
+for (const width of [1365, 390]) for (const destination of ['Tech', 'Official']) {
+  test(`Terminal NEWS: a slow desk cannot replace ${destination} at ${width}px`, async () => {
+    const slow = NEWS_STUB.replace('const items = Array.from',
+      "if (cat === 'energy') await new Promise(resolve => { window.__releaseNewsEnergy = resolve; }); const items = Array.from");
+    const {ctx, page, errors} = await boot({width, height: 900, phone: width === 390, blockSockets: true, intercept(url, route) {
+      if (url.origin !== ORIGIN || url.pathname !== '/assets/js/market-intelligence-data.js') return false;
+      route.fulfill({contentType: 'text/javascript', body: slow});
+      return true;
+    }});
+    try {
+      await command(page, 'NEWS STOCKS');
+      const panel = page.locator('#fx-page-body'), list = panel.locator('.pg-list');
+      await list.getByText('STOCKS fixture headline 1', {exact: true}).waitFor();
+      await panel.getByRole('button', {name: 'Energy', exact: true}).click();
+      await page.waitForFunction(() => typeof window.__releaseNewsEnergy === 'function');
+      assert.match(await list.textContent(), /Loading headlines/);
+      await panel.getByRole('button', {name: destination, exact: true}).click();
+      const expected = destination === 'Tech' ? 'TECHNOLOGY fixture headline 1' : 'No official releases in the current feed.';
+      await list.getByText(expected, {exact: true}).waitFor();
+      await page.evaluate(() => window.__releaseNewsEnergy());
+      await page.clock.runFor(400);
+      assert.equal(await panel.getByRole('button', {name: destination, exact: true}).getAttribute('aria-pressed'), 'true');
+      assert.match(await list.textContent(), new RegExp(expected));
+      assert.doesNotMatch(await list.textContent(), /ENERGY fixture headline/);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+}
+
+test('Terminal NEWS: a slow headline search cannot replace a newly chosen desk', async () => {
+  const slow = NEWS_STUB.replace('const items = Array.from',
+    "if (cat === 'economics') await new Promise(resolve => { window.__releaseNewsSearch = resolve; }); const items = Array.from");
+  const {ctx, page, errors} = await boot({width: 390, phone: true, blockSockets: true, intercept(url, route) {
+    if (url.origin !== ORIGIN || url.pathname !== '/assets/js/market-intelligence-data.js') return false;
+    route.fulfill({contentType: 'text/javascript', body: slow});
+    return true;
+  }});
+  try {
+    await command(page, 'NEWS AAPL');
+    await page.waitForFunction(() => typeof window.__releaseNewsSearch === 'function');
+    const panel = page.locator('#fx-page-body'), list = panel.locator('.pg-list');
+    await panel.getByRole('button', {name: 'Crypto', exact: true}).click();
+    await list.getByText('CRYPTO fixture headline 1', {exact: true}).waitFor();
+    await page.evaluate(() => window.__releaseNewsSearch());
+    await page.clock.runFor(400);
+    assert.match(await list.textContent(), /CRYPTO fixture headline 1/);
+    assert.doesNotMatch(await list.textContent(), /No headlines mention/);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
 test('FILINGS: company identity, form tabs, 8-K items and sec.gov links; offline is reported plainly', async () => {
   const {ctx, page, errors} = await boot();
   await command(page, 'FILINGS AAPL');
