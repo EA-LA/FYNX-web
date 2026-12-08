@@ -230,3 +230,55 @@ test('page comparison shows the exact spread label and matches the main cost', a
     dom.window.close();
   }
 });
+
+
+test('page exposes current spread and commission costs and clears stale breakdowns', () => {
+  const { JSDOM } = require('jsdom');
+  const html = readFileSync(join(__dirname, '..', 'tools', 'breakeven.html'), 'utf8');
+  const inline = html.match(/<script>\s*(function clearResults\([\s\S]*?)<\/script>/)[1];
+  const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), { runScripts: 'outside-only' });
+  try {
+    const { window } = dom;
+    const get = id => window.document.getElementById(id);
+    window.eval(inline);
+    const hidden = () => {
+      assert.equal(get('beCostDetail').hidden, true);
+      assert.equal(get('beCostNote').hidden, true);
+      assert.equal(get('beSpreadCost').textContent, '—');
+      assert.equal(get('beCommissionCost').textContent, '—');
+    };
+    const visible = (spread, commission, total) => {
+      assert.equal(get('beCostDetail').hidden, false);
+      assert.equal(get('beCostNote').hidden, false);
+      assert.equal(get('beSpreadCost').textContent, spread);
+      assert.equal(get('beCommissionCost').textContent, commission);
+      assert.equal(get('cost').innerText, total);
+    };
+    hidden();
+    window.calc();
+    visible('$10.00', '$7.00', '$17.00');
+    get('lot').value = '2';
+    get('lot').dispatchEvent(new window.Event('input'));
+    hidden();
+    window.calc();
+    visible('$20.00', '$7.00', '$27.00');
+    get('type').value = 'sell';
+    get('entry').value = '150';
+    get('pipSize').value = '0.01';
+    get('pipValue').value = '6.67';
+    get('spread').value = '1.5';
+    window.calc();
+    visible('$20.01', '$7.00', '$27.01');
+    get('spread').value = '0';
+    get('commission').value = '0';
+    window.calc();
+    visible('$0.00', '$0.00', '$0.00');
+    get('lot').value = '0';
+    window.calc();
+    hidden();
+    window.resetCalc();
+    hidden();
+  } finally {
+    dom.window.close();
+  }
+});

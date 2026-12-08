@@ -26,7 +26,7 @@ function fixture() {
     });
     return node;
   };
-  for (const id of [...Object.keys(defaults), 'be', 'cost', 'pips', 'statusBox', 'calculationStatus', 'beMoves', 'beMovesBody', 'customExit', 'customExitResult', 'targetProfit', 'targetProfitResult']) {
+  for (const id of [...Object.keys(defaults), 'be', 'cost', 'pips', 'beCostDetail', 'beCostNote', 'beSpreadCost', 'beCommissionCost', 'statusBox', 'calculationStatus', 'beMoves', 'beMovesBody', 'customExit', 'customExitResult', 'targetProfit', 'targetProfitResult']) {
     const handlers = { input: [], change: [] };
     if (id === 'beMoves' || id === 'beMovesBody') { elements[id] = makeNode('div'); continue; }
     const el = {
