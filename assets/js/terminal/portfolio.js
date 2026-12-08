@@ -76,32 +76,38 @@
       const {x: px, y: py} = point.matrixTransform(matrix.inverse());
       return Number.isFinite(px) && Number.isFinite(py) ? {px, py} : null;
     };
+    // Volume, axis labels and captured pointers outside the plot do not
+    // represent valid prices for drawing or measuring.
+    const inPlot = p => p && p.px >= L && p.px <= W - R && p.py >= T0 && p.py <= T0 + pH;
     const reset = () => { start = null; ['x1', 'x2', 'y1', 'y2'].forEach(a => temp.setAttribute(a, -10)); };
     c.addEventListener('pointermove', e => {
       const p = pt(e); if (!p) return;
       const {px, py} = p, i = ix(px), r = rows[i];
       cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); hl.setAttribute('y1', py); hl.setAttribute('y2', py);
       read0.textContent = `${r.date.slice(0, 10)} · ${hasOHLC ? `O ${fmt(r.open, dg)} H ${fmt(r.high, dg)} L ${fmt(r.low, dg)} ` : ''}C ${fmt(r.close, dg)}${r.volume ? ` · Vol ${r.volume.toLocaleString()}` : ''} · cursor ${fmt(inv(py), dg)}`;
-      if (start) { temp.setAttribute('x2', px); temp.setAttribute('y2', py); if (tool() === 'measure') { const p0 = start.price, p1 = inv(py); onMeasure(`${fmt(p0, dg)} → ${fmt(p1, dg)}: ${signed((p1 / p0 - 1) * 100, 2, '%')} over ${Math.abs(i - start.i)} sessions`); } }
+      if (start && e.pointerId === start.pointerId && inPlot(p)) { temp.setAttribute('x2', px); temp.setAttribute('y2', py); if (tool() === 'measure') { const p0 = start.price, p1 = inv(py); onMeasure(`${fmt(p0, dg)} → ${fmt(p1, dg)}: ${signed((p1 / p0 - 1) * 100, 2, '%')} over ${Math.abs(i - start.i)} sessions`); } }
     });
     c.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || e.isPrimary === false) return;
       const t = tool();
       // Pointer mode: a tap on a phone has no hover, so show that bar's values on press (and while dragging).
       if (t === 'none') { if (e.pointerType !== 'mouse') { c.dispatchEvent(new PointerEvent('pointermove', {clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType})); c.setPointerCapture?.(e.pointerId); } return; }
-      const p = pt(e); if (!p) return;
+      const p = pt(e); if (!inPlot(p)) return;
       const {px, py} = p, i = ix(px), price = inv(py);
       if (t === 'h') { const list = drawingList(drawKey); list.push({type: 'h', price}); write(drawKey, list); draw(); return; }
-      start = {i, price, date: rows[i].date}; temp.setAttribute('x1', x(i)); temp.setAttribute('y1', y(price)); temp.setAttribute('x2', x(i)); temp.setAttribute('y2', y(price)); c.setPointerCapture?.(e.pointerId);
+      start = {i, price, date: rows[i].date, pointerId: e.pointerId}; temp.setAttribute('x1', x(i)); temp.setAttribute('y1', y(price)); temp.setAttribute('x2', x(i)); temp.setAttribute('y2', y(price)); c.setPointerCapture?.(e.pointerId);
     });
     c.addEventListener('pointerup', e => {
-      if (!start) return;
-      const p = pt(e); if (!p) { reset(); return; }
+      if (!start || e.pointerId !== start.pointerId) return;
+      const p = pt(e); if (!inPlot(p)) { reset(); return; }
       const {px, py} = p, i = ix(px), price = inv(py), t = tool();
       if (t === 'trend' && i !== start.i) { const list = drawingList(drawKey); list.push({type: 'trend', a: {date: start.date, price: start.price}, b: {date: rows[i].date, price}}); write(drawKey, list); draw(); }
       reset();
     });
     // iOS can cancel a touch (incoming call, system gesture); drop the half-drawn line instead of leaving it stuck.
-    c.addEventListener('pointercancel', reset);
+    const cancel = e => { if (start?.pointerId === e.pointerId) reset(); };
+    c.addEventListener('pointercancel', cancel);
+    c.addEventListener('lostpointercapture', cancel);
     host.append(c, read0);
     return {redraw: draw};
   }

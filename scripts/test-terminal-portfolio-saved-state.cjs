@@ -246,3 +246,27 @@ test('Terminal New Listings renders no symbol actions after navigation or with a
   assert.equal(h.buttons.length, 0);
   assert.equal(empty.children[2].children[0].children.length, 1, 'Header only');
 });
+
+test('chart drawing tools ignore the price axis, volume pane and secondary buttons', async () => {
+  const h = setup(), host = element();
+  await h.pages.chart(host, 'AAPL', () => true);
+  const graph = host.children.find(n => n.className === 'pg-chart'), [svg] = graph.children;
+  svg.getScreenCTM = () => ({inverse: () => ({})});
+  svg.createSVGPoint = () => ({matrixTransform() { return {x: this.x, y: this.y}; }});
+  const evt = (clientX, clientY, button = 0) => ({clientX, clientY, button, pointerType:'mouse', pointerId:1});
+  const saved = () => JSON.parse(h.storage['draw-AAPL'] || '[]');
+  h.buttons.find(b => b.label === 'Level').click();
+  for (const e of [evt(200,380),evt(45,8),evt(600,120),evt(200,120,2)]) svg.listeners.pointerdown(e);
+  assert.deepEqual(saved(), []);
+  svg.listeners.pointerdown(evt(150,100));
+  assert.equal(saved()[0].type, 'h');
+  h.buttons.findLast(b => b.label === 'Trend line').click();
+  svg.listeners.pointerdown(evt(125,130));
+  svg.listeners.pointermove(evt(380,360));
+  svg.listeners.pointerup(evt(380,360));
+  assert.equal(saved().length, 1, 'a drag ending in the volume pane cannot save a trend');
+  svg.listeners.pointerdown(evt(125,130));
+  svg.listeners.pointermove(evt(380,200));
+  svg.listeners.pointerup(evt(380,200));
+  assert.deepEqual(saved().map(d => d.type), ['h','trend']);
+});
