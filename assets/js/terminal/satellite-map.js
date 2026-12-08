@@ -732,7 +732,7 @@
       const opts = [...list.querySelectorAll('.fx-wsearch-r')];
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault(); if (!opts.length) return;
-        active = (active + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length;
+        active = active < 0 ? (e.key === 'ArrowDown' ? 0 : opts.length - 1) : (active + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length;
         opts.forEach((o, i) => o.classList.toggle('on', i === active)); input.setAttribute('aria-activedescendant', opts[active].id); opts[active].scrollIntoView({block: 'nearest'});
       } else if (e.key === 'Enter') {
         e.preventDefault(); clearTimeout(timer);
