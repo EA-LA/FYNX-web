@@ -172,7 +172,7 @@ module.exports = {
   '/learn/lessons/bonds/yield-curve-signals.html': {
     toc: ['ycBox', 'Try the numbers'],
     html: yieldCurveHTML,
-    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261205-site-qa-141"><script src="/assets/js/yield-curve-move.js?v=20261204-small-twist" defer></script>',
+    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261205-site-qa-141"><script src="/assets/js/yield-curve-move.js?v=20261207-explanation" defer></script>',
   },
   '/learn/lessons/stocks/sector-rotation-playbook.html': {
     toc: ['srBox', 'Try the numbers'],
