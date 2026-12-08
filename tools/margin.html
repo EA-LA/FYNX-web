@@ -200,7 +200,7 @@
     }
     .panel-grid{
       display:grid;
-      grid-template-columns:1.06fr .94fr;
+      grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);
       gap:1.25rem;
       margin-top:1.25rem;
     }
@@ -343,6 +343,8 @@
       font-size:.9rem;
       line-height:1.5;
     }
+    .metric-label,.metric-value,.metric-sub{overflow-wrap:anywhere}
+    .metric-value{font-variant-numeric:tabular-nums}
     .good{color:var(--good)}
     .warn{color:var(--warn)}
     .bad{color:var(--bad)}
@@ -398,6 +400,8 @@
       font-size:.82rem;
       font-weight:800;
     }
+    .pill{min-width:0;max-width:100%;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+    .details-wrap:focus-visible,#roomCard .room-scroll:focus-visible{outline:2px solid var(--text-strong);outline-offset:2px}
     .room-card{margin-top:1.25rem;border:1px solid var(--border);border-radius:18px;background:var(--surface-2);padding:1rem 1rem 1.1rem}
     .room-card[hidden]{display:none}
     .room-card h2{margin:0 0 .35rem;font-size:1.15rem}
@@ -434,7 +438,7 @@
       .panel-grid,
       .results-grid,
       .form-grid{
-        grid-template-columns:1fr;
+        grid-template-columns:minmax(0,1fr);
       }
     }
     @media (max-width: 720px){
@@ -650,7 +654,7 @@
         </div>
       </div>
 
-      <div class="details-wrap">
+      <div class="details-wrap" tabindex="0" role="region" aria-label="Margin calculation details">
         <table>
           <thead>
             <tr>
@@ -672,7 +676,7 @@
       <section class="room-card" id="roomCard" hidden aria-labelledby="roomTitle">
         <h2 id="roomTitle">How far can price move against you?</h2>
         <div class="room-note" id="roomIntro">Pips this trade can lose before your margin level falls to each level, with your other positions held flat.</div>
-        <div class="room-scroll">
+        <div class="room-scroll" tabindex="0" role="region" aria-labelledby="roomTitle" aria-describedby="roomIntro">
           <table class="room-table" id="roomTable">
             <thead><tr><th>Margin level</th><th class="room-eq">Equity left</th><th>Pips against you</th><th>Long falls to</th><th>Short rises to</th></tr></thead>
             <tbody></tbody>
