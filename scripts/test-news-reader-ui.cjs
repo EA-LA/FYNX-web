@@ -70,6 +70,24 @@ test('cached article opens immediately and a changed brief waits for explicit ap
  h.q('[data-reader-refresh]').click();assert.match(h.q('[data-reader-summary]').textContent,/verified correction/);
 });
 
+test('a successful check withdraws a pending revision when the source returns to the displayed brief',async t=>{
+ let next=article();const h=harness(t,{load:async()=>next});await tick();
+ const original=h.q('[data-reader-points] summary');original.focus();
+ next=article({summary:'An interim source revision.',updatedAt:iso(0)});
+ await h.intervals[0].fn();await tick();
+ assert.match(h.q('[data-reader-refresh]').textContent,/Read updated brief/);
+ next=article();
+ await h.intervals[0].fn();await tick();
+ assert.match(h.q('[data-reader-refresh]').textContent,/Check for updates/);
+ assert.doesNotMatch(h.q('[data-reader-status]').textContent,/updated brief is available/);
+ assert.equal(h.q('[data-reader-points] summary'),original);
+ assert.equal(h.doc.activeElement,original);
+ assert.doesNotMatch(h.q('[data-reader-summary]').textContent,/interim source revision/);
+ h.q('[data-reader-refresh]').click();await tick();
+ assert.equal(h.calls.at(-1).force,true);
+ assert.doesNotMatch(h.q('[data-reader-summary]').textContent,/interim source revision/);
+});
+
 test('unchanged checks do not replace the active reading DOM',async t=>{
  const h=harness(t);await tick();const old=h.q('[data-reader-points] summary');old.focus();
  await h.intervals[0].fn();await tick();assert.equal(h.q('[data-reader-points] summary'),old);assert.equal(h.doc.activeElement,old);
