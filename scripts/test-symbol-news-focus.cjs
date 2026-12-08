@@ -110,3 +110,35 @@ test('Symbol News Back links to News without script and only traverses same-site
   assert.deepEqual(run({event:{button:1}}), [0,0]);
   assert.deepEqual(run({event:{defaultPrevented:true}}), [0,0]);
 });
+
+test('refresh keeps the focused article by identity, or moves to results status if that article is gone', () => {
+  let active, visibleCount = 0;
+  const cards = [];
+  const card = articleId => ({
+    getAttribute: name => name === 'data-article-id' ? articleId : null,
+    focus() { active = this; }
+  });
+  const statusLeft = {focus() { active = this; }};
+  const ctx = {
+    document: {get activeElement() { return active; }},
+    el: {statusLeft, list: {contains: node => cards.includes(node), appendChild: node => cards.push(node)}, empty: {style: {}}},
+    clearList() { if(cards.includes(active))active=null; cards.length=0; },
+    setStatus() {}, buildArticleCard: item => card(item.articleId),
+    renderedItems: [], visibleCount, refreshUnavailable: false, publicationHours: () => 24
+  };
+  vm.runInNewContext(section('    function renderVisible(', '    function renderItems('), ctx);
+  const render = ids => ctx.renderVisible('AAPL', ids.map(articleId => ({articleId})));
+  render(['a','b']);
+  active = cards[0];
+  render(['b','a']);
+  assert.equal(active, cards[1], 'reordering keeps the same story, not the same row');
+  render(['b']);
+  assert.equal(active, statusLeft, 'removed story lands on the results status instead of the document');
+  active = cards[0];
+  render([]);
+  assert.equal(active, statusLeft, 'an empty refresh retains a useful focus target');
+  const searchField = {};
+  active = searchField;
+  render(['c']);
+  assert.equal(active, searchField, 'background updates do not steal focus from elsewhere');
+});

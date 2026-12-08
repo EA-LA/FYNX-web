@@ -524,7 +524,7 @@
             <option value="3">Last 3 hours</option>
           </select>
         </label>
-        <div id="statusLeft" aria-live="polite">No articles yet. Try searching a symbol.</div>
+        <div id="statusLeft" aria-live="polite" tabindex="-1">No articles yet. Try searching a symbol.</div>
         <div id="statusRight">Published in the last 24 hours · Refreshes every 5 minutes</div>
       </div>
 
@@ -680,6 +680,7 @@
     function buildArticleCard(item){
       const a = document.createElement("a");
       a.className = "newsCard";
+      a.setAttribute("data-article-id", item.articleId);
       a.href = readerHref(item);
       const source = item.source || domainFromUrl(item.link);
       a.innerHTML = `
@@ -704,6 +705,11 @@
     }
 
     function renderVisible(query, items = itemsInWindow(renderedItems)){
+      // A background refresh or time-window expiry can replace the link under the keyboard.
+      const focused = document.activeElement;
+      const articleId = focused?.getAttribute?.("data-article-id");
+      const restoreFocus = articleId && el.list.contains(focused);
+      let target = el.statusLeft;
       visibleCount = items.length;
       clearList();
       setStatus(visibleCount, query);
@@ -714,9 +720,13 @@
             ? "No returned articles were published in the last 3 hours. Switch to Last 24 hours to see earlier reporting."
             : "No current reporting was returned for this search. Try another instrument or return shortly; older stories are not substituted.";
         el.empty.style.display = "block";
-        return;
       }
-      for (const item of items) el.list.appendChild(buildArticleCard(item));
+      for (const item of items){
+        const card = buildArticleCard(item);
+        if (restoreFocus && item.articleId === articleId) target = card;
+        el.list.appendChild(card);
+      }
+      if (restoreFocus) target.focus();
     }
 
     function renderItems(items, query){
