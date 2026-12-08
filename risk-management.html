@@ -423,6 +423,9 @@
     .ddr-table th:first-child{text-align:left}
     .ddr-table tr.ddr-yours th,.ddr-table tr.ddr-yours td{font-weight:700;background:var(--glow)}
     .ddr-note{margin:12px 0 6px;line-height:1.6}
+    .ddr-export{margin-top:8px;max-width:100%;box-sizing:border-box;text-align:center;white-space:normal}
+    .ddr-export[hidden]{display:none}
+    .ddr-export:focus-visible{outline:2px solid var(--text);outline-offset:3px}
     .ddr-mix{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
     .ddr-mix summary{cursor:pointer;font-weight:700}
     .ddr-mix summary:focus-visible{outline:2px solid var(--text);outline-offset:3px}
@@ -846,6 +849,8 @@
           </table>
         </div>
         <p class="ddr-note" id="ddrNote" aria-live="polite"></p>
+        <a class="btn secondary ddr-export" id="ddrExport" download="fynx-drawdown-recovery.csv" aria-describedby="ddrExportHelp" hidden>Download recovery table (CSV)</a>
+        <p class="tiny" id="ddrExportHelp">The local download includes the risk assumptions and, if entered, your starting balance and modeled dollar amounts. No mixed-trade scenario is included.</p>
         <details class="ddr-mix">
           <summary>Try a mix of wins and losses</summary>
           <p class="tiny" id="ddrMixHelp">Start at your drawdown above (20% if blank). Each trade risks the same share of current equity at the selected reward-to-risk ratio. Trade order changes the path, not the ending balance. No fees or forecasts.</p>
@@ -1081,7 +1086,7 @@
     });
   </script>
 
-<script src="/assets/js/drawdown-recovery.js?v=20261206-clean-urls-1" defer></script>
+<script src="/assets/js/drawdown-recovery.js?v=20261207-recovery-export-1" defer></script>
 <footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
 </body>
 </html>
