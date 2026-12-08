@@ -126,9 +126,19 @@
     const r = {o: {...o}, B, N, c0, sm, fut, info: out.info, lookback: out.lookback, rw, sig, vAvg, vF, at: Date.now(), check: null};
     results.set(keyOf(o), r); return r;
   }
+  // Preserve the existing check's minimum history before each simulated forecast.
+  const PAST_MIN_HISTORY = 81;
+  function pastCheckStarts(count, horizon, dates) {
+    const starts = [];
+    for (let k = dates; k >= 1; k--) {
+      const e = count - 1 - horizon * k;
+      if (e + 1 >= PAST_MIN_HISTORY) starts.push(e);
+    }
+    return starts;
+  }
   async function check(r, n, progress) {
-    const {B, N, o} = r, H = o.H, tests = [];
-    const es = []; for (let k = n; k >= 1; k--) { const e = N - 1 - H * k; if (e >= 80) es.push(e); }
+    const {B, N, o} = r, H = o.H, tests = [], es = pastCheckStarts(N, H, n);
+    if (!es.length) return null;
     for (let j = 0; j < es.length; j++) {
       const e = es[j], out = await forecastFrom(B, e, o, 8, m => progress({...m, test: j, tests: es.length})), sm = summarize(out, B.c[e]);
       tests.push({e, c0: B.c[e], med: sm.q50[H - 1], lo: sm.q10[H - 1], hi: sm.q90[H - 1], pUp: sm.pUp, act: B.c[e + H], q50: sm.q50, q10: sm.q10, q90: sm.q90});
@@ -237,6 +247,14 @@
     ckSel.setAttribute('aria-label', 'Number of past dates'); ckSel.addEventListener('change', () => { KV.checks = +ckSel.value; save(); });
     const ckBtn = btn('Check Kronos on past data', 'fx-ql-btn'), ckStat = el('span', 'fx-kr-status', `Re-runs ${M.name} at earlier dates with only the candles known then, ${H} ${unit} apart, and compares each forecast with what happened.`), ckBar = el('div', 'fx-kr-bar'), ckI = el('i'); ckBar.append(ckI); ckBar.hidden = true;
     const lab = el('label', ''); lab.style.cssText = 'display:flex;gap:6px;align-items:center;color:var(--mu);font-size:11.5px'; lab.append(ckSel);
+    const missingHistory = `Only ${N} candles available; this past-data check needs at least ${PAST_MIN_HISTORY + H}. Try a shorter forecast or a market with more history.`;
+    ckStat.id = 'fx-kr-past-status';
+    ckBtn.setAttribute('aria-describedby', ckStat.id);
+    if (!pastCheckStarts(N, H, 1).length) {
+      ckBtn.disabled = ckSel.disabled = true;
+      ckBtn.style.cursor = 'not-allowed';
+      ckStat.textContent = missingHistory;
+    }
     ckRow.append(ckBtn, lab, ckStat, ckBar); ckBody.append(ckRow); ck.append(card('HONEST CHECK · HOW DID KRONOS DO ON THIS MARKET BEFORE?', ckBody)); out.append(ck);
     const showCheck = c => {
       ckBody.querySelectorAll('.fx-kr-chk').forEach(x => x.remove());
@@ -256,7 +274,13 @@
       ckBtn.disabled = true; ckBar.hidden = false; ckI.style.width = '0';
       try {
         const c = await check(r, KV.checks, m => { if (m.stage === 'sample') { ckI.style.width = Math.round(100 * ((m.test || 0) + m.done) / (m.tests || 1)) + '%'; ckStat.textContent = `Past date ${(m.test || 0) + 1} of ${m.tests}…`; } });
-        if (!ckBody.isConnected) return; ckStat.textContent = `Done: ${c.m} past forecasts, ${H} ${unit} apart, each using only the candles available at the time.`; showCheck(c);
+        if (!ckBody.isConnected) return;
+        if (c) {
+          ckStat.textContent = `Done: ${c.m} past ${c.m === 1 ? 'forecast' : 'forecasts'}, ${H} ${unit} apart, each using only the candles available at the time.`;
+          showCheck(c);
+        } else {
+          ckStat.textContent = missingHistory;
+        }
       } catch (e) { report('kronos', e); ckStat.textContent = e.message || 'The check could not run.'; }
       ckBtn.disabled = false; ckBar.hidden = true;
     });
@@ -359,5 +383,5 @@
   T.RENDER.kronos = renderPanel;
   const grp = T.EXTRA_GROUPS.find(g => g[0] === 'Strategy lab'); if (grp) grp[1].push('kronos'); else T.EXTRA_GROUPS.push(['Strategy lab', ['kronos']]);
   if (PG) { PG.add('kronos', 'Kronos AI forecast', renderPage); T.PAGE_NAMES.push('KRONOS'); }
-  T.Kronos = {futureBars, stampOf, summarize, sampledCloseTarget, MODELS};
+  T.Kronos = {futureBars, stampOf, summarize, sampledCloseTarget, pastCheckStarts, MODELS};
 });

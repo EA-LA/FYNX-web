@@ -53,5 +53,11 @@ ok(K.sampledCloseTarget(closePaths, 3, 100, 100) === null &&
    K.sampledCloseTarget(closePaths, 3, 100, 0) === null, 'equal and invalid target do not choose a direction silently');
 ok(K.sampledCloseTarget([[1, null, 3], [1, -1, 3]], 3, 100, 1).usable === 0, 'no complete usable paths has no denominator');
 
+ok(same(K.pastCheckStarts(100, 20, 6), []), '100 candles cannot supply a past 20-candle check window');
+ok(same(K.pastCheckStarts(101, 20, 6), [80]), '101 candles permit exactly one 20-candle past window');
+ok(same(K.pastCheckStarts(100, 10, 6), [89]), 'the same data allow the shorter forecast to be checked');
+ok(same(K.pastCheckStarts(181, 20, 6), [80, 100, 120, 140, 160]), 'eligible start indices are ordered with nonoverlapping holdout windows');
+ok(same(K.pastCheckStarts(400, 20, 6), [279, 299, 319, 339, 359, 379]), 'long history still caps the check at the selected six dates');
+
 console.log(fail ? `${fail} Kronos page check(s) failed` : 'Kronos Terminal page checks passed');
 process.exit(fail ? 1 : 0);
