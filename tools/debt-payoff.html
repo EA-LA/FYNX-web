@@ -356,6 +356,13 @@
       overflow:auto;
       background:var(--surface-2);
     }
+    .payoff-years{margin-top:1.25rem}
+    .payoff-years summary{
+      min-height:44px;align-content:center;cursor:pointer;font-weight:800;color:var(--text-strong)
+    }
+    .payoff-years > p{color:var(--text-muted);margin-top:.35rem}
+    .payoff-years .table-wrap{margin-top:.6rem}
+    .payoff-years table{min-width:590px}
     .table-wrap:focus-visible{outline:2px solid currentColor;outline-offset:3px}
     .table-wrap table{display:table;max-width:none;overflow:visible;font-variant-numeric:tabular-nums}
     .table-wrap caption{padding:.9rem .85rem;text-align:left;font-weight:800;color:var(--text-strong)}
@@ -617,6 +624,24 @@
         </div>
         <p id="scheduleExportStatus" role="status" aria-atomic="true"></p>
       </section>
+      <details id="payoffYears" class="payoff-years" hidden>
+        <summary>Year-by-year payoff breakdown</summary>
+        <p>Years start with your first modeled payment, not January. Each total uses the unrounded monthly amounts, so it can differ slightly from adding the displayed rows.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Yearly payoff breakdown">
+          <table>
+            <caption>Yearly payoff breakdown</caption>
+            <thead><tr>
+              <th scope="col">Payment year</th>
+              <th scope="col">Total paid</th>
+              <th scope="col">Principal paid</th>
+              <th scope="col">Interest paid</th>
+              <th scope="col">Balance left</th>
+            </tr></thead>
+            <tbody id="payoffYearsBody"></tbody>
+          </table>
+        </div>
+      </details>
+
       <div class="table-wrap" tabindex="0" role="region" aria-label="Monthly payoff schedule">
         <table>
           <caption>Monthly payoff schedule</caption>
@@ -736,8 +761,19 @@
           `<li><strong>${percent}% of principal repaid</strong><span>Month ${month} · ${formatCurrency(balance)} balance left · ${formatCurrency(interest)} interest paid so far</span></li>`).join("");
     }
 
+    function renderPayoffYears(years = []){
+      const details = document.getElementById("payoffYears");
+      details.hidden = years.length === 0;
+      if (details.hidden) details.open = false;
+      document.getElementById("payoffYearsBody").innerHTML = years.map(
+        ({first, last, paid, principal, interest, balance}, i) =>
+          `<tr><th scope="row">Year ${i + 1} · ${first === last ? "month " + first : "months " + first + "–" + last}</th><td>${formatCurrency(paid)}</td><td>${formatCurrency(principal)}</td><td>${formatCurrency(interest)}</td><td>${formatCurrency(balance)}</td></tr>`
+      ).join("");
+    }
+
     function resetOutput(){
       renderPrincipalMilestones();
+      renderPayoffYears();
       setScheduleExport();
       document.getElementById("resultStatus").className = "result-status";
       document.getElementById("resultStatus").textContent = "Enter your numbers and calculate.";
@@ -961,7 +997,7 @@
       let totalPaid = 0;
       let finalPayment = null;
       let rows = "";
-      const csvRows = [];
+      const csvRows = [], payoffYears = [];
       let allRowsFinite = true;
       const milestonePercents = [25, 50, 75], milestones = [];
 
@@ -981,6 +1017,13 @@
         totalPaid += payment;
         finalPayment = payment;
         const remaining = Math.max(0, balance);
+        if ((month - 1) % 12 === 0) payoffYears.push({first: month, paid: 0, principal: 0, interest: 0});
+        const year = payoffYears[payoffYears.length - 1];
+        year.last = month;
+        year.paid += payment;
+        year.principal += principalPaid;
+        year.interest += interest;
+        year.balance = remaining;
         while (milestones.length < milestonePercents.length) {
           const percent = milestonePercents[milestones.length];
           const threshold = originalLoan * (1 - percent / 100);
@@ -1056,6 +1099,7 @@
       renderTargets(originalLoan, monthlyRate, monthlyPaymentInput, targetMonths);
       scheduleBody.innerHTML = rows;
       setScheduleExport(allRowsFinite ? csvRows : null);
+      renderPayoffYears(allRowsFinite ? payoffYears : []);
       renderPrincipalMilestones(allRowsFinite && Number.isFinite(totalInterest) ? milestones : []);
       renderUpfrontComparison(originalLoan, monthlyRate, monthlyPaymentInput);
     }
