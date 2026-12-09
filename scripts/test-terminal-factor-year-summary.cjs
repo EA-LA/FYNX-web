@@ -66,3 +66,17 @@ test('compare signs on paired held-out observations, retaining genuine zero and 
     counts:[[0,0,0],[0,0,0],[0,0,0]], unavailable:0
   });
 });
+
+test('spread filters combine with rank IC without treating unavailable or tiny values as zero', () => {
+  assert.equal(validationWindowMatches({ic: 0.2, spread: -0.000001}, 'positive', 'negative'), true);
+  assert.equal(validationWindowMatches({ic: -0.2, spread: -0.000001}, 'positive', 'negative'), false);
+  assert.equal(validationWindowMatches({ic: 0.2, spread: -0.000001}, 'positive', 'zero'), false);
+  assert.equal(validationWindowMatches({ic: 0.2, spread: -0}, 'positive', 'zero'), true);
+  assert.equal(validationWindowMatches({ic: -0.2, spread: 0.000001}, 'negative', 'positive'), true);
+  assert.equal(validationWindowMatches({ic: NaN, spread: 0.02}, 'all', 'positive'), true);
+  for (const spread of [NaN, null, '0', Infinity]) {
+    assert.equal(validationWindowMatches({ic: 0.2, spread}, 'positive', 'zero'), false);
+    assert.equal(validationWindowMatches({ic: 0.2, spread}, 'positive', 'all'), true);
+  }
+  assert.equal(validationWindowMatches({ic: 0.2, spread: 0}, 'all', 'unknown'), false);
+});
