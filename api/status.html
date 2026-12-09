@@ -57,17 +57,19 @@ Promise.all([get('api-status.json'),get('api-status-deep.json')]).then(([s,d])=>
  if(!s){banner.textContent='Current status could not be loaded. Try again later or view the raw monitor data.';banner.className='notice status-stale';$('#components').innerHTML='<tr><td colspan="4">Component status unavailable.</td></tr>';$('#incidents').innerHTML='<p>Incident history unavailable.</p>';$('#bars').innerHTML='';return;}
  // Gateway checks are hourly; deeper product checks run twice a day.
  // A fresh gateway check does not establish that older product results remain current.
- const stale=elapsed(s.updated_at)>6*3600000;
+ const maxGatewayAge=6*3600000;
+ const stale=elapsed(s.updated_at)>maxGatewayAge;
  const maxProductAge=18*3600000;
  const comps={...(s.components||{}),...(d?.components||{})};
  const values=Object.values(comps);
  const deepAvailable=!!(d?.components&&Object.keys(d.components).length);
- const statusOf=c=>!c||elapsed(c.checked_at)>maxProductAge?'Stale':c.ok===true?'Operational':c.ok===false?'Failing':'Unknown';
+ const gatewayComponents=new Set(Object.values(s.components||{}));
+ const statusOf=c=>!c||elapsed(c.checked_at)>(gatewayComponents.has(c)?maxGatewayAge:maxProductAge)?'Stale':c.ok===true?'Operational':c.ok===false?'Failing':'Unknown';
  const bad=values.filter(c=>statusOf(c)==='Failing');
  const incomplete=!deepAvailable||!values.length||values.some(c=>['Stale','Unknown'].includes(statusOf(c)));
  banner.textContent=stale?`Status data is stale (last update ${ago(s.updated_at)}). The monitor may be delayed.`
   :bad.length?`Degraded: ${bad.map(c=>c.name||'Unnamed component').join(', ')}.`
-  :incomplete?`Gateway status may be available, but some product checks are missing, outdated or unverified. Last gateway update ${ago(s.updated_at)}.`
+  :incomplete?`Some gateway or product checks are missing, outdated or unverified. Last gateway update ${ago(s.updated_at)}.`
   :`All systems operational · updated ${ago(s.updated_at)}`;
  banner.className='notice '+(bad.length?'status-bad':stale||incomplete?'status-stale':'status-ok');
  $('#up30').textContent=s.uptime_30d==null?'–':s.uptime_30d+'%';$('#up90').textContent=s.uptime_90d==null?'–':s.uptime_90d+'%';$('#target').textContent=(s.target_uptime_percent||99.5)+'%';
