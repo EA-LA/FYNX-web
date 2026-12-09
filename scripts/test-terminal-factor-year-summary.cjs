@@ -49,3 +49,20 @@ test('window filter uses valid, full-precision IC, and keeps unavailable rows on
   assert.equal(validationWindowMatches(null, 'zero'), false);
   assert.equal(validationWindowMatches({ic: 0}, 'unknown'), false);
 });
+
+test('compare signs on paired held-out observations, retaining genuine zero and excluding unavailable data', () => {
+  const {validationDirectionCounts} = T.FactorLoop;
+  const record = (ic, spread) => Object.freeze({ic, spread});
+  const rows = Object.freeze([
+    record(0.4, 0.01), record(0.000001, -0.001), record(0.4, -0),
+    record(0, 0.001), record(-0, 0), record(-1, 0.00000001), record(-0.2, -0.01),
+    record(null, 0), record(1.01, 0.02), record(-0.5, NaN), record('0', 0),
+    record(0.1, Infinity), null, record(0.2, '0')
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(validationDirectionCounts(rows))), {
+    counts:[[1,1,1],[1,1,0],[1,0,1]], unavailable:7
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(validationDirectionCounts([]))), {
+    counts:[[0,0,0],[0,0,0],[0,0,0]], unavailable:0
+  });
+});
