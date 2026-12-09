@@ -65,17 +65,37 @@
 
   function renderStory(symbol, market, bias, vol) {
     const card = $('ei-story'), quote = state.quotes[symbol];
+    // Keep the Calendar link mounted when the quotes timer redraws the story.
+    let body = card.querySelector('[data-edge-story-body]'), coverageText;
+    if (!body) {
+      body = el('div'); body.dataset.edgeStoryBody = '';
+      coverageText = el('span'); coverageText.dataset.edgeStoryCoverage = '';
+      const coverage = el('p', 'ei-foot');
+      coverage.append(coverageText, link('Open the Economic Calendar', '/calendar'));
+      card.replaceChildren(body, coverage);
+    } else {
+      coverageText = card.querySelector('[data-edge-story-coverage]');
+    }
     const story = M.marketStory({symbol, label: labelOf(symbol), edgeMarket: market, quote, desk: state.desk, headlines: state.headlines, bias, vol, digits: DIGITS[symbol] || 5});
-    head(card, 'THE STORY TODAY', story.title);
-    if (!story.available) return empty(card, 'This market is not in the latest published snapshot yet.');
-    card.append(el('p', 'ei-story-text', story.lines.join(' ')));
+    head(body, 'THE STORY TODAY', story.title);
+    const next = story.next;
+    const fromEdge = next && [...(market.events?.next24h || []), ...(market.events?.restOfWeek || [])].includes(next);
+    const time = Date.parse(next?.time);
+    const listed = Number.isFinite(time) && time > Date.now() && (next.name || next.title)
+      ? `Release listed in the ${fromEdge ? 'Edge Radar' : 'Macro Desk'} snapshot: ${next.currency} ${next.title || next.name}, ${new Date(time).toLocaleString('en-US', {weekday:'short', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', timeZone:'UTC', hourCycle:'h23'})} UTC.`
+      : 'No upcoming release is listed in this summary.';
+    const coverage = listed + ' This is not a complete release schedule. ';
+    if (coverageText.textContent !== coverage) coverageText.textContent = coverage;
+    if (!story.available) return empty(body, 'This market is not in the latest published snapshot yet.');
+    // marketStory appends its generic calendar sentence last when it returns a next item.
+    body.append(el('p', 'ei-story-text', (next ? story.lines.slice(0, -1) : story.lines).join(' ')));
     if (story.related.length) {
       const ul = el('ul', 'ei-related');
       for (const h of story.related) { const li = el('li'); li.append(el('time', 'edge-mono', new Date(h.publishedAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})), link(h.title, h.url), el('span', 'edge-muted', ' · ' + h.source)); ul.append(li); }
-      card.append(ul);
+      body.append(ul);
     }
-    pricePath(card, symbol);
-    card.append(el('p', 'ei-foot', `Written automatically from the figures in this section · Edge Radar snapshot ${String(market.state?.date || '').slice(0, 10)}${quote ? ' · live delayed quote' : ''}. No opinions added.`));
+    pricePath(body, symbol);
+    body.append(el('p', 'ei-foot', `Written automatically from the figures in this section · Edge Radar snapshot ${String(market.state?.date || '').slice(0, 10)}${quote ? ' · live delayed quote' : ''}. No opinions added.`));
   }
 
   function renderBias(symbol, result) {
