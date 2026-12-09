@@ -68,5 +68,20 @@ ok(E({c0:1,med:1.000002,act:1.0000013}).outcome === 'kronos', 'sub-rounding diff
 ok([{c0:0,med:5,act:5},{c0:1,med:NaN,act:2},{c0:1,med:2,act:null},{c0:1,med:2,act:-1}].every(x => E(x) === null), 'invalid prices are unavailable, never zero');
 ok(E({c0:Number.MIN_VALUE,med:4,act:5}) === null, 'nonfinite normalized distances are unavailable');
 
+const csv = typeof K.pastChecksCsv === 'function' ? K.pastChecksCsv : () => '';
+const cd = {day:['2026-11-19','2026-11-20','2026-11-23'],t:[Date.UTC(2026,10,19,14,30)/1000,Date.UTC(2026,10,19,15,30)/1000,Date.UTC(2026,10,19,16,30)/1000]};
+const co = {sym:'SPY',tf:'1d',model:'mini',H:1};
+const ct = [{e:0,c0:100,med:108,lo:105,hi:112,act:110},{e:1,c0:110,med:120,lo:115,hi:125,act:110}];
+const csvRows = (bars,opts,items) => csv(bars,opts,items).trim().split(/\r?\n/).map(row=>row.split(','));
+const rr = csvRows(cd,co,ct);
+ok(rr.length===3 && rr[0].join()=== 'symbol,model,bar_interval,horizon_bars,forecast_bar,actual_bar,starting_close,forecast_median,range_low_p10,range_high_p90,actual_close,kronos_error_fraction,no_change_error_fraction,closer', 'CSV uses explicit settings, bar labels, unrounded fractions, and outcomes');
+ok(same(rr[1],['SPY','mini','1d','1','2026-11-19','2026-11-20','100','108','105','112','110','0.02','0.1','kronos']), 'daily CSV includes the actual session without treating weekends as bars');
+ok(rr[2]?.slice(-3).join() === [String(10/110),'0','flat'].join(), 'CSV preserves a true zero against the flat forecast and exact nonzero fraction');
+ok(csvRows(cd,{...co,tf:'1h'},[ct[1]])[1]?.slice(4,6).join()==='2026-11-19T15:30:00.000Z,2026-11-19T16:30:00.000Z', 'hourly CSV distinguishes two bars in the same session and uses UTC');
+ok(csvRows(cd,{...co,sym:'=F'},[ct[0]])[1]?.[0]==="'=F", 'leading formula marker is neutralized in a market symbol');
+ok(csvRows(cd,co,[{...ct[0],act:null,lo:NaN}])[1]?.slice(8).join()===',112,,,,unavailable', 'unavailable prices and errors are blank rather than confused with zero');
+ok(csvRows({...cd,day:['=unsafe','2026-11-20']},co,[ct[0]])[1]?.[4]==='', 'unrecognized date text is never written into a CSV cell');
+ok(csvRows(cd,co,[]).length===1 && csv(cd,co,ct).endsWith('\r\n'), 'empty input produces headers only, with standard CSV line endings');
+
 console.log(fail ? `${fail} Kronos page check(s) failed` : 'Kronos Terminal page checks passed');
 process.exit(fail ? 1 : 0);
