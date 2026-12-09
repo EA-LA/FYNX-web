@@ -141,12 +141,13 @@
       scroll-margin-top:5rem;
     }
     .learn-compare h2{margin:.25rem 0 .5rem}
+    .learn-compare :is(h2,summary){scroll-margin-top:5rem}
     .learn-compare p{line-height:1.55}
     .learn-compare-note{margin-top:1rem}
     .learn-compare-items{display:grid;gap:.5rem;margin-top:1rem}
     .learn-compare details{border:1px solid var(--line);border-radius:.7rem;background:var(--surface-2)}
     .learn-compare summary{padding:.8rem 1rem;font-weight:700;cursor:pointer}
-    .learn-compare :is(summary,a):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+    .learn-compare :is(h2,summary,a):focus-visible{outline:2px solid currentColor;outline-offset:3px}
     .learn-compare-detail{padding:0 1rem 1rem;display:grid;gap:.8rem}
     .learn-compare-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
     .learn-compare-pair dt{font-weight:700}
@@ -248,7 +249,7 @@
 <div id="learn-content" class="mode-content active" role="tabpanel" aria-labelledby="learning-toggle" aria-hidden="false" tabindex="0"><div class="learning-grid"><article class="learning-card"><span class="eyebrow">01</span><h2>Forex</h2><p>Currencies, pips and position sizing</p><a href="learn/forex-howto" aria-label="Start learning about Forex">Start learning →</a><div class="learning-links"><a href="learn/forex-quizzes" aria-label="Quiz: Forex">Quiz</a><a href="learn/forex-glossary" aria-label="Glossary: Forex">Glossary</a></div></article><article class="learning-card"><span class="eyebrow">02</span><h2>Stocks</h2><p>Shares, valuation and market structure</p><a href="learn/stocks-howto" aria-label="Start learning about Stocks">Start learning →</a><div class="learning-links"><a href="learn/stocks-quizzes" aria-label="Quiz: Stocks">Quiz</a><a href="learn/stocks-glossary" aria-label="Glossary: Stocks">Glossary</a></div></article><article class="learning-card"><span class="eyebrow">03</span><h2>Crypto</h2><p>Digital assets, custody and volatility</p><a href="learn/crypto-howto" aria-label="Start learning about Crypto">Start learning →</a><div class="learning-links"><a href="learn/crypto-quizzes" aria-label="Quiz: Crypto">Quiz</a><a href="learn/crypto-glossary" aria-label="Glossary: Crypto">Glossary</a></div></article><article class="learning-card"><span class="eyebrow">04</span><h2>Funds</h2><p>Diversification, ETFs and fund costs</p><a href="learn/funds-howto" aria-label="Start learning about Funds">Start learning →</a><div class="learning-links"><a href="learn/funds-quizzes" aria-label="Quiz: Funds">Quiz</a><a href="learn/funds-glossary" aria-label="Glossary: Funds">Glossary</a></div></article><article class="learning-card"><span class="eyebrow">05</span><h2>Futures</h2><p>Contracts, margin and expiration</p><a href="learn/futures-howto" aria-label="Start learning about Futures">Start learning →</a><div class="learning-links"><a href="learn/futures-quizzes" aria-label="Quiz: Futures">Quiz</a><a href="learn/futures-glossary" aria-label="Glossary: Futures">Glossary</a></div></article><article class="learning-card"><span class="eyebrow">06</span><h2>Indices</h2><p>Benchmarks and market exposure</p><a href="learn/indices-howto" aria-label="Start learning about Indices">Start learning →</a><div class="learning-links"><a href="learn/indices-quizzes" aria-label="Quiz: Indices">Quiz</a><a href="learn/indices-glossary" aria-label="Glossary: Indices">Glossary</a></div></article><article class="learning-card"><span class="eyebrow">07</span><h2>Bonds</h2><p>Yields, duration and credit risk</p><a href="learn/bonds-howto" aria-label="Start learning about Bonds">Start learning →</a><div class="learning-links"><a href="learn/bonds-quizzes" aria-label="Quiz: Bonds">Quiz</a><a href="learn/bonds-glossary" aria-label="Glossary: Bonds">Glossary</a></div></article><article class="learning-card"><span class="eyebrow">08</span><h2>Economy</h2><p>Inflation, growth and central banks</p><a href="learn/economy-howto" aria-label="Start learning about Economy">Start learning →</a><div class="learning-links"><a href="learn/economy-quizzes" aria-label="Quiz: Economy">Quiz</a><a href="learn/economy-glossary" aria-label="Glossary: Economy">Glossary</a></div></article><article class="learning-card"><span class="eyebrow">09</span><h2>Options</h2><p>Payoffs, Greeks and defined risk</p><a href="learn/options-howto" aria-label="Start learning about Options">Start learning →</a><div class="learning-links"><a href="learn/options-quizzes" aria-label="Quiz: Options">Quiz</a><a href="learn/options-glossary" aria-label="Glossary: Options">Glossary</a></div></article></div>
   <section class="learn-compare" id="compare-concepts" aria-labelledby="compare-concepts-title">
     <div class="editorial-label">QUICK REFERENCE</div>
-    <h2 id="compare-concepts-title">Market concepts side by side</h2>
+    <h2 id="compare-concepts-title" tabindex="-1">Market concepts side by side</h2>
     <p>Open a comparison to see what each term means, why the difference matters, and a FYNX lesson to go deeper.</p>
     <div class="learn-compare-items">
       <details id="compare-order-types">
@@ -315,6 +316,23 @@
       });
     }
 
+    function revealLearnComparison() {
+      const section = document.getElementById("compare-concepts");
+      const target = document.getElementById(location.hash.slice(1));
+      if (!target || !section.contains(target)) return;
+      let focusTarget;
+      const heading = document.getElementById("compare-concepts-title");
+      if (target === section || target === heading) {
+        focusTarget = heading;
+      } else if (target.matches(".learn-compare-items > details")) {
+        target.open = true;
+        focusTarget = target.querySelector("summary");
+      } else return;
+      setLearnMode(0);
+      focusTarget.focus({preventScroll: true});
+      focusTarget.scrollIntoView({block: "start"});
+    }
+
     // These static panels don't embed modules. Keep tab navigation with the page.
     modeTabs.forEach((tab, index) => {
       tab.addEventListener("click", () => setLearnMode(index));
@@ -332,6 +350,16 @@
         modeTabs[next].focus();
       });
     });
+    window.addEventListener("hashchange", revealLearnComparison);
+    const initialLearnHash = location.hash;
+    if (initialLearnHash) {
+      // Let the browser finish its own initial fragment navigation before taking focus.
+      window.addEventListener("load", () => requestAnimationFrame(() => {
+        if (location.hash !== initialLearnHash) return;
+        const active = document.activeElement;
+        if (active === document.body || active === document.getElementById(location.hash.slice(1))) revealLearnComparison();
+      }), {once: true});
+    }
 
   </script>
 

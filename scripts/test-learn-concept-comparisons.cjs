@@ -145,3 +145,35 @@ test('Learning hub links identify the market even when announced outside their c
     }
   }
 });
+
+test('existing comparison fragments switch out of Quizzes and focus only the intended target', t => {
+  const {window} = open('learn.html', t);
+  const {document} = window;
+  const controller = [...document.scripts].find(script => script.textContent.includes('function setLearnMode('));
+  const scrolled = [];
+  window.HTMLElement.prototype.scrollIntoView = function () { scrolled.push(this); };
+  window.eval(controller.textContent);
+  const quizzes = document.getElementById('quizzes-toggle');
+  const learn = document.getElementById('learning-toggle');
+  function goto(hash) {
+    window.history.replaceState(null, '', hash);
+    window.dispatchEvent(new window.HashChangeEvent('hashchange'));
+  }
+  quizzes.click();
+  goto('#not-a-comparison');
+  assert.equal(quizzes.getAttribute('aria-selected'), 'true');
+  assert.deepEqual(scrolled, []);
+  goto('#compare-fund-pricing');
+  const comparison = document.getElementById('compare-fund-pricing');
+  const summary = comparison.querySelector('summary');
+  assert.equal(learn.getAttribute('aria-selected'), 'true');
+  assert.equal(comparison.open, true);
+  assert.equal(document.getElementById('compare-order-types').open, false);
+  assert.equal(document.activeElement, summary);
+  assert.equal(scrolled.at(-1), summary);
+  goto('#compare-concepts');
+  const heading = document.getElementById('compare-concepts-title');
+  assert.equal(document.activeElement, heading);
+  assert.equal(scrolled.at(-1), heading);
+  assert.equal(comparison.open, true);
+});
