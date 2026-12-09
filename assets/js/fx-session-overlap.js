@@ -10,6 +10,16 @@
   const date = get('fx-overlap-date');
   const displayZone = get('tz');
   const result = get('fx-overlap-result');
+  // Build the result with its controller so new scripts and cached markup work together.
+  const venueTimes = document.createElement('details');
+  venueTimes.id = 'fx-overlap-venue-times';
+  venueTimes.hidden = true;
+  const venueSummary = document.createElement('summary');
+  venueSummary.textContent = 'Compare session-local times';
+  venueSummary.style.minHeight = '44px';
+  const venueRows = document.createElement('ul');
+  venueTimes.append(venueSummary, venueRows);
+  result.after(venueTimes);
   const next = get('fx-overlap-next');
   let nextClicked = false;
   const run = get('fx-overlap-run');
@@ -100,6 +110,22 @@
     return `${format.format(start)} to ${format.format(end)}`;
   }
 
+  function clearVenueTimes() {
+    venueTimes.hidden = true;
+    venueRows.replaceChildren();
+  }
+
+  function showVenueTimes(periods, venues) {
+    for (const [start, end] of periods) {
+      for (const venue of venues) {
+        const row = document.createElement('li');
+        row.textContent = `${venue.venue}: ${timeRange(start, end, venue.tz)} local time.`;
+        venueRows.append(row);
+      }
+    }
+    venueTimes.hidden = false;
+  }
+
   function clearCalendar() {
     calendarResult = null;
     if (calendar) calendar.disabled = true;
@@ -152,6 +178,7 @@
     const wantsNext = !!next && (event.submitter ? event.submitter === next : nextClicked);
     nextClicked = false;
     clearCalendar();
+    clearVenueTimes();
     const a = sessions.get(first.value);
     const b = sessions.get(second.value);
     const utcStart = Date.parse(`${date.value}T00:00:00.000Z`);
@@ -201,6 +228,7 @@
         return `${timeRange(start, end, 'UTC')} UTC${local} (${duration})`;
       });
       result.textContent = `${label}: ${times.join(' | ')}.`;
+      showVenueTimes(periods, [a, b]);
       if (!hasCalendar) return;
       // Sort the pair for stable event IDs when the two dropdowns are reversed.
       const order = [a, b].sort((x, y) => x.id.localeCompare(y.id));
@@ -208,12 +236,14 @@
         venues: order.map(s => s.venue).join(' / '), periods, utcDate: date.value };
       calendar.disabled = false;
     } catch {
+      clearVenueTimes();
       result.textContent = 'Could not convert these session hours. Try another date or display time zone.';
     }
   });
   const invalidate = () => {
     nextClicked = false;
     clearCalendar();
+    clearVenueTimes();
     if (hasResult) result.textContent = 'Selection changed. Find overlap again for the current inputs.';
   };
   for (const input of [first, second, date, displayZone]) {
