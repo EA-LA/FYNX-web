@@ -74,3 +74,67 @@ test('real Stock page tracks fresh results, leaves main calculator inputs alone 
   assert.equal(entry.value,'123');
   assert.doesNotMatch(id('shareScenarioBtn').getAttribute('data-scenario-fields'),/stock-average/);
 });
+
+test('optional full sale uses exact share totals, buy fees, and sale fee',()=>{
+  const sale=require('../assets/js/stock-average-entry.js').calculateSale;
+  assert.equal(typeof sale,'function');
+  assert.deepEqual(sale([first,second],'1.50','24','2'),{
+    proceeds:'358.00',proceedsBelowCent:false,profit:'31.50',profitSign:1,profitBelowCent:false
+  });
+  assert.equal(sale([first,second],'1.50','20','2').profit,'28.50');
+  assert.equal(sale([first,second],'1.50','20','2').profitSign,-1);
+  assert.equal(sale([buy('1','20'),buy('1','25')],'1','24','2').profitSign,0);
+  assert.equal(sale([first,second],'','24','').proceeds,'360.00');
+  assert.equal(sale([first,second],'','',''),null);
+});
+
+test('sub-cent losses do not display as breakeven and localized fractional sales stay exact',()=>{
+  const {calculateSale:sale}=require('../assets/js/stock-average-entry.js');
+  const tiny=sale([buy('0.000021','1'),buy('0.000021','1.1')],'','1.01','');
+  assert.equal(tiny.profitSign,-1);
+  assert.equal(tiny.profitBelowCent,true);
+  assert.equal(tiny.proceedsBelowCent,true);
+  const a=sale([buy('1,25','20'),buy('2,50','30')],'1,50','30,00','2,00','es-ES');
+  assert.equal(a.profit,'9.00');
+  assert.equal(a.proceeds,'110.50');
+});
+
+test('negative or missing sale price and fees greater than proceeds are rejected',()=>{
+  const {calculateSale:sale}=require('../assets/js/stock-average-entry.js');
+  for(const p of ['','0','-1','1.0000001','NaN'])assert.throws(()=>sale([first,second],'',p,'1'),/sale price/i);
+  for(const fee of ['-1','0.001','16'])assert.throws(()=>sale([first,second],'','1',fee),/sale fee/i);
+  assert.equal(sale([first,second],'','1','15').proceeds,'0.00');
+});
+
+test('sale preview has independent errors and stale sale edits do not hide average entry',t=>{
+  const dom=new JSDOM(read('tools/stock.html'),{runScripts:'outside-only'});
+  const w=dom.window,d=w.document,id=name=>d.getElementById(name);
+  t.after(()=>w.close());
+  for(const name of ['assets/vendor/decimal.js','assets/js/calculator-decimal-input.js','assets/js/stock-average-entry.js'])w.eval(read(name));
+  const form=id('stock-average-form');
+  const set=(suffix,value)=>{
+    const input=id('stock-average-'+suffix);assert.ok(input);
+    input.value=value;input.dispatchEvent(new w.Event('input',{bubbles:true}));
+  };
+  const submit=()=>form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
+  for(const [suffix,value] of Object.entries({'shares-1':'10','price-1':'20','shares-2':'5','price-2':'25',fees:'1.50','sale-price':'24','sale-fee':'2'}))set(suffix,value);
+  submit();
+  assert.equal(id('stock-average-sale-metrics').hidden,false);
+  assert.equal(id('stock-average-sale-profit').textContent,'+$31.50');
+  set('sale-price','20');
+  assert.equal(id('stock-average-sale-metrics').hidden,true);
+  assert.equal(id('stock-average-metrics').hidden,false);
+  submit();
+  assert.equal(id('stock-average-sale-profit').textContent,'−$28.50');
+  set('sale-fee','999');
+  submit();
+  assert.equal(id('stock-average-sale-metrics').hidden,true);
+  assert.equal(id('stock-average-metrics').hidden,false);
+  assert.match(id('stock-average-sale-status').textContent,/exceed/);
+  set('shares-2','4');
+  assert.equal(id('stock-average-metrics').hidden,true);
+  form.reset();
+  assert.equal(id('stock-average-sale-price').value,'');
+  assert.equal(id('stock-average-sale-status').textContent,'');
+  assert.doesNotMatch(id('shareScenarioBtn').getAttribute('data-scenario-fields'),/sale|stock-average/);
+});
