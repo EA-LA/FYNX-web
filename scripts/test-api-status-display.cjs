@@ -140,3 +140,34 @@ test('response time today selects the matching UTC day regardless of order', asy
   assert.equal(page.p50, '200 ms');
   assert.equal(page.p95, '400 ms');
 });
+
+test('stale gateway rows cannot borrow the longer product freshness window', async () => {
+  const s = gateway(hoursAgo(8));
+  s.components.health.checked_at = hoursAgo(8);
+  s.components.gateway.checked_at = hoursAgo(8);
+  s.components.gateway.ok = false;
+  const page = await render(s, products(hoursAgo(10)));
+  assert.match(page.banner, /Status data is stale/);
+  assert.match(page.className, /status-stale/);
+  assert.match(page.components, /API health self-check<\/td><td>[^<]*<span[^>]*><\/span>Stale/);
+  assert.match(page.components, /Gateway authentication<\/td><td>[^<]*<span[^>]*><\/span>Stale/);
+  assert.match(page.components, /Risk API<\/td><td>[^<]*<span[^>]*><\/span>Operational/);
+});
+
+test('fresh snapshot with an older gateway component cannot claim all systems operational', async () => {
+  const s = gateway();
+  s.components.health.checked_at = hoursAgo(7);
+  const page = await render(s, products());
+  assert.match(page.banner, /gateway or product checks are missing/);
+  assert.match(page.components, /API health self-check<\/td><td>[^<]*<span[^>]*><\/span>Stale/);
+  assert.doesNotMatch(page.banner, /All systems operational/);
+});
+
+test('gateway and product checks retain their distinct valid freshness windows', async () => {
+  const s = gateway(hoursAgo(5));
+  s.components.health.checked_at = hoursAgo(5);
+  s.components.gateway.checked_at = hoursAgo(5);
+  const page = await render(s, products(hoursAgo(17)));
+  assert.match(page.banner, /All systems operational/);
+  assert.doesNotMatch(page.components, /Stale/);
+});
