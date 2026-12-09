@@ -61,7 +61,7 @@
 .fx-str{display:flex;flex-direction:column;height:100%;min-height:0}
 .fx-str{container-type:inline-size}
 .fx-str-legend{display:flex;flex-wrap:wrap;gap:2px 10px;padding:5px 8px 3px;font:600 10.5px 'IBM Plex Mono',monospace}
-@container (max-width:340px){.fx-str-legend{display:none}}
+@container (max-width:340px){.fx-str:not(.fx-str-page) .fx-str-legend{display:none}}
 .fx-str-legend button{display:inline-flex;align-items:center;gap:5px;padding:2px 0;min-height:22px;background:none;border:0;color:var(--tx);font:inherit;cursor:pointer}
 .fx-str-legend button i{width:12px;height:2px;border-radius:1px}
 .fx-str-legend button[aria-pressed=false]{opacity:.35}
@@ -96,7 +96,12 @@
   function legend(host, redraw) {
     const row = el('div', 'fx-str-legend'); row.setAttribute('aria-label', 'Show or hide currencies');
     for (const [c, name, color] of CCY) {
-      const b = btn('', '', () => { hidden.has(c) ? hidden.delete(c) : hidden.add(c); store.set('str-hide', [...hidden].join(',')); redraw(); }, `${name}: ${hidden.has(c) ? 'show' : 'hide'}`);
+      const b = btn('', '', () => {
+        hidden.has(c) ? hidden.delete(c) : hidden.add(c);
+        store.set('str-hide', [...hidden].join(','));
+        b.setAttribute('aria-pressed', String(!hidden.has(c)));
+        redraw();
+      }, name);
       b.setAttribute('aria-pressed', String(!hidden.has(c))); const sw = el('i'); sw.style.background = color; b.append(sw, document.createTextNode(c)); row.append(b);
     }
     host.append(row);
@@ -183,9 +188,9 @@
     const order = rank(data.now); setText('n-str', `${order[0]} ▲ ${order.at(-1)} ▼`);
     const wrap = el('div', 'fx-str'); host.append(wrap);
     if (win === 'td') { bars(wrap, data.now); wrap.append(el('p', 'fx-foot', `Day change vs the 8-currency basket · FX quotes · ${data.asOf ? 'oldest source quote ' + ago(data.asOf) : 'source time unavailable for one or more pairs'}. Pick 1W–6M for the trend lines.`)); return; }
-    const redraw = () => renderPanel();
-    legend(wrap, redraw);
-    const box = el('div', 'fx-str-chart'); wrap.append(box); rankStrip(wrap, data.now);
+    const box = el('div', 'fx-str-chart');
+    legend(wrap, () => lineChart(box, data));
+    wrap.append(box); rankStrip(wrap, data.now);
     requestAnimationFrame(() => lineChart(box, data));
     ro?.disconnect(); let last = 0;
     ro = new ResizeObserver(() => { const k = Math.round(box.clientWidth) * 10000 + Math.round(box.clientHeight); if (k !== last && box.isConnected) { last = k; lineChart(box, data); } }); ro.observe(box);
@@ -201,8 +206,9 @@
     if (!data) { page.append(el('p', 'fx-empty', 'FX data is still loading. This page fills in as soon as quotes arrive.')); return; }
     if (win === 'td') bars(page, data.now);
     else {
-      legend(page, () => PG.rerender());
-      const box = el('div', 'fx-str-chart'); page.append(box); requestAnimationFrame(() => lineChart(box, data));
+      const box = el('div', 'fx-str-chart');
+      legend(page, () => lineChart(box, data));
+      page.append(box); requestAnimationFrame(() => lineChart(box, data));
       pageRO?.disconnect(); let last = 0; pageRO = new ResizeObserver(() => { const k = Math.round(box.clientWidth); if (k !== last && box.isConnected) { last = k; lineChart(box, data); } }); pageRO.observe(box);
     }
     // Every window side by side.
