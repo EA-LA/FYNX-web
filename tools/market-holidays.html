@@ -261,6 +261,14 @@
     body:not(.dark-mode) .dayName{color:rgba(0, 0, 0, .58)}
     .dayMarketStatus{font-size:.68rem;line-height:1.25;font-weight:700;overflow-wrap:anywhere;color:#eee}
     body:not(.dark-mode) .dayMarketStatus{color:#222}
+    @media(max-width:480px){
+      #timelineGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      #timelineGrid .dayCell{aspect-ratio:auto;min-block-size:2.5rem}
+      #timelineGrid .dayName{font-size:.82rem;line-height:1.35}
+      #timelineGrid .dayMarketStatus{font-size:.75rem}
+      #timelineGrid .dayEvent + .dayEvent{margin-block-start:.5rem}
+      #timelineGrid .impactDot{flex:none}
+    }
     /* Heatmap table */
     .tableWrap{overflow:auto;border:1px solid rgba(255, 255, 255, .10);border-radius:18px}
     body:not(.dark-mode) .tableWrap{border:1px solid rgba(0, 0, 0, .10)}
