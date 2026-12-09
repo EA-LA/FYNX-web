@@ -79,6 +79,12 @@
   function byDollarMiss(a, b) {
     return b.distance - a.distance || a.strike - b.strike || Number(a.call) - Number(b.call);
   }
+  // Both lists are already sorted for ranking. Read their centers before taking the five-row display.
+  function medianMiss(sorted, key) {
+    if (!sorted.length) return null;
+    const middle = Math.floor(sorted.length / 2), upper = sorted[middle][key];
+    return sorted.length % 2 ? upper : upper + (sorted[middle - 1][key] - upper) / 2;
+  }
   function score(models, test, collectMisses = false) {
     const out = {};
     const flatOutcomes = [], bands = collectMisses ? test.map(strikeBand) : null;
@@ -114,9 +120,10 @@
       if (collectMisses) {
         const relative = misses.filter(m => m.spreadWidths !== null)
           .sort((a, b) => b.spreadWidths - a.spreadWidths || byDollarMiss(a, b));
+        misses.sort(byDollarMiss);
         Object.assign(out[k], {outside: belowBid + aboveAsk, belowBid, aboveAsk, unavailable,
-          misses: misses.sort(byDollarMiss).slice(0, 5),
-          relativeMisses: relative.slice(0, 5), relativeCount: relative.length, strikeBands});
+          misses: misses.slice(0, 5), relativeMisses: relative.slice(0, 5), relativeCount: relative.length,
+          medianDollarMiss: medianMiss(misses, 'distance'), medianWidthMiss: medianMiss(relative, 'spreadWidths'), strikeBands});
       }
       if (paired) out[k].paired = paired;
     }
@@ -238,7 +245,8 @@
       const option = el('option', '', label); option.value = value; rank.append(option);
     }
     rankLabel.append(rank);
-    const missStatus = note(''), missRows = el('div'), missCounts = el('ul', 'fx-ql-sub');
+    const missStatus = note(''), typicalMiss = note(''), missRows = el('div'), missCounts = el('ul', 'fx-ql-sub');
+    typicalMiss.classList.add('fx-opt-typical-miss');
     missCounts.setAttribute('aria-label', 'All held-out quote counts');
     const strikeDistance = el('div', 'fx-opt-strike-distance'), strikeCounts = el('ul', 'fx-ql-sub');
     strikeCounts.setAttribute('aria-label', 'Held-out quotes by strike distance');
@@ -248,10 +256,12 @@
     missCounts.style.paddingInlineStart = "1.25em";
     missStatus.setAttribute('role', 'status'); missRows.style.cssText = 'max-width:100%;overflow-x:auto';
     inspector.append(el('summary', '', 'Inspect largest held-out pricing misses'), inspectModelLabel, rankLabel,
-      note('Uses prices from the evaluation fit, not the all-quotes refit below. Distance is to the nearest edge of the delayed bid–ask spread. One spread width equals ask minus bid; locked or effectively zero-width quotes cannot be ranked by width. Neither ranking estimates fills or signals trades.'), missStatus, missCounts, strikeDistance, missRows);
+      note('Uses prices from the evaluation fit, not the all-quotes refit below. Distance is to the nearest edge of the delayed bid–ask spread. One spread width equals ask minus bid; locked or effectively zero-width quotes cannot be ranked by width. Neither ranking estimates fills or signals trades.'), missStatus, missCounts, typicalMiss, strikeDistance, missRows);
     inspectModel.addEventListener('change', () => renderMisses(es.value));
     rank.addEventListener('change', () => renderMisses(es.value));
     const mark = n => '$' + (n < 10 ? n.toFixed(4) : n.toFixed(2));
+    const widthLabel = value => value < 0.01 ? '<0.01×' : value.toLocaleString('en-US', {maximumFractionDigits: 2}) + '×';
+    const dollarMissLabel = value => value < 0.0001 ? '<$0.0001' : mark(value);
     function renderMisses(date) {
       const expiry = a.evaluation.get(date), group = side.value === 'all' ? expiry : expiry?.sides[side.value];
       const result = group?.scores[inspectModel.value];
@@ -259,6 +269,7 @@
       missCounts.replaceChildren();
       missCounts.hidden = strikeDistance.hidden = !result;
       strikeCounts.replaceChildren();
+      typicalMiss.textContent = ''; typicalMiss.hidden = true;
       if (!result) { missStatus.textContent = 'No held-out quotes for this expiry and side.'; return; }
       for (const [label, count] of [['Inside spread', result.insideCount], ['Below bid', result.belowBid],
         ['Above ask', result.aboveAsk], ['Model price unavailable', result.unavailable]]) {
@@ -281,6 +292,14 @@
         missStatus.textContent = 'Showing ' + rows.length + ' of ' + result.relativeCount + ' rankable outside-spread quotes by spread width (' + group.n + ' held out' + missing + ').'
           + (excluded ? ' Excluded for unusable spread width: ' + excluded + '. Switch to Dollar distance to include them in the ranking.' : '');
       }
+      const median = relative ? result.medianWidthMiss : result.medianDollarMiss;
+      if (median !== null) {
+        const n = relative ? result.relativeCount : result.outside, noun = n === 1 ? 'miss' : 'misses';
+        typicalMiss.textContent = relative
+          ? 'Typical miss (median): ' + widthLabel(median) + ' the spread width, across ' + n + ' rankable ' + noun + '.'
+          : 'Typical dollar miss (median): ' + dollarMissLabel(median) + ' across ' + n + ' ' + noun + '.';
+        typicalMiss.hidden = false;
+      }
       if (!rows.length) return;
       const table = el('table', 'fx-ql-tbl'), thead = el('thead'), header = el('tr'), tbody = el('tbody');
       table.setAttribute('aria-label', 'Largest held-out pricing misses');
@@ -292,9 +311,8 @@
         const tr = el('tr'), th = el('th', '', String(q.strike));
         th.scope = 'row';
         tr.append(th, el('td', '', q.call ? 'Call' : 'Put'), el('td', '', mark(q.bid)), el('td', '', mark(q.ask)), el('td', '', mark(q.price)),
-          el('td', '', (q.below ? 'Below bid by ' : 'Above ask by ') + (q.distance < 0.0001 ? '<$0.0001' : mark(q.distance))));
-        if (relative) tr.append(el('td', '', q.spreadWidths < 0.01 ? '<0.01×' :
-          q.spreadWidths.toLocaleString('en-US', {maximumFractionDigits: 2}) + '×'));
+          el('td', '', (q.below ? 'Below bid by ' : 'Above ask by ') + dollarMissLabel(q.distance)));
+        if (relative) tr.append(el('td', '', widthLabel(q.spreadWidths)));
         tbody.append(tr);
       }
       missRows.append(table); missRows.tabIndex = 0; missRows.setAttribute('role', 'region'); missRows.setAttribute('aria-label', 'Scrollable held-out misses');

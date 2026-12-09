@@ -74,6 +74,25 @@ ok(lockedOnly.outside === 1 && lockedOnly.relativeCount === 0 && lockedOnly.rela
   'locked-only misses remain countable without a normalized rank');
 ok(O.score(modelsAtBoundary,[exact],true).flat.relativeMisses.length === 0,
   'inside-spread evaluations never appear in a normalized miss list');
+const summaryClose = (a, b) => Math.abs(a - b) < 1e-9;
+ok(summaryClose(ranked.medianDollarMiss, 0.5) && summaryClose(ranked.medianWidthMiss, 0.25),
+  'median size summarizes all usable misses without counting inside or unavailable quotes');
+const manySmaller = Array(6).fill({...exact,bid:c+0.1,ask:c+0.2});
+const fewLarger = Array(5).fill({...exact,bid:c+0.5,ask:c+0.6});
+const whole = O.score(modelsAtBoundary,[...manySmaller,...fewLarger,exact],true).flat;
+ok(whole.misses.length === 5 && whole.misses.every(q => summaryClose(q.distance,0.5)) &&
+  summaryClose(whole.medianDollarMiss,0.1) && summaryClose(whole.medianWidthMiss,1),
+  'median uses all 11 misses, including the six omitted by the largest-five table');
+const even = O.score(modelsAtBoundary,[{...exact,bid:c+0.1,ask:c+0.2},{...exact,bid:c+0.5,ask:c+0.6}],true).flat;
+ok(summaryClose(even.medianDollarMiss,0.3) && summaryClose(even.medianWidthMiss,3),
+  'even-sample medians use the midpoint of the two middle observations');
+ok(summaryClose(lockedOnly.medianDollarMiss,0.6) && lockedOnly.medianWidthMiss === null,
+  'locked spread contributes dollars, but no width median');
+const noMiss = O.score(modelsAtBoundary,[exact,{...exact,F:Infinity}],true).flat;
+ok(noMiss.medianDollarMiss === null && noMiss.medianWidthMiss === null,
+  'no usable misses leave both medians unavailable, never zero');
+ok(!Object.hasOwn(O.score(modelsAtBoundary,[exact]).flat,'medianDollarMiss'),
+  'ordinary training/evaluation does not compute the misses summary');
 for (const [,bucket] of evaluation) {
  if(!bucket) continue;
  for(const model of Object.keys(S)){
