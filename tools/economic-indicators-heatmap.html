@@ -50,10 +50,10 @@
 <!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Tools">Tools</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <div class="macro-hero"><span class="macro-eyebrow">Published economic data</span><h1>Economic indicators</h1><p>Explore the latest published annual GDP growth, consumer-price inflation, and unemployment observations from the World Bank.</p></div>
 <p class="macro-note">Annual observations, not live market data. Each cell shows its own reference year; years a country has not reported are left blank.</p>
-<div class="macro-toolbar"><label>Find an economy<input id="macroSearch" type="search" placeholder="Search country or currency" autocomplete="off"></label><button id="refreshData" class="macro-button" type="button">Check data</button></div>
+<div class="macro-toolbar"><label>Find an economy<input id="macroSearch" type="search" placeholder="Search country or currency" autocomplete="off"></label><button id="refreshData" class="macro-button" type="button">Check data</button><a class="macro-year-jump" href="#macroYearCompareTitle">Jump to same-year comparison</a></div>
 <p id="macroStatus" class="macro-status" role="status" aria-live="polite">Loading published observations…</p><div id="macroRows" class="macro-grid" aria-busy="true"></div>
 <section class="macro-section macro-year-compare" id="macroYearCompare" aria-labelledby="macroYearCompareTitle" hidden>
-  <h2 id="macroYearCompareTitle">Compare economies in the same year</h2>
+  <h2 id="macroYearCompareTitle" tabindex="-1">Compare economies in the same year</h2>
   <p id="macroYearHelp" class="macro-note">Only latest published observations in the current snapshot are included, not a historical series. The comparison is independent of the economy search above.</p>
   <div class="macro-toolbar">
     <div><label for="macroCompareMetric">Indicator</label><select id="macroCompareMetric" aria-describedby="macroYearHelp"></select></div>
@@ -69,6 +69,13 @@
   </table>
 </section>
 <style>
+.macro-year-jump{display:none}
+.macro-main:has(> #macroYearCompare:not([hidden])) > .macro-toolbar .macro-year-jump{
+  display:inline-block;box-sizing:border-box;max-width:100%;min-height:44px;padding:.65rem .25rem;
+  color:var(--fynx-accent);text-decoration:underline;text-underline-offset:.2em;overflow-wrap:anywhere
+}
+.macro-year-jump:focus-visible,#macroYearCompareTitle:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#macroYearCompareTitle{scroll-margin-block-start:6rem}
 .macro-year-compare .macro-toolbar > div{display:grid;gap:.35rem;min-width:0}
 .macro-year-compare select{min-height:44px;max-width:100%;padding:.45rem .65rem;border-radius:8px;font-size:16px}
 .macro-year-compare select:focus-visible{outline:2px solid currentColor;outline-offset:3px}
