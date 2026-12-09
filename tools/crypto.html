@@ -485,6 +485,14 @@
               </div>
             </div>
 
+            <div class="field-row">
+              <div class="field-group">
+                <label for="compareFeePercent">Compare fee % (per side) <span class="opt">optional</span></label>
+                <input id="compareFeePercent" type="number" step="any" min="0" inputmode="decimal" aria-describedby="compareFeeHelp" placeholder="e.g. 0.05">
+                <div class="muted" id="compareFeeHelp">Try a second fee rate without changing your prices, position size or shared scenario.</div>
+              </div>
+            </div>
+
             <div class="actions">
               <button type="button" id="calculateBtn"><i class="fas fa-calculator"></i> Calculate</button>
               <button type="button" id="clearBtn"><i class="fas fa-broom"></i> Clear</button>
@@ -535,10 +543,11 @@
     const tradeTypeInput = document.getElementById("tradeType");
     const targetProfitInput = document.getElementById("targetProfit");
     const stopPriceInput = document.getElementById("stopPrice");
+    const compareFeeInput = document.getElementById("compareFeePercent");
     const calculateBtn = document.getElementById("calculateBtn");
     const clearBtn = document.getElementById("clearBtn");
     const resultArea = document.getElementById("resultArea");
-    const scenarioFields = [coinInput, capitalInput, entryPriceInput, exitPriceInput, feePercentInput, tradeTypeInput, targetProfitInput, stopPriceInput];
+    const scenarioFields = [coinInput, capitalInput, entryPriceInput, exitPriceInput, feePercentInput, tradeTypeInput, targetProfitInput, stopPriceInput, compareFeeInput];
     let evaluatedValues = null;
     const hasBadInput = field => field.validity?.badInput === true;
 
@@ -637,6 +646,7 @@
         rangeError();
         return;
       }
+      const feeHtml = cryptoFeeComparison({ entryValue, exitValue, grossPnL, totalFees, netPnL, feeRate });
       const planHtml = cryptoPlanCheck({ capital, entryPrice, feeRate, tradeType, netPnL, price });
 
       const pnlClass = netPnL >= 0 ? "profit" : "loss";
@@ -677,6 +687,7 @@
           </div>
         </div>
         ${netPnL < 0 && Math.abs(netPnL) > capital ? `<div class="result-line"><strong>Note:</strong> this short loses more than the ${money(capital)} you put in. On a short, losses keep growing as the price rises.</div>` : ""}
+        ${feeHtml}
         ${planHtml}
         <div class="move-wrap">
           <h3 id="moveTableTitle">If the price moves</h3>
@@ -689,6 +700,38 @@
           </table></div>
         </div>
       `;
+    }
+
+    // Compare fees on the same two notionals; no price, trade or export settings change.
+    function cryptoFeeComparison({ entryValue, exitValue, grossPnL, totalFees, netPnL, feeRate }) {
+      const raw = compareFeeInput.value.trim();
+      const invalid = hasBadInput(compareFeeInput);
+      if (!raw && !invalid) return "";
+      const box = content => `<section class="plan-wrap" id="feeComparison" aria-labelledby="feeComparisonTitle">
+        <h3 id="feeComparisonTitle">Compare trading fees</h3>${content}</section>`;
+      const pct = Number(raw);
+      if (invalid || !Number.isFinite(pct) || pct < 0 || pct >= 100) {
+        return box('<p class="plan-warn">Enter a comparison fee between 0% and less than 100%.</p>');
+      }
+      const alt = pct / 100;
+      const fees = entryValue * alt + exitValue * alt;
+      const pnl = grossPnL - fees;
+      const gap = feeRate - alt;
+      const difference = entryValue * gap + exitValue * gap;
+      if (![fees, pnl, difference].every(Number.isFinite)) {
+        return box('<p class="plan-warn">The comparison exceeds the supported calculation range.</p>');
+      }
+      const signedMoney = value => value < 0 ? "−" + money(Math.abs(value)) : money(value === 0 ? 0 : value);
+      const change = difference === 0 ? money(0) : Math.abs(difference) < 0.005
+        ? (difference > 0 ? "Increase under $0.01" : "Decrease under $0.01")
+        : (difference > 0 ? "+" : "−") + money(Math.abs(difference));
+      const rows = [
+        ["Total trading fees", money(totalFees) + " → " + money(fees)],
+        ["Net P/L", signedMoney(netPnL) + " → " + signedMoney(pnl)],
+        ["Change in net P/L", change]
+      ];
+      return box(`<div class="move-note">Current rate → comparison rate. Same entry and exit prices and position size. Includes trading fees on both sides; excludes slippage, borrowing and funding costs.</div>
+        <dl class="plan-list">${rows.map(([label, value]) => `<div class="plan-row"><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>`);
     }
 
     // Optional "Plan check": exit price for a target profit and loss at a stop, both after entry and exit fees.
@@ -800,6 +843,7 @@
       tradeTypeInput.value = "long";
       targetProfitInput.value = "";
       stopPriceInput.value = "";
+      compareFeeInput.value = "";
       showPendingResult("Your crypto trade result will appear here.");
     }
 
@@ -824,7 +868,7 @@
       input.addEventListener("change", invalidateEditedResult);
     });
 
-    [coinInput, capitalInput, entryPriceInput, exitPriceInput, feePercentInput, targetProfitInput, stopPriceInput].forEach(input => {
+    [coinInput, capitalInput, entryPriceInput, exitPriceInput, feePercentInput, targetProfitInput, stopPriceInput, compareFeeInput].forEach(input => {
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter") calculateCryptoTrade();
       });
