@@ -6,14 +6,14 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const script = fs.readFileSync(path.join(__dirname, '../assets/js/terminal/portfolio.js'), 'utf8');
-function element(_tag, className) {
+function element(_tag, className, text = '') {
   return {
     className,
     style: {},
     children: [],
     dataset: {},
     clientWidth: 390,
-    textContent: '',
+    textContent: text,
     append(...children) {this.children.push(...children);},
     replaceChildren(...children) {this.children = children;},
     listeners: {},
@@ -22,7 +22,7 @@ function element(_tag, className) {
     getBoundingClientRect() { return {left: 0, top: 0, width: 390, height: 440}; }
   };
 }
-function setup(initial = {}) {
+function setup(initial = {}, {quoteFor = () => null} = {}) {
   const storage = {...initial};
   const plugins = [], pages = {}, buttons = [], drawn = [], comparisons = [];
   const context = {
@@ -49,7 +49,7 @@ function setup(initial = {}) {
     tone: () => '',
     shortOf: s => String(s),
     nameOf: s => String(s),
-    quoteFor: () => null,
+    quoteFor,
     digitsOf: () => 2,
     symHistory: async () => ({source: 'Test history', rows: history}),
     compareChart(series, options) {comparisons.push({series, options}); return element("figure", "comparison");},
@@ -269,4 +269,64 @@ test('chart drawing tools ignore the price axis, volume pane and secondary butto
   svg.listeners.pointermove(evt(380,200));
   svg.listeners.pointerup(evt(380,200));
   assert.deepEqual(saved().map(d => d.type), ['h','trend']);
+});
+
+function coverageFixture(counts) {
+  const env = setup({portfolio: JSON.stringify(Object.keys(counts).map(symbol => ({symbol, qty: 2})))}, {quoteFor: symbol => ({price: symbol === 'AAPL' ? 100 : 200, previousClose: 90})});
+  const rows = Array.from({length: 60}, (_, i) => ({
+    date: new Date(Date.UTC(2026, 8, i + 1)).toISOString().slice(0, 10),
+    close: 80 + i * .4 + Math.sin(i)
+  }));
+  const panel = element();
+  panel.isConnected = true;
+  env.T.panel = () => panel;
+  env.T.symHistory = async symbol => {
+    const count = symbol === 'SPY' ? 60 : counts[symbol];
+    return count ? {rows: rows.slice(-count), currency: 'USD'} : null;
+  };
+  env.PG.cards = cards => {
+    const el = element();
+    el.append(...cards.map(([key, value]) => element('div', '', key + ' ' + value)));
+    return el;
+  };
+  env.PG.sourceNote = text => element('p', '', text);
+  return {...env, panel};
+}
+const descendantText = el => [el.textContent, ...el.children.filter(x => x?.children).flatMap(descendantText)];
+test('portfolio page and panel label partial value and name missing and short-history holdings', async () => {
+  const {T, pages, panel, storage} = coverageFixture({AAPL: 31, MSFT: 30, META: 0});
+  const before = storage.portfolio;
+  const page = element();
+  await pages.port(page, null, () => true);
+  await T.RENDER.port();
+  for (const host of [page, panel]) {
+    const text = descendantText(host).join(' ');
+    assert.match(text, /Partial coverage: risk and value use 1 of 3 holdings/);
+    assert.match(text, /Not included \(insufficient daily history\): MSFT, META/);
+    assert.match(text, /COVERED VALUE \$200/);
+    assert.match(text, /COVERED TODAY 20/);
+  }
+  assert.equal(storage.portfolio, before, 'The three holdings remain saved unchanged');
+});
+test('portfolio retains full labels and value when all holdings have enough history', async () => {
+  const {T, pages, panel} = coverageFixture({AAPL: 60, MSFT: 31});
+  const page = element();
+  await pages.port(page, null, () => true);
+  await T.RENDER.port();
+  for (const host of [page, panel]) {
+    const text = descendantText(host).join(' ');
+    assert.doesNotMatch(text, /Partial coverage|COVERED VALUE/);
+    assert.match(text, /VALUE \$600/);
+  }
+});
+test('no coverage keeps the unavailable state without showing a zero total', async () => {
+  const {T, pages, panel} = coverageFixture({MSFT: 30, META: 0});
+  const page = element();
+  await pages.port(page, null, () => true);
+  await T.RENDER.port();
+  for (const host of [page, panel]) {
+    const text = descendantText(host).join(' ');
+    assert.match(text, /Price history is not available for these holdings/);
+    assert.doesNotMatch(text, /VALUE \$|Partial coverage/);
+  }
 });
