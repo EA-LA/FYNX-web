@@ -35,3 +35,38 @@ try {
   fs.rmSync(temp, {recursive:true,force:true});
 }
 console.log('Contact accessibility: keyboard skip, main landmark, support links and repeated build verified');
+
+const legalSkip = '<a class="fynx-skip-link legal-skip" href="#legal-main">Skip to main content</a>';
+const legalMain = '<main class="legal-page" id="legal-main" tabindex="-1">';
+function checkLegalLandmark(page, source) {
+  assert.equal([...source.matchAll(/<main\b/g)].length, 1, page + ': one main landmark');
+  assert.equal([...source.matchAll(/<\/main>/g)].length, 1, page + ': one closing main');
+  assert.equal([...source.matchAll(/class="fynx-skip-link legal-skip"/g)].length, 1, page + ': one keyboard bypass');
+  assert.ok(source.includes(legalSkip), page + ': skip link targets main');
+  assert.ok(source.includes(legalMain), page + ': main accepts native fragment focus');
+  assert.equal([...source.matchAll(/\bid="legal-main"/g)].length, 1, page + ': unique target ID');
+  assert.ok(source.indexOf(legalSkip) > source.indexOf('<body '), page + ': skip is in body');
+  assert.ok(source.indexOf(legalSkip) < source.indexOf('<!-- company-products:launch:start -->'), page + ': bypass precedes Products');
+  assert.ok(source.indexOf(legalSkip) < source.indexOf('<header>'), page + ': bypass precedes header');
+  assert.match(source, /\.legal-skip\{[^}]*transform:translateY\(/, page + ': hidden before focus');
+  assert.match(source, /\.legal-skip:focus-visible,\.legal-skip:focus\{[^}]*transform:none;/, page + ': revealed on focus');
+}
+
+const legalTemp = fs.mkdtempSync(path.join(os.tmpdir(), 'fynx-legal-landmarks-'));
+const legalPages = ['privacy.html', 'terms.html', 'cookie-policy.html'];
+try {
+  for (const page of legalPages) {
+    const source = fs.readFileSync(path.resolve(__dirname, '..', page), 'utf8');
+    checkLegalLandmark(page, source);
+    fs.writeFileSync(path.join(legalTemp, page), source);
+  }
+  for (let pass = 0; pass < 2; pass++) {
+    inject(legalTemp);
+    for (const page of legalPages) {
+      checkLegalLandmark(page, fs.readFileSync(path.join(legalTemp, page), 'utf8'));
+    }
+  }
+} finally {
+  fs.rmSync(legalTemp, {recursive:true,force:true});
+}
+console.log('Public legal accessibility: Privacy, Terms and Cookie Policy bypasses and repeated build verified');
