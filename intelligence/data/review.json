@@ -1,6 +1,57 @@
 {
- "generatedAt": "2026-12-09T04:51:35.729Z",
+ "generatedAt": "2026-12-09T21:16:01.330Z",
  "items": [
+  {
+   "reason": "sensitive subject",
+   "title": "Police seize S$11 million in cash and crypto money-laundering case; RWS casino staff among 4 arrested",
+   "sources": [
+    "The Business Times",
+    "TradingView",
+    "TOKENPOST",
+    "JournalArta"
+   ],
+   "at": "2026-12-09T21:16:01.330Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "EXCLUSIVE: North Korea Accused of Massive Cryptocurrency Theft by FBI",
+   "sources": [
+    "AOL.com"
+   ],
+   "at": "2026-12-09T21:16:01.330Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "The Economist asks if bitcoin is dead. Its record says otherwise",
+   "sources": [
+    "CoinDesk"
+   ],
+   "at": "2026-12-09T21:16:01.330Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Chinese CEO charged with conspiracy to divert Nvidia tech to China",
+   "sources": [
+    "CNBC"
+   ],
+   "at": "2026-12-09T21:16:01.330Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Sentosa casino manager among four arrested in Singapore over RM35m crypto scam laundering",
+   "sources": [
+    "Malay Mail"
+   ],
+   "at": "2026-12-09T21:16:01.330Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "4 arrested for alleged money laundering; over $11 million in cash and cryptocurrencies seized",
+   "sources": [
+    "The Straits Times"
+   ],
+   "at": "2026-12-09T21:16:01.330Z"
+  },
   {
    "reason": "sensitive subject",
    "title": "US alleges Chinese CEO worked with S’pore-based Megaspeed to divert Nvidia technology to China",
@@ -214,24 +265,6 @@
     "Benzinga"
    ],
    "at": "2026-12-07T03:34:29.212Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Bank of America's former India CEO Kaku Nakhate dies",
-   "sources": [
-    "The Economic Times",
-    "Firstpost",
-    "bfsi.economictimes.indiatimes.com"
-   ],
-   "at": "2026-12-06T13:37:56.325Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Weekly Market News: Buffett's Death, AI Funding Risks and Economic Growth Concerns - NVIDIA (NASDAQ:NVDA)",
-   "sources": [
-    "Benzinga"
-   ],
-   "at": "2026-12-06T13:37:56.325Z"
   }
  ]
 }
