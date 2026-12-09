@@ -57,7 +57,9 @@ function invalidateResult(){
  if(!hasCurrentResult)return;
  hasCurrentResult=false;
  clearExportUrl();
- $('result').replaceChildren(node('p','Inputs changed. Run this tool again to update the result.','print-stale-result'));
+ const area=$('result');
+ area.replaceChildren(node('p','Inputs changed. Run this tool again to update the result.','print-stale-result'));
+ if(selected==='simulation')renderPendingSimulationBaseline(area);
  status('Inputs changed. Run analysis again to update the result.');
 }
 function entitled(){return state.plans[state.tier]?.products.includes(selected);}
@@ -195,6 +197,21 @@ function unrecoveredSimulationPaths(counts){
  if(![total,crossed,recovered].every(Number.isSafeInteger)||total<=0||recovered<0||recovered>crossed||crossed>total)return null;
  const count=crossed-recovered;
  return {count,total,percent:100*count/total};
+}
+// Keep only the pinned identity and its existing Clear action after editing, not stale outcomes.
+function renderPendingSimulationBaseline(area){
+ const baseline=simulationBaseline,uid=user?.uid,epoch=authEpoch;
+ if(!baseline||!entitled()||!accountIsCurrent(uid,epoch))return;
+ const pending=node('section',undefined,'simulation-baseline-pending');
+ const label=node('p',baseline.saved?'Saved baseline: '+baseline.saved.name+'.':'A simulation baseline is pinned in this page only.');
+ const clear=node('button','Clear baseline');clear.type='button';
+ clear.onclick=()=>{
+  if(!pending.isConnected||simulationBaseline!==baseline||hasCurrentResult||selected!=='simulation'||!entitled()||!accountIsCurrent(uid,epoch))return;
+  simulationBaseline=null;pending.remove();
+  $('runTool').focus({preventScroll:true});status('Simulation baseline cleared.');
+ };
+ pending.append(label,clear);
+ area.append(pending);
 }
 function renderSimulationComparison(area,result,input,saved=null){
  const metrics=[
@@ -612,7 +629,7 @@ async function refresh(revision){
  if(!next.plans?.[next.tier]?.products?.includes('review'))$('savedItems').querySelector('[data-saved-review-summary]')?.remove();
  if(!next.plans?.[next.tier]?.products?.includes('watchlist'))$('savedItems').querySelector('[data-saved-watchlist-compare]')?.remove();
  const stillEntitled=next.plans?.[next.tier]?.products?.includes(selected);
- if(!stillEntitled&&hasCurrentResult){
+ if(!stillEntitled&&(hasCurrentResult||$('result').querySelector('.simulation-baseline-pending'))){
   clearExportUrl();hasCurrentResult=false;
   // A transport failure does not change submitted inputs or an uncertain save's retry key.
   if(!requestFailed)inputRevision++;
