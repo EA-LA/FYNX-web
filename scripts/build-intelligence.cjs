@@ -153,16 +153,27 @@ function relatedFor(rec, all) {
 function summaryLine(rec) {
   const p = rec.sources[0], others = rec.sources.length - 1, lead = rec.stats[0];
   let text = `${p.publisher} reported this story on ${R.when(p.publishedAt)}${others ? `, and ${others} other outlet${others > 1 ? 's' : ''} (${rec.sources.slice(1, 4).map(s => s.publisher).join(', ')}) covered the same development` : ''}.`;
-  if (lead) text += ` At FYNX's latest market snapshot, ${lead.name} was at ${lead.priceText}, ${lead.dayText} on the session.`;
+  if (lead) {
+    const observed = R.observationTime(lead.asOf);
+    text += ` Market context${observed ? ' as of ' + observed : ' (observation time unavailable)'}: ${lead.name} was at ${lead.priceText}, ${lead.dayText} on the session.`;
+  }
   return text;
 }
 function whyLine(rec) {
   const big = rec.stats.filter(s => Number.isFinite(s.zscore) && Math.abs(s.zscore) >= 1.5), small = rec.stats.filter(s => Number.isFinite(s.zscore) && Math.abs(s.zscore) < 1);
-  const parts = [`The story names ${[...rec.themes.map(t => t.label), ...rec.companies.map(c => c.name + (c.ticker ? ` (${c.ticker})` : ''))].slice(0, 4).join(', ')}.`];
-  if (big.length) parts.push(`${big.map(s => `${s.name} (${s.dayText})`).join(' and ')} moved more than 1.5 times ${big.length > 1 ? 'their' : 'its'} typical daily range, so prices show a larger-than-usual reaction on the day.`);
-  if (small.length) parts.push(`${small.map(s => `${s.name} (${s.dayText})`).join(', ')} stayed within a normal day's range.`);
+  const names = [...rec.themes.map(t => t.label), ...rec.companies.map(c => c.name + (c.ticker ? ` (${c.ticker})` : ''))].slice(0, 4);
+  const parts = names.length ? [`The story names ${names.join(', ')}.`] : [];
+  const describe = (s, magnitude) => {
+    const observed = R.observationTime(s.asOf);
+    return `${s.name} (${s.dayText}; ${observed || 'observation time unavailable'}) moved ${magnitude} its typical daily swing.`;
+  };
+  if (big.length || small.length) {
+    parts.push('Market context; this does not measure a response to the report or event.');
+    for (const s of big) parts.push(describe(s, 'at least 1.5×'));
+    for (const s of small) parts.push(describe(s, 'less than'));
+  }
   const fed = rec.macro.find(m => m.kind === 'fed'); if (fed) parts.push(fed.text);
-  const next = rec.catalysts[0]; if (next) parts.push(`The next dated event tied to it is ${next.title} on ${R.when(next.date).replace(/,? \d+:\d+ [AP]M UTC$/, '') || next.date}.`);
+  const next = rec.catalysts[0]; if (next) parts.push(`The dated event listed with this story is ${next.title} on ${R.when(next.date).replace(/,? \d+:\d+ [AP]M UTC$/, '') || next.date}.`);
   return parts.join(' ');
 }
 
@@ -214,7 +225,6 @@ async function main() {
       sources, excerpt, markets: linked.map(m => m.symbol), stats, companies: g.link.companies, themes: g.link.themes, macro, catalysts, dataPoints,
       facts: [...sources.slice(0, 5).map(s => `${s.publisher} (${R.when(s.publishedAt)}): ${s.title}`), ...(excerpt?.numbers?.length ? [`Figures in the ${excerpt.publisher} brief: ${excerpt.numbers.join(', ')}`] : [])],
       method: existing?.method || 'data', narrative: existing?.narrative || null, model: existing?.model || null};
-    rec.summary = summaryLine(rec); rec.whyData = whyLine(rec);
     if (process.env.ANTHROPIC_API_KEY && (newSources || !rec.narrative)) {
       const facts = {storyHeadlines: sources.map(s => ({publisher: s.publisher, publishedAt: s.publishedAt, headline: s.title})), sourceExcerpt: excerpt ? {publisher: excerpt.publisher, text: excerpt.text} : null, sources: sources.map(s => ({publisher: s.publisher})),
         companies: rec.companies, themes: rec.themes.map(t => t.label), markets: [...new Set(stats.map(s => s.assetClass))], marketData: stats.map(s => ({name: s.name, symbol: s.symbol, last: s.priceText, day: s.dayText, oneMonth: s.m1, yearToDate: s.ytd, fromHigh: s.fromHigh, high: s.high, typicalDailySwingPct: s.sigma, moveVsTypical: s.zscore, asOf: s.asOf})),
@@ -235,7 +245,12 @@ async function main() {
   // Records outside the recheck window keep their stored stats; re-apply the current asset-class rules to them.
   for (const r of records.values()) for (const st of r.stats || []) if (st.symbol && st.assetClass !== 'stocks') st.assetClass = E.classOf(st.symbol, quotes[st.symbol]);
   let list = [...records.values()].sort((a, b) => latest(b) - latest(a)).slice(0, MAX_RECORDS);
-  for (const r of list) r.related = relatedFor(r, list);
+  for (const r of list) {
+    // Refresh deterministic copy even when a saved record kept its original data.
+    r.summary = summaryLine(r);
+    r.whyData = whyLine(r);
+    r.related = relatedFor(r, list);
+  }
   // Write pages: remove pages that aged out, then render.
   await fs.mkdir(DATA, {recursive: true});
   const keep = new Set(list.map(r => r.slug));
