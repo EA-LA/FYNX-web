@@ -287,7 +287,7 @@
           <div class="be-custom-exit">
             <label for="customExit">Test your own exit price</label>
             <input id="customExit" type="number" inputmode="decimal" min="0" step="any" autocomplete="off" placeholder="e.g. 1.10200" aria-describedby="customExitHelp">
-            <p class="be-note" id="customExitHelp">Optional hypothetical exit, using the calculated trade and the same spread and commission. Not a live quote or part of the shared scenario link.</p>
+            <p class="be-note" id="customExitHelp">Optional hypothetical exit using the calculated trade. The spread limit uses the same commission and fixed pip value. Not a live quote or part of the shared scenario link.</p>
             <p id="customExitResult" role="status" aria-live="polite" aria-atomic="true">Enter an exit price to estimate your net result.</p>
           </div>
         </div>
@@ -340,6 +340,28 @@ function moneyText(v){
 
 let customExitPlan = null;
 
+// Keep exact decimal inputs for comparisons at the spread threshold.
+const SpreadDecimal = typeof Decimal === "function" ? Decimal.clone({precision: 50}) : null;
+function customExitSpreadRoom(exit, plan){
+  if(!SpreadDecimal) return "";
+  const {type, pipSize, spreadInputs} = plan;
+  const perPip = new SpreadDecimal(spreadInputs.lot).times(spreadInputs.pipValue);
+  const favorablePips = new SpreadDecimal(exit).minus(spreadInputs.entry).div(pipSize).times(type === "buy" ? 1 : -1);
+  const beforeSpread = favorablePips.times(perPip).minus(spreadInputs.commission);
+  if(beforeSpread.isNegative() && !beforeSpread.isZero()) return " Even with zero spread, this exit would not break even.";
+  const limit = beforeSpread.div(perPip);
+  const remaining = beforeSpread.minus(perPip.times(spreadInputs.spread)).div(perPip);
+  if(limit.gt(Number.MAX_SAFE_INTEGER) || remaining.abs().gt(Number.MAX_SAFE_INTEGER)) return "";
+  const pipsText = amount => {
+    if(!amount.isZero() && amount.lt("0.0001")) return "less than 0.0001 pips";
+    const digits = amount.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+    return digits + (digits === "1" ? " pip" : " pips");
+  };
+  const position = remaining.isZero() ? "at that limit" :
+    pipsText(remaining.abs()) + (remaining.isNegative() ? " above" : " below") + " that limit";
+  return " Maximum spread to break even: " + pipsText(limit) + ". Your entered spread is " + position + ".";
+}
+
 function renderCustomExit(){
   const field = document.getElementById("customExit");
   const result = document.getElementById("customExitResult");
@@ -368,7 +390,7 @@ function renderCustomExit(){
   const moveText = moved === 0 ? "0 pips (unchanged)" :
     formattedMove + (formattedMove === "1" ? " pip " : " pips ") +
     (moved > 0 ? "in your favor" : "against your trade");
-  result.textContent += " Price move: " + moveText + ".";
+  result.textContent += " Price move: " + moveText + "." + customExitSpreadRoom(field.value, customExitPlan);
 }
 
 document.getElementById("customExit").addEventListener("input", renderCustomExit);
@@ -404,7 +426,7 @@ function renderTargetProfit(){
 
 document.getElementById("targetProfit").addEventListener("input", renderTargetProfit);
 
-function renderMoves(type, entry, pipSize, pipValue, totalCost, pipsNeeded, digits){
+function renderMoves(type, entry, pipSize, pipValue, totalCost, pipsNeeded, digits, spreadInputs){
   const body = document.getElementById("beMovesBody");
   body.textContent = "";
   const dir = type === "buy" ? 1 : -1;
@@ -429,7 +451,7 @@ function renderMoves(type, entry, pipSize, pipValue, totalCost, pipsNeeded, digi
     body.appendChild(tr);
   }
   document.getElementById("beMoves").hidden = false;
-  customExitPlan = {type, entry, pipSize, pipValue, totalCost};
+  customExitPlan = {type, entry, pipSize, pipValue, totalCost, spreadInputs};
   renderCustomExit();
   renderTargetProfit();
 }
@@ -498,7 +520,8 @@ function calc(){
   } else {
     status.innerHTML = "Status: <span class='bad'>Expensive Trade</span>";
   }
-  renderMoves(type, entry, pipSize, pipValue, totalCost, pipsNeeded, digits);
+  const spreadInputs = Object.fromEntries(["entry", "lot", "pipValue", "commission", "spread"].map(id => [id, document.getElementById(id).value]));
+  renderMoves(type, entry, pipSize, pipValue, totalCost, pipsNeeded, digits, spreadInputs);
   document.getElementById("calculationStatus").textContent = "Calculated using the current inputs.";
 }
 
