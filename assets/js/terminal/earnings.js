@@ -105,14 +105,19 @@
   function historyVsImpliedMove(rows, post) {
     if (!finite(post?.move) || post.move <= 0 || !['pre', 'history'].includes(post.method)) return null;
     let above = 0, below = 0, within = 0;
+    const outside = [];
     for (const row of rows) {
       const move = row?.simpleMove;
       if (!finite(move)) continue;
-      if (move - post.move > 1e-12) above++;
-      else if (-post.move - move > 1e-12) below++;
-      else within++;
+      const excess = Math.abs(move) - post.move;
+      if (excess > 1e-12) {
+        if (move > 0) above++;
+        else below++;
+        outside.push({day: row.day, move, excess});
+      } else within++;
     }
-    return {above, below, within, measured: above + below + within};
+    outside.sort((a, b) => b.excess - a.excess || String(b.day || '').localeCompare(String(a.day || '')));
+    return {above, below, within, measured: above + below + within, outside};
   }
   function releaseReactionSummary(rows) {
     const summarize = key => {
@@ -226,9 +231,24 @@
     const band = historyVsImpliedMove(S.rows, r.opt?.post);
     if (band?.measured) {
       const bandLabel = im < 0.0001 ? 'less than ±0.01%' : '±' + pct(im, 2);
-      out.append(card('PAST RELEASES VS THE OPTIONS SNAPSHOT',
+      const bandCard = card('PAST RELEASES VS THE OPTIONS SNAPSHOT',
         note(`${band.above + band.below} of ${band.measured} measured release-day moves were outside the snapshot band (${bandLabel}): ${band.above} above, ${band.below} below, ${band.within} inside or on the band.`),
-        note(`Uses ${band.measured} of ${S.rows.length} releases with valid stock closes, without subtracting the S&P 500. It applies the latest loaded snapshot band to past moves, not the options quotes from those releases. Not a forecast.`)));
+        note(`Uses ${band.measured} of ${S.rows.length} releases with valid stock closes, without subtracting the S&P 500. It applies the latest loaded snapshot band to past moves, not the options quotes from those releases. Not a forecast.`));
+      if (band.outside.length) {
+        const details = el('details'), total = band.outside.length;
+        const summary = el('summary', '', `Show ${total} ${total === 1 ? 'move' : 'moves'} outside the band`);
+        summary.style.cssText = 'padding-block:10px;cursor:pointer';
+        const list = el('ul');
+        list.style.cssText = 'padding-inline-start:1.25em;overflow-wrap:anywhere';
+        for (const {day, move, excess} of band.outside) {
+          const rounded = (100 * excess).toFixed(2);
+          const distance = Number(rounded) === 0 ? 'less than 0.01' : rounded;
+          list.append(el('li', '', `${fmtDay(day)}: ${spct(move, 2)} · ${distance} pp past band`));
+        }
+        details.append(summary, note('Stock move on the reaction date, sorted by how far it exceeded the snapshot band. pp = percentage points.'), list);
+        bandCard.append(details);
+      }
+      out.append(bandCard);
     }
     const two = el('div', 'fx-qr-two'); out.append(two);
     const ec = chartBox(260), bc = chartBox(260);

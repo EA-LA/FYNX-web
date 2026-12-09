@@ -133,7 +133,7 @@ const im6 = E.impliedMove('ONE', {date: '2027-01-28', time: 'After close'}, 0.01
 ok(im6.post === null && im6.beyond && im6.last === '2026-12-05' && E.impliedMove('NONE', {date: '2026-12-02'}) === null, 'report after the last listed expiry is reported as such, not as a move');
 ok(st.normalVol > 0 && st.normalVol < 0.01, `non-earnings daily volatility ${(st.normalVol * 100).toFixed(3)}% excludes the planted jumps`);
 const bucket = E.historyVsImpliedMove([0.07,-0.08,0,0.05,-0.05,NaN,undefined].map(simpleMove=>({simpleMove})), {move:0.05,method:'pre'});
-ok(JSON.stringify(bucket) === JSON.stringify({above:1,below:1,within:3,measured:5}), 'snapshot band counts both tails, keeps exact edges and zero inside, excludes unknown returns');
+ok(bucket.above === 1 && bucket.below === 1 && bucket.within === 3 && bucket.measured === 5, 'snapshot band counts both tails, keeps exact edges and zero inside, excludes unknown returns');
 ok(E.historyVsImpliedMove(st.rows,{move:0,method:'history'})===null &&
    E.historyVsImpliedMove(st.rows,{move:0.05,method:'raw'})===null &&
    E.historyVsImpliedMove(st.rows,null)===null, 'missing, zero, and unadjusted snapshots are not presented as report-only bands');
@@ -141,5 +141,15 @@ ok(near(st.rows[0].simpleMove,B.c[st.rows[0].i0]/B.c[st.rows[0].i0-1]-1) && near
 const broken = {...B,c:[...B.c]}; broken.c[st.rows[0].i0-1]=-100; broken.c[st.rows[0].i0]=-106;
 const badRow = E.study(d,broken,SPY).rows[0];
 ok(!Number.isFinite(badRow.simpleMove) && E.historyVsImpliedMove([badRow],{move:0.05,method:'history'}).measured===0,'invalid stock closes never become measured returns, even with a positive ratio');
+const outliers = E.historyVsImpliedMove([
+  {day:'2026-01-02', simpleMove:.07}, {day:'2026-04-02', simpleMove:-.08},
+  {day:'2026-07-02', simpleMove:.05 + 1e-14}, {day:'2026-10-02', simpleMove:-.05},
+  {day:'2026-11-02', simpleMove:NaN}, {day:'2026-12-02', simpleMove:.056}
+], {move:.05,method:'history'}).outside;
+ok(outliers?.length === 3 && outliers.map(x=>x.day).join(',') === '2026-04-02,2026-01-02,2026-12-02',
+  'only actual outliers are listed, largest band excess first');
+ok(outliers?.[0]?.move === -.08 && near(outliers[0].excess,.03) &&
+  outliers?.[1]?.move === .07 && near(outliers[1].excess,.02),
+  'outliers keep the signed move and an unsigned excess in percentage points');
 console.log(fail ? `${fail} earnings check(s) failed` : 'Earnings event study: sessions, abnormal returns, surprises, next date and implied move checks passed');
 process.exit(fail ? 1 : 0);
