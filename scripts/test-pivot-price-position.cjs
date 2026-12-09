@@ -111,7 +111,7 @@ test('all methods table marks, per method, the levels that bracket the current p
   assert.deepEqual(tableMarks(dom), ['Camarilla R1 ↓', 'Camarilla R2 ↑', 'Classic PP ↓', 'Classic R1 ↑', 'Fibonacci PP ↓', 'Fibonacci R1 ↑', 'Woodie PP ↓', 'Woodie R1 ↑']);
   assert.match(text(dom, 'pxCompare'), /Shaded: in each column, the nearest level above and below your current price 109\.00/);
   assert.match(dom.window.document.querySelector('#pxCompare td.px-near .px-sr').textContent, /next level (up|down)/);
-  // At a level (display precision): Classic/Fib PP 106 at the price; Woodie PP 106.5 is next up.
+  // At an exact level: Classic/Fib PP 106 at the price; Woodie PP 106.5 is next up.
   dom = run({ high: '110', low: '100', close: '108', method: 'classic', price: '106' });
   const m = tableMarks(dom);
   assert.ok(m.includes('Classic PP ●') && m.includes('Classic R1 ↑') && m.includes('Classic S1 ↓'));
@@ -297,4 +297,26 @@ test('live Current Price updates preserve the comparison position, but a new cal
     doc.getElementById('calculateBtn').click();
     assert.equal(scroll().scrollLeft, 0);
   } finally { dom.window.close(); }
+});
+
+test('prices on either side of a rounded pivot keep their true direction and export bytes', () => {
+  const dom = run({ high:'1.12', low:'1.08', close:'1.10', method:'classic', price:'1.104' });
+  try {
+    const doc = dom.window.document, price = doc.getElementById('price');
+    const csv = doc.querySelector('a.px-export').href;
+    assert.match(text(dom,'pxPosition'), /Price 1\.104 sits between PP and R1/);
+    assert.match(text(dom,'pxPosition'), /Next level down: PP 1\.100, 0\.004 away/);
+    assert.deepEqual(marks(dom), { PP:'↓ Next down', R1:'↑ Next up' });
+    assert.ok(tableMarks(dom).includes('Classic PP ↓'));
+    price.value = '1.096'; price.dispatchEvent(new dom.window.Event('input'));
+    assert.match(text(dom,'pxPosition'), /Price 1\.096 sits between S1 and PP/);
+    assert.deepEqual(marks(dom), { PP:'↑ Next up', S1:'↓ Next down' });
+    assert.equal(doc.querySelector('a.px-export').href,csv);
+  } finally { dom.window.close(); }
+});
+
+test('roundoff at an exact pivot is not mistaken for a distinct level', () => {
+  const dom = run({ high:'0.3', low:'0.1', close:'0.2', method:'classic', price:'0.2' });
+  try { assert.match(text(dom,'pxPosition'), /is at PP/); assert.equal(marks(dom).PP,'● Price here'); }
+  finally { dom.window.close(); }
 });
