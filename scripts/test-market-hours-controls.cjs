@@ -435,3 +435,46 @@ console.log('Market Hours control semantics and stable renderer: PASS');
     console.log('Market Hours indicative Forex: civil dates, exact boundaries, day clips and DST pass.');
   } finally { dom.window.close(); }
 }
+
+{
+  const {JSDOM}=require('jsdom');
+  const inline=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].find(m=>m[1].includes('const MARKETS = {'))[1];
+  const dom=new JSDOM(html,{url:'https://www.fynxfinanceworld.com/tools/market-hours',runScripts:'outside-only'});
+  try {
+    const {window}=dom, NativeDate=window.Date, doc=window.document;
+    let now=NativeDate.parse('2026-12-05T15:00:00Z');
+    window.Date=class extends NativeDate{constructor(...a){super(...(a.length?a:[now]));}static now(){return now;}};
+    window.eval(inline);
+    doc.querySelector('[data-market="stocks"]').click();
+    const show=(when,zone,venue)=>{
+      now=NativeDate.parse(when);
+      const select=doc.getElementById('tz'); select.value=zone;
+      select.dispatchEvent(new window.Event('change',{bubbles:true}));
+      const row=[...doc.querySelectorAll('#list .row')].find(e=>e.querySelector('.marketName').textContent===venue);
+      const vals=Object.fromEntries([...row.querySelectorAll('.kv > b')].map(e=>[e.textContent,e.nextElementSibling.textContent]));
+      return {badge:row.querySelector('.badge').textContent,next:vals.NEXT,local:vals.LOCAL,note:vals.MODE||vals.NOTE,br:vals.BREAK};
+    };
+    for(const venue of ['Hong Kong Exchange','London Stock Exchange','NASDAQ']){
+      const sat=show('2026-12-05T15:00:00Z','UTC',venue);
+      assert.equal(sat.badge,'CLOSED',venue);
+      assert.match(sat.next,/^opens in (34h 30m|41h 0m|47h 30m)$/,venue);
+      assert.equal(sat.local,'—',venue);
+      assert.match(sat.note,/not holiday-adjusted/i);
+    }
+    assert.equal(doc.querySelectorAll('#bars .bar').length,0);
+    const hong=show('2026-12-07T02:00:00Z','America/Boise','Hong Kong Exchange');
+    assert.equal(hong.badge,'OPEN','Sunday evening in Boise is Monday in Hong Kong');
+    assert.equal(hong.next,'break starts in 2h 0m');
+    const lunch=show('2026-12-07T04:00:00Z','America/Boise','Hong Kong Exchange');
+    assert.equal(lunch.badge,'BREAK'); assert.equal(lunch.next,'break ends in 1h 0m');
+    assert.match(lunch.br,/21:00 → 22:00/);
+    assert.equal(show('2026-12-07T05:00:00Z','America/Boise','Hong Kong Exchange').badge,'OPEN');
+    assert.equal(show('2026-12-07T08:00:00Z','America/Boise','Hong Kong Exchange').badge,'CLOSED','end is exclusive');
+    const ny=show('2026-12-07T14:30:00Z','Asia/Tokyo','NASDAQ');
+    assert.equal(ny.badge,'OPEN');
+    assert.equal(ny.next,'closes in 6h 30m');
+    assert.match(ny.local,/23:30 → 24:00/);
+    assert.equal(show('2026-12-07T14:30:00Z','UTC','NASDAQ').next,ny.next);
+    console.log('Market Hours regular stock sessions: venue weekends, Hong Kong lunch, date edges and cross-midnight countdown passed.');
+  } finally {dom.window.close();}
+}
