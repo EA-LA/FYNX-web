@@ -140,5 +140,32 @@ for (const [date, bucket] of evaluation.filter(([, row]) => row)) {
 }
 ok([...sparse.evaluation.values()].some(row => row && Object.values(row.sides).includes(null)), 'one-sided held-out group remains unavailable');
 ok(sparse.exps.some(e => !sparse.test.some(q => q.exp === e.date) && sparse.evaluation.get(e.date) === null), 'no evaluation quotes is unavailable, not zero model error');
+// Test both boundaries with exact integer strikes and all three outcomes.
+const distanceSample = [
+  [98, 'inside'], [102, 'outside'], [95, 'inside'], [105, 'unavailable'], [94, 'outside'], [106, 'unavailable']
+].map(([K, kind]) => {
+  const call = K >= 100, mid = O.black(100, K, 0.25, 0.3, 1, call);
+  return {F: 100, K, D: kind === 'unavailable' ? NaN : 1, Tm: 0.25, iv: 0.3, call, mid,
+    bid: kind === 'outside' ? mid + 0.01 : mid - 0.001, ask: mid + 0.02};
+});
+const perQuoteModel = Object.fromEntries(['flat', 'term', 'quad', 'nn'].map(k => [k, q => q.iv]));
+const expectedBands = [{inside: 1, outside: 1, unavailable: 0}, {inside: 1, outside: 0, unavailable: 1}, {inside: 0, outside: 1, unavailable: 1}];
+const scoredDistance = O.score(perQuoteModel, distanceSample, true);
+for (const [key, score] of Object.entries(scoredDistance)) {
+  ok(JSON.stringify(score.strikeBands) === JSON.stringify(expectedBands), key + ' strike bands separate exact 2% and 5%, misses, and unavailable prices');
+}
+const bandTotal = rs => rs.reduce((n, b) => n + b.inside + b.outside + b.unavailable, 0);
+for (const row of a.evaluation.values()) {
+  if (!row) continue;
+  for (const group of [row, ...Object.values(row.sides)].filter(Boolean)) {
+    ok(Object.values(group.scores).every(result =>
+      bandTotal(result.strikeBands) === group.n &&
+      result.strikeBands.reduce((n, b) => n + b.inside, 0) === result.insideCount &&
+      result.strikeBands.reduce((n, b) => n + b.outside, 0) === result.outside &&
+      result.strikeBands.reduce((n, b) => n + b.unavailable, 0) === result.unavailable
+    ), 'strike totals reconcile within an expiry and side');
+  }
+}
+ok(!Object.hasOwn(O.score(perQuoteModel, distanceSample).flat, 'strikeBands'), 'ordinary evaluation scoring does not compute the diagnostic');
 console.log(fail ? `${fail} options lab check(s) failed` : 'Options lab: Black-76, implied volatility, parity forwards and model ranking checks passed');
 process.exit(fail ? 1 : 0);

@@ -71,21 +71,27 @@
   }
   const MODELS = [['flat', 'Black–Scholes, one volatility', GREY], ['term', 'Black–Scholes + term structure', BLUE], ['quad', 'Quadratic smile per expiry', VIOLET], ['nn', 'Neural-net volatility surface', AMBER]];
   const SPREAD_EPSILON = 1e-9;
+  const STRIKE_BANDS = ['Within 2%', 'Over 2% through 5%', 'Over 5%'];
+  function strikeBand(q) {
+    const distance = Math.abs(q.K - q.F);
+    return distance <= q.F * 0.02 ? 0 : distance <= q.F * 0.05 ? 1 : 2;
+  }
   function byDollarMiss(a, b) {
     return b.distance - a.distance || a.strike - b.strike || Number(a.call) - Number(b.call);
   }
   function score(models, test, collectMisses = false) {
     const out = {};
-    const flatOutcomes = [];
+    const flatOutcomes = [], bands = collectMisses ? test.map(strikeBand) : null;
     for (const [k] of MODELS) {
       let se = 0, ive = 0, ape = 0, inside = 0, belowBid = 0, aboveAsk = 0, unavailable = 0;
-      const misses = [];
+      const misses = [], strikeBands = collectMisses ? STRIKE_BANDS.map(() => ({inside: 0, outside: 0, unavailable: 0})) : null;
       const paired = collectMisses && k !== 'flat' ? {modelOnly: 0, flatOnly: 0, bothInside: 0, bothOutside: 0, unavailable: 0} : null;
       for (let i = 0; i < test.length; i++) {
         const q = test[i];
         const s = models[k](q), p = black(q.F, q.K, q.Tm, s, q.D, q.call);
         se += (p - q.mid) ** 2; ive += (s - q.iv) ** 2; ape += Math.abs(p - q.mid) / q.mid;
         const inBand = p >= q.bid - SPREAD_EPSILON && p <= q.ask + SPREAD_EPSILON;
+        if (strikeBands) strikeBands[bands[i]][!finite(p) ? 'unavailable' : inBand ? 'inside' : 'outside']++;
         if (collectMisses && k === 'flat') flatOutcomes[i] = finite(p) ? inBand : null;
         if (paired) {
           const flat = flatOutcomes[i];
@@ -110,7 +116,7 @@
           .sort((a, b) => b.spreadWidths - a.spreadWidths || byDollarMiss(a, b));
         Object.assign(out[k], {outside: belowBid + aboveAsk, belowBid, aboveAsk, unavailable,
           misses: misses.sort(byDollarMiss).slice(0, 5),
-          relativeMisses: relative.slice(0, 5), relativeCount: relative.length});
+          relativeMisses: relative.slice(0, 5), relativeCount: relative.length, strikeBands});
       }
       if (paired) out[k].paired = paired;
     }
@@ -234,10 +240,15 @@
     rankLabel.append(rank);
     const missStatus = note(''), missRows = el('div'), missCounts = el('ul', 'fx-ql-sub');
     missCounts.setAttribute('aria-label', 'All held-out quote counts');
+    const strikeDistance = el('div', 'fx-opt-strike-distance'), strikeCounts = el('ul', 'fx-ql-sub');
+    strikeCounts.setAttribute('aria-label', 'Held-out quotes by strike distance');
+    strikeCounts.style.paddingInlineStart = '1.25em';
+    strikeDistance.append(el('h4', '', 'Strike distance from the forward'),
+      note('Absolute strike distance divided by this expiry’s forward price. Counts use all held-out quotes for the selected expiry, side and model, not just the ranked misses.'), strikeCounts);
     missCounts.style.paddingInlineStart = "1.25em";
     missStatus.setAttribute('role', 'status'); missRows.style.cssText = 'max-width:100%;overflow-x:auto';
     inspector.append(el('summary', '', 'Inspect largest held-out pricing misses'), inspectModelLabel, rankLabel,
-      note('Uses prices from the evaluation fit, not the all-quotes refit below. Distance is to the nearest edge of the delayed bid–ask spread. One spread width equals ask minus bid; locked or effectively zero-width quotes cannot be ranked by width. Neither ranking estimates fills or signals trades.'), missStatus, missCounts, missRows);
+      note('Uses prices from the evaluation fit, not the all-quotes refit below. Distance is to the nearest edge of the delayed bid–ask spread. One spread width equals ask minus bid; locked or effectively zero-width quotes cannot be ranked by width. Neither ranking estimates fills or signals trades.'), missStatus, missCounts, strikeDistance, missRows);
     inspectModel.addEventListener('change', () => renderMisses(es.value));
     rank.addEventListener('change', () => renderMisses(es.value));
     const mark = n => '$' + (n < 10 ? n.toFixed(4) : n.toFixed(2));
@@ -246,12 +257,19 @@
       const result = group?.scores[inspectModel.value];
       missRows.replaceChildren(); missRows.removeAttribute('tabindex'); missRows.removeAttribute('role'); missRows.removeAttribute('aria-label');
       missCounts.replaceChildren();
-      missCounts.hidden = !result;
+      missCounts.hidden = strikeDistance.hidden = !result;
+      strikeCounts.replaceChildren();
       if (!result) { missStatus.textContent = 'No held-out quotes for this expiry and side.'; return; }
       for (const [label, count] of [['Inside spread', result.insideCount], ['Below bid', result.belowBid],
         ['Above ask', result.aboveAsk], ['Model price unavailable', result.unavailable]]) {
         missCounts.append(el('li', '', label + ': ' + count.toLocaleString('en-US')));
       }
+      result.strikeBands.forEach(({inside, outside, unavailable}, i) => {
+        const total = inside + outside + unavailable;
+        strikeCounts.append(el('li', '', STRIKE_BANDS[i] + ': ' + (total
+          ? inside + ' inside, ' + outside + ' outside, ' + unavailable + ' unavailable'
+          : 'no evaluation quotes')));
+      });
       const relative = rank.value === 'widths', rows = relative ? result.relativeMisses : result.misses;
       const missing = result.unavailable ? '; ' + result.unavailable + ' model prices unavailable' : '';
       missStatus.textContent = result.outside
