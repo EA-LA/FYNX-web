@@ -142,10 +142,16 @@
     .review-filter input{inline-size:18px;block-size:18px;accent-color:currentColor}
     .review-filter input:focus-visible{outline:2px solid currentColor;outline-offset:3px}
     .review-filter[hidden],.review-card[hidden]{display:none}
-    .review-card{padding:18px; border-radius:20px; border:1px solid var(--line); background:var(--panel-strong)}
+    .review-card{padding:18px; border-radius:20px; border:1px solid var(--line); background:var(--panel-strong); min-inline-size:0; overflow-wrap:anywhere}
     .review-card.good{border-color:rgba(113, 113, 113, .35)}
     .review-card.bad{border-color:rgba(117, 117, 117, .35)}
     .review-top{display:flex; justify-content:space-between; gap:12px; margin-bottom:10px; align-items:flex-start}
+    .review-top > :first-child{min-inline-size:0}
+    .review-status{flex:none; max-inline-size:100%}
+    @media(max-width:540px){
+      .review-top{display:grid; grid-template-columns:minmax(0,1fr); gap:8px}
+      .review-top .review-status{justify-self:start}
+    }
     .review-status{font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; padding:7px 10px; border-radius:999px}
     .review-status.good{background:rgba(113, 113, 113, .12); color:var(--good)}
     .review-status.bad{background:rgba(117, 117, 117, .12); color:var(--bad)}
