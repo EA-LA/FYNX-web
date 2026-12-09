@@ -179,6 +179,21 @@ assert.equal(emptySaved.count, 0, 'empty saved filter does not expose unrelated 
   const freeForex = links();
   assert.ok(freeForex.length > 0 && freeForex.length < freeLinks.length);
   assert.ok(freeForex.every(link => freeLinks.includes(link)));
+  const searchCalculators = value => {
+    searchInput.value = value;
+    searchInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    return links();
+  };
+  const marginResults = searchCalculators('margin forex');
+  assert.ok(marginResults.includes('/tools/margin'), 'search terms can appear in reverse order');
+  assert.ok(marginResults.every(link => freeLinks.includes(link)), 'multi-term search respects free-only');
+  assert.deepEqual(searchCalculators('  FOREX   MARGIN  '), marginResults, 'case and extra spaces do not matter');
+  assert.ok(searchCalculators('fibonacci swing').includes('/tools/fibonacci'), 'terms can match different fields');
+  assert.deepEqual(searchCalculators('swing fibonacci'), searchCalculators('fibonacci swing'));
+  assert.deepEqual(searchCalculators('fibonacci zzqxjv'), [], 'every term must match');
+  assert.ok(searchCalculators('EUR/USD').includes('/edge-radar/eurusd/'), 'literal punctuation still matches');
+  assert.deepEqual(searchCalculators('  '), freeLinks, 'whitespace-only search shows the current filter');
+  assert.deepEqual(searchCalculators('FOREX'), freeForex);
   checkbox.click();
   assert.ok(freeForex.every(link => links().includes(link)));
   searchInput.value = 'zzqxjv';

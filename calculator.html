@@ -1051,10 +1051,10 @@
 
     function filterTools() {
       clearSearch.disabled = searchInput.value.length === 0;
-      const q = searchInput.value.toLowerCase().trim();
+      const terms = searchInput.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
       const filtered = tools.filter(t =>
         (!freeOnly.checked || t.access === "Free tool") &&
-        (t.name.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q))
+        terms.every(term => t.name.toLowerCase().includes(term) || t.desc.toLowerCase().includes(term))
       );
       renderTools(filtered);
     }
