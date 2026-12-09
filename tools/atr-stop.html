@@ -739,8 +739,10 @@
       };
     }
 
-    function formatPrice(value, decimals){
-      return Number(value).toFixed(decimals);
+    function formatPositiveMeasure(value, decimals){
+      if (!Number.isFinite(value)) return "—";
+      const rounded = value.toFixed(decimals);
+      return value > 0 && +rounded === 0 ? `< ${(10 ** -decimals).toFixed(decimals)}` : rounded;
     }
 
     const fillInput = document.getElementById("stopFillPips");
@@ -771,9 +773,8 @@
         show("This scenario does not produce a positive, finite fill price. Try fewer extra pips.");
         return;
       }
-      const roundedFill = formatPrice(result.fill, meta.decimals);
-      const priceText = Number(roundedFill) === 0 ? "below the displayed price precision" : roundedFill;
-      show(`${meta.name} modeled fill: ${priceText}. Total distance: ${result.totalPips.toFixed(2)} pips (planned stop: ${result.plannedPips.toFixed(2)} pips). At the same size, modeled price loss is ${result.riskMultiple.toFixed(2)}× the loss at the stop, before fees.`);
+      const priceText = formatPositiveMeasure(result.fill, meta.decimals);
+      show(`${meta.name} modeled fill: ${priceText}. Total distance: ${formatPositiveMeasure(result.totalPips, 2)} pips (planned stop: ${formatPositiveMeasure(result.plannedPips, 2)} pips). At the same size, modeled price loss is ${result.riskMultiple.toFixed(2)}× the loss at the stop, before fees.`);
     }
 
     function updateCalc(){
@@ -817,10 +818,15 @@
       const stop = currentSide === "buy" ? (entryVal - atrDistance) : (entryVal + atrDistance);
       const pipDistance = atrDistance / meta.pip;
 
-      stopOut.textContent = formatPrice(stop, meta.decimals);
-      pipsOut.textContent = `${pipDistance.toFixed(1)} pips`;
-      atrDistanceOut.textContent = formatPrice(atrDistance, meta.decimals);
-      entryOut.textContent = formatPrice(entryVal, meta.decimals);
+      const stopLabel = formatPositiveMeasure(stop, meta.decimals);
+      const entryLabel = formatPositiveMeasure(entryVal, meta.decimals);
+      stopOut.textContent = stopLabel;
+      if (stopLabel === entryLabel && Number(stopLabel) > 0) {
+        stopHint.textContent = "Stop rounds to the same displayed price as entry";
+      }
+      pipsOut.textContent = `${formatPositiveMeasure(pipDistance, 1)} pips`;
+      atrDistanceOut.textContent = formatPositiveMeasure(atrDistance, meta.decimals);
+      entryOut.textContent = entryLabel;
       multOut.textContent = `${currentMultiple.toFixed(1)}x`;
       periodOut.textContent = String(periodVal);
       updateSize({meta, entryVal, atrDistance});
@@ -861,7 +867,7 @@
       const dir = currentSide === "buy" ? 1 : -1;
       tOuts.forEach((o, i) => {
         const t = entryVal + dir * (i + 1) * atrDistance;
-        o.textContent = t > 0 ? formatPrice(t, meta.decimals) : "below 0";
+        o.textContent = t > 0 ? formatPositiveMeasure(t, meta.decimals) : "below 0";
       });
       const bal = parseSizeNumber(document.getElementById("balance").value, "USD");
       const pct = parseSizeNumber(document.getElementById("riskPct").value, "%");
@@ -927,9 +933,9 @@
         if(r.yours) tr.className = "yours";
         const cells = [
           `${r.multiple.toFixed(1)}x`,
-          r.stop === null ? "at/below 0" : formatPrice(r.stop, meta.decimals),
-          r.pips.toFixed(1),
-          r.target2R === null ? "at/below 0" : formatPrice(r.target2R, meta.decimals),
+          r.stop === null ? "at/below 0" : formatPositiveMeasure(r.stop, meta.decimals),
+          formatPositiveMeasure(r.pips, 1),
+          r.target2R === null ? "at/below 0" : formatPositiveMeasure(r.target2R, meta.decimals),
           !sizing ? "—" : (r.stop === null || !r.size) ? "—" : r.size.belowMin ? "Below min" : (coins ? `${r.size.lots.toFixed(4)} BTC` : `${r.size.lots.toFixed(2)} lots`),
           !sizing || !r.size || !Number.isFinite(r.size.loss) ? "—" : `${r.size.belowMin ? "Min: " : ""}${usd(r.size.loss)}`
         ];
