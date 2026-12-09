@@ -374,6 +374,31 @@
       font-weight:800;
       background:var(--surface);
     }
+    #guardDetails{margin-top:.5rem}
+    #guardDetails table{display:table;overflow:visible}
+    #guardDetails:focus-visible{outline:2px solid var(--text-strong);outline-offset:-3px}
+    #guardDetailsTitle{margin:1.25rem 0 0;color:var(--text-strong);font-size:1.05rem}
+    #guardDetailsHelp{margin:.35rem 0 0;color:var(--text-muted);font-size:.85rem}
+    #guardDetails tbody th[scope="row"]{
+      color:var(--text-strong);
+      font:inherit;
+      font-weight:700;
+      text-transform:none;
+      letter-spacing:normal;
+      background:var(--surface-2);
+    }
+    #guardDetails[data-scrolls] tr > :first-child:not([colspan]){
+      position:sticky;
+      left:0;
+      z-index:1;
+    }
+    @media (max-width:500px){
+      #guardDetails table{width:400px;min-width:400px;table-layout:fixed}
+      #guardDetails thead th:first-child{width:100px}
+      #guardDetails thead th:nth-child(2){width:170px}
+      #guardDetails thead th:nth-child(3){width:130px}
+      #guardDetails th,#guardDetails td{box-sizing:border-box;overflow-wrap:anywhere;padding:.6rem .45rem}
+    }
     tr:last-child td{border-bottom:none}
     .hint{
       margin-top:1.2rem;
@@ -632,13 +657,15 @@
         </div>
       </div>
 
-      <div class="schedule-wrap">
-        <table>
+      <h2 id="guardDetailsTitle">Calculation details</h2>
+      <p id="guardDetailsHelp" hidden>Scroll sideways for all columns. Use the Left and Right Arrow keys when the table is focused.</p>
+      <div class="schedule-wrap" id="guardDetails" role="region" aria-labelledby="guardDetailsTitle">
+        <table aria-labelledby="guardDetailsTitle">
           <thead>
             <tr>
-              <th>Metric</th>
-              <th>Value</th>
-              <th>Meaning</th>
+              <th scope="col">Metric</th>
+              <th scope="col">Value</th>
+              <th scope="col">Meaning</th>
             </tr>
           </thead>
           <tbody id="detailsBody">
@@ -1003,7 +1030,7 @@
 
       document.getElementById("detailsBody").innerHTML = rows.map(row => `
         <tr>
-          <td>${row.metric}</td>
+          <th scope="row">${row.metric}</th>
           <td>${row.value}</td>
           <td>${row.meaning}</td>
         </tr>
@@ -1071,6 +1098,29 @@
     });
 
     calculateGuard();
+
+    const detailsRegion = document.getElementById("guardDetails");
+    const detailsTable = detailsRegion.querySelector("table");
+    const detailsHelp = document.getElementById("guardDetailsHelp");
+    function updateDetailsOverflow(){
+      const scrolls = detailsRegion.scrollWidth > detailsRegion.clientWidth + 1;
+      detailsRegion.toggleAttribute("data-scrolls", scrolls);
+      detailsHelp.hidden = !scrolls;
+      if (scrolls){
+        detailsRegion.setAttribute("tabindex", "0");
+        detailsRegion.setAttribute("aria-describedby", detailsHelp.id);
+      } else {
+        detailsRegion.removeAttribute("tabindex");
+        detailsRegion.removeAttribute("aria-describedby");
+      }
+    }
+    updateDetailsOverflow();
+    window.addEventListener("resize", updateDetailsOverflow);
+    if (typeof ResizeObserver === "function"){
+      const detailsObserver = new ResizeObserver(updateDetailsOverflow);
+      detailsObserver.observe(detailsRegion);
+      detailsObserver.observe(detailsTable);
+    }
   </script>
 
 <footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
