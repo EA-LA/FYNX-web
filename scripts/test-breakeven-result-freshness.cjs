@@ -53,6 +53,7 @@ function fixture() {
       }
     },
     window,
+    Decimal: require('../assets/vendor/decimal.js'),
     alert() { throw new Error('Blocking alerts are not allowed for input validation'); }
   };
   runInNewContext(inlineController[1], context, { filename: 'tools/breakeven.html' });
@@ -274,4 +275,43 @@ test('profit target uses JPY precision, validates input, and clears on reset', (
   assert.equal(f.elements.targetProfit.value, '');
   assert.match(f.elements.targetProfitResult.textContent, /Enter a profit target/);
   assert.match(page, /id="targetProfitResult" role="status" aria-live="polite"/);
+});
+
+test('custom exit shows the largest modeled spread and room for an ordinary long', () => {
+  const f = fixture();
+  f.context.calc();
+  f.edit('customExit','1.101');
+  assert.match(f.elements.customExitResult.textContent, /\+\$83\.00 \(profit\)/);
+  assert.match(f.elements.customExitResult.textContent, /Maximum spread to break even: 9\.3 pips/);
+  assert.match(f.elements.customExitResult.textContent, /8\.3 pips below that limit/);
+  f.edit('spread','10');
+  assert.doesNotMatch(f.elements.customExitResult.textContent, /Maximum spread/);
+  f.context.calc();
+  assert.match(f.elements.customExitResult.textContent, /0\.7 pips above that limit/);
+});
+
+test('short JPY exit uses trade direction, lot size and pip value', () => {
+  const f = fixture();
+  for (const [id,value] of Object.entries({type:'sell',entry:'150',pipSize:'0.01',lot:'2',pipValue:'6.5',commission:'2.6'})) f.edit(id,value);
+  f.context.calc();
+  f.edit('customExit','149.95');
+  assert.match(f.elements.customExitResult.textContent,/Maximum spread to break even: 4\.8 pips/);
+  assert.match(f.elements.customExitResult.textContent,/3\.8 pips below that limit/);
+  f.edit('customExit','150.05');
+  assert.match(f.elements.customExitResult.textContent,/Even with zero spread, this exit would not break even/);
+});
+
+test('decimal thresholds distinguish exact zero, a tied spread and a tiny nonzero difference', () => {
+  const f = fixture();
+  f.context.calc();
+  f.edit('customExit','1.10007');
+  assert.match(f.elements.customExitResult.textContent,/Maximum spread to break even: 0 pips/);
+  f.edit('customExit','1.10017');
+  assert.match(f.elements.customExitResult.textContent,/Your entered spread is at that limit/);
+  f.edit('customExit','1.100170001');
+  assert.match(f.elements.customExitResult.textContent,/less than 0\.0001 pips below that limit/);
+  f.edit('customExit','1.100169999');
+  assert.match(f.elements.customExitResult.textContent,/less than 0\.0001 pips above that limit/);
+  f.context.resetCalc();
+  assert.doesNotMatch(f.elements.customExitResult.textContent,/Maximum spread/);
 });
