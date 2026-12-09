@@ -576,6 +576,15 @@
             </div>
             <p id="depositStepResult" role="status" aria-atomic="true"></p>
           </section>
+          <section class="goal-box" aria-labelledby="alternateReturnTitle">
+            <h3 id="alternateReturnTitle">What if the annual return is different?</h3>
+            <p class="goal-note" id="alternateReturnNote">Compare another fixed return with your calculated projection. Starting balance, deposits, timing, and years stay the same. This hypothetical comparison is not part of the CSV or share link.</p>
+            <div class="field">
+              <label for="alternateReturnRate">Alternative annual return (%)</label>
+              <input id="alternateReturnRate" type="number" step="any" inputmode="decimal" placeholder="e.g. 5" aria-describedby="alternateReturnNote">
+            </div>
+            <p id="alternateReturnResult" role="status" aria-atomic="true"></p>
+          </section>
         </div>
       </div>
 
@@ -793,10 +802,11 @@
 
       document.getElementById("scheduleBody").innerHTML = yearRows;
       setScheduleExport(yearData);
-      comparisonProjection = { startingBalance, monthlyDeposit, monthlyRateEquivalent, years, depositTiming, endingBalance, totalContributions };
+      comparisonProjection = { startingBalance, monthlyDeposit, monthlyRateEquivalent, years, depositTiming, endingBalance, totalContributions, compoundFrequency };
       renderGoalCheck(comparisonProjection);
       renderDepositDelay();
       renderDepositStep();
+      renderAlternateReturn();
     }
 
     // Balance after `months` months with the same deposit timing and monthly-equivalent rate
@@ -990,6 +1000,40 @@
     depositStepInput?.addEventListener("input", renderDepositStep);
     depositStepInput?.addEventListener("change", renderDepositStep);
 
+    const alternateReturnInput = document.getElementById("alternateReturnRate");
+    const alternateReturnResult = document.getElementById("alternateReturnResult");
+    function renderAlternateReturn(){
+      if (!alternateReturnInput || !alternateReturnResult) return;
+      const alternate = optionalNumber("alternateReturnRate");
+      const projection = comparisonProjection;
+      let message = "";
+      if (alternate !== null) {
+        if (!Number.isFinite(alternate)) message = "Enter a valid alternative annual return.";
+        else if (!projection) message = "Calculate your main projection first.";
+        else {
+          const { startingBalance, monthlyDeposit, years, depositTiming, endingBalance, compoundFrequency } = projection;
+          const factor = 1 + alternate / 100 / compoundFrequency;
+          if (!(factor > 0)) message = "Use a return that does not wipe out a full compounding period.";
+          else {
+            const monthlyRate = Math.pow(factor, compoundFrequency / 12) - 1;
+            const value = simulateBalance(startingBalance, monthlyDeposit, monthlyRate, years * 12, depositTiming);
+            const difference = value - endingBalance;
+            if (![monthlyRate, value, difference].every(Number.isFinite)) message = "This alternative projection exceeds the supported numeric range.";
+            else {
+              const magnitude = formatCurrency(Math.abs(difference));
+              const delta = magnitude === formatCurrency(0) ? "same ending balance to the nearest cent" :
+                magnitude + (difference < 0 ? " lower" : " higher");
+              message = "Alternative ending balance: " + formatCurrency(value) + ". Compared with " +
+                formatCurrency(endingBalance) + " in the main projection: " + delta + ".";
+            }
+          }
+        }
+      }
+      if (alternateReturnResult.textContent !== message) alternateReturnResult.textContent = message;
+    }
+    alternateReturnInput?.addEventListener("input", renderAlternateReturn);
+    alternateReturnInput?.addEventListener("change", renderAlternateReturn);
+
     // Results belong to the inputs that produced them, never to edited assumptions.
     // Keep the schedule, all four metrics, and accessible summary in sync.
     function markInvalid(id){
@@ -1011,6 +1055,7 @@
       setScheduleExport([], csvUnavailableMessage);
       renderDepositDelay();
       renderDepositStep();
+      renderAlternateReturn();
       document.getElementById("scheduleBody").innerHTML = `
         <tr>
           <td colspan="6" style="text-align:center;color:var(--muted);padding:1.4rem;">
@@ -1040,6 +1085,7 @@
       document.getElementById("inflationRate").value = "";
       if (depositDelayInput) depositDelayInput.value = "";
       if (depositStepInput) depositStepInput.value = "";
+      if (alternateReturnInput) alternateReturnInput.value = "";
       clearCompoundResults();
     });
 

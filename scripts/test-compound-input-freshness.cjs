@@ -357,3 +357,38 @@ test('yearly schedule has a named keyboard-scroll region and explicit column hea
   assert.deepEqual([...window.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(match => match[1]),
     ['Year', 'Starting Balance', 'Deposits', 'Interest Earned', 'Ending Balance', 'Status']);
 });
+
+test('alternative annual return compares the same plan without changing the schedule or CSV', () => {
+  const { el, fire, downloads } = boot();
+  for (const [id, value] of Object.entries({startingBalance:1200,monthlyDeposit:0,years:1,annualRate:0,compoundFrequency:1})) el(id).value=value;
+  fire('calculateBtn','click');
+  const schedule=el('scheduleBody').innerHTML;
+  fire('downloadCompoundCsv','click');
+  const field=el('alternateReturnRate'), answer=el('alternateReturnResult');
+  for(const [input,expected] of [['10',/\$1,320\.00.*\$120\.00 higher/],['-10',/\$1,080\.00.*\$120\.00 lower/],['0',/\$1,200\.00.*same ending balance/]]){
+    field.value=input;fire('alternateReturnRate','input');assert.match(answer.textContent,expected);
+  }
+  assert.equal(el('endingBalance').textContent,'$1,200.00');
+  assert.equal(el('scheduleBody').innerHTML,schedule);
+  fire('downloadCompoundCsv','click');
+  assert.equal(downloads[0].csv,downloads[1].csv);
+  assert.doesNotMatch(html.match(/data-scenario-fields="[^"]+"/)[0],/alternateReturnRate/);
+});
+
+test('alternative return uses deposit timing and invalidates safely on edit and reset', () => {
+  const { el, fire }=boot();
+  for (const [id,value] of Object.entries({startingBalance:0,monthlyDeposit:100,years:1,annualRate:0,compoundFrequency:12,alternateReturnRate:12})) el(id).value=value;
+  const answer=el('alternateReturnResult');
+  fire('calculateBtn','click');
+  assert.match(answer.textContent,/\$1,268\.25.*\$68\.25 higher/);
+  el('depositTiming').value='beginning';fire('depositTiming','change');
+  assert.equal(answer.textContent,'Calculate your main projection first.');
+  fire('calculateBtn','click');
+  assert.match(answer.textContent,/\$1,280\.93.*\$80\.93 higher/);
+  const alt=el('alternateReturnRate');
+  alt.value='-1200';fire('alternateReturnRate','input');assert.match(answer.textContent,/does not wipe out/);
+  alt.value='1e308';fire('alternateReturnRate','input');assert.match(answer.textContent,/supported numeric range/);
+  alt.value='';alt.validity={badInput:true};fire('alternateReturnRate','input');assert.match(answer.textContent,/valid alternative/);
+  alt.validity={badInput:false};fire('alternateReturnRate','input');assert.equal(answer.textContent,'');
+  alt.value='5';fire('resetBtn','click');assert.equal(answer.textContent,'');assert.equal(alt.value,'');
+});
