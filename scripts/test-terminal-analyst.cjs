@@ -84,5 +84,28 @@ ok(A.customDcfBridge(filedValue, {pvForecast: 0, pvTv: Infinity}, filed.shares) 
   A.customDcfBridge(filedValue, changedValue, 0) === null &&
   A.customDcfBridge(filedValue, changedValue, Infinity) === null,
   'unusable filed component or denominator never yields plausible displayed zeroes');
+// Equal moves on equal date intervals beyond deliberate breaks; never zip price arrays.
+const days=Array.from({length:100},(_,i)=>new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10));
+const signal=i=>0.004*Math.sin(i*1.9)+0.002*Math.cos(i*0.73);
+const bars=(factor,omit=[])=>{
+  const day=[],c=[];let p=100;
+  for(let i=0;i<days.length;i++){p*=Math.exp(factor*signal(i));if(!omit.includes(i)){day.push(days[i]);c.push(p);}}
+  return {day,c};
+};
+const stock=bars(1.5),benchmark=bars(1,[22,47,91]);
+const aligned=A.betaOf(stock,benchmark);
+ok(aligned?.n===93 && Math.abs(aligned.estimate-1.5)<1e-10,'gaps remove both mismatched intervals without shifting market dates');
+const leading=bars(1.5,[0,1,2]);
+ok(A.betaOf(leading,bars(1))?.n===96 && Math.abs(A.betaOf(leading,bars(1)).estimate-1.5)<1e-10,'a later listing does not align by array position');
+const badClose={...benchmark,c:benchmark.c.map((v,i)=>i===9?0:i===12?null:v)};
+ok(A.betaOf(stock,badClose)?.n===89 && Math.abs(A.betaOf(stock,badClose).estimate-1.5)<1e-10,'invalid prices remove their intervals instead of bridging them');
+const disjoint={...benchmark,day:benchmark.day.map(d=>d.replace(/^2026/,'2025'))};
+ok(Number.isNaN(A.betaOf(stock,disjoint)?.estimate)&&A.betaOf(stock,disjoint).n===0,'non-overlapping dates cannot produce a beta');
+const short={day:benchmark.day.slice(-59),c:benchmark.c.slice(-59)};
+ok(Number.isNaN(A.betaOf(stock,short)?.estimate),'a small set of matching dates does not earn an estimate');
+const constant={...stock,c:stock.c.map(()=>100)};
+ok(Number.isNaN(A.betaOf(stock,constant)?.estimate),'constant benchmark has no usable variance');
+const duplicate={...stock,day:stock.day.map((d,i)=>i===21?stock.day[20]:d)};
+ok(Number.isNaN(A.betaOf(duplicate,benchmark)?.estimate),'ambiguous duplicate closes do not enter beta');
 console.log(fail ? `${fail} analyst check(s) failed` : 'Analyst desk: DCF, reverse DCF, buyout, filings profile, committee and memo checks passed');
 process.exit(fail ? 1 : 0);
