@@ -140,6 +140,22 @@ const pages = {};
   status.focus();
   restoreQuery('?q=fixtureterm');
   assert.equal(d.activeElement, status, 'unrelated focus is preserved');
+  // Alphabet navigation and anchor targets may also be focused during history changes.
+  const alphaA = d.querySelector('.alpha-nav a[href="#letter-a"]');
+  const sectionA = d.getElementById('letter-a');
+  for (const target of [alphaA, sectionA]) {
+    restoreQuery('');
+    target.focus();
+    assert.equal(d.activeElement, target, 'alphabet target is focusable before filtering');
+    restoreQuery('?q=zzzz-no-such-term');
+    assert.equal(target.hidden, true, 'unmatched alphabet target is hidden');
+    assert.equal(d.activeElement, search, 'focus returns to search before hiding an alphabet target');
+    restoreQuery('');
+    target.focus();
+    restoreQuery('?q=ask%20price');
+    assert.equal(target.hidden, false, 'matching alphabet target stays visible');
+    assert.equal(d.activeElement, target, 'visible alphabet target retains focus');
+  }
   broad.window.close();
   console.log('Glossary term anchors and expandable market search results passed.');
 })().catch(e => { console.error(e); process.exit(1); });
