@@ -860,7 +860,7 @@ test('Professional compares fresh runs against a page-only baseline and can repl
  }finally{h.close();}
 });
 
-test('comparison never loads saved runs and clears a pinned run on access loss or account change',async()=>{
+test('saved Simulation baseline is explicit and clears on access loss or account change',async()=>{
  const {run}=require('../backend/consumer-core.cjs');
  const input={balance:10000,riskPct:1,winRate:45,rewardRisk:2,trades:100};
  const item={id:'old-sim',name:'Saved simulator',product:'simulation',input,result:run('simulation',input)};
@@ -872,13 +872,17 @@ test('comparison never loads saved runs and clears a pinned run on access loss o
  const panel=()=>h.document.querySelector('.simulation-compare');
  const submit=async()=>{h.document.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));};
  try{
-  h.document.querySelector('#savedItems article button').click();assert.equal(panel(),null);
-  await submit();panel().querySelector('button').click();
+  h.document.querySelector('#savedItems article button').click();
+  const pin=panel()?.querySelector('button');
+  assert.equal(pin?.textContent,'Pin saved result as baseline');
+  assert.equal(panel().querySelector('table'),null,'opening a saved simulation does not implicitly pin it');
+  pin.click();assert.match(h.document.activeElement.textContent,/Clear baseline/);
+  assert.equal(h.calls.filter(d=>['run','save'].includes(d.action)).length,0);
   tier='plus';await h.document.getElementById('loadSaved').onclick();
-  assert.equal(panel(),null);await submit();assert.equal(h.calls.filter(d=>d.action==='run').length,1);
+  assert.equal(panel(),null);await submit();assert.equal(h.calls.filter(d=>d.action==='run').length,0);
   tier='pro';await h.document.getElementById('loadSaved').onclick();await submit();
   assert.equal(panel().querySelector('button').textContent,'Pin as baseline');
-  panel().querySelector('button').click();
+  h.document.querySelector('#savedItems article button').click();panel().querySelector('button').click();
   await h.changeUser({uid:'different-fixture-account'});await submit();
   assert.equal(panel().querySelector('button').textContent,'Pin as baseline');
  }finally{h.close();}
@@ -2626,5 +2630,54 @@ test('saved-workspace date filter combines with search and tool, and resets at a
   assert.equal(h.calls.length,before);
   set('savedAgeFilter','7');await h.changeUser(null);
   assert.equal(age.value,'');assert.ok($('savedSearchControls').hidden);assert.deepEqual(visible(),[]);
+ }finally{h.close();}
+});
+
+
+test('saved Simulation uses stored results, keeps a true zero and shows missing legacy metrics as unavailable',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const input={balance:3000,riskPct:1,winRate:'0',rewardRisk:2,trades:100};
+ const item={id:'old-sim-zero',name:'Older scenario',product:'simulation',input,result:{endingEquityMedian:1777,drawdownP90:0,lossFrequency:0}};
+ const h=await load({user:true,tier:'pro',query:'?tool=simulation',handler:d=>d.action==='list'?{items:[item],limit:25}:d.action==='run'?{result:run(d.product,d.input)}:undefined});
+ try{
+  const panel=()=>h.document.querySelector('.simulation-compare');
+  h.document.querySelector('#savedItems article button').click();
+  assert.equal(panel()?.querySelector('button').textContent,'Pin saved result as baseline');
+  panel().querySelector('button').click();
+  assert.match(panel().textContent,/Saved baseline: Older scenario/);
+  const field=h.document.getElementById('tool-riskPct');field.value='2';field.dispatchEvent(new h.document.defaultView.Event('input',{bubbles:true}));
+  h.document.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(resolve=>setImmediate(resolve));
+  assert.match(panel().textContent,/Baseline.*0% win rate/);
+  const rows=[...panel().querySelectorAll('tbody tr')].map(tr=>[...tr.children].map(td=>td.textContent));
+  assert.equal(rows[0][1],'1,777','the saved result is used instead of recomputing');
+  assert.equal(rows[1][1],'0%');assert.equal(rows[2][1],'0%');
+  assert.equal(rows.find(row=>row[0].includes('(P10,'))[1],'—');
+  assert.equal(rows.find(row=>row[0].includes('(P10,'))[3],'—');
+  assert.deepEqual(h.calls.map(d=>d.action),['status','list','run']);
+ }finally{h.close();}
+});
+
+test('incomplete saved simulations stay readable but cannot become a baseline',async()=>{
+ const input={balance:3000,riskPct:1,winRate:0,rewardRisk:2,trades:100};
+ const result={endingEquityMedian:1777,drawdownP90:0,lossFrequency:0};
+ const items=[
+  ['blank', {...input,winRate:' '},result],
+  ['null', {...input,winRate:null},result],
+  ['underflow', {...input,winRate:'1e-999'},result],
+  ['not finite',input,{...result,drawdownP90:Infinity}],
+  ['out of range',{...input,trades:501},result],
+  ['invalid metric',input,{...result,lossFrequency:-1}],
+ ].map(([name,input,result],i)=>({id:'incomplete-'+i,name,product:'simulation',input,result}));
+ const h=await load({user:true,tier:'pro',query:'?tool=simulation',handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const open=[...h.document.querySelectorAll('#savedItems article button')].filter(button=>button.textContent==='Open');
+  assert.equal(open.length,items.length);
+  for(const button of open){
+   button.click();
+   assert.match(h.document.getElementById('result').textContent,/1,777/);
+   assert.match(h.document.getElementById('result').textContent,/does not have enough comparable data to pin/);
+   assert.equal(h.document.querySelector('.simulation-compare button'),null);
+  }
+  assert.deepEqual(h.calls.map(d=>d.action),['status','list']);
  }finally{h.close();}
 });

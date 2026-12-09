@@ -189,14 +189,14 @@ function renderPortfolioLossTarget(area,result,historical){
  area.append(panel);
 }
 
-// Compare only successful runs in this page, never a saved snapshot with an unknown model version.
+// Compare returned simulation outcomes without recomputing saved results.
 function unrecoveredSimulationPaths(counts){
  const {total,crossed,recovered}=counts||{};
  if(![total,crossed,recovered].every(Number.isSafeInteger)||total<=0||recovered<0||recovered>crossed||crossed>total)return null;
  const count=crossed-recovered;
  return {count,total,percent:100*count/total};
 }
-function renderSimulationComparison(area,result,input){
+function renderSimulationComparison(area,result,input,saved=null){
  const metrics=[
   ['endingEquityMedian','Median ending equity (account currency)',false],
   ['drawdownP90','P90 maximum drawdown',true],
@@ -204,33 +204,53 @@ function renderSimulationComparison(area,result,input){
   ['endingEquityP10','Lower ending equity (P10, account currency)',false,true],
   ['endingEquityP90','Upper ending equity (P90, account currency)',false,true]
  ];
- if(!metrics.every(([key,,,optional])=>optional||Number.isFinite(result[key])))return;
+ const keys=['balance','riskPct','winRate','rewardRisk','trades'];
+ const assumptionsFromInput=Object.fromEntries(keys.map(key=>{
+  const raw=input?.[key];
+  if(typeof raw==='number')return [key,raw];
+  if(typeof raw!=='string'||!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw.trim()))return [key,NaN];
+  const value=Number(raw);
+  // Underflow isn't a genuine zero win-rate assumption.
+  return [key,value===0&&/[1-9]/.test(raw.split(/[eE]/,1)[0])?NaN:value];
+ }));
+ const {balance,riskPct,winRate,rewardRisk,trades}=assumptionsFromInput;
+ const validMetrics=metrics.every(([key,,percent,optional])=>optional||Number.isFinite(result[key])&&result[key]>=0&&(!percent||result[key]<=100));
+ const validInputs=Object.values(assumptionsFromInput).every(Number.isFinite)&&Number.isInteger(trades)&&trades>=1&&trades<=500&&
+  balance>=1&&balance<=1e9&&riskPct>=0.01&&riskPct<=20&&winRate>=0&&winRate<=100&&rewardRisk>=0.01&&rewardRisk<=20;
+ if(!validMetrics||!validInputs){
+  if(saved)area.append(node('p','This saved simulation does not have enough comparable data to pin.'));
+  return;
+ }
  const latest={
   metrics:Object.fromEntries(metrics.map(([key,,,optional])=>[key,optional&&(!Number.isFinite(result[key])||result[key]<0)?null:result[key]])),
   unrecovered:unrecoveredSimulationPaths(result.firstTenPercentDrawdownCounts),
-  assumptions:Object.fromEntries(['balance','riskPct','winRate','rewardRisk','trades'].map(key=>[key,Number(input[key])]))
+  assumptions:assumptionsFromInput,
+  saved
  };
- if(!Object.values(latest.assumptions).every(Number.isFinite))return;
+ const uid=user?.uid,epoch=authEpoch;
  const panel=node('section',undefined,'simulation-compare');
+ const canEdit=()=>panel.isConnected&&selected==='simulation'&&hasCurrentResult&&entitled()&&accountIsCurrent(uid,epoch);
  area.append(panel);
  const assumptions=({balance,riskPct,winRate,rewardRisk,trades})=>
   `${fmt(balance)} starting equity · ${fmt(riskPct)}% risk/trade · ${fmt(winRate)}% win rate · ${fmt(rewardRisk)} reward/risk · ${fmt(trades)} trades/path`;
  function draw(restoreFocus=false){
   panel.replaceChildren(node('h4','Compare simulations'));
   const baseline=simulationBaseline;
-  panel.append(node('p',baseline?'Baseline is pinned in this page only.':'Pin this run, change your assumptions, then run again to compare.'));
-  const pin=node('button',baseline?'Replace baseline with this run':'Pin as baseline');
-  pin.type='button';pin.disabled=baseline===latest;
-  pin.onclick=()=>{if(!panel.isConnected)return;simulationBaseline=latest;draw(true);status('Simulation baseline pinned.');};
+  const pinned=baseline===latest||Boolean(saved&&baseline?.saved?.id===saved.id);
+  panel.append(node('p',baseline?'Baseline is pinned in this page only.':saved?'Pin this saved result and run a new scenario to compare, without rerunning the saved one.':'Pin this run, change your assumptions, then run again to compare.'));
+  if(baseline?.saved)panel.append(node('p','Saved baseline: '+baseline.saved.name+'. Uses the stored result, which may come from an earlier model version.'));
+  const pin=node('button',saved?'Pin saved result as baseline':baseline?'Replace baseline with this run':'Pin as baseline');
+  pin.type='button';pin.disabled=pinned;
+  pin.onclick=()=>{if(!canEdit())return;simulationBaseline=latest;draw(true);status(saved?'Saved simulation pinned without rerunning.':'Simulation baseline pinned.');};
   panel.append(pin);
   let remove;
   if(baseline){
    remove=node('button','Clear baseline');remove.type='button';
-   remove.onclick=()=>{if(!panel.isConnected)return;simulationBaseline=null;draw(true);status('Simulation baseline cleared.');};
+   remove.onclick=()=>{if(!canEdit())return;simulationBaseline=null;draw(true);status('Simulation baseline cleared.');};
    panel.append(remove);
-   if(baseline===latest)panel.append(node('p','Change your assumptions and run again to compare.'));
+   if(pinned)panel.append(node('p','Change your assumptions and run again to compare.'));
   }
-  if(baseline&&baseline!==latest){
+  if(baseline&&!pinned&&!saved){
    panel.append(node('p','Baseline: '+assumptions(baseline.assumptions)),node('p','Latest: '+assumptions(latest.assumptions)));
    if(baseline.assumptions.balance!==latest.assumptions.balance||baseline.assumptions.trades!==latest.assumptions.trades)
     panel.append(node('p','Starting equity or trade count differs. The change reflects different assumptions, not a like-for-like improvement.'));
@@ -452,7 +472,7 @@ function renderRiskIncrement(area,result,historical){
  };
  area.append(panel);
 }
-function render(result,simulationInput=null,historical=false){clearExportUrl();hasCurrentResult=true;const area=$('result');area.replaceChildren();if(result.csv!==undefined){if(result.dateRange){const {startDate,endDate}=result.dateRange;const range=startDate&&endDate?startDate+' through '+endDate:startDate?'On or after '+startDate:'On or before '+endDate;area.append(node('p','Recorded dates: '+range+'.'));}
+function render(result,simulationInput=null,historical=false,savedSimulation=null){clearExportUrl();hasCurrentResult=true;const area=$('result');area.replaceChildren();if(result.csv!==undefined){if(result.dateRange){const {startDate,endDate}=result.dateRange;const range=startDate&&endDate?startDate+' through '+endDate:startDate?'On or after '+startDate:'On or before '+endDate;area.append(node('p','Recorded dates: '+range+'.'));}
  if(result.rows===0){area.append(node('p',result.dateRange?'No Journal entries match these recorded dates.':'No Journal entries are available to export. Add or sync a trade, then run the export again.'));return;}
  const a=node('a',`Download ${result.rows} journal entries (.csv)`,'primary');const url=URL.createObjectURL(new Blob([result.csv],{type:'text/csv;charset=utf-8'}));exportUrl=url;a.href=url;a.download='fynx-journal.csv';a.addEventListener('click',()=>setTimeout(()=>{expireExport(url);},60000),{once:true});area.append(a);return;}
  const unit=selected==='analytics'?journalUnit(result):null;
@@ -473,7 +493,7 @@ function render(result,simulationInput=null,historical=false){clearExportUrl();h
  const noJournalSample=selected==='analytics'&&result.trades===0;
  const metrics=node('div',undefined,'metric-grid');for(const [key,value] of Object.entries(result)){if(['notice','notes','curve'].includes(key)||(value!==null&&typeof value==='object'))continue;const card=node('div',undefined,'metric');card.append(node('small',title(key)),node('strong',fmt(noJournalSample&&['winRate','expectancy'].includes(key)?null:value,key)));metrics.append(card);}if(metrics.children.length)area.append(metrics);
  renderJournalDrawdown(area,result);
- if(simulationInput)renderSimulationComparison(area,result,simulationInput);
+ if(simulationInput||savedSimulation)renderSimulationComparison(area,result,simulationInput,savedSimulation);
  const values=chartValues(selected,result.curve);
  if(values.length){const min=Math.min(...values),max=Math.max(...values),span=max-min||1;const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 600 170');svg.setAttribute('role','img');svg.setAttribute('aria-label',selected==='simulation'?'One illustrative simulated equity path':'Cumulative realized Journal profit and loss, starting at zero');const line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',values.map((v,i)=>`${10+i/Math.max(1,values.length-1)*580},${150-(v-min)/span*130}`).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','2');svg.append(line);area.append(svg);area.append(node('p',`${selected==='simulation'?'One illustrative path':'Cumulative P/L from zero'} · range ${fmt(min)} to ${fmt(max)} · ${selected==='simulation'?'account currency':(unit||'historical currency unverified')}`));}
  renderPathInspector(area,result.curve,unit);
@@ -840,7 +860,7 @@ async function loadSaved(revision=membershipRevision){
  const savedDate=node('p',undefined,'saved-workspace-date'),dateLabel=journalSnapshotDate(item.createdAt);
  if(dateLabel.tagName==='TIME')el.dataset.savedAt=String(item.createdAt);
  savedDate.append(dateLabel);el.append(savedDate);
- const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!accountIsCurrent(uid,epoch)){status('Account changed. Please retry.');return;}if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;render(item.result,null,true);if(item.product==='analytics')renderJournalSnapshot(item.result,item.createdAt);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
+ const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!accountIsCurrent(uid,epoch)){status('Account changed. Please retry.');return;}if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;const savedSimulation=item.product==='simulation'?{id:item.id,name:item.name}:null;render(item.result,savedSimulation?item.input:null,true,savedSimulation);if(item.product==='analytics')renderJournalSnapshot(item.result,item.createdAt);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
  // Include the saved record context in each action's accessible name; the short visible labels stay unchanged.
  const actionContext=actionContexts[index];
  for(const [button,label] of [[open,'Open'],[remove,'Delete'],[confirmDelete,'Confirm delete'],[cancelDelete,'Cancel deletion of']])button.setAttribute('aria-label',label+' '+actionContext);
