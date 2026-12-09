@@ -762,14 +762,26 @@
       let last = null;
       const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
       function pct(d, p) { return (d / p * 100).toFixed(2) + "%"; }
-      // Levels at the price (same display rounding), and the nearest level above and below it.
+      // Compare the modeled prices, not their rounded display strings. Only
+      // absorb floating-point noise at the scale of the two values.
       function locate(p, pp, levels) {
         const all = [{ label: "PP", value: pp }].concat(levels).sort((a, b) => b.value - a.value);
-        const shown = formatValue(p);
-        const at = all.filter(lv => formatValue(lv.value) === shown);
-        const above = all.filter(lv => lv.value > p && formatValue(lv.value) !== shown);
-        const below = all.filter(lv => lv.value < p && formatValue(lv.value) !== shown);
+        const diff = x => {
+          const d = x.value - p;
+          return Math.abs(d) <= Number.EPSILON * 2 * Math.max(Math.abs(x.value), p) ? 0 : d;
+        };
+        const at = all.filter(lv => diff(lv) === 0);
+        const above = all.filter(lv => diff(lv) > 0);
+        const below = all.filter(lv => diff(lv) < 0);
         return { at, up: above.length ? above[above.length - 1] : null, down: below.length ? below[0] : null };
+      }
+      // The position card can show more precision without changing the
+      // historical level table or its CSV export.
+      function positionValue(value) {
+        if (!Number.isFinite(value)) return "out of range";
+        const digits = Math.min(12, Math.max(displayDecimals, inputDecimals(priceInput.value)));
+        if (value !== 0 && Math.abs(value) < 0.5 * 10 ** -digits) return value.toExponential(2);
+        return value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
       }
       // [site-qa] run 103: mark the result cards that bracket the current price.
       function markCards() {
@@ -802,7 +814,7 @@
         if (!Number.isFinite(p) || p <= 0) {
           return `<div class="px-card"><h3>Where price sits</h3><div class="px-line">Enter a current price above 0 to see the nearest levels.</div></div>`;
         }
-        const shown = formatValue(p);
+        const shown = positionValue(p);
         const { at, up, down } = locate(p, pp, levels);
         let head;
         if (at.length) head = `Price <strong>${shown}</strong> is at <strong>${esc(at.map(x => x.label).join(" / "))}</strong>.`;
@@ -810,8 +822,8 @@
         else if (down) head = `Price <strong>${shown}</strong> is above every ${esc(methodName)} level.`;
         else head = `Price <strong>${shown}</strong> is below every ${esc(methodName)} level.`;
         const lines = [`<div class="px-line" id="pxHead">${head}</div>`];
-        if (up) lines.push(`<div class="px-line">Next level up: <strong>${esc(up.label)} ${formatValue(up.value)}</strong>, ${formatValue(up.value - p)} away (+${pct(up.value - p, p)}).</div>`);
-        if (down) lines.push(`<div class="px-line">Next level down: <strong>${esc(down.label)} ${formatValue(down.value)}</strong>, ${formatValue(p - down.value)} away (−${pct(p - down.value, p)}).</div>`);
+        if (up) lines.push(`<div class="px-line">Next level up: <strong>${esc(up.label)} ${positionValue(up.value)}</strong>, ${positionValue(up.value - p)} away (+${pct(up.value - p, p)}).</div>`);
+        if (down) lines.push(`<div class="px-line">Next level down: <strong>${esc(down.label)} ${positionValue(down.value)}</strong>, ${positionValue(p - down.value)} away (−${pct(p - down.value, p)}).</div>`);
         if (up && down) {
           const near = (up.value - p) <= (p - down.value) ? up : down;
           lines.push(`<div class="px-line">Closer level: <strong>${esc(near.label)}</strong>.</div>`);
@@ -855,7 +867,7 @@
           return `<td${cls ? ` class="${cls}"` : ""}>${v === undefined ? "–" : formatValue(v) + mk}</td>`;
         };
         const body = rows.map(r => `<tr${r.k === "PP" ? ' class="px-pp"' : ""}><th scope="row">${r.k}</th>${r.v.map((v, i) => cell(v, i, r.k)).join("")}</tr>`).join("");
-        const legend = hasP ? ` Shaded: in each column, the nearest level above and below your current price ${formatValue(p)}, or a level at that price.` : "";
+        const legend = hasP ? ` Shaded: in each column, the nearest level above and below your current price ${positionValue(p)}, or a level at that price.` : "";
         return `<div class="px-card" id="pxCompare"><h3 id="pxCompareTitle">All methods for this candle</h3><div class="px-hint" id="pxCompareHint">Swipe sideways or use the Left and Right Arrow keys to see every method.</div><div class="px-wrap" role="region" aria-labelledby="pxCompareTitle"><table class="px-table"><caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Pivot levels by method</caption><thead>${head}</thead><tbody>${body}</tbody></table></div>${comparisonExport(ms, rows)}<div class="px-note">Same High/Low/Close in every column; your method is the first column, in bold. Only Camarilla has R4/S4. Where several methods put a level close together, traders often treat that area as more important.${legend}</div></div>`;
       }
       // [site-qa] run 108: "Where the methods agree": price areas where at least 3 of the 4 methods put a level
