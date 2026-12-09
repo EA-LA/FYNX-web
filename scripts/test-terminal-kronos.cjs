@@ -59,5 +59,14 @@ ok(same(K.pastCheckStarts(100, 10, 6), [89]), 'the same data allow the shorter f
 ok(same(K.pastCheckStarts(181, 20, 6), [80, 100, 120, 140, 160]), 'eligible start indices are ordered with nonoverlapping holdout windows');
 ok(same(K.pastCheckStarts(400, 20, 6), [279, 299, 319, 339, 359, 379]), 'long history still caps the check at the selected six dates');
 
+const E = K.pastBenchmarkError;
+ok(same(E({c0:100,med:108,act:110}), {model:.02,flat:.10,outcome:'kronos'}), 'model is closer when its normalized miss is smaller');
+ok(same(E({c0:200,med:160,act:210}), {model:.25,flat:.05,outcome:'flat'}), 'no-change baseline can be closer');
+ok(same(E({c0:100,med:120,act:110}), {model:.10,flat:.10,outcome:'tie'}), 'opposite signed misses can tie');
+ok(same(E({c0:100,med:100,act:100}), {model:0,flat:0,outcome:'tie'}), 'an exact unchanged close yields two true zero errors');
+ok(E({c0:1,med:1.000002,act:1.0000013}).outcome === 'kronos', 'sub-rounding differences are compared at full precision');
+ok([{c0:0,med:5,act:5},{c0:1,med:NaN,act:2},{c0:1,med:2,act:null},{c0:1,med:2,act:-1}].every(x => E(x) === null), 'invalid prices are unavailable, never zero');
+ok(E({c0:Number.MIN_VALUE,med:4,act:5}) === null, 'nonfinite normalized distances are unavailable');
+
 console.log(fail ? `${fail} Kronos page check(s) failed` : 'Kronos Terminal page checks passed');
 process.exit(fail ? 1 : 0);
