@@ -84,3 +84,31 @@ test('nonpositive capitalization never reduces a group total or supplies a weigh
   assert.equal(result.benchmark.r1m, 10);
   assert.equal(compute([bad]).benchmark.r1m, null);
 });
+
+test('strength scores give identical groups a neutral average percentile rather than zero', () => {
+  const groups = ['A', 'B', 'C'].map(name => ({...member(name, closes(23, 53)), industry: name, sector: name}));
+  for (const group of ['industry', 'sector']) {
+    const result = compute(groups, {group});
+    assert.equal(result.groups.length, 3);
+    for (const row of result.groups) assert.equal(row.score, 50);
+  }
+});
+
+test('tied leaders share their occupied ranks without changing distinct or unavailable ranks', () => {
+  const make = (name, price, c = closes(23, 53)) => ({...member(name, c, price), industry: name});
+  const groups = [make('A', 110), make('B', 110), make('C', 90), make('GAP', 120, closes(5, 8))];
+  const check = rows => {
+    const result = compute(rows);
+    const score = name => result.groups.find(g => g.name === name).score;
+    assert.equal(score('A'), 75);
+    assert.equal(score('B'), 75);
+    assert.equal(score('C'), 0);
+    assert.equal(score('GAP'), null);
+  };
+  check(groups);
+  check([...groups].reverse());
+  const distinct = compute([make('HIGH', 110), make('LOW', 90)]);
+  assert.equal(distinct.groups.find(g => g.name === 'HIGH').score, 100);
+  assert.equal(distinct.groups.find(g => g.name === 'LOW').score, 0);
+  assert.equal(compute([make('ONLY', 110)]).groups[0].score, null);
+});
