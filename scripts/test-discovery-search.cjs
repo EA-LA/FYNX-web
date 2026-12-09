@@ -192,6 +192,22 @@ assert.equal(emptySaved.count, 0, 'empty saved filter does not expose unrelated 
   assert.deepEqual(searchCalculators('swing fibonacci'), searchCalculators('fibonacci swing'));
   assert.deepEqual(searchCalculators('fibonacci zzqxjv'), [], 'every term must match');
   assert.ok(searchCalculators('EUR/USD').includes('/edge-radar/eurusd/'), 'literal punctuation still matches');
+  // The public directory accepts common symbol formats, without losing free-only filtering.
+  const pairLinks = freeLinks.filter(link => /^\/edge-radar\/[a-z]{6}\/$/.test(link));
+  assert.ok(pairLinks.length > 0, 'market-pair resources exist');
+  for (const link of pairLinks) {
+    const symbol = link.split('/')[2];
+    const base = symbol.slice(0, 3);
+    const quote = symbol.slice(3);
+    for (const query of [symbol.toUpperCase(), base + '-' + quote, 'radar ' + symbol]) {
+      const found = searchCalculators(query);
+      assert.ok(found.includes(link), query + ' should find ' + link);
+      assert.ok(found.every(url => freeLinks.includes(url)), 'pair search respects free-only');
+    }
+    assert.ok(searchCalculators(base + '/' + quote).includes(link), 'slash spelling still works');
+  }
+  assert.deepEqual(searchCalculators('eurusd zzqxjv'), [], 'every term must match');
+  assert.deepEqual(searchCalculators('eurusd-'), [], 'compact alias is not a substring match');
   assert.deepEqual(searchCalculators('  '), freeLinks, 'whitespace-only search shows the current filter');
   assert.deepEqual(searchCalculators('FOREX'), freeForex);
   checkbox.click();
