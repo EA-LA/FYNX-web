@@ -416,3 +416,51 @@ test('a background tap can still dismiss an input without blurring controls', ()
     assert.equal(doc.activeElement, calc);
   } finally { dom.window.close(); }
 });
+
+function distanceFixture(t,locale='en-US') {
+  const dom=open(locale); t.after(()=>dom.window.close());
+  const get=id=>dom.window.document.getElementById(id);
+  const edit=(id,value,type='input')=>{
+    const field=get(id);
+    assert.ok(field,id);
+    field.value=value;
+    field.dispatchEvent(new dom.window.Event(type,{bubbles:true}));
+  };
+  return {get,edit,result:()=>get('pipDistanceOut').textContent};
+}
+
+test('price distance shows a signed fractional move without changing the main calculation',t=>{
+  const f=distanceFixture(t);
+  f.edit('pipMove','25'); f.get('calcBtn').click();
+  f.edit('pipDistanceStart','1.10000'); f.edit('pipDistanceEnd','1.10253');
+  assert.equal(f.result(),'25.3 pips up.');
+  f.edit('pipDistanceEnd','1.09990'); assert.equal(f.result(),'1 pip down.');
+  f.edit('pipDistanceEnd','1.10000001'); assert.equal(f.result(),'0.0001 pips up.');
+  f.edit('pipDistanceEnd','1.10000000'); assert.equal(f.result(),'0 pips: prices match.');
+  assert.equal(f.get('pipMove').value,'25');
+  assert.match(f.get('pipMoveTable').textContent,/125|250/);
+});
+
+test('price distance follows the selected pip size and accepts comma-locale decimals',t=>{
+  const f=distanceFixture(t,'es-ES');
+  f.edit('pipDistanceStart','150,000'); f.edit('pipDistanceEnd','149,728');
+  f.edit('pipIncrement','0.01','change'); assert.equal(f.result(),'27,2 pips down.');
+  f.edit('pipIncrement','0.0001','change'); assert.equal(f.result(),'2720 pips down.');
+});
+
+test('price distance clears invalid or incomplete output and does not keep stale pair inputs',t=>{
+  const f=distanceFixture(t);
+  f.edit('pipDistanceStart','150'); f.edit('pipDistanceEnd','151');
+  for (const val of ['0','1e3','149,728','20 000','1.000000001','-1']) {
+    f.edit('pipDistanceEnd',val); assert.match(f.result(),/plain positive prices/);
+  }
+  f.edit('pipDistanceEnd',''); assert.match(f.result(),/Enter both prices/);
+  f.edit('pipDistanceEnd','151'); f.edit('pair','custom','change');
+  assert.equal(f.get('pipDistanceStart').value,'');
+  assert.equal(f.get('pipDistanceEnd').value,'');
+  assert.match(f.result(),/Enter both prices/);
+  f.edit('pipDistanceStart','1.2'); f.edit('pipDistanceEnd','1.3');
+  f.get('clearBtn').click(); assert.match(f.result(),/Enter both prices/);
+  assert.equal(f.get('pipDistanceStart').value,'');
+  assert.equal(f.get('pipDistanceEnd').value,'');
+});
