@@ -1261,20 +1261,44 @@ function nextScheduledEvent(now, displayTZ, venueTZ, windowForDay){
   for(let i = 0; i < 7; i++){
     const window = windowForDay(addDaysYMD(venueDay, i));
     if(!window.start || window.end <= now) continue;
-    const opens = window.start > now;
-    const date = opens ? window.start : window.end;
+    const points = [
+      {date:window.start,kind:'opens'},
+      ...(window.breaks || []).flatMap(b => [{date:b.start,kind:'break starts'},{date:b.end,kind:'break ends'}]),
+      {date:window.end,kind:'closes'}
+    ];
+    const {date,kind} = points.find(point => point.date > now);
     const p = partsInTZ(date, displayTZ);
     return {
       inDays: (scheduleDateMs(p) - displayDay) / DAY_MS,
       atMin: (p.hour % 24) * 60 + p.minute,
       atMs: date.getTime(),
-      kind: opens ? 'opens' : 'closes'
+      kind
     };
   }
   return null;
 }
 
 const isForexSession = session => MARKETS.forex.sessions.includes(session);
+const isIndicativeStock = session => session.id !== "nyse" && MARKETS.stocks.sessions.includes(session);
+function indicativeStockWindow(session, ymd){
+  const day = new Date(scheduleDateMs(ymd)).getUTCDay();
+  if(day === 0 || day === 6) return {};
+  const wall = value => scheduleWallTime(ymd, value.h, value.m, session.tz);
+  return {start:wall(session.open), end:wall(session.close),
+    breaks:(session.breaks || []).map(b => ({start:wall(b.start), end:wall(b.end)}))};
+}
+function indicativeStockIntervals(session, displayTZ, now, breaksOnly=false){
+  const windowAt = ymd => indicativeStockWindow(session, ymd);
+  const get = fn => scheduledIntervalsForDisplayDay(now, displayTZ, session.tz, fn);
+  const firstBreak = ymd => windowAt(ymd).breaks?.[0] || {};
+  if(breaksOnly) return get(firstBreak);
+  if(!session.breaks?.length) return get(windowAt);
+  // HKEX has one regular lunch break. Leave a gap on the continuous-hours chart.
+  return get(ymd => {const w=windowAt(ymd); return w.start ? {start:w.start,end:w.breaks[0].start} : {};})
+    .concat(get(ymd => {const w=windowAt(ymd); return w.start ? {start:w.breaks[0].end,end:w.end} : {};}))
+    .sort((a,b) => a.startMin - b.startMin);
+}
+
 function forexWindow(session, ymd){
   const day = new Date(scheduleDateMs(ymd)).getUTCDay();
   // Match the overlap planner: these are typical venue-local weekday windows, not live or holiday-adjusted.
@@ -1288,6 +1312,7 @@ function forexWindow(session, ymd){
 /* ---------- Session calculations ---------- */
 function sessionIntervalsForDisplayDay(session, displayTZ, baseDate){
   if(session.id === "nyse") return scheduledIntervalsForDisplayDay(baseDate, displayTZ, NYSE_TZ, nyseCoreWindow);
+  if(isIndicativeStock(session)) return indicativeStockIntervals(session, displayTZ, baseDate);
   if(isForexSession(session)) return scheduledIntervalsForDisplayDay(baseDate, displayTZ, session.tz, day => forexWindow(session, day));
   const ymd = ymdInTZ(baseDate, displayTZ);
 
@@ -1319,6 +1344,7 @@ function sessionIntervalsForDisplayDay(session, displayTZ, baseDate){
 }
 
 function breakIntervalsForDisplayDay(session, displayTZ, baseDate){
+  if(isIndicativeStock(session)) return indicativeStockIntervals(session, displayTZ, baseDate, true);
   if(!session.breaks || !session.breaks.length) return [];
   const ymd = ymdInTZ(baseDate, displayTZ);
   const intervals = [];
@@ -1351,6 +1377,12 @@ function isOpenNow(session, displayTZ, now){
     const {start, end} = forexWindow(session, ymdInTZ(now, session.tz));
     return {state: start && now >= start && now < end ? "open" : "closed", next: nextEventForSession(session, displayTZ, now)};
   }
+  if(isIndicativeStock(session)){
+    const w = indicativeStockWindow(session, ymdInTZ(now, session.tz));
+    const state = !(now >= w.start && now < w.end) ? 'closed'
+      : w.breaks.some(b => now >= b.start && now < b.end) ? 'break' : 'open';
+    return {state, next:nextEventForSession(session, displayTZ, now)};
+  }
   const ints = sessionIntervalsForDisplayDay(session, displayTZ, now);
   if(!ints.length) return {state:'closed', next: null};
   const nowMin = minutesSinceMidnightInTZ(now, displayTZ);
@@ -1370,6 +1402,7 @@ function isOpenNow(session, displayTZ, now){
 function nextEventForSession(session, displayTZ, now){
   if(session.continuous) return null;
   if(session.id === "nyse") return nextScheduledEvent(now, displayTZ, NYSE_TZ, nyseCoreWindow);
+  if(isIndicativeStock(session)) return nextScheduledEvent(now, displayTZ, session.tz, day => indicativeStockWindow(session, day));
   if(isForexSession(session)) return nextScheduledEvent(now, displayTZ, session.tz, day => forexWindow(session, day));
   const todayInts = sessionIntervalsForDisplayDay(session, displayTZ, now);
   const todayBreaks = breakIntervalsForDisplayDay(session, displayTZ, now);
@@ -1507,7 +1540,7 @@ function renderList(activeKey, displayTZ, now){
     } else if(s.id === "nyse" && ints.length){
       openStr = minutesToHM(ints[0].startMin);
       closeStr = minutesToHM(ints[ints.length - 1].endMin);
-    } else if(ints.length && !isForexSession(s)){
+    } else if(ints.length && !isForexSession(s) && !isIndicativeStock(s)){
       const ymd = ymdInTZ(now, displayTZ);
       const openUtc = zonedWallTimeToUtcDate({year: ymd.year, month: ymd.month, day: ymd.day, hour:s.open.h, minute:s.open.m, second:0}, s.tz);
       let closeUtc = zonedWallTimeToUtcDate({year: ymd.year, month: ymd.month, day: ymd.day, hour:s.close.h, minute:s.close.m, second:0}, s.tz);
@@ -1548,7 +1581,8 @@ function renderList(activeKey, displayTZ, now){
       kv.appendChild(b); kv.appendChild(d);
     };
 
-    addKV('LOCAL', isForexSession(s) && ints.length ? ints.map(i => `${minutesToHM(i.startMin)} → ${minutesToHM(i.endMin)}`).join(' · ') : `${openStr} → ${closeStr}`);
+    addKV('LOCAL', isIndicativeStock(s) && !ints.length ? '—' :
+      (isForexSession(s) || isIndicativeStock(s)) && ints.length ? ints.map(i => `${minutesToHM(i.startMin)} → ${minutesToHM(i.endMin)}`).join(' · ') : `${openStr} → ${closeStr}`);
     addKV('EXCHANGE', `${s.tz}`);
 
     let nextTxt = s.continuous ? 'No scheduled close in this model' : '—';
@@ -1586,7 +1620,7 @@ function renderList(activeKey, displayTZ, now){
       kv2.appendChild(title); kv2.appendChild(val);
 
       const tipB = document.createElement('b'); tipB.textContent = 'NOTE';
-      const tipV = document.createElement('div'); tipV.textContent = 'During breaks liquidity can drop; spreads may widen.';
+      const tipV = document.createElement('div'); tipV.textContent = 'Regular weekday session with a lunch pause. Not holiday-adjusted.';
       kv2.appendChild(tipB); kv2.appendChild(tipV);
 
       right.appendChild(kv2);
@@ -1597,7 +1631,7 @@ function renderList(activeKey, displayTZ, now){
       const val = document.createElement('div');
       val.textContent = s.continuous ? 'Typical spot schedule; venue maintenance may vary.'
         : s.id === 'nyse' ? nyseCoreWindow(ymdInTZ(now, NYSE_TZ)).note
-        : isForexSession(s) ? 'Venue weekday model. Not holiday-adjusted.' : 'Continuous session (no break)';
+        : (isForexSession(s) || isIndicativeStock(s)) ? 'Venue weekday model. Not holiday-adjusted.' : 'Continuous session (no break)';
       kv2.appendChild(title); kv2.appendChild(val);
       right.appendChild(kv2);
     }
