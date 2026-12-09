@@ -5,6 +5,7 @@ const SITE = 'https://www.fynxfinanceworld.com';
 const {transformPage} = require('../build-site-metadata.cjs');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const when = iso => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? d.toLocaleString('en-US', {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC'}) + ' UTC' : ''; };
+const observationTime = iso => typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(iso) && /(?:Z|[+-]\d{2}:\d{2})$/.test(iso) ? when(iso) : '';
 const day = iso => { const d = new Date(String(iso).length === 10 ? iso + 'T12:00:00Z' : iso); return Number.isFinite(d.getTime()) ? d.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC'}) : ''; };
 const CLASS_LABEL = {stocks: 'Stocks', forex: 'Forex', crypto: 'Crypto', commodities: 'Commodities', indices: 'Indices', rates: 'Interest rates'};
 
@@ -46,7 +47,7 @@ ${body}
 function marketChips(stats) {
   if (!stats.length) return '';
   return `<div class="fx-chips" aria-label="Linked markets">${stats.slice(0, 6).map(s => `<a class="fx-chip" href="/terminal?sym=${encodeURIComponent(s.symbol)}"><span>${esc(s.name)}</span><b>${esc(s.priceText)}</b><i class="${s.day > 0 ? 'up' : s.day < 0 ? 'down' : ''}">${esc(s.dayText)}</i></a>`).join('')}</div>
-<p class="fx-fine">Delayed prices from FYNX's market snapshot at ${esc(when(stats[0].asOf))}. Source: ${esc(stats[0].source)}.</p>`;
+<p class="fx-fine">Delayed market context, not a measured response to this story. See <a href="#analysis">each market’s observation time</a>.</p>`;
 }
 function section(id, title, inner, tag) {
   return inner ? `<section class="fx-panel" id="${id}" aria-labelledby="${id}-h"><h2 id="${id}-h">${esc(title)}${tag ? ` <small class="fx-tag fx-tag-${tag === 'Verified data' ? 'data' : tag === 'Interpretation' ? 'view' : 'ai'}">${esc(tag)}</small>` : ''}</h2>${inner}</section>` : '';
@@ -112,7 +113,13 @@ function articlePage(rec, ctx) {
   const impact = ai && n.marketImpact && Object.keys(n.marketImpact).length
     ? `<dl class="fx-impact">${Object.entries(n.marketImpact).filter(([k, v]) => CLASS_LABEL[k] && v).map(([k, v]) => `<dt>${CLASS_LABEL[k]}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`
     : `<dl class="fx-impact">${classes.map(c => `<dt>${CLASS_LABEL[c] || c}</dt><dd>${rec.stats.filter(s => s.assetClass === c).map(s => `${esc(s.name).replace(/-/g, '\u2011')} ${esc(s.dayText)} (${esc(s.priceText)})`).join('<br>')}</dd>`).join('')}</dl>`;
-  const table = rec.stats.length ? `<div class="fx-table-wrap"><table class="fx-table"><caption>Linked markets at FYNX's last snapshot</caption><thead><tr><th scope="col">Market</th><th scope="col">Last</th><th scope="col">Day</th><th scope="col">1 month</th><th scope="col">Year to date</th><th scope="col">From 12-mo high</th></tr></thead><tbody>${rec.stats.map(s => { const f = v => Number.isFinite(v) ? (v >= 0 ? '+' : '') + (s.unit === 'bp' ? v.toFixed(0) + ' bp' : v.toFixed(1) + '%') : '—'; return `<tr><th scope="row">${esc(s.name)}<small>${esc(s.symbol)}</small></th><td>${esc(s.priceText)}</td><td>${esc(s.dayText)}</td><td>${f(s.m1)}</td><td>${f(s.ytd)}</td><td>${f(s.fromHigh)}</td></tr>`; }).join('')}</tbody></table></div>` : '';
+  const table = rec.stats.length ? `<div class="fx-table-wrap" role="region" aria-label="Scrollable market observations" tabindex="0"><table class="fx-table"><caption>Market context for linked instruments</caption><thead><tr><th scope="col">Market</th><th scope="col">Last</th><th scope="col">Day</th><th scope="col">1 month</th><th scope="col">Year to date</th><th scope="col">From 12-mo high</th></tr></thead><tbody>${rec.stats.map(s => {
+    const seen = observationTime(s.asOf);
+    const observed = seen ? `<time datetime="${esc(s.asOf)}">${esc(seen)}</time>` : 'Observation time unavailable';
+    const source = s.source ? `<small>${esc(s.source)}</small>` : '';
+    const f = v => Number.isFinite(v) ? (v >= 0 ? '+' : '') + (s.unit === 'bp' ? v.toFixed(0) + ' bp' : v.toFixed(1) + '%') : '—';
+    return `<tr><th scope="row">${esc(s.name)}<small>${esc(s.symbol)}</small><small>${observed}</small>${source}</th><td>${esc(s.priceText)}</td><td>${esc(s.dayText)}</td><td>${f(s.m1)}</td><td>${f(s.ytd)}</td><td>${f(s.fromHigh)}</td></tr>`;
+  }).join('')}</tbody></table></div>` : '';
   const analysis = `${ai ? para(n.analysis) : ''}${rec.dataPoints.length ? `<h3>Verified market data</h3>${rec.dataPoints.map(p => para(p.text)).join('')}` : ''}${table}${rec.macro.length ? `<h3>Rates and policy context</h3>${rec.macro.map(m => `<p>${esc(m.text)} <span class="fx-src">${esc(m.source)}</span></p>`).join('')}` : ''}`;
   const scenarios = ai && (n.bull || n.bear) ? `<div class="fx-two"><div class="fx-card fx-bull"><h3>Bullish case</h3>${para(n.bull)}</div><div class="fx-card fx-bear"><h3>Bearish case</h3>${para(n.bear)}</div></div>${n.shortTerm || n.longTerm ? `<div class="fx-two"><div class="fx-card"><h3>Short term</h3>${para(n.shortTerm)}</div><div class="fx-card"><h3>Long term</h3>${para(n.longTerm)}</div></div>` : ''}${n.risks?.length ? `<h3>Risk factors</h3>${list(n.risks)}` : ''}${n.uncertainty ? `<h3>What is not yet known</h3>${para(n.uncertainty)}` : ''}` : '';
   const watch = rec.catalysts.length ? `<ol class="fx-watch">${rec.catalysts.map(c => `<li><time datetime="${esc(c.date)}">${esc(day(c.date))}</time><div><b>${esc(c.title)}</b>${c.detail ? `<span>${esc(c.detail)}</span>` : ''}<small>${esc(c.source)}</small></div></li>`).join('')}</ol>` : '';
@@ -137,7 +144,7 @@ ${marketChips(rec.stats)}
 ${section('overview', 'News overview', overview, ai ? 'AI-assisted' : null)}
 ${section('what-happened', 'What happened', happened, ai ? 'AI-assisted' : 'Reported')}
 ${section('why', 'Why it matters', why, ai ? 'Interpretation' : 'Verified data')}
-${section('impact', 'Market impact', impact, ai ? 'Interpretation' : 'Verified data')}
+${section('impact', ai ? 'Market impact' : 'Market context by asset class', impact, ai ? 'Interpretation' : 'Verified data')}
 ${section('analysis', 'FYNX Analysis', analysis)}
 ${section('scenarios', 'Scenarios and risks', scenarios, 'Interpretation')}
 ${section('watch', 'What to watch next', watch, 'Verified data')}
@@ -177,4 +184,4 @@ ${section('m6', 'Publishers', '<p>Original reporting belongs to its publishers. 
   return head({title: 'How FYNX Intelligence is made | FYNX Finance World', description: 'Sources, story selection, verified data, AI assistance, update and correction policy for FYNX Intelligence analysis pages.', canonical: SITE + '/intelligence/method.html', assets: ctx.assets}) + '\n' + shell(body, 'hub');
 }
 
-module.exports = {articlePage, hubPage, methodPage, seoMetadata, esc, when, SITE};
+module.exports = {articlePage, hubPage, methodPage, seoMetadata, esc, when, observationTime, SITE};
