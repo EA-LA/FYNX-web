@@ -313,7 +313,9 @@
       background:var(--surface);
       border-radius:16px;
       padding:1rem;
+      min-width:0;
     }
+    .metric-label,.metric-value,.metric-sub{overflow-wrap:anywhere}
     .metric-label{
       color:var(--text-soft);
       font-size:.8rem;
@@ -327,6 +329,7 @@
       font-size:1.35rem;
       font-weight:900;
       letter-spacing:-.03em;
+      font-variant-numeric:tabular-nums;
     }
     .metric-sub{
       margin-top:.35rem;
