@@ -53,7 +53,7 @@ function checkLegalLandmark(page, source) {
 }
 
 const legalTemp = fs.mkdtempSync(path.join(os.tmpdir(), 'fynx-legal-landmarks-'));
-const legalPages = ['privacy.html', 'terms.html', 'cookie-policy.html'];
+const legalPages = ['privacy.html', 'terms.html', 'cookie-policy.html', 'risk-disclosure.html', 'affiliate-disclosure.html'];
 try {
   for (const page of legalPages) {
     const source = fs.readFileSync(path.resolve(__dirname, '..', page), 'utf8');
@@ -69,4 +69,4 @@ try {
 } finally {
   fs.rmSync(legalTemp, {recursive:true,force:true});
 }
-console.log('Public legal accessibility: Privacy, Terms and Cookie Policy bypasses and repeated build verified');
+console.log('Public legal accessibility: Privacy, Terms, Cookie Policy, Risk and Affiliate Disclosure bypasses and repeated build verified');
