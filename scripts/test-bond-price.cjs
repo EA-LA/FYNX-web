@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const { price, analyse, validate, parseNumber } = require('../assets/js/bond-price.js');
+const { price, analyse, validate, parseNumber, paymentSchedule, paymentScheduleCsv } = require('../assets/js/bond-price.js');
 
 const near = (a, b, eps = 0.0001) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
 const bond = (face, couponPct, years, freq, yieldPct) => ({ face, couponPct, years, freq, yieldPct });
@@ -136,7 +136,7 @@ test('near-par bonds retain the actual premium or discount classification', () =
 test('near-par results explain unequal rates without presenting a zero-dollar premium or discount', () => {
   const { runInNewContext } = require('node:vm');
   const source = readFileSync(require.resolve('../assets/js/bond-price.js'), 'utf8');
-  const element = (value = '') => ({ value, hidden: false, textContent: '', events: {},
+  const element = (value = '') => ({ value, hidden: false, textContent: '', events: {}, style: {}, setAttribute() {},
     addEventListener(name, fn) { this.events[name] = fn; }, querySelectorAll() { return []; }, appendChild() {} });
   const ids = Object.fromEntries(['bondBox','bondStatus','bondResult','bondBody','bondNote','bondFace','bondCoupon','bondYears','bondFreq','bondYield','bondPrice','bondPctFace','bondVsFace','bondCurrent'].map(id => [id, element()]));
   for (const [id, value] of Object.entries({ bondFace: '1000', bondCoupon: '5', bondYears: '1', bondFreq: '2', bondYield: '5.0001' })) ids[id].value = value;
@@ -158,4 +158,31 @@ test('near-par results explain unequal rates without presenting a zero-dollar pr
   assert.equal(ids.bondResult.hidden, true);
   ids.bondYield.value = '5'; ids.bondBox.events.input();
   assert.equal(ids.bondResult.hidden, false);
+});
+
+test('payment schedule reconciles nominal cash and present value, with principal only at maturity', () => {
+  for (const y of [0, 0.000000001, 5, 50]) {
+    const input = bond(2500, 6, 2.5, 4, y), result = analyse(input), rows = paymentSchedule(input);
+    assert.equal(rows.length, 10);
+    assert.equal(rows[0].period, 1);
+    assert.equal(rows.at(-1).period, 10);
+    assert.ok(rows.slice(0, -1).every(row => row.principal === 0 && row.coupon === 37.5));
+    assert.equal(rows.at(-1).total, 2537.5);
+    near(rows.reduce((sum, row) => sum + row.total, 0), result.totalCashFlows);
+    near(rows.reduce((sum, row) => sum + row.presentValue, 0), result.price, 1e-8);
+  }
+});
+
+test('zero-coupon export includes only payment at maturity; invalid input cannot export', () => {
+  const input = bond(1000, 0, 1, 2, 5);
+  const rows = paymentSchedule(input);
+  assert.equal(rows.length, 1);
+  assert.deepEqual({...rows[0], presentValue: undefined}, {period: 2, coupon: 0, principal: 1000, total: 1000, presentValue: undefined});
+  near(rows[0].presentValue, price(input));
+  const csv = paymentScheduleCsv(input).split('\r\n');
+  assert.equal(csv[0], 'payment_period,periods_per_year,annual_market_yield_pct,coupon_usd,principal_usd,total_payment_usd,present_value_usd');
+  assert.match(csv[1], /^2,2,5,0,1000,1000,951\./);
+  assert.equal(csv[2], '');
+  assert.equal(paymentScheduleCsv(bond(1000, 5, 0.6, 2, 5)), null);
+  assert.equal(paymentSchedule(bond(1000, 5, 100, 12, 5)).length, 1200);
 });
