@@ -84,6 +84,16 @@
     return { ratio: Math.exp(logRatio), gapPct: 100 * Math.expm1(logRatio) };
   }
 
+  // Solve the same fixed-fractional model for the minimum whole number of wins
+  // that offsets both the original drawdown and the specified additional losses.
+  function winsNeededWithLosses({riskPct, rr, drawdown}, losses) {
+    if (validate({riskPct, rr, drawdown}) || !Number.isFinite(drawdown) ||
+        !Number.isInteger(losses) || losses < 0 || losses > 100) return null;
+    const risk = riskPct / 100;
+    const gap = Math.log1p(-drawdown / 100) + losses * Math.log1p(-risk);
+    return Math.max(1, Math.ceil(-gap / Math.log1p(risk * rr) - EPS));
+  }
+
   function parseNumber(text, unit) {
     let value = String(text == null ? '' : text).trim();
     if (value === '') return null;
@@ -125,8 +135,12 @@
       const distance = Math.abs(gapPct);
       const relative = distance < 1e-9 ? 'back at the old peak' :
         (distance < 0.005 ? 'less than 0.005' : concise(distance, 2)) + '% ' + (gapPct > 0 ? 'above' : 'below') + ' the old peak';
+      const needed = raw[1] ? winsNeededWithLosses(mixBase, counts[1]) : null;
+      const threshold = needed == null ? '' :
+        ` With ${counts[1]} ${counts[1] === 1 ? 'loss' : 'losses'}, the model needs at least ${needed.toLocaleString('en-US')} ${needed === 1 ? 'win' : 'wins'} in total to reach the old peak.` +
+        (needed > 100 ? ' That is above the 100-win input limit.' : '');
       mixStatus.textContent = `Starting ${mixBase.drawdown}% below the peak: ${counts[0]} ${counts[0] === 1 ? 'win' : 'wins'} and ${counts[1]} ${counts[1] === 1 ? 'loss' : 'losses'} leave equity ${relative}.` +
-        (mixBase.balance == null ? '' : ` Modeled ending balance: $${concise(mixBase.balance * ratio, 2)}.`);
+        (mixBase.balance == null ? '' : ` Modeled ending balance: $${concise(mixBase.balance * ratio, 2)}.`) + threshold;
     }
     function render() {
       const riskPct = parseNumber(f('ddrRisk').value, '%');
@@ -194,5 +208,5 @@
     else mount(document);
   }
 
-  return { DEPTHS, gainNeeded, lossesToReach, winsToRecover, rows, recoveryCSV, mixedRecovery, parseNumber, validate };
+  return { DEPTHS, gainNeeded, lossesToReach, winsToRecover, rows, recoveryCSV, mixedRecovery, winsNeededWithLosses, parseNumber, validate };
 });

@@ -179,6 +179,58 @@ assert.equal(emptySaved.count, 0, 'empty saved filter does not expose unrelated 
   const freeForex = links();
   assert.ok(freeForex.length > 0 && freeForex.length < freeLinks.length);
   assert.ok(freeForex.every(link => freeLinks.includes(link)));
+  const searchCalculators = value => {
+    searchInput.value = value;
+    searchInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    return links();
+  };
+  const marginResults = searchCalculators('margin forex');
+  assert.ok(marginResults.includes('/tools/margin'), 'search terms can appear in reverse order');
+  assert.ok(marginResults.every(link => freeLinks.includes(link)), 'multi-term search respects free-only');
+  assert.deepEqual(searchCalculators('  FOREX   MARGIN  '), marginResults, 'case and extra spaces do not matter');
+  assert.ok(searchCalculators('fibonacci swing').includes('/tools/fibonacci'), 'terms can match different fields');
+  assert.deepEqual(searchCalculators('swing fibonacci'), searchCalculators('fibonacci swing'));
+  assert.deepEqual(searchCalculators('fibonacci zzqxjv'), [], 'every term must match');
+  assert.ok(searchCalculators('EUR/USD').includes('/edge-radar/eurusd/'), 'literal punctuation still matches');
+  // The public directory accepts common symbol formats, without losing free-only filtering.
+  const pairLinks = freeLinks.filter(link => /^\/edge-radar\/[a-z]{6}\/$/.test(link));
+  assert.ok(pairLinks.length > 0, 'market-pair resources exist');
+  for (const link of pairLinks) {
+    const symbol = link.split('/')[2];
+    const base = symbol.slice(0, 3);
+    const quote = symbol.slice(3);
+    for (const query of [symbol.toUpperCase(), base + '-' + quote, 'radar ' + symbol]) {
+      const found = searchCalculators(query);
+      assert.ok(found.includes(link), query + ' should find ' + link);
+      assert.ok(found.every(url => freeLinks.includes(url)), 'pair search respects free-only');
+    }
+    assert.ok(searchCalculators(base + '/' + quote).includes(link), 'slash spelling still works');
+  }
+  // Common market names lead to their specific free USD-quoted research page.
+  const marketNames = [
+    ['gold', '/edge-radar/xauusd/'], ['silver', '/edge-radar/xagusd/'],
+    ['bitcoin', '/edge-radar/btcusd/'], ['ethereum', '/edge-radar/ethusd/']
+  ];
+  for (const freeOnly of [true, false]) {
+    if (checkbox.checked !== freeOnly) checkbox.click();
+    for (const [name, url] of marketNames) {
+      for (const query of [name, '  ' + name.toUpperCase() + '  ', 'radar ' + name, name + ' usd']) {
+        const found = searchCalculators(query);
+        assert.ok(found.includes(url), query + ' should find ' + url);
+        assert.ok(!freeOnly || found.every(link => freeLinks.includes(link)), 'market-name search respects free-only');
+        for (const [other, otherUrl] of marketNames) {
+          if (other !== name) assert.ok(!found.includes(otherUrl), 'market-name search does not match unrelated radar');
+        }
+      }
+      assert.deepEqual(searchCalculators(name + ' zzqxjv'), [], 'every term must match');
+      assert.ok(!searchCalculators(name + 'zzqxjv').includes(url), 'market name is an exact token');
+    }
+  }
+  checkbox.click(); // Restore free-only for the remaining assertions.
+  assert.deepEqual(searchCalculators('eurusd zzqxjv'), [], 'every term must match');
+  assert.deepEqual(searchCalculators('eurusd-'), [], 'compact alias is not a substring match');
+  assert.deepEqual(searchCalculators('  '), freeLinks, 'whitespace-only search shows the current filter');
+  assert.deepEqual(searchCalculators('FOREX'), freeForex);
   checkbox.click();
   assert.ok(freeForex.every(link => links().includes(link)));
   searchInput.value = 'zzqxjv';
@@ -222,4 +274,67 @@ async function verifyStories() {
 
   console.log('discovery search behaviour checks passed');
 }
-verifyStories().catch(error => { console.error(error); process.exitCode = 1; });
+async function verifyRecentPaths() {
+  const cases = [
+    ['/tools/atr-stop.html', '/tools/atr-stop', true],
+    ['/tools/atr-stop', '/tools/atr-stop', true],
+    ['/learn/lessons/risk/index.html', '/learn/lessons/risk/', true],
+    ['/markets/forex.html', '/markets/forex', true],
+    ['/tools/unknown.html', '/tools/atr-stop', false],
+    ['/profile.html', '/profile', false]
+  ];
+  for (const [pathname, url, shouldRecord] of cases) {
+    const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+      url: site + pathname, runScripts: 'outside-only'
+    });
+    const {window} = dom;
+    try {
+      const key = 'fynx.recent-resources.v1';
+      const initial = ['/tools/margin.html', url];
+      window.localStorage.setItem(key, JSON.stringify(initial));
+      let requests = 0;
+      window.fetch = async () => {
+        requests++;
+        return {ok: true, json: async () => [{url, title: 'Fixture'}]};
+      };
+      window.eval(code);
+      await new Promise(resolve => setImmediate(resolve));
+      assert.deepEqual(JSON.parse(window.localStorage.getItem(key)),
+        shouldRecord ? [url, '/tools/margin'] : initial, pathname);
+      if (pathname === '/profile.html') assert.equal(requests, 0, 'private page never loads the resource index');
+    } finally { window.close(); }
+  }
+  console.log('recent resource clean-path checks passed');
+}
+async function verifyResourceIndexTitles() {
+  const url = '/tools/atr-stop';
+  const key = 'fynx.saved-resources.v1';
+  for (const title of [undefined, '', '   ', 42]) {
+    const dom = new JSDOM('<!doctype html><html><body><div data-workspace-saved></div></body></html>', {
+      url: site + '/home', runScripts: 'outside-only'
+    });
+    const {window} = dom;
+    try {
+      window.localStorage.setItem(key, JSON.stringify([url]));
+      let requests = 0;
+      window.fetch = async () => ({
+        ok: true, json: async () => [{url, title: ++requests === 1 ? title : 'ATR Stop-Loss Calculator'}]
+      });
+      window.eval(code);
+      await new Promise(resolve => setImmediate(resolve));
+      const host = window.document.querySelector('[data-workspace-saved]');
+      assert.equal(host.querySelector('a'), null, 'invalid title must not render an unnamed link');
+      assert.match(host.textContent, /could not be loaded/);
+      assert.equal(window.localStorage.getItem(key), JSON.stringify([url]));
+      const retry = host.querySelector('button');
+      assert.ok(retry, 'invalid index remains retryable');
+      retry.click();
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(host.querySelector('a').textContent, 'ATR Stop-Loss Calculator');
+      assert.equal(host.querySelector('a').getAttribute('href'), url);
+      assert.equal(requests, 2);
+    } finally { window.close(); }
+  }
+  console.log('resource index title and retry checks passed');
+}
+verifyStories().then(verifyRecentPaths).then(verifyResourceIndexTitles).catch(error => { console.error(error); process.exitCode = 1; });

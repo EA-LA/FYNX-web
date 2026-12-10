@@ -17,7 +17,7 @@
       // must not be mistaken for a valid resource library and cached forever.
       .then(rows=>{
         const safePath=/^\/(?:[a-z0-9-]+\/)*(?:[a-z0-9-]+(?:\.html)?)?$/;
-        if(!Array.isArray(rows)||!rows.length||rows.some(row=>!row||typeof row.url!=='string'||!safePath.test(row.url))) {
+        if(!Array.isArray(rows)||!rows.length||rows.some(row=>!row||typeof row.url!=='string'||!safePath.test(row.url)||typeof row.title!=='string'||!row.title.trim())) {
           throw new Error('Resource index unavailable');
         }
         return rows.map(row=>({...row,url:normalizeResource(row.url)}));
@@ -276,7 +276,7 @@
     render(recent,recentURLs,'Your recently opened resources will appear here.');
   }
   // Store resource paths only. Never record account pages, queries, inputs or trade data.
-  const pathname=location.pathname;
+  const pathname=normalizeResource(location.pathname);
   if(/^\/(tools|learn\/lessons|markets)\//.test(pathname))index().then(rows=>{if(rows.some(r=>r.url===pathname))write(recentKey,[pathname,...read(recentKey).filter(x=>x!==pathname)].slice(0,8));});
   window.addEventListener('storage',event=>{
     // clear() reports a null key; another tab can also update the recent list.

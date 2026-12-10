@@ -1,4 +1,7 @@
+# Public content is crawlable. Private/account pages carry noindex in HTML.
+# Do not disallow those routes: crawlers must see the noindex directive.
 User-agent: *
 Allow: /
 Sitemap: https://www.fynxfinanceworld.com/sitemap.xml
 Sitemap: https://www.fynxfinanceworld.com/intelligence/sitemap.xml
+Sitemap: https://www.fynxfinanceworld.com/intelligence/news-sitemap.xml

@@ -7,14 +7,16 @@ const html = fs.readFileSync('tools/calendar-alerts.html', 'utf8');
 const match = html.match(/<script>\s*(const THEME_KEY = "fynx_theme";[\s\S]*?)<\/script>/);
 assert.ok(match, 'Calendar browser-alert source is present');
 const source = match[1];
-function mount(alerts, nowISO, Notification) {
+function mount(alerts, nowISO, Notification, download = {}) {
   const nodes = new Map(), listeners = {};
+  let interval;
   const exported = [];
   const saved = { fynx_calendar_alerts: JSON.stringify(alerts) };
   const classes = { add() {}, remove() {}, contains() { return false; } };
   const get = id => {
     if (!nodes.has(id)) nodes.set(id, {
       value: '', textContent: '', innerHTML: '', className: '',
+      querySelectorAll() { return []; },
       addEventListener(type, cb) { listeners[id + ':' + type] = cb; },
       classList: classes
     });
@@ -26,24 +28,24 @@ function mount(alerts, nowISO, Notification) {
   }
   const context = {
     document: { body: { classList: classes, appendChild() {} }, getElementById: get,
-      createElement() { return { click() {}, remove() {} }; } },
+      createElement() { return { click() { if (download.failClick) throw new Error('Download blocked'); }, remove() { download.removed = (download.removed || 0) + 1; } }; } },
     Blob: class { constructor(parts) { exported.push(parts.join('')); } },
-    URL: { createObjectURL() { return 'blob:fixture'; }, revokeObjectURL() {} },
-    setTimeout() {},
+    URL: { createObjectURL() { if (download.failURL) throw new Error('URL unavailable'); return 'blob:fixture'; }, revokeObjectURL() { download.revoked = (download.revoked || 0) + 1; } },
+    setTimeout(callback) { if (download.runCleanup) callback(); },
     window: { FynxPreferences: { getItem() { return null; }, setItem() {} }, addEventListener() {} },
     localStorage: {
       getItem(key) { return Object.hasOwn(saved, key) ? saved[key] : null; },
       setItem(key, value) { saved[key] = value; }
     },
     crypto: { randomUUID() { return 'new-test-alert'; } },
-    Date: FixedDate, TextEncoder, setInterval() {}, console
+    Date: FixedDate, TextEncoder, setInterval(callback) { interval = callback; }, console
   };
   if (Notification) {
     context.Notification = Notification;
     context.window.Notification = Notification;
   }
   vm.runInNewContext(source, context, { timeout: 1500 });
-  return { get, listeners, saved, context, exported };
+  return { get, listeners, saved, context, exported, tick(iso) { nowISO = iso; interval(); } };
 }
 const malicious = {
   id: 'a" onmouseover="alert(1)',
@@ -223,3 +225,85 @@ console.log('Calendar alerts: UTF-8 byte folding, continuation space, scalar-saf
   }
 }
 console.log('Calendar alerts: future reminder ordering independent of event order passed.');
+
+// Bulk export includes only future, usable browser events, preserves their UTC instants and lead times,
+// and uses the same calendar identities as the existing single-alert action.
+const batchNow = '2026-12-08T12:00:00Z';
+const timely = [{...malicious, id:'later', name:'Later; release', eventAt:Date.parse('2026-12-09T17:30:00Z'), reminderOffset:30},
+  {...malicious, id:'first', name:'First, release', eventAt:Date.parse('2026-12-09T15:30:00Z'), reminderOffset:10}];
+const batchFixture = [...timely,
+  {...timely[1], name:'Duplicate record'},
+  {...timely[0], id:'old', name:'Past release', eventAt:Date.parse(batchNow)},
+  {...timely[0], id:'invalid', name:'Invalid instant', eventAt:'2026-12-09T12:00:00Z'},
+  {...timely[0], id:'sample-1', name:'US CPI'}];
+const batch = mount(batchFixture,batchNow);
+assert.equal(batch.get('exportUpcomingBtn').disabled,false);
+const savedBeforeBatch = batch.saved.fynx_calendar_alerts;
+batch.listeners['exportUpcomingBtn:click']();
+assert.equal(batch.saved.fynx_calendar_alerts,savedBeforeBatch,'export never changes alerts');
+const bulkIcs = batch.exported[0];
+assert.equal((bulkIcs.match(/BEGIN:VCALENDAR/g)||[]).length,1);
+assert.equal((bulkIcs.match(/BEGIN:VEVENT/g)||[]).length,2);
+assert.match(bulkIcs,/UID:first@fynxfinanceworld\.com[\s\S]*DTSTART:20261209T153000Z[\s\S]*TRIGGER:-PT10M[\s\S]*UID:later@fynxfinanceworld\.com[\s\S]*DTSTART:20261209T173000Z[\s\S]*TRIGGER:-PT30M/);
+assert.ok(bulkIcs.includes('SUMMARY:First\\, release'));
+assert.ok(bulkIcs.includes('SUMMARY:Later\\; release'));
+assert.doesNotMatch(bulkIcs,/Duplicate record|Past release|Invalid instant|US CPI/);
+assert.match(batch.get('exportUpcomingStatus').textContent,/2 upcoming events/);
+vm.runInNewContext("downloadCalendarFile('first')",batch.context);
+assert.match(batch.exported[1],/UID:first@fynxfinanceworld\.com[\s\S]*TRIGGER:-PT10M/);
+const emptyBulk = mount([batchFixture[3],batchFixture[4]],batchNow);
+assert.equal(emptyBulk.get('exportUpcomingBtn').disabled,true);
+emptyBulk.listeners['exportUpcomingBtn:click']();
+assert.deepEqual(emptyBulk.exported,[]);
+
+
+// Single and bulk downloads must report failures without leaking temporary
+// elements or URLs. A stale per-row button must not export an expired event.
+{
+  const now = '2026-12-10T13:14:00Z';
+  const row = { id:'export-test', name:'Synthetic release', date:'2026-12-10', time:'06:30', eventAt:Date.parse('2026-12-10T13:30:00Z'), impact:'high', category:'employment', reminderOffset:15, notified:false };
+  const expired = mount([{...row, eventAt:Date.parse(now)}], now);
+  vm.runInNewContext("downloadCalendarFile('export-test')", expired.context);
+  assert.equal(expired.exported.length, 0);
+  assert.equal(expired.get('statusTitle').textContent, 'Event already passed');
+  for (const fail of ['failClick', 'failURL']) {
+    const download = { [fail]:true, runCleanup:true };
+    const fixture = mount([row], now, undefined, download);
+    const stored = fixture.saved.fynx_calendar_alerts;
+    vm.runInNewContext("downloadCalendarFile('export-test')", fixture.context);
+    assert.equal(fixture.get('statusTitle').textContent, 'Calendar file unavailable');
+    assert.match(fixture.get('statusDesc').textContent, /could not prepare/);
+    fixture.listeners['exportUpcomingBtn:click']();
+    assert.match(fixture.get('exportUpcomingStatus').textContent, /could not prepare/);
+    assert.equal(download.removed || 0, fail === 'failClick' ? 2 : 0);
+    assert.equal(download.revoked || 0, fail === 'failClick' ? 2 : 0);
+    assert.equal(fixture.saved.fynx_calendar_alerts, stored);
+    download[fail] = false;
+    vm.runInNewContext("downloadCalendarFile('export-test')", fixture.context);
+    assert.equal(fixture.get('statusTitle').textContent, 'Calendar file ready');
+    assert.equal(download.removed || 0, fail === 'failClick' ? 3 : 1);
+    assert.equal(download.revoked || 0, fail === 'failClick' ? 3 : 1);
+    assert.equal(fixture.saved.fynx_calendar_alerts, stored);
+  }
+  const invalid = mount([{...row, eventAt:'invalid'}], now);
+  vm.runInNewContext("downloadCalendarFile('export-test')", invalid.context);
+  assert.equal(invalid.exported.length, 0);
+  assert.match(invalid.get('statusDesc').textContent, /saved event time is unavailable/);
+}
+console.log('Calendar alerts: stale export guard, failure status, retry, and URL cleanup passed.');
+
+const countdown = mount([{
+  id:'countdown', name:'Synthetic release', date:'2026-12-10', time:'12:00',
+  eventAt:Date.parse('2026-12-10T20:00:00Z'), impact:'high', category:'TEST',
+  reminderOffset:5, notified:false
+}], '2026-12-10T19:54:00Z');
+assert.equal(countdown.get('nextAlertValue').textContent, 'Synthetic release');
+assert.equal(countdown.get('nearestEventValue').textContent, 'Synthetic release');
+const beforeTick = countdown.saved.fynx_calendar_alerts;
+countdown.tick('2026-12-10T19:56:00Z');
+assert.equal(countdown.get('nextAlertValue').textContent, 'Passed', 'summary follows the clock even when no notification is delivered');
+assert.equal(countdown.get('nearestEventValue').textContent, 'Synthetic release');
+countdown.tick('2026-12-10T20:00:00Z');
+assert.equal(countdown.get('nearestEventValue').textContent, 'Passed', 'an event expires at its scheduled instant');
+assert.equal(countdown.get('exportUpcomingBtn').disabled, true);
+assert.equal(countdown.saved.fynx_calendar_alerts, beforeTick, 'display updates do not write saved alerts');

@@ -179,11 +179,15 @@
     }
     const filtering = words.length > 0 || !!topic;
     for (const section of sections) {
-      section.hidden = filtering && !section.querySelector('.term-card:not([hidden])');
+      const hideSection = filtering && !section.querySelector('.term-card:not([hidden])');
+      if (hideSection && section.contains(document.activeElement)) input.focus({ preventScroll: true });
+      section.hidden = hideSection;
     }
     for (const link of alphaLinks) {
       const target = document.getElementById(link.getAttribute('href').slice(1));
-      link.hidden = !!target && target.hidden;
+      const hideLink = !!target && target.hidden;
+      if (hideLink && document.activeElement === link) input.focus({ preventScroll: true });
+      link.hidden = hideLink;
     }
     const topicLabel = select.value ? ` in ${select.value}` : '';
     const query = input.value.trim();

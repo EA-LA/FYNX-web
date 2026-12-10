@@ -59,7 +59,7 @@
 
 /* Match the saved workspace toolbar width without crowding the search field. */
 .saved-tool-filter{display:grid;gap:4px;margin-block-start:10px}
-.saved-tool-filter select{width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--bg);color:var(--ink);font:inherit}
+.saved-tool-filter select,.scenario-cost-preview .saved-tool-filter input{width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--bg);color:var(--ink);font:inherit}
 
 .saved-watchlist-compare{min-width:0;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-block:10px}
 .saved-watchlist-compare summary{cursor:pointer;min-height:44px;padding-block:10px;font-weight:600}
@@ -92,4 +92,23 @@
     #workbench #result [aria-labelledby="journal-snapshot-title"] .table-wrap > table{min-width:min(22rem,200cqi)}
     #workbench #result [aria-labelledby="journal-snapshot-title"] .table-wrap th:first-child{width:min(7rem,42cqi)}
   }
+}
+
+/* Keep trade labels visible while subscribers scroll a narrow path table. */
+#workbench #result .path-inspector .table-wrap:focus-visible{outline-offset:-3px}
+@media screen and (max-width:600px){
+  #workbench #result .path-inspector .table-wrap > table{
+    width:clamp(100%,28rem,185%);table-layout:fixed;border-collapse:separate;border-spacing:0;
+  }
+  #workbench #result .path-inspector .table-wrap :is(th,td){padding-inline:6px;overflow-wrap:anywhere}
+  #workbench #result .path-inspector .table-wrap th:first-child{
+    position:sticky;inset-inline-start:0;z-index:1;width:18%;
+    background:var(--bg);border-inline-end:1px solid var(--line);
+  }
+}
+
+/* A saved simulation name must fit its narrow result card, including during edits. */
+#workbench #result :is(.simulation-compare,.simulation-baseline-pending) > p{overflow-wrap:anywhere}
+@media print{
+  #workbench #result .simulation-baseline-pending{display:none!important}
 }

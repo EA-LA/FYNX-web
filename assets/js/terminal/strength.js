@@ -61,7 +61,7 @@
 .fx-str{display:flex;flex-direction:column;height:100%;min-height:0}
 .fx-str{container-type:inline-size}
 .fx-str-legend{display:flex;flex-wrap:wrap;gap:2px 10px;padding:5px 8px 3px;font:600 10.5px 'IBM Plex Mono',monospace}
-@container (max-width:340px){.fx-str-legend{display:none}}
+@container (max-width:340px){.fx-str:not(.fx-str-page) .fx-str-legend{display:none}}
 .fx-str-legend button{display:inline-flex;align-items:center;gap:5px;padding:2px 0;min-height:22px;background:none;border:0;color:var(--tx);font:inherit;cursor:pointer}
 .fx-str-legend button i{width:12px;height:2px;border-radius:1px}
 .fx-str-legend button[aria-pressed=false]{opacity:.35}
@@ -87,6 +87,7 @@
 .fx-str-table th:first-child,.fx-str-table td:first-child{text-align:left}
 .fx-str-table td:first-child i{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:2px;vertical-align:-1px}
 .fx-str-note{margin:14px 0 0;color:var(--mu);font-size:12px;line-height:1.6;max-width:780px}
+.fx-str-coverage{margin:4px 8px 6px;color:var(--mu);font-size:11px;overflow-wrap:anywhere}
 @media (pointer:coarse){.fx-str-legend button{min-height:36px}}`;
     document.head.append(st);
   }
@@ -96,10 +97,19 @@
   function legend(host, redraw) {
     const row = el('div', 'fx-str-legend'); row.setAttribute('aria-label', 'Show or hide currencies');
     for (const [c, name, color] of CCY) {
-      const b = btn('', '', () => { hidden.has(c) ? hidden.delete(c) : hidden.add(c); store.set('str-hide', [...hidden].join(',')); redraw(); }, `${name}: ${hidden.has(c) ? 'show' : 'hide'}`);
+      const b = btn('', '', () => {
+        hidden.has(c) ? hidden.delete(c) : hidden.add(c);
+        store.set('str-hide', [...hidden].join(','));
+        b.setAttribute('aria-pressed', String(!hidden.has(c)));
+        redraw();
+      }, name);
       b.setAttribute('aria-pressed', String(!hidden.has(c))); const sw = el('i'); sw.style.background = color; b.append(sw, document.createTextNode(c)); row.append(b);
     }
     host.append(row);
+  }
+  function describePartialHistory(host, data, sessions) {
+    if (data.partial) host.append(el('p', 'fx-str-coverage',
+      `Partial history: ${data.from} to ${data.to} · ${data.points.length} of ${sessions + 1} daily closes`));
   }
   function lineChart(box, data) {
     const w = Math.max(240, Math.round(box.clientWidth || 600)), h = Math.max(140, Math.round(box.clientHeight || 220));
@@ -108,7 +118,8 @@
     let lo = 0, hi = 0; for (const p of pts) for (const c of show) { lo = Math.min(lo, p.v[c]); hi = Math.max(hi, p.v[c]); }
     const span = Math.max(hi - lo, 0.2); lo -= span * 0.08; hi += span * 0.08;
     const X = i => padL + (pts.length === 1 ? iw : i / (pts.length - 1) * iw), Y = v => padT + (hi - v) / (hi - lo) * ih;
-    const s = svg('svg', {viewBox: `0 0 ${w} ${h}`, width: w, height: h, role: 'img', 'aria-label': `Currency strength over ${WIN_LABEL[win]}, strongest ${rank(data.now)[0]}, weakest ${rank(data.now).at(-1)}`});
+    const coverage = data.partial ? `partial history from ${data.from} to ${data.to}` : WIN_LABEL[win];
+    const s = svg('svg', {viewBox: `0 0 ${w} ${h}`, width: w, height: h, role: 'img', 'aria-label': `Currency strength over ${coverage}, strongest ${rank(data.now)[0]}, weakest ${rank(data.now).at(-1)}`});
     // grid + zero line
     const step = niceStep((hi - lo) / 4);
     for (let g = Math.ceil(lo / step) * step; g <= hi; g += step) {
@@ -183,9 +194,9 @@
     const order = rank(data.now); setText('n-str', `${order[0]} ▲ ${order.at(-1)} ▼`);
     const wrap = el('div', 'fx-str'); host.append(wrap);
     if (win === 'td') { bars(wrap, data.now); wrap.append(el('p', 'fx-foot', `Day change vs the 8-currency basket · FX quotes · ${data.asOf ? 'oldest source quote ' + ago(data.asOf) : 'source time unavailable for one or more pairs'}. Pick 1W–6M for the trend lines.`)); return; }
-    const redraw = () => renderPanel();
-    legend(wrap, redraw);
-    const box = el('div', 'fx-str-chart'); wrap.append(box); rankStrip(wrap, data.now);
+    const box = el('div', 'fx-str-chart');
+    legend(wrap, () => lineChart(box, data));
+    wrap.append(box); describePartialHistory(wrap, data, win); rankStrip(wrap, data.now);
     requestAnimationFrame(() => lineChart(box, data));
     ro?.disconnect(); let last = 0;
     ro = new ResizeObserver(() => { const k = Math.round(box.clientWidth) * 10000 + Math.round(box.clientHeight); if (k !== last && box.isConnected) { last = k; lineChart(box, data); } }); ro.observe(box);
@@ -201,19 +212,21 @@
     if (!data) { page.append(el('p', 'fx-empty', 'FX data is still loading. This page fills in as soon as quotes arrive.')); return; }
     if (win === 'td') bars(page, data.now);
     else {
-      legend(page, () => PG.rerender());
-      const box = el('div', 'fx-str-chart'); page.append(box); requestAnimationFrame(() => lineChart(box, data));
+      const box = el('div', 'fx-str-chart');
+      legend(page, () => lineChart(box, data));
+      page.append(box); describePartialHistory(page, data, win); requestAnimationFrame(() => lineChart(box, data));
       pageRO?.disconnect(); let last = 0; pageRO = new ResizeObserver(() => { const k = Math.round(box.clientWidth); if (k !== last && box.isConnected) { last = k; lineChart(box, data); } }); pageRO.observe(box);
     }
     // Every window side by side.
-    const all = Object.fromEntries(WINDOWS.map(([k]) => [k, compute(k)?.now || null]));
+    const all = Object.fromEntries(WINDOWS.map(([k]) => [k, k === win ? data : compute(k)]));
+    const label = (k, name) => name + (all[k]?.partial ? ' (partial)' : '');
     const table = el('table', 'fx-str-table'), head = el('tr');
-    head.append(el('th', '', 'CURRENCY'), ...WINDOWS.map(([, l]) => el('th', '', l)), el('th', '', 'RANK ' + WINDOWS.find(w => w[0] === win)[1]));
+    head.append(el('th', '', 'CURRENCY'), ...WINDOWS.map(([k, l]) => el('th', '', label(k, l))), el('th', '', 'RANK ' + label(win, WINDOWS.find(w => w[0] === win)[1])));
     table.append(head);
     const order = rank(data.now);
     for (const c of order) {
       const tr = el('tr'), first = el('td'), sw = el('i'); sw.style.background = COLOR[c]; first.append(sw, document.createTextNode(`${c} · ${NAME[c]}`)); tr.append(first);
-      for (const [k] of WINDOWS) tr.append(el('td', all[k] ? T.tone(all[k][c]) : '', all[k] ? signed(all[k][c], 2, '%') : '—'));
+      for (const [k] of WINDOWS) tr.append(el('td', all[k] ? T.tone(all[k].now[c]) : '', all[k] ? signed(all[k].now[c], 2, '%') : '—'));
       tr.append(el('td', '', `${order.indexOf(c) + 1} of 8`)); table.append(tr);
     }
     page.append(table);

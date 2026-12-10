@@ -11,6 +11,7 @@
 const fs = require('node:fs/promises'), path = require('node:path'), {createHash} = require('node:crypto');
 const Reader = require('../backend/news-reader.cjs');
 const E = require('./intelligence/entities.cjs'), A = require('./intelligence/analysis.cjs'), R = require('./intelligence/render.cjs');
+const P = require('./intelligence/publication.cjs');
 
 const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'intelligence'), DATA = path.join(OUT, 'data');
 const FEED = 'https://us-central1-fynx-c7a28.cloudfunctions.net/webMarketFeed';
@@ -153,27 +154,39 @@ function relatedFor(rec, all) {
 function summaryLine(rec) {
   const p = rec.sources[0], others = rec.sources.length - 1, lead = rec.stats[0];
   let text = `${p.publisher} reported this story on ${R.when(p.publishedAt)}${others ? `, and ${others} other outlet${others > 1 ? 's' : ''} (${rec.sources.slice(1, 4).map(s => s.publisher).join(', ')}) covered the same development` : ''}.`;
-  if (lead) text += ` At FYNX's latest market snapshot, ${lead.name} was at ${lead.priceText}, ${lead.dayText} on the session.`;
+  if (lead) {
+    const observed = R.observationTime(lead.asOf);
+    text += ` Market context${observed ? ' as of ' + observed : ' (observation time unavailable)'}: ${lead.name} was at ${lead.priceText}, ${lead.dayText} on the session.`;
+  }
   return text;
 }
 function whyLine(rec) {
   const big = rec.stats.filter(s => Number.isFinite(s.zscore) && Math.abs(s.zscore) >= 1.5), small = rec.stats.filter(s => Number.isFinite(s.zscore) && Math.abs(s.zscore) < 1);
-  const parts = [`The story names ${[...rec.themes.map(t => t.label), ...rec.companies.map(c => c.name + (c.ticker ? ` (${c.ticker})` : ''))].slice(0, 4).join(', ')}.`];
-  if (big.length) parts.push(`${big.map(s => `${s.name} (${s.dayText})`).join(' and ')} moved more than 1.5 times ${big.length > 1 ? 'their' : 'its'} typical daily range, so prices show a larger-than-usual reaction on the day.`);
-  if (small.length) parts.push(`${small.map(s => `${s.name} (${s.dayText})`).join(', ')} stayed within a normal day's range.`);
+  const names = [...rec.themes.map(t => t.label), ...rec.companies.map(c => c.name + (c.ticker ? ` (${c.ticker})` : ''))].slice(0, 4);
+  const parts = names.length ? [`The story names ${names.join(', ')}.`] : [];
+  const describe = (s, magnitude) => {
+    const observed = R.observationTime(s.asOf);
+    return `${s.name} (${s.dayText}; ${observed || 'observation time unavailable'}) moved ${magnitude} its typical daily swing.`;
+  };
+  if (big.length || small.length) {
+    parts.push('Market context; this does not measure a response to the report or event.');
+    for (const s of big) parts.push(describe(s, 'at least 1.5×'));
+    for (const s of small) parts.push(describe(s, 'less than'));
+  }
   const fed = rec.macro.find(m => m.kind === 'fed'); if (fed) parts.push(fed.text);
-  const next = rec.catalysts[0]; if (next) parts.push(`The next dated event tied to it is ${next.title} on ${R.when(next.date).replace(/,? \d+:\d+ [AP]M UTC$/, '') || next.date}.`);
+  const next = rec.catalysts[0]; if (next) parts.push(`The dated event listed with this story is ${next.title} on ${R.when(next.date).replace(/,? \d+:\d+ [AP]M UTC$/, '') || next.date}.`);
   return parts.join(' ');
 }
 
 async function main() {
   const args = process.argv.slice(2), offline = args.includes('--offline') ? args[args.indexOf('--offline') + 1] : null;
   const now = Date.now(), nowISO = new Date(now).toISOString();
-  const [items, data, db] = await Promise.all([loadFeeds(offline), loadData(offline), readJSON(path.join(DATA, 'articles.json'), {articles: []})]);
+  const [items, data, db, archive] = await Promise.all([loadFeeds(offline), loadData(offline), readJSON(path.join(DATA, 'articles.json'), {articles: []}), readJSON(path.join(DATA, 'archive.json'), {articles: []})]);
   if (!data.markets?.quotes) throw new Error('Market snapshot unavailable; nothing published.');
   if (process.env.INTELLIGENCE_DUMP) await fs.writeFile(process.env.INTELLIGENCE_DUMP, JSON.stringify(items));
   const quotes = {...data.markets.quotes}, listings = E.buildListingIndex(data.symbols?.rows || []);
-  const records = sanitizeStoredExcerpts(new Map((db.articles || []).filter(r => now - Date.parse(r.publishedAt) < KEEP_DAYS * DAY).map(r => [r.id, r])));
+  const previous = new Map([...(archive.articles || []),...(db.articles || [])].map(r => [r.id,r]));
+  const records = sanitizeStoredExcerpts(new Map([...previous].map(([id,r]) => [id,JSON.parse(JSON.stringify(r))])),now);
   const owner = new Map(); for (const r of records.values()) for (const a of r.articleIds) owner.set(a, r.id);
   const groups = cluster(items, now);
   // Link every group, then fetch history for named companies the snapshot does not carry.
@@ -214,7 +227,6 @@ async function main() {
       sources, excerpt, markets: linked.map(m => m.symbol), stats, companies: g.link.companies, themes: g.link.themes, macro, catalysts, dataPoints,
       facts: [...sources.slice(0, 5).map(s => `${s.publisher} (${R.when(s.publishedAt)}): ${s.title}`), ...(excerpt?.numbers?.length ? [`Figures in the ${excerpt.publisher} brief: ${excerpt.numbers.join(', ')}`] : [])],
       method: existing?.method || 'data', narrative: existing?.narrative || null, model: existing?.model || null};
-    rec.summary = summaryLine(rec); rec.whyData = whyLine(rec);
     if (process.env.ANTHROPIC_API_KEY && (newSources || !rec.narrative)) {
       const facts = {storyHeadlines: sources.map(s => ({publisher: s.publisher, publishedAt: s.publishedAt, headline: s.title})), sourceExcerpt: excerpt ? {publisher: excerpt.publisher, text: excerpt.text} : null, sources: sources.map(s => ({publisher: s.publisher})),
         companies: rec.companies, themes: rec.themes.map(t => t.label), markets: [...new Set(stats.map(s => s.assetClass))], marketData: stats.map(s => ({name: s.name, symbol: s.symbol, last: s.priceText, day: s.dayText, oneMonth: s.m1, yearToDate: s.ytd, fromHigh: s.fromHigh, high: s.high, typicalDailySwingPct: s.sigma, moveVsTypical: s.zscore, asOf: s.asOf})),
@@ -234,25 +246,26 @@ async function main() {
   const latest = r => Math.max(...r.sources.map(x => Date.parse(x.publishedAt)));
   // Records outside the recheck window keep their stored stats; re-apply the current asset-class rules to them.
   for (const r of records.values()) for (const st of r.stats || []) if (st.symbol && st.assetClass !== 'stocks') st.assetClass = E.classOf(st.symbol, quotes[st.symbol]);
-  let list = [...records.values()].sort((a, b) => latest(b) - latest(a)).slice(0, MAX_RECORDS);
-  for (const r of list) r.related = relatedFor(r, list);
-  // Write pages: remove pages that aged out, then render.
+  const all = [...records.values()].sort((a, b) => latest(b) - latest(a));
+  let list = all.filter(r => now-Date.parse(r.publishedAt)<KEEP_DAYS*DAY).slice(0, MAX_RECORDS);
+  for (const r of all) {
+    // Refresh deterministic copy even when a saved record kept its original data.
+    r.summary = summaryLine(r);
+    r.whyData = whyLine(r);
+    r.related = relatedFor(r, list);
+    Object.assign(r,P.publicationDates(r,previous.get(r.id),now));
+  }
+  // A rolling feed is not a retention policy. Keep already published URLs and
+  // their source-bound records when they leave the recent feed.
   await fs.mkdir(DATA, {recursive: true});
   const keep = new Set(list.map(r => r.slug));
-  for (const d of await fs.readdir(OUT, {withFileTypes: true})) if (d.isDirectory() && d.name !== 'data' && !keep.has(d.name)) await fs.rm(path.join(OUT, d.name), {recursive: true, force: true});
-  const reader = await fs.readFile(path.join(ROOT, 'news/article.html'), 'utf8');
-  const assets = reader.split('</head>')[0].split('\n').filter(l => /<(script|link)\b/.test(l) && !/news-reader\.(css|js)|rel="icon"/.test(l)).join('\n');
-  const ctx = {assets, bySlug: new Map(list.map(r => [r.slug, r])), metadata: R.seoMetadata(list), generatedAt: nowISO};
-  for (const r of list) { await fs.mkdir(path.join(OUT, r.slug), {recursive: true}); await fs.writeFile(path.join(OUT, r.slug, 'index.html'), R.articlePage(r, ctx)); }
-  await fs.writeFile(path.join(OUT, 'index.html'), R.hubPage(list, ctx));
-  await fs.writeFile(path.join(OUT, 'method.html'), R.methodPage(ctx));
-  const map = {}; for (const r of list) for (const a of r.articleIds) map[a] = r.slug;
+  await fs.writeFile(path.join(DATA,'archive.json'),JSON.stringify({version:1,articles:all.filter(r=>!keep.has(r.slug))})+'\n');
+  const map = {}; for (const r of all) for (const a of r.articleIds) map[a] = r.slug;
   await fs.writeFile(path.join(DATA, 'map.json'), JSON.stringify({generatedAt: nowISO, map}) + '\n');
   await fs.writeFile(path.join(DATA, 'articles.json'), JSON.stringify({version: 1, generatedAt: nowISO, articles: list}) + '\n');
   const prevReview = (await readJSON(path.join(DATA, 'review.json'), {items: []})).items.filter(x => now - Date.parse(x.at) < 3 * DAY);
   await fs.writeFile(path.join(DATA, 'review.json'), JSON.stringify({generatedAt: nowISO, items: [...review, ...prevReview].slice(0, 200)}, null, 1) + '\n');
-  const urls = [R.SITE + '/intelligence/', R.SITE + '/intelligence/method', ...list.map(r => `${R.SITE}/intelligence/${r.slug}/`)];
-  await fs.writeFile(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u, i) => `<url><loc>${u}</loc><lastmod>${(i < 2 ? nowISO : list[i - 2].updatedAt).slice(0, 10)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+  require('./build-news-seo.cjs').build(ROOT,{now});
   console.log(`groups ${groups.length} · created ${created} · updated ${updated} · published ${list.length} · held for review ${review.length} · AI ${process.env.ANTHROPIC_API_KEY ? 'on' : 'off'}`);
 }
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

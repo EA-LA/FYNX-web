@@ -199,8 +199,8 @@ function fakeBridge(cfg) {
     terminalList: () => [...st.followed], saveTerminalList: async l => { st.saved.push(l); st.followed = l; acb.forEach(cb => cb(acct())); }
   };
 }
-async function boot({time = NOW, width = 1600, height = 1100, filingsDown = false, plan = null, bridge = null, url = '', phone = false, account = null, seed = null, intercept = null, init = null, blockSockets = false} = {}) {
-  const ctx = await browser.newContext({...(phone ? {viewport: {width, height}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'} : {viewport: {width, height}}), ...(blockSockets ? {serviceWorkers: 'block'} : {})}), page = await ctx.newPage();
+async function boot({time = NOW, width = 1600, height = 1100, filingsDown = false, plan = null, bridge = null, url = '', phone = false, account = null, seed = null, intercept = null, init = null, blockSockets = false, timezoneId, locale} = {}) {
+  const ctx = await browser.newContext({locale, timezoneId, ...(phone ? {viewport: {width, height}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'} : {viewport: {width, height}}), ...(blockSockets ? {serviceWorkers: 'block'} : {})}), page = await ctx.newPage();
   if (blockSockets) await page.routeWebSocket('**/*', ws => ws.close());
   if (account) await page.routeWebSocket('**/*', ws => ws.close());
   await page.clock.install({time: new Date(time)});
@@ -390,6 +390,57 @@ test('WIRE: a slow previous category cannot overwrite the selected column', asyn
   }
 });
 
+for (const width of [1365, 390]) for (const destination of ['Tech', 'Official']) {
+  test(`Terminal NEWS: a slow desk cannot replace ${destination} at ${width}px`, async () => {
+    const slow = NEWS_STUB.replace('const items = Array.from',
+      "if (cat === 'energy') await new Promise(resolve => { window.__releaseNewsEnergy = resolve; }); const items = Array.from");
+    const {ctx, page, errors} = await boot({width, height: 900, phone: width === 390, blockSockets: true, intercept(url, route) {
+      if (url.origin !== ORIGIN || url.pathname !== '/assets/js/market-intelligence-data.js') return false;
+      route.fulfill({contentType: 'text/javascript', body: slow});
+      return true;
+    }});
+    try {
+      await command(page, 'NEWS STOCKS');
+      const panel = page.locator('#fx-page-body'), list = panel.locator('.pg-list');
+      await list.getByText('STOCKS fixture headline 1', {exact: true}).waitFor();
+      await panel.getByRole('button', {name: 'Energy', exact: true}).click();
+      await page.waitForFunction(() => typeof window.__releaseNewsEnergy === 'function');
+      assert.match(await list.textContent(), /Loading headlines/);
+      await panel.getByRole('button', {name: destination, exact: true}).click();
+      const expected = destination === 'Tech' ? 'TECHNOLOGY fixture headline 1' : 'No official releases in the current feed.';
+      await list.getByText(expected, {exact: true}).waitFor();
+      await page.evaluate(() => window.__releaseNewsEnergy());
+      await page.clock.runFor(400);
+      assert.equal(await panel.getByRole('button', {name: destination, exact: true}).getAttribute('aria-pressed'), 'true');
+      assert.match(await list.textContent(), new RegExp(expected));
+      assert.doesNotMatch(await list.textContent(), /ENERGY fixture headline/);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+}
+
+test('Terminal NEWS: a slow headline search cannot replace a newly chosen desk', async () => {
+  const slow = NEWS_STUB.replace('const items = Array.from',
+    "if (cat === 'economics') await new Promise(resolve => { window.__releaseNewsSearch = resolve; }); const items = Array.from");
+  const {ctx, page, errors} = await boot({width: 390, phone: true, blockSockets: true, intercept(url, route) {
+    if (url.origin !== ORIGIN || url.pathname !== '/assets/js/market-intelligence-data.js') return false;
+    route.fulfill({contentType: 'text/javascript', body: slow});
+    return true;
+  }});
+  try {
+    await command(page, 'NEWS AAPL');
+    await page.waitForFunction(() => typeof window.__releaseNewsSearch === 'function');
+    const panel = page.locator('#fx-page-body'), list = panel.locator('.pg-list');
+    await panel.getByRole('button', {name: 'Crypto', exact: true}).click();
+    await list.getByText('CRYPTO fixture headline 1', {exact: true}).waitFor();
+    await page.evaluate(() => window.__releaseNewsSearch());
+    await page.clock.runFor(400);
+    assert.match(await list.textContent(), /CRYPTO fixture headline 1/);
+    assert.doesNotMatch(await list.textContent(), /No headlines mention/);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
 test('FILINGS: company identity, form tabs, 8-K items and sec.gov links; offline is reported plainly', async () => {
   const {ctx, page, errors} = await boot();
   await command(page, 'FILINGS AAPL');
@@ -510,10 +561,17 @@ test('OPTIONS: expected move table and cone from the straddles', async () => {
   await ctx.close();
 });
 
+const BANK_PATH = '/assets/data/macro/central-banks.json';
+const BANK_SNAPSHOT = {banks: [
+  {short:'Fed',name:'Federal Reserve',currency:'USD',area:'US',decisions:[]},
+  {short:'ECB',name:'European Central Bank',currency:'EUR',area:'XM',decisions:[]}
+]};
+
 test('Terminal route history: changing an options or bank tab preserves its parent after reload', async () => {
   for (const width of [1365, 390]) {
     const phone = width === 390;
     const {ctx, page, errors} = await boot({width, height: 900, phone, url: '?desk=stocks', intercept(url, route, json) {
+      if (url.pathname === BANK_PATH) { json(route, BANK_SNAPSHOT); return true; }
       if (!url.pathname.endsWith('/terminal-data/options.json')) return false;
       json(route, {...OPTIONS, underlyings: {...OPTIONS.underlyings, AAPL: {...OPTIONS.underlyings.SPY, symbol: 'AAPL'}}});
       return true;
@@ -551,6 +609,55 @@ test('Terminal route history: changing an options or bank tab preserves its pare
       assert.deepEqual(errors, []);
     } finally { await ctx.close(); }
   }
+});
+
+for (const width of [1365, 390]) test('Terminal central bank schedule can recover on the same route at '+width, async () => {
+  let attempts=0;
+  const {ctx,page,errors}=await boot({width,phone:width===390,blockSockets:true,intercept(url,route,json){
+    if(url.pathname!==BANK_PATH)return false;
+    attempts++;
+    if(attempts===1)json(route,{error:'temporarily unavailable'},503);
+    else if(attempts===2)json(route,{banks:[]});
+    else json(route,BANK_SNAPSHOT);
+    return true;
+  }});
+  try {
+    await command(page,'HELP');
+    await command(page,'CB ECB');
+    assert.equal(new URL(page.url()).hash,'#cb/ECB','a supported command still opens its route without the snapshot');
+    const retry=page.getByRole('button',{name:'Retry schedule'});
+    const status=page.locator('#fx-page-body').getByRole('status');
+    await status.getByText('The central bank schedule is unavailable right now.',{exact:true}).waitFor({timeout:4000});
+    const length=await page.evaluate(()=>history.length);
+    await (width===390?retry.tap():retry.press('Enter'));
+    await page.waitForFunction(() => document.querySelector('#fx-page-body [role="status"]')?.textContent === 'The central bank schedule is unavailable right now.');
+    assert.equal(attempts,2,'an empty response is not a successful refresh');
+    await (width===390?retry.tap():retry.press('Enter'));
+    await page.locator('#fx-page-name').getByText('European Central Bank',{exact:true}).waitFor({timeout:4000});
+    assert.equal(attempts,3);
+    assert.equal(new URL(page.url()).hash,'#cb/ECB');
+    assert.equal(await page.evaluate(()=>history.length),length);
+    assert.equal(await retry.count(),0);
+    assert.equal(await page.locator('#fx-page-crumbs .pg-crumb').getByText('Help',{exact:true}).count(),1);
+    await (width===390?page.locator('#fx-page-back').tap():page.locator('#fx-page-back').press('Enter'));
+    await page.waitForFunction(()=>location.hash==='#help');
+    assert.deepEqual(errors,[]);
+  } finally { await ctx.close(); }
+});
+
+test('Terminal central bank route never substitutes a different bank for a missing bank',async()=>{
+ const {ctx,page}=await boot({url:'#cb/ECB',blockSockets:true,intercept(url,route,json){
+  if(url.pathname!==BANK_PATH)return false;
+  json(route,{banks:[BANK_SNAPSHOT.banks[0]]});return true;
+ }});
+ try{
+  assert.equal(new URL(page.url()).hash,'#cb/ECB');
+  await page.locator('#fx-page-body').getByText('This central bank is not in the current schedule.',{exact:true}).waitFor({timeout:4000});
+  assert.equal(await page.locator('#fx-page-name').getByText('Federal Reserve',{exact:true}).count(),0);
+  await page.locator('#fx-page-body').getByRole('button',{name:'FED',exact:true}).click();
+  assert.equal(new URL(page.url()).hash,'#cb/Fed');
+  assert.equal(await page.locator('#fx-page-name').getByText('Federal Reserve',{exact:true}).count(),1);
+ }finally{await ctx.close();}
 });
 
 /* ---------- membership: free vs Pro vs owner ---------- */
@@ -2119,4 +2226,123 @@ for (const width of [1365, 390]) {
      assert.deepEqual(errors, []);
    } finally {await ctx.close();}
  });
+}
+
+for (const [label, width, phone] of [['desktop', 1280, false], ['phone', 390, true]]) {
+  for (const action of ['clear', 'edit', 'leave', 'storage update', 'finish', 'invalid price']) {
+    test(`PORT journal import: ${action} while prices load (${label})`, async () => {
+      const original = [{symbol: 'AAPL', qty: 4}];
+      const key = 'fx-term-portfolio';
+      let start, release;
+      const started = new Promise(r => { start = r; }), pending = new Promise(r => { release = r; });
+      let quoted = 0;
+      const {ctx, page, errors} = await boot({width, phone, blockSockets: true, url: '#port', seed: {[key]: JSON.stringify(original)},
+        init: () => {
+          window.__portfolioWrites = 0;
+          const save = Storage.prototype.setItem;
+          Storage.prototype.setItem = function(key, value) {
+            if (key === 'fx-term-portfolio') window.__portfolioWrites++;
+            return save.call(this, key, value);
+          };
+        },
+        intercept: (url, route, json) => {
+          if (url.origin !== ORIGIN || url.pathname !== '/fn/market.js' || url.searchParams.get('op') !== 'chart' ||
+              url.searchParams.get('range') !== '1y' || url.searchParams.get('symbol') !== 'MSFT') return false;
+          quoted++;
+          start();
+          const price = action === 'invalid price' ? 0 : 250;
+          pending.then(() => json(route, {symbol: 'MSFT', price, rows: [{date: '2026-11-25', close: 250}, {date: '2026-11-26', close: price}]})).catch(() => {});
+          return true;
+        }});
+      try {
+        const panel = page.locator('#fx-page'), add = panel.getByRole('button', {name: 'Import journal markets', exact: true});
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent('fx-journal', {
+          detail: {status: 'ready', trades: [{symbol: 'MSFT'}, {symbol: 'MSFT'}, {symbol: 'AAPL'}]}
+        })));
+        const portfolio = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+        await add.click();
+        await started;
+        let expected = original;
+        if (action === 'clear') {
+          await panel.getByRole('button', {name: 'Clear all', exact: true}).click();
+          expected = [];
+        } else if (action === 'edit') {
+          const qty = panel.getByRole('spinbutton', {name: 'Quantity of AAPL'});
+          await qty.fill('9');
+          await qty.press('Tab');
+          expected = [{symbol: 'AAPL', qty: 9}];
+        } else if (action === 'leave') {
+          await page.locator('#fx-page-close').click();
+          await panel.waitFor({state: 'hidden'});
+        } else if (action === 'storage update') {
+          expected = [{symbol: 'AAPL', qty: 7}];
+          await page.evaluate(([key, next]) => localStorage.setItem(key, JSON.stringify(next)), [key, expected]);
+        } else if (action === 'finish') {
+          // Repeated activation while the first import is still pending must not schedule a second write.
+          await add.evaluate(button => button.click());
+        }
+        assert.deepEqual(await portfolio(), expected, 'state while the price request is still pending');
+        const writes = await page.evaluate(() => window.__portfolioWrites);
+        const completed = page.waitForResponse(r => {
+          const u = new URL(r.url());
+          return u.searchParams.get('op') === 'chart' && u.searchParams.get('symbol') === 'MSFT' && u.searchParams.get('range') === '1y';
+        });
+        release();
+        await (await completed).finished();
+        await page.clock.runFor(600);
+        if (action === 'finish') expected = [...original, {symbol: 'MSFT', qty: 40}];
+        assert.deepEqual(await portfolio(), expected, 'late response must not overwrite edits or write after leaving');
+        assert.equal(await page.evaluate(() => window.__portfolioWrites), writes + (action === 'finish' ? 1 : 0), 'one write on success, none for stale or invalid results');
+        assert.equal(quoted, 1);
+        assert.deepEqual(errors, []);
+      } finally { release(); await ctx.close(); }
+    });
+  }
+}
+
+const BANK_CLOCK_FIXTURE = {banks: [
+  {area: 'NZ', currency: 'NZD', short: 'RBNZ', name: 'Reserve Bank of New Zealand', time: '14:00', timeZone: 'Pacific/Auckland', decisions: ['2026-12-09', '2027-02-17']},
+  {area: 'AU', currency: 'AUD', short: 'RBA', name: 'Reserve Bank of Australia', time: '14:30', timeZone: 'Australia/Sydney', decisions: ['2026-12-08', '2027-02-09']},
+  {area: 'JP', currency: 'JPY', short: 'BoJ', name: 'Bank of Japan', time: null, timeZone: 'Asia/Tokyo', decisions: ['2026-12-18']},
+]};
+const BANK_CLOCK_CASES = [
+  ['America/Boise', 1365, 'RBNZ', '2026-12-08T19:19Z', 'Dec 8', /Tue.*06:00 PM/, 'Tuesday, December 8, 2026'],
+  ['Pacific/Auckland', 390, 'RBNZ', '2026-12-08T19:19Z', 'Dec 9', /Wed.*02:00 PM/, 'Wednesday, December 9, 2026'],
+  ['America/Boise', 1365, 'RBA', '2026-12-08T19:19Z', 'Feb 8', /Mon.*08:30 PM/, 'Monday, February 8, 2027'],
+  ['Pacific/Auckland', 390, 'RBA', '2026-12-08T19:19Z', 'Feb 9', /Tue.*04:30 PM/, 'Tuesday, February 9, 2027'],
+  ['America/Boise', 1365, 'RBA', '2026-12-08T04:15Z', 'Dec 7', /Mon.*08:30 PM/, 'Monday, December 7, 2026'],
+  ['Pacific/Auckland', 390, 'BoJ', '2026-12-08T19:19Z', 'Dec 18', null, 'Friday, December 18, 2026'],
+  ['America/Boise', 1365, 'BoJ', '2026-12-18T15:01Z', '—', null, null],
+];
+for (const [zone, width, bank, time, date, clock, next] of BANK_CLOCK_CASES) {
+  test(`Terminal central bank decision dates: ${bank} ${zone} at ${time}`, async () => {
+    const {ctx, page, errors} = await boot({width, phone: width < 500, timezoneId: zone, locale: 'en-US', time: Date.parse(time), url: '#cb/' + bank, blockSockets: true, intercept(url, route, json) {
+      if (url.pathname !== BANK_PATH) return false;
+      json(route, BANK_CLOCK_FIXTURE);
+      return true;
+    }});
+    try {
+      const detail = page.locator('#fx-page-body');
+      const card = detail.locator('.pg-cards > div', {hasText: 'NEXT DECISION'});
+      await card.waitFor();
+      assert.equal(await card.locator('b').textContent(), date);
+      if (clock) assert.match(await card.locator('small').textContent(), clock);
+      else if (next) assert.deepEqual(await card.locator('small').allTextContents(), ['Bank-local date · time not published']);
+      else assert.equal(await card.locator('small').count(), 0);
+      const schedule = detail.locator('.pg-sec', {has: page.getByRole('heading', {name: 'Decision schedule', exact: true})});
+      const first = schedule.locator('dt, dd');
+      if (next) {
+        const rows = await first.allTextContents();
+        assert.deepEqual(rows.slice(0, 2), ['Next', next]);
+        if (bank === 'RBA' && time === '2026-12-08T04:15Z') {
+          assert.deepEqual(rows.slice(2, 4), ['Then', 'Monday, February 8, 2027']);
+          assert.match(await detail.locator('.pg-cards > div', {hasText: 'COUNTDOWN'}).textContent(), /now/);
+        }
+      } else {
+        assert.equal(await first.count(), 0);
+        assert.equal(await schedule.getByText('No upcoming decisions in this schedule.').count(), 1);
+      }
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
 }

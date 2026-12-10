@@ -967,7 +967,7 @@
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
   <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
 
-<link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script>
+<link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261208-discovery-index-1" defer></script>
 
 <!-- terminal-design:start -->
 <link rel="stylesheet" href="/assets/css/terminal-shell.css?v=20261028">
@@ -992,7 +992,7 @@
 <script src="/assets/js/market-views-store.js?v=20261206-clean-urls-1" defer></script>
 <script src="/assets/js/home-edge.js?v=20261206-clean-urls-1" defer></script>
 <!-- terminal-design:end -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261210-product-seo-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
 <link rel="stylesheet" href="/assets/css/fynx-toolkit.css?v=20261120-toolkit-1">
 <script src="/assets/js/fynx-plan.js?v=20261206-clean-urls-1" defer></script>
 <script src="/assets/js/fynx-toolkit.js?v=20261206-clean-urls-1" defer></script>
@@ -1561,7 +1561,7 @@
         timeZone,
         year:"numeric", month:"2-digit", day:"2-digit",
         hour:"2-digit", minute:"2-digit", second:"2-digit",
-        hour12:false
+        hourCycle:"h23"
       });
       const parts = fmt.formatToParts(date);
       const map = {};
@@ -1576,21 +1576,18 @@
       };
     }
 
-    function makeZonedDateLike(dateNow, timeZone, hh, mm){
-      const p = zonedParts(dateNow, timeZone);
-      const approx = new Date(Date.UTC(p.year, p.month - 1, p.day, hh, mm, 0));
-      const pp = zonedParts(approx, timeZone);
-
-      const targetMinutes = hh * 60 + mm;
-      const gotMinutes = pp.hour * 60 + pp.minute;
-
-      const dayDiff =
-        (pp.year - p.year) * 525600 +
-        (pp.month - p.month) * 43200 +
-        (pp.day - p.day) * 1440;
-
-      const minuteDiff = (gotMinutes - targetMinutes) + dayDiff;
-      return new Date(approx.getTime() - minuteDiff * 60 * 1000);
+    function makeZonedDateLike(calendarDay, timeZone, hh, mm){
+      // Treat local calendar components as UTC solely for offset arithmetic.
+      const target = Date.UTC(calendarDay.getUTCFullYear(), calendarDay.getUTCMonth(), calendarDay.getUTCDate(), hh, mm);
+      let instant = target;
+      for (let attempt = 0; attempt < 3; attempt++){
+        const p = zonedParts(new Date(instant), timeZone);
+        const actual = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+        const correction = target - actual;
+        if (!correction) break;
+        instant += correction;
+      }
+      return new Date(instant);
     }
 
     function formatDuration(ms){
@@ -1603,10 +1600,13 @@
 
     function computeSession(cfg, now){
       const o=parseHHMM(cfg.open),c=parseHHMM(cfg.close);
+      const p=zonedParts(now,cfg.tz);
+      const today=Date.UTC(p.year,p.month-1,p.day);
       for(let offset=0;offset<8;offset++){
-        const day=new Date(now.getTime()+offset*86400000);
-        const weekday=new Intl.DateTimeFormat('en-US',{timeZone:cfg.tz,weekday:'short'}).format(day);
-        if(weekday==='Sat'||weekday==='Sun')continue;
+        // Advance local calendar dates, not 24-hour instants across DST.
+        const day=new Date(today+offset*86400000);
+        const weekday=day.getUTCDay();
+        if(weekday===0||weekday===6)continue;
         const openAt=makeZonedDateLike(day,cfg.tz,o.hh,o.mm), closeAt=makeZonedDateLike(day,cfg.tz,c.hh,c.mm);
         if(closeAt>now)return {openAt,closeAt};
       }

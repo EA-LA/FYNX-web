@@ -1005,3 +1005,36 @@ test('Professional simulation averages the middle recovery times without includi
  assert.equal(result.firstTenPercentDrawdownRecovery,'32.4% (12 of 37)');
  assert.equal(result.medianDrawdownRecoveryTime,'18.5 trades');
 });
+
+test('Professional simulation exposes exact first-crossing counts for all paths at any horizon',()=>{
+ const base={balance:10000,riskPct:3,winRate:45,rewardRisk:1.8,trades:80};
+ for(const [overrides,crossed,recovered] of [
+  [{},495,449],[{winRate:50},482,466],[{trades:160},500,491],
+  [{winRate:100},0,0],[{winRate:0,riskPct:10,trades:1},500,0],[{winRate:0,riskPct:9,trades:1},0,0]
+ ]){
+  const r=run('simulation',{...base,...overrides});
+  assert.deepEqual(r.firstTenPercentDrawdownCounts,{total:r.paths,crossed,recovered});
+  assert.equal(r.paths,500);
+ }
+});
+
+test('Professional simulation distinguishes ending capital losses from intrapath drawdowns',()=>{
+ const input={balance:10000,riskPct:3,winRate:45,rewardRisk:1.8,trades:80};
+ // Independent win-count replay: 21, 6 and 0 of 500 paths finish at or below 90%, 80% and 50% of starting equity.
+ const expected=['4.2%','1.2%','0%'];
+ const metrics=r=>[r.pathsEndingAtLeastTenPercentDown,r.pathsEndingAtLeastTwentyPercentDown,r.pathsEndingAtLeastFiftyPercentDown];
+ for(const balance of [1,10000,1e9])assert.deepEqual(metrics(run('simulation',{...input,balance})),expected);
+ const result=run('simulation',input);
+ assert.deepEqual([result.pathsReachingTenPercentDrawdown,result.pathsReachingTwentyPercentDrawdown,result.pathsReachingFiftyPercentDrawdown],['99%','52.2%','0.2%']);
+ assert.match(result.notice,/Ending loss thresholds instead count paths finishing/);
+});
+
+test('Professional ending loss thresholds include equality, remain nested and exclude all-winning paths',()=>{
+ const input={balance:10000,riskPct:10,winRate:0,rewardRisk:2,trades:1};
+ const metrics=r=>[r.pathsEndingAtLeastTenPercentDown,r.pathsEndingAtLeastTwentyPercentDown,r.pathsEndingAtLeastFiftyPercentDown];
+ assert.deepEqual(metrics(run('simulation',input)),['100%','0%','0%']);
+ assert.deepEqual(metrics(run('simulation',{...input,riskPct:20})),['100%','100%','0%']);
+ assert.deepEqual(metrics(run('simulation',{...input,riskPct:20,trades:4})),['100%','100%','100%']);
+ assert.deepEqual(metrics(run('simulation',{...input,riskPct:9.999,trades:1})),['0%','0%','0%']);
+ assert.deepEqual(metrics(run('simulation',{...input,winRate:100,trades:20})),['0%','0%','0%']);
+});

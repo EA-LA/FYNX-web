@@ -138,7 +138,39 @@
     const exitEv = multiple * fcfPath[years - 1], equity1 = exitEv - debt;
     return {entryEv, debt0, equity0, multiple, exitEv, debt1: debt, equity1, irr: equity1 > 0 ? Math.pow(equity1 / equity0, 1 / years) - 1 : -1, moic: equity1 / equity0};
   }
-  function betaOf(a, b) { const n = Math.min(a.length, b.length); if (n < 60) return NaN; const ra = [], rb = []; for (let i = 1; i < n; i++) { ra.push(Math.log(a[i] / a[i - 1])); rb.push(Math.log(b[i] / b[i - 1])); } const ma = mean(ra), mb = mean(rb); let c = 0, v = 0; for (let i = 0; i < ra.length; i++) { c += (ra[i] - ma) * (rb[i] - mb); v += (rb[i] - mb) ** 2; } return v ? c / v : NaN; }
+  function betaOf(stock, benchmark) {
+    const intervals = bars => {
+      const result = new Map();
+      if (!Array.isArray(bars?.day) || !Array.isArray(bars?.c) || bars.day.length !== bars.c.length) return result;
+      let lastDay = '', lastClose;
+      for (let i = Math.max(0, bars.day.length - 504); i < bars.day.length; i++) {
+        const day = bars.day[i], close = bars.c[i];
+        const date = typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? Date.parse(day + 'T00:00:00Z') : NaN;
+        if (!finite(date) || new Date(date).toISOString().slice(0, 10) !== day || day <= lastDay) return new Map();
+        if (lastDay && finite(lastClose) && lastClose > 0 && finite(close) && close > 0)
+          result.set(lastDay + '/' + day, Math.log(close) - Math.log(lastClose));
+        lastDay = day;
+        lastClose = close;
+      }
+      return result;
+    };
+    const market = intervals(benchmark), a = [], b = [];
+    for (const [span, stockReturn] of intervals(stock)) {
+      if (!market.has(span)) continue;
+      a.push(stockReturn);
+      b.push(market.get(span));
+    }
+    const n = a.length;
+    if (n < 59) return {estimate: NaN, n};
+    const ma = mean(a), mb = mean(b);
+    let cov = 0, variance = 0;
+    for (let i = 0; i < n; i++) {
+      cov += (a[i] - ma) * (b[i] - mb);
+      variance += (b[i] - mb) ** 2;
+    }
+    const estimate = variance > n * 1e-24 ? cov / variance : NaN;
+    return {estimate: finite(estimate) ? estimate : NaN, n};
+  }
   const RF = 0.043, ERP = 0.05, KD = 0.055, TAX = 0.21;
   function scenarios(pf, price, beta) {
     const mcap = price * pf.shares, b = clamp(finite(beta) ? beta : 1, 0.6, 2), ke = RF + b * ERP, D = Math.max(0, pf.debt), wacc = (mcap * ke + D * KD * (1 - TAX)) / (mcap + D);
@@ -158,7 +190,9 @@
     if (!pf) throw new Error(`${sym}: SEC filings do not have enough annual US-GAAP data for a valuation (funds, foreign filers and many banks are not covered).`);
     if (!finite(pf.shares)) throw new Error(`${sym}: could not derive the share count from the latest 10-K.`);
     const B = await loadBars(sym, '1d'), price = B.c[B.c.length - 1];
-    let beta = NaN, spyB = null; try { spyB = await loadBars('SPY', '1d'); const n = 504, a = B.c.slice(-n), s = spyB.c.slice(-n); beta = betaOf(a, s); } catch (_) {}
+    let spyB = null;
+    try { spyB = await loadBars('SPY', '1d'); } catch (_) {}
+    const {estimate: beta, n: betaN} = betaOf(B, spyB);
     const sc = scenarios(pf, price, beta);
     const grid = [-0.01, -0.005, 0, 0.005, 0.01].map(dw => [0.015, 0.02, 0.025, 0.03, 0.035].map(tg => dcf({...sc.cases.base, wacc: sc.cases.base.wacc + dw, tg}).perShare));
     // comparables
@@ -176,7 +210,7 @@
     // buyout check with the base-case cash flows
     const bo = lbo({mcap: sc.mcap, netDebt: pf.netDebt, fcf0: pf.fcf[0], fcfPath: sc.cases.base.path.slice(0, 5).map(p => p.fcf)});
     const hi52 = Math.max(...B.c.slice(-252)), lo52 = Math.min(...B.c.slice(-252));
-    return {sym, pf, B, price, sc, grid, peers, comps, self, med, implied, bo, hi52, lo52, beta, spy: spyB};
+    return {sym, pf, B, price, sc, grid, peers, comps, self, med, implied, bo, hi52, lo52, beta, betaN, spy: spyB};
   }
   const valueGet = (sym, peers) => cached(['value', sym, (peers || []).join(',')].join('|'), () => valueRun(sym, peers));
 
@@ -376,7 +410,10 @@
     } else if (r.peers.length) out.append(note('No comparable rows are available for the selected peers.'));
     out.append(peerCoverage(r));
     if (r.bo) out.append(card('BUYOUT CHECK (SIMPLE LBO)', table(['Item', 'Value'], [['Entry value (25% premium + net debt)', big(r.bo.entryEv)], ['Debt raised (≤ 5× FCF, ≤ 65% of price)', big(r.bo.debt0)], ['Sponsor equity', big(r.bo.equity0)], ['Debt left after 5 years', big(r.bo.debt1)], ['Exit value (same FCF multiple)', big(r.bo.exitEv)], ['Equity multiple', x(r.bo.moic)], ['IRR', pct(r.bo.irr, 1)]], (i, j) => i === 6 && j === 1 ? (r.bo.irr >= 0.2 ? GREEN : r.bo.irr >= 0.12 ? AMBER : RED) : null), note(`Private-equity buyers usually want 20%+ a year. ${r.bo.irr >= 0.2 ? 'At this price a leveraged buyer could make that work, a sign the shares are not expensive.' : r.bo.irr >= 0.12 ? 'A buyer would earn a modest return.' : 'A leveraged buyer could not earn a typical return at this price.'} Base-case cash flows, 8% interest, all spare cash repays debt.`)));
-    out.append(card('METHOD', ...['Free cash flow = operating cash flow − capital expenditure, from 10-K XBRL facts on SEC EDGAR. Shares = net income ÷ diluted EPS. Net debt = long-term debt (incl. current portion) − cash.', 'Base case: revenue growth starts at the 3-year average (capped at −5% to 25%) and fades in a straight line to 2.5% by year 10; free-cash-flow margin is the 3-year median; WACC uses CAPM (4.3% risk-free + beta × 5% equity premium, beta from 2 years of daily returns vs the S&P 500, bounded 0.6–2) and 5.5% pre-tax debt cost. Bear: growth −4 pts, margin −15%, WACC +1 pt, 2% terminal growth. Bull: growth +4 pts, margin +10%, WACC −0.75 pt, 3% terminal growth.', 'Reverse DCF solves for the starting growth that makes the base-case value equal the price. Comparables use the latest annual figures and 1-year prices. Not advice.'].map(note)));
+    const betaNote = finite(r.beta)
+      ? `Beta: ${r.beta.toFixed(2)} estimated from ${r.betaN} matching stock and SPY closing intervals. The discount rate uses ${r.sc.beta.toFixed(2)} after applying its bounds.`
+      : `Beta unavailable (${r.betaN} matching stock and SPY closing intervals; at least 59 and varying benchmark returns are needed). The discount rate uses a 1.00 fallback, not an estimate.`;
+    out.append(card('METHOD', note(betaNote), ...['Free cash flow = operating cash flow − capital expenditure, from 10-K XBRL facts on SEC EDGAR. Shares = net income ÷ diluted EPS. Net debt = long-term debt (incl. current portion) − cash.', 'Base case: revenue growth starts at the 3-year average (capped at −5% to 25%) and fades in a straight line to 2.5% by year 10; free-cash-flow margin is the 3-year median; WACC uses CAPM (4.3% risk-free + beta × 5% equity premium, beta bounded 0.6–2) and 5.5% pre-tax debt cost. Bear: growth −4 pts, margin −15%, WACC +1 pt, 2% terminal growth. Bull: growth +4 pts, margin +10%, WACC −0.75 pt, 3% terminal growth.', 'Reverse DCF solves for the starting growth that makes the base-case value equal the price. Comparables use the latest annual figures and 1-year prices. Not advice.'].map(note)));
     requestAnimationFrame(() => {
       football(ff, r);
       heatmap(sg, {rows: ['−1.0', '−0.5', 'base', '+0.5', '+1.0'], cols: ['1.5%', '2.0%', '2.5%', '3.0%', '3.5%'], cells: r.grid, scale: v => { if (!finite(v)) return '#0b0f0e'; const t = clamp((v / r.price - 1) / 0.5, -1, 1); return t >= 0 ? `rgba(62,207,142,${0.15 + 0.7 * t})` : `rgba(255,90,79,${0.15 + 0.7 * -t})`; }, fmt: v => usd(v), aria: 'DCF sensitivity', title: (v, a, b) => `${usd(v)} per share`});

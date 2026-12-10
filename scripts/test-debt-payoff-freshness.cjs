@@ -360,3 +360,28 @@ test('milestones can share a payment, ignore the separate lump sum, and clear on
   fire('resetBtn','click');
   assert.equal(el('principalMilestones').hidden,true);
 });
+
+test('annual breakdown includes the exact last partial payment year and clears when inputs change', () => {
+  const {el,fire}=boot();
+  el('loanAmount').value='1250';el('interestRate').value='0';el('monthlyPayment').value='100';
+  fire('calculateBtn','click');
+  assert.equal(el('payoffYears').hidden,false);
+  const rows=el('payoffYearsBody').innerHTML;
+  assert.match(rows,/Year 1 · months 1–12<\/th><td>\$1,200\.00<\/td><td>\$1,200\.00<\/td><td>\$0\.00<\/td><td>\$50\.00/);
+  assert.match(rows,/Year 2 · month 13<\/th><td>\$50\.00<\/td><td>\$50\.00<\/td><td>\$0\.00<\/td><td>\$0\.00/);
+  el('monthlyPayment').value='110';fire('monthlyPayment','input');
+  assert.equal(el('payoffYears').hidden,true);
+  assert.equal(el('payoffYearsBody').innerHTML,'');
+  fire('calculateBtn','click');assert.equal(el('payoffYears').hidden,false);
+  assert.doesNotMatch(el('payoffYearsBody').innerHTML,/Year 2/);
+});
+
+test('interest and principal reconcile in a one-payment plan and invalid plans expose no yearly rows', () => {
+  const {el,fire}=boot();
+  el('loanAmount').value='1000';el('interestRate').value='12';el('monthlyPayment').value='1020';
+  fire('calculateBtn','click');
+  assert.match(el('payoffYearsBody').innerHTML,/Year 1 · month 1<\/th><td>\$1,010\.00<\/td><td>\$1,000\.00<\/td><td>\$10\.00<\/td><td>\$0\.00/);
+  el('monthlyPayment').value='10';fire('calculateBtn','click');
+  assert.equal(el('payoffYears').hidden,true);
+  assert.equal(el('payoffYearsBody').innerHTML,'');
+});

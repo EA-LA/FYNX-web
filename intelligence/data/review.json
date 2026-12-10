@@ -1,6 +1,252 @@
 {
- "generatedAt": "2026-12-08T05:07:22.291Z",
+ "generatedAt": "2026-12-10T10:29:31.911Z",
  "items": [
+  {
+   "reason": "sensitive subject",
+   "title": "Megaspeed denies links to man accused of diverting Nvidia chips to China",
+   "sources": [
+    "BBC",
+    "The Washington Post"
+   ],
+   "at": "2026-12-10T10:29:31.911Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "This $137 desktop bitcoin miner offers a one-in-25,400 annual shot at $150,000",
+   "sources": [
+    "CoinDesk"
+   ],
+   "at": "2026-12-10T10:29:31.911Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "5 arrested in nearly $1M international retail theft ring involving hacked Amazon accounts",
+   "sources": [
+    "6abc Philadelphia"
+   ],
+   "at": "2026-12-10T10:29:31.911Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "EXCLUSIVE: North Korea Accused of Massive Cryptocurrency Theft by FBI",
+   "sources": [
+    "AOL.com"
+   ],
+   "at": "2026-12-10T10:29:31.911Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Police seize S$11 million in cash and crypto money-laundering case; RWS casino staff among 4 arrested",
+   "sources": [
+    "The Business Times",
+    "TradingView",
+    "TOKENPOST",
+    "JournalArta"
+   ],
+   "at": "2026-12-09T21:16:01.330Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "EXCLUSIVE: North Korea Accused of Massive Cryptocurrency Theft by FBI",
+   "sources": [
+    "AOL.com"
+   ],
+   "at": "2026-12-09T21:16:01.330Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "The Economist asks if bitcoin is dead. Its record says otherwise",
+   "sources": [
+    "CoinDesk"
+   ],
+   "at": "2026-12-09T21:16:01.330Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Chinese CEO charged with conspiracy to divert Nvidia tech to China",
+   "sources": [
+    "CNBC"
+   ],
+   "at": "2026-12-09T21:16:01.330Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Sentosa casino manager among four arrested in Singapore over RM35m crypto scam laundering",
+   "sources": [
+    "Malay Mail"
+   ],
+   "at": "2026-12-09T21:16:01.330Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "4 arrested for alleged money laundering; over $11 million in cash and cryptocurrencies seized",
+   "sources": [
+    "The Straits Times"
+   ],
+   "at": "2026-12-09T21:16:01.330Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "US alleges Chinese CEO worked with S’pore-based Megaspeed to divert Nvidia technology to China",
+   "sources": [
+    "The Straits Times",
+    "The Standard (HK)",
+    "Crypto Briefing",
+    "The Washington Post"
+   ],
+   "at": "2026-12-09T04:51:35.729Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "DOJ accuses Megaspeed associate of diverting Nvidia AI chips to China - AP",
+   "sources": [
+    "Investing.com",
+    "BBC",
+    "Global Banking & Finance Review"
+   ],
+   "at": "2026-12-09T04:51:35.729Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Chinese CEO working on behalf of Megaspeed diverted Nvidia AI chips to China, US indictment alleges",
+   "sources": [
+    "The Press-Enterprise",
+    "The Post NZ",
+    "Al Jazeera"
+   ],
+   "at": "2026-12-09T04:51:35.729Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Evening digest: Chinese tech CEO charged in Nvidia probe, Bitcoin recovers",
+   "sources": [
+    "Invezz",
+    "CNBC"
+   ],
+   "at": "2026-12-09T04:51:35.729Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Police seize S$11 million in cash and crypto money-laundering case; RWS casino staff among 4 arrested",
+   "sources": [
+    "The Business Times",
+    "www.tokenpost.com"
+   ],
+   "at": "2026-12-09T04:51:35.729Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Chinese exec accused of helping Megaspeed divert Nvidia chips",
+   "sources": [
+    "The Australian",
+    "The New York Times"
+   ],
+   "at": "2026-12-09T04:51:35.729Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Sentosa casino manager among four arrested in Singapore over RM35m crypto scam laundering",
+   "sources": [
+    "Malay Mail"
+   ],
+   "at": "2026-12-09T04:51:35.729Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Architect of $62 Million Crypto and Binary Options Fraud Scheme Pleads Guilty to Wire Fraud Conspiracy",
+   "sources": [
+    "CryptoRank"
+   ],
+   "at": "2026-12-09T04:51:35.729Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "4 arrested for alleged money laundering; over $11 million in cash and cryptocurrencies seized",
+   "sources": [
+    "The Straits Times"
+   ],
+   "at": "2026-12-09T04:51:35.729Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Nvidia's credit rating could be next casualty of Jensen Huang scandal",
+   "sources": [
+    "CNBC"
+   ],
+   "at": "2026-12-09T04:51:35.729Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "North Texas victims among those targeted in $62 million international crypto fraud scheme, DOJ says",
+   "sources": [
+    "WFAA"
+   ],
+   "at": "2026-12-09T04:51:35.729Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Is bitcoin dead, for real this time?",
+   "sources": [
+    "The Economist"
+   ],
+   "at": "2026-12-09T04:51:35.729Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "US Department Of Justice Reportedly Alleges Megaspeed Did Smuggle Nvidia Chips To China",
+   "sources": [
+    "TradingView"
+   ],
+   "at": "2026-12-09T04:51:35.729Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Wall Street regulator charges 26 people and 8 entities in cross-border anti-fraud effort By Reuters",
+   "sources": [
+    "Investing.com"
+   ],
+   "at": "2026-12-09T04:51:35.729Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "GOLD FRAUD WEB! Bicco Forex Boss Mohammed Abdi, Alwein International, Lucky Oceans, Nile Shipping & Al Yunus General Trading Named In Multibillion Scam",
+   "sources": [
+    "Red Pepper"
+   ],
+   "at": "2026-12-09T04:51:35.729Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "New Brexit reset deal a £9bn ‘shot in the arm’ for UK economy, MPs told | The Independent - newspaper",
+   "sources": [
+    "Magzter"
+   ],
+   "at": "2026-12-09T04:51:35.729Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "Chinese CEO charged with conspiracy to divert Nvidia tech to China",
+   "sources": [
+    "CNBC"
+   ],
+   "at": "2026-12-08T18:41:53.813Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "GOLD FRAUD WEB! Bicco Forex Boss Mohammed Abdi, Alwein International, Lucky Oceans, Nile Shipping & Al Yunus General Trading Named In Multibillion Scam",
+   "sources": [
+    "Red Pepper"
+   ],
+   "at": "2026-12-08T18:41:53.813Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "New Brexit reset deal a £9bn ‘shot in the arm’ for UK economy, MPs told | The Independent - newspaper",
+   "sources": [
+    "Magzter"
+   ],
+   "at": "2026-12-08T18:41:53.813Z"
+  },
   {
    "reason": "sensitive subject",
    "title": "Trump insists Americans face no inflation and that the Fed killed the housing market—calling for a ‘giant’ cut when Wall Street expects Warsh to hike",
@@ -25,91 +271,6 @@
     "bfsi.economictimes.indiatimes.com"
    ],
    "at": "2026-12-07T15:36:05.039Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Bank of America's former India CEO Kaku Nakhate dies",
-   "sources": [
-    "The Economic Times",
-    "Firstpost",
-    "bfsi.economictimes.indiatimes.com"
-   ],
-   "at": "2026-12-07T03:34:29.212Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Trump demands ’giant’ Fed rate cut, blames central bank for ’dead’ housing market",
-   "sources": [
-    "Investing.com",
-    "News Mobile"
-   ],
-   "at": "2026-12-07T03:34:29.212Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Weekly Market News: Buffett's Death, AI Funding Risks and Economic Growth Concerns - NVIDIA (NASDAQ:NVDA)",
-   "sources": [
-    "Benzinga"
-   ],
-   "at": "2026-12-07T03:34:29.212Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Bank of America's former India CEO Kaku Nakhate dies",
-   "sources": [
-    "The Economic Times",
-    "Firstpost",
-    "bfsi.economictimes.indiatimes.com"
-   ],
-   "at": "2026-12-06T13:37:56.325Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Weekly Market News: Buffett's Death, AI Funding Risks and Economic Growth Concerns - NVIDIA (NASDAQ:NVDA)",
-   "sources": [
-    "Benzinga"
-   ],
-   "at": "2026-12-06T13:37:56.325Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "North Texas man indicted in $1M crypto fraud targeting Indian community",
-   "sources": [
-    "New India Abroad"
-   ],
-   "at": "2026-12-06T03:18:44.462Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "First for Beijing Stock Exchange: China's Tianye Co. fined 46.26 million yuan over four years of fraud; underwriter Sealand Securities launches advance compensation",
-   "sources": [
-    "BigGo Finance"
-   ],
-   "at": "2026-12-06T03:18:44.462Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "North Texas man indicted in $1M crypto fraud targeting Indian community",
-   "sources": [
-    "New India Abroad"
-   ],
-   "at": "2026-12-05T20:38:20.012Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "First for Beijing Stock Exchange: China's Tianye Co. fined 46.26 million yuan over four years of fraud; underwriter Sealand Securities launches advance compensation",
-   "sources": [
-    "BigGo Finance"
-   ],
-   "at": "2026-12-05T20:38:20.012Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Warren Buffett Dies, Payrolls Turn Negative, Bitcoin Sinks: This Week On Wall Street - Apple (NASDAQ:AAPL",
-   "sources": [
-    "Benzinga"
-   ],
-   "at": "2026-12-05T10:51:42.131Z"
   }
  ]
 }

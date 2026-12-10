@@ -1,7 +1,7 @@
-import {routes} from './routes.js?v=20261206-clean-urls-1';
+import {routes} from './routes.js?v=20261210-product-seo-1';
 
 const cleanPath=path=>path.replace(/\/index\.html$/i,'/').replace(/\.html$/i,'');
-const brandedTitle=route=>'FYNX Finance World | '+(cleanPath(route.url)==='/tools/research-desk'?'Research':route.title.replace(/^FYNX Finance World \| /,'').replace(/ \| FYNX$/,''));
+const brandedTitle=route=>route.title;
 export const currentRoute=()=>routes.find(route=>cleanPath(route.url)===cleanPath(location.pathname))||routes[0];
 let shownURL=null;
 export function updatePageIdentity(route) {
@@ -12,8 +12,16 @@ export function updatePageIdentity(route) {
   document.body.dataset.researchPanel=route.panel;
   document.querySelector('.desk-heading h1').textContent=route.heading;
   document.querySelector('.desk-lead').textContent=route.lead;
+  // Curated static guidance follows client-side tool navigation too.
+  const previousGuide=document.querySelector('[data-product-seo]');
+  if(route.seoGuide){
+    const template=document.createElement('template');template.innerHTML=route.seoGuide;
+    const nextGuide=template.content.querySelector('[data-product-seo]');
+    if(previousGuide)previousGuide.replaceWith(nextGuide);else document.querySelector('main').append(nextGuide);
+  }else previousGuide?.remove();
   document.querySelector('link[rel=canonical]').href=url;
   for(const [selector,value] of [['meta[name=description]',route.description],['meta[property="og:title"]',title],['meta[property="og:description"]',route.description],['meta[property="og:url"]',url],['meta[name="twitter:title"]',title],['meta[name="twitter:description"]',route.description],['meta[name="twitter:url"]',url],['meta[property="og:image:alt"]',title.replace(' | ',' — ')],['meta[name="twitter:image:alt"]',title.replace(' | ',' — ')]])document.querySelector(selector)?.setAttribute('content',value);
+  if(route.seoImage)for(const selector of ['meta[property="og:image"]','meta[property="og:image:secure_url"]','meta[name="twitter:image"]'])document.querySelector(selector)?.setAttribute('content',route.seoImage);
   let guide=document.getElementById('research-tool-guide');
   if(!route.instructions)guide?.remove();
   else {
@@ -26,7 +34,7 @@ export function updatePageIdentity(route) {
     if(data['@type']==='BreadcrumbList'){const last=data.itemListElement.at(-1);last.name=route.heading;last.item=url;}
     for(const entity of data['@graph']||[]){
       if(entity['@type']==='WebPage')Object.assign(entity,{'@id':url+'#webpage',url,name:title,description:route.description,mainEntity:{'@id':url+'#tool'}});
-      if(entity['@type']==='WebApplication')Object.assign(entity,{'@id':url+'#tool',url,name:route.heading,description:route.description});
+      if(['WebApplication','SoftwareApplication'].includes(entity['@type']))Object.assign(entity,{'@id':url+'#tool',url,name:route.heading,description:route.description,...(route.seoAvailability?{isAccessibleForFree:['free','free-account'].includes(route.seoAvailability)}:{})});
     }
     script.textContent=JSON.stringify(data);
   }

@@ -308,11 +308,12 @@
     }
     .pnl-boxes{
       display:grid;
-      grid-template-columns:1fr 1fr;
+      grid-template-columns:repeat(2,minmax(0,1fr));
       gap:.7rem;
       margin-top:.9rem;
     }
     .mini-box{
+      min-width:0;
       border:1px solid var(--border);
       border-radius:14px;
       padding:.8rem .9rem;
@@ -331,6 +332,9 @@
       font-weight:900;
       color:var(--text-strong);
     }
+    /* Keep large formatted results readable without widening the results panel. */
+    .big-result,.result-line,.mini-value,.mini-label{overflow-wrap:anywhere}
+    .big-result,.mini-value{font-variant-numeric:tabular-nums}
     .footnote{
       margin-top:1rem;
       color:var(--text-soft);
@@ -370,18 +374,16 @@
 <script src="/assets/js/options-inputs.js?v=20261129" defer></script>
 <script src="/assets/js/scenario-link.js?v=20261111-scenario-privacy-4" defer></script>
 
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261208-discovery-index-1" defer></script><!-- discovery-assets:end -->
 <!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore?category=Tools"},{"@type":"ListItem","position":3,"name":"Options Profit & Loss Calculator","item":"https://www.fynxfinanceworld.com/tools/options"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/options#webpage","url":"https://www.fynxfinanceworld.com/tools/options","name":"FYNX Finance World | Options Profit & Loss Calculator","description":"Estimate call and put option profit or loss at expiration using strike price, premium, contract count and underlying price.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/options#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/options#tool","url":"https://www.fynxfinanceworld.com/tools/options","name":"Options Profit & Loss Calculator","description":"Estimate call and put option profit or loss at expiration using strike price, premium, contract count and underlying price.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
-<!-- FYNX ADSENSE VERIFICATION START -->
-<script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
-     crossorigin="anonymous"></script>
-<!-- FYNX ADSENSE VERIFICATION END -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/options#webpage","url":"https://www.fynxfinanceworld.com/tools/options","name":"Options Payoff and Expiration Profit Calculator | FYNX","description":"Model call or put expiration profit and loss, break-even price and payoff scenarios from strike, premium and contract quantity.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/options#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/options#tool","url":"https://www.fynxfinanceworld.com/tools/options","name":"Options Payoff and Expiration Profit Calculator","description":"Model call or put expiration profit and loss, break-even price and payoff scenarios from strike, premium and contract quantity.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"isAccessibleForFree":true}]}</script><!-- search-identity:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261210-product-seo-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+
+<link rel="stylesheet" href="/assets/css/product-seo.css?v=20261210-product-seo-1">
+
 <!-- site-metadata:start -->
-<title>FYNX Finance World | Options Profit &amp; Loss Calculator</title>
-<meta name="description" content="Estimate call and put option profit or loss at expiration using strike price, premium, contract count and underlying price.">
+<title>Options Payoff and Expiration Profit Calculator | FYNX</title>
+<meta name="description" content="Model call or put expiration profit and loss, break-even price and payoff scenarios from strike, premium and contract quantity.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://www.fynxfinanceworld.com/tools/options">
 <meta name="application-name" content="FYNX Finance World">
@@ -392,22 +394,27 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FYNX Finance World">
 <meta property="og:locale" content="en_US">
-<meta property="og:title" content="FYNX Finance World | Options Profit &amp; Loss Calculator">
-<meta property="og:description" content="Estimate call and put option profit or loss at expiration using strike price, premium, contract count and underlying price.">
+<meta property="og:title" content="Options Payoff and Expiration Profit Calculator | FYNX">
+<meta property="og:description" content="Model call or put expiration profit and loss, break-even price and payoff scenarios from strike, premium and contract quantity.">
 <meta property="og:url" content="https://www.fynxfinanceworld.com/tools/options">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
-<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/products/tools-options.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/products/tools-options.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="FYNX Finance World — Options Profit &amp; Loss Calculator">
+<meta property="og:image:alt" content="FYNX Finance World — Options Payoff and Expiration Profit Calculator">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="FYNX Finance World | Options Profit &amp; Loss Calculator">
-<meta name="twitter:description" content="Estimate call and put option profit or loss at expiration using strike price, premium, contract count and underlying price.">
+<meta name="twitter:title" content="Options Payoff and Expiration Profit Calculator | FYNX">
+<meta name="twitter:description" content="Model call or put expiration profit and loss, break-even price and payoff scenarios from strike, premium and contract quantity.">
 <meta name="twitter:url" content="https://www.fynxfinanceworld.com/tools/options">
-<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
-<meta name="twitter:image:alt" content="FYNX Finance World — Options Profit &amp; Loss Calculator">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/products/tools-options.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Options Payoff and Expiration Profit Calculator">
 <!-- site-metadata:end -->
+<!-- FYNX ADSENSE VERIFICATION START -->
+<script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
+     crossorigin="anonymous"></script>
+<!-- FYNX ADSENSE VERIFICATION END -->
 </head>
 <body data-fynx-layout="standalone" data-fynx-section="TOOLS">
 <!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
@@ -430,7 +437,7 @@
   <main>
 <!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Tools">Tools</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <section class="hero">
-      <h1>Options Calculator</h1>
+      <h1>Options Payoff and Expiration Profit Calculator</h1>
       <p class="subtitle">
         Calculate option profit and loss for calls and puts using strike price, premium, contracts, and stock price at expiration.
         Fast, clean, and made to fit the same FYNX tool design.
@@ -521,6 +528,9 @@
     </section>
   <!-- tool-guide:start --><section class="tool-explainer" aria-labelledby="tool-guide-title"><div class="discovery-kicker">HOW TO USE THIS TOOL</div><h2 id="tool-guide-title">Understand an option payoff at expiration</h2><div class="tool-explainer-grid"><div><h3>Start with your inputs</h3><p>Select the contract type and position, then enter strike, premium and contract quantity. Check the tool’s 100-unit contract assumption. Distinguish expiration payoff from today’s market value.</p><h3>The calculation or concept</h3><p>Long-call expiration P/L per unit = max(underlying price − strike, 0) − premium. Multiply by the contract multiplier.</p></div><div class="tool-example"><h3>Worked example</h3><p>A call with a 100 strike and a 3 premium breaks even at 103 at expiration before fees. If the underlying ends at 110, profit is 7 per unit, or $700 for a 100-unit contract.</p><small>Hypothetical example, not a current quote.</small></div></div><details><summary>Assumptions and limitations</summary><p>Before expiration, implied volatility, time value and other factors affect price. Exercise, assignment and settlement can introduce obligations beyond a simple payoff diagram.</p></details></section><!-- tool-guide:end -->
 <!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/risk-reward"><strong>Risk-to-Reward Ratio Calculator</strong><span>Compare potential trade risk and reward using entry, stop-loss and target prices before planning a position.</span></a><a href="/tools/position-size"><strong>Forex Position Size &amp; Risk Calculator</strong><span>Calculate forex position size using account balance, risk percentage and stop distance to plan risk before entering a trade.</span></a><a href="/tools/breakeven"><strong>Trading Break-Even Price Calculator</strong><span>Calculate a trade&#39;s estimated break-even price using position size, fees and spread assumptions.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+<!-- product-seo:start -->
+<section class="product-seo-content" data-product-seo="tools-options" aria-label="Product guide"><h2>Using Options Payoff and Expiration Profit Calculator</h2><p>Options learners comparing expiration outcomes for a stated contract position.</p><section><h3>When to use this tool</h3><p>Distinguish the option premium from the underlying price and check the contract multiplier. The expiration payoff diagram answers a different question from the option’s market value before expiration.</p></section><section><h2>Frequently asked questions</h2><details><summary>Does this calculate an option’s current market price?</summary><p>No. The payoff is modeled at expiration. Before expiration, time value and implied volatility can change the option price.</p></details><details><summary>Are exercise and assignment costs fully modeled?</summary><p>No. The simple payoff model does not determine assignment, settlement, liquidity or every fee. Review the specific contract and position obligations separately.</p></details></section><nav aria-label="Related FYNX products"><h2>Related tools and resources</h2><ul><li><a href="/tools/risk-reward">Risk Reward Ratio and Trade Target Calculator</a></li><li><a href="/tools/position-size">Forex Position Size and Lot Size Calculator</a></li><li><a href="/tools/breakeven">Forex Break-Even Price Calculator with Trading Costs</a></li></ul></nav><p class="product-seo-access">Free public tool. <a href="/risk-disclosure">Financial risk disclosure</a> · <a href="/data-sources">Data sources and limitations</a></p></section>
+<!-- product-seo:end -->
 </main>
 
   <script>
@@ -563,19 +573,21 @@
       }
     }
 
-    function fmt(num) {
-      return Number(num).toLocaleString("en-US", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
+    function fmt(value, places = 2) {
+      const [whole, fraction] = value.toFixed(places).split(".");
+      return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (fraction ? "." + fraction : "");
+    }
+
+    function fmtPrice(value) {
+      return fmt(value, Math.max(2, value.decimalPlaces()));
     }
 
     function calculateOptionPL() {
       const type = optionType.value;
       const position = positionType.value;
       const inputs = window.FynxOptionsInputs;
-      if (!inputs) {
-        showPendingResult("Unable to load Options input validation. Reload the page and try again.");
+      if (!inputs || !window.Decimal) {
+        showPendingResult("Unable to load the Options calculator. Reload the page and try again.");
         return;
       }
 
@@ -596,69 +608,31 @@
         return;
       }
 
-      const contractCount = Number(quantity);
-      const [strike, prem, stock] = prices.map(Number);
-      const sharesPerContract = 100;
-      const totalShares = contractCount * sharesPerContract;
-
-      let intrinsicValuePerShare = 0;
-
-      if (type === "call") {
-        intrinsicValuePerShare = Math.max(stock - strike, 0);
-      } else {
-        intrinsicValuePerShare = Math.max(strike - stock, 0);
-      }
-
-      const premiumTotal = prem * totalShares;
-      const intrinsicTotal = intrinsicValuePerShare * totalShares;
-
-      let pnl = 0;
-      let breakEven = 0;
-      let maxProfitText = "";
-      let maxLossText = "";
-      let firstBoundLabel = "Max Profit";
-      let secondBoundLabel = "Max Loss";
-      const noPutBreakEven = type === "put" && prem > strike;
-
-      if (type === "call" && position === "long") {
-        pnl = intrinsicTotal - premiumTotal;
-        breakEven = strike + prem;
-        maxProfitText = "Unlimited";
-        maxLossText = `$${fmt(premiumTotal)}`;
-      }
-
-      if (type === "call" && position === "short") {
-        pnl = premiumTotal - intrinsicTotal;
-        breakEven = strike + prem;
-        maxProfitText = `$${fmt(premiumTotal)}`;
-        maxLossText = "Unlimited";
-      }
-
-      if (type === "put" && position === "long") {
-        pnl = intrinsicTotal - premiumTotal;
-        breakEven = noPutBreakEven ? null : strike - prem;
-        if (noPutBreakEven) firstBoundLabel = "Min Loss (at $0)";
-        maxProfitText = `$${fmt(Math.abs(strike - prem) * totalShares)}`;
-        maxLossText = `$${fmt(premiumTotal)}`;
-      }
-
-      if (type === "put" && position === "short") {
-        pnl = premiumTotal - intrinsicTotal;
-        breakEven = noPutBreakEven ? null : strike - prem;
-        maxProfitText = `$${fmt(premiumTotal)}`;
-        if (noPutBreakEven) secondBoundLabel = "Min Profit (at $0)";
-        maxLossText = `$${fmt(Math.abs(strike - prem) * totalShares)}`;
-      }
-
-      const profitLossLabel = pnl >= 0 ? "Profit" : "Loss";
+      const Decimal = window.Decimal.clone({ precision: 80 });
+      const totalShares = Number(quantity) * 100;
+      const [strike, prem, stock] = prices.map(value => new Decimal(value));
+      const intrinsicAt = price => Decimal.max(type === "call" ? price.minus(strike) : strike.minus(price), 0);
+      const intrinsicValuePerShare = intrinsicAt(stock);
+      const premiumTotal = prem.times(totalShares);
+      const pnlAt = price => intrinsicAt(price).minus(prem).times(position === "long" ? totalShares : -totalShares);
+      const pnl = pnlAt(stock);
+      const noPutBreakEven = type === "put" && prem.gt(strike);
+      const breakEven = type === "call" ? strike.plus(prem) : noPutBreakEven ? null : strike.minus(prem);
+      const flatLimit = type === "put" ? "$" + fmt(strike.minus(prem).abs().times(totalShares)) : "Unlimited";
+      const premiumBound = "$" + fmt(premiumTotal);
+      const maxProfitText = position === "short" ? premiumBound : flatLimit;
+      const maxLossText = position === "long" ? premiumBound : flatLimit;
+      const firstBoundLabel = noPutBreakEven && position === "long" ? "Min Loss (at $0)" : "Max Profit";
+      const secondBoundLabel = noPutBreakEven && position === "short" ? "Min Profit (at $0)" : "Max Loss";
+      const profitLossLabel = pnl.isNeg() && !pnl.isZero() ? "Loss" : "Profit";
 
       resultArea.className = "result-box";
       resultArea.innerHTML = `
-        <div class="big-result">${profitLossLabel}: $${fmt(Math.abs(pnl))}</div>
+        <div class="big-result">${profitLossLabel}: $${fmt(pnl.abs())}</div>
         <div class="result-line"><strong>Type:</strong> ${position.charAt(0).toUpperCase() + position.slice(1)} ${type.charAt(0).toUpperCase() + type.slice(1)}</div>
-        <div class="result-line"><strong>Intrinsic Value / Share:</strong> $${fmt(intrinsicValuePerShare)}</div>
+        <div class="result-line"><strong>Intrinsic Value / Share:</strong> $${fmtPrice(intrinsicValuePerShare)}</div>
         <div class="result-line"><strong>Total Premium:</strong> $${fmt(premiumTotal)}</div>
-        <div class="result-line"><strong>Break-even Price:</strong> ${noPutBreakEven ? "None (premium exceeds the strike)" : `$${fmt(breakEven)}`}</div>
+        <div class="result-line"><strong>Break-even Price:</strong> ${noPutBreakEven ? "None (premium exceeds the strike)" : `$${fmtPrice(breakEven)}`}</div>
 
         <div class="pnl-boxes">
           <div class="mini-box">
@@ -670,53 +644,45 @@
             <div class="mini-value">${maxLossText}</div>
           </div>
         </div>
-        ${payoffTableHtml({ type, position, strike, prem, stock, totalShares, breakEven })}
+        ${payoffTableHtml({ position, strike, stock, totalShares, premiumTotal, breakEven, pnlAt })}
       `;
-      const payoffLabel = pnl === 0 ? "Expiration payoff: $0.00" : `Expiration ${profitLossLabel.toLowerCase()}: $${fmt(Math.abs(pnl))}`;
-      const breakEvenSummary = noPutBreakEven ? "No break-even price exists" : `Break-even: $${fmt(breakEven)}`;
+      const payoffLabel = pnl.isZero() ? "Expiration payoff: $0.00" : `Expiration ${profitLossLabel.toLowerCase()}: $${fmt(pnl.abs())}`;
+      const breakEvenSummary = noPutBreakEven ? "No break-even price exists" : `Break-even: $${fmtPrice(breakEven)}`;
       payoffAnnouncement.textContent = `${payoffLabel}. ${breakEvenSummary}. Payoff table available.`;
     }
 
     // Payoff at expiration for example prices around the strike, plus break-even and your price.
-    function optionPayoffRows({ type, position, strike, prem, stock, totalShares, breakEven }) {
-      const sign = position === "long" ? 1 : -1;
-      const premiumTotal = prem * totalShares;
-      const cents = value => Math.round(value * 100) / 100;
-      const pnlAt = price => {
-        const intrinsic = type === "call" ? Math.max(price - strike, 0) : Math.max(strike - price, 0);
-        return sign * (intrinsic - prem) * totalShares;
-      };
+    function optionPayoffRows({ strike, stock, premiumTotal, breakEven, pnlAt }) {
       const rows = [];
       const add = (price, kind, move) => {
-        if (!Number.isFinite(price) || price < 0) return;
-        const key = cents(price);
-        const existing = rows.find(row => cents(row.price) === key);
+        // Compare unrounded prices so a near miss cannot inherit another scenario's label or P/L.
+        const existing = rows.find(row => row.price.eq(price));
         if (existing) { existing.kinds.push(kind); if (move !== undefined) existing.move = move; return; }
         rows.push({ price, kinds: [kind], move });
       };
-      if (strike > 0) [-30, -20, -10, -5, 0, 5, 10, 20, 30].forEach(move => add(strike * (1 + move / 100), move === 0 ? "strike" : "move", move));
-      else add(0, "strike", 0);
+      if (strike.gt(0)) [-30, -20, -10, -5, 0, 5, 10, 20, 30].forEach(move =>
+        add(strike.times(100 + move).div(100), move === 0 ? "strike" : "move", move));
+      else add(strike, "strike", 0);
       if (breakEven !== null) add(breakEven, "be");
       add(stock, "yours");
-      rows.sort((a, b) => a.price - b.price);
+      rows.sort((a, b) => a.price.cmp(b.price));
       return rows.map(row => {
         const pnl = pnlAt(row.price);
-        return { ...row, pnl, ofPremium: premiumTotal > 0 ? pnl / premiumTotal : null };
+        return { ...row, pnl, ofPremium: premiumTotal.gt(0) ? pnl.div(premiumTotal) : null };
       });
     }
 
     function payoffTableHtml(inputs) {
       const rows = optionPayoffRows(inputs);
       const money = value => {
-        const rounded = Math.round(value * 100) / 100;
-        if (rounded === 0) return "$0.00";
-        return (rounded > 0 ? "+$" : "−$") + fmt(Math.abs(rounded));
+        if (value.toDecimalPlaces(2).isZero()) return "$0.00";
+        return (value.isNeg() ? "−$" : "+$") + fmt(value.abs());
       };
       const pct = ratio => {
         if (ratio === null) return "—";
-        const rounded = Math.round(ratio * 1000) / 10;
-        if (rounded === 0) return "0%";
-        return (rounded > 0 ? "+" : "−") + Math.abs(rounded).toLocaleString("en-US", { maximumFractionDigits: 1 }) + "%";
+        const rounded = ratio.times(100).toDecimalPlaces(1);
+        if (rounded.isZero()) return "0%";
+        return (rounded.isNeg() ? "−" : "+") + fmt(rounded.abs(), rounded.decimalPlaces()) + "%";
       };
       const label = kind => kind.kind === "yours" ? "Your price"
         : kind.kind === "be" ? "Break-even"
@@ -728,10 +694,10 @@
       return `
         <div class="move-wrap">
           <h3 id="option-payoff-title">Payoff at expiration</h3>
-          <p class="move-note">Profit or loss on ${inputs.totalShares.toLocaleString("en-US")} shares at example prices around the strike (−10% = 10% below the strike), plus ${inputs.breakEven === null ? "your price. No break-even price exists." : "break-even and your price."} "% of premium" compares it with the $${fmt(inputs.prem * inputs.totalShares)} premium ${premiumWord}. Examples, not forecasts; before commissions.</p>
+          <p class="move-note">Profit or loss on ${inputs.totalShares.toLocaleString("en-US")} shares at example prices around the strike (−10% = 10% below the strike), plus ${inputs.breakEven === null ? "your price. No break-even price exists." : "break-even and your price."} "% of premium" compares it with the $${fmt(inputs.premiumTotal)} premium ${premiumWord}. Examples, not forecasts; before commissions.</p>
           <div class="move-scroll" tabindex="0" role="region" aria-label="Scroll payoff scenarios"><table class="move-table" id="payoffTable" aria-labelledby="option-payoff-title">
             <thead><tr><th scope="col">Price at expiry</th><th scope="col">P/L</th><th scope="col">% of premium</th></tr></thead>
-            <tbody>${rows.map(row => `<tr class="${cls(row)}"><td>$${fmt(row.price)}<span class="mv-tag">${tag(row)}</span></td><td>${money(row.pnl)}</td><td>${pct(row.ofPremium)}</td></tr>`).join("")}</tbody>
+            <tbody>${rows.map(row => `<tr class="${cls(row)}"><td>$${fmtPrice(row.price)}<span class="mv-tag">${tag(row)}</span></td><td>${money(row.pnl)}</td><td>${pct(row.ofPremium)}</td></tr>`).join("")}</tbody>
           </table></div>
         </div>`;
     }

@@ -145,3 +145,36 @@ test("small positive APR does not round a large balance's target payment down", 
   assert.match(el.targetList.innerHTML, /12 months \(1 year\), your target: \$83,333\.34\/month/);
   assert.match(el.summaryText.textContent, /pay \$83,333\.34 a month/);
 });
+
+test("summary shows the last modeled payment, including recurring extra", () => {
+  const {elements: el, calculate} = debtValidationFixture(html, executeDebt);
+  const cases = [
+    {loan: "1000", apr: "0", base: "300", extra: "", month: 4, payment: "$100.00"},
+    {loan: "1000", apr: "0", base: "200", extra: "100", month: 4, payment: "$100.00"},
+    {loan: "900", apr: "0", base: "300", extra: "", month: 3, payment: "$300.00"},
+    {loan: "100", apr: "12", base: "200", extra: "", month: 1, payment: "$101.00"}
+  ];
+  for (const {loan, apr, base, extra, month, payment} of cases) {
+    el.loanAmount.value = loan;
+    el.interestRate.value = apr;
+    el.monthlyPayment.value = base;
+    el.extraPayment.value = extra;
+    el.upfrontPayment.value = "50";
+    calculate();
+    assert.ok(el.summaryText.textContent.includes(`Your estimated final scheduled payment is ${payment} in month ${month}.`));
+    const rows = [...el.scheduleBody.innerHTML.matchAll(/<tr>([\s\S]*?)<\/tr>/g)];
+    const cells = [...rows.at(-1)[1].matchAll(/<td(?: [^>]*)?>([^<]*)<\/td>/g)];
+    assert.equal(rows.length, month);
+    assert.equal(cells[3][1], payment);
+  }
+  el.loanAmount.events.input();
+  assert.doesNotMatch(el.summaryText.textContent, /final scheduled payment/);
+  el.loanAmount.value = "0";
+  calculate();
+  assert.doesNotMatch(el.summaryText.textContent, /final scheduled payment/);
+  el.loanAmount.value = "100";
+  calculate();
+  assert.match(el.summaryText.textContent, /final scheduled payment/);
+  el.resetBtn.events.click();
+  assert.doesNotMatch(el.summaryText.textContent, /final scheduled payment/);
+});

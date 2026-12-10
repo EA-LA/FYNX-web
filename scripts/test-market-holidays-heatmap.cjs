@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'tools', 'market-holidays.html'), 'utf8');
 assert.match(html, /if \(state\.view === "heatmap"\) renderHeatmap\(items\);/, 'the heatmap must receive the same filtered items as the list');
-assert.match(html, /Heatmap counts events matching your Region, Market Type and High Impact filters/, 'the explanation must reflect filtered data');
+assert.match(html, /Heatmap counts events matching your Region, Market Type, Schedule Type and High Impact filters/, 'the explanation must reflect filtered data');
 
 const match = html.match(/(function renderHeatmap\(items\) \{[\s\S]*?\n    \})\n\n    \/\* ------------------------------ View switching/);
 assert.ok(match, 'find the actual production heatmap function');
@@ -381,4 +381,42 @@ console.log('Market Holidays heatmap regression checks passed');
   } finally {
     dom.window.close();
   }
+}
+
+{
+ const { JSDOM } = require('jsdom');
+ const dom = new JSDOM(html, {url:'https://www.fynxfinanceworld.com/tools/market-holidays',runScripts:'outside-only'});
+ try {
+  const w=dom.window, get=id=>w.document.getElementById(id), select=(id,value)=>{get(id).value=value;get(id).dispatchEvent(new w.Event('change',{bubbles:true}));};
+  w.eval(fs.readFileSync(path.join(__dirname,'..','assets/js/exchange-holidays.js'),'utf8'));
+  let exported;
+  w.FynxHolidayCalendarExport={download(rows,year){exported=Array.from(rows,x=>x.status);return {count:rows.length,filename:year+'.ics'};}};
+  w.eval([...w.document.scripts].find(n=>n.textContent.includes('function setView(v)')).textContent);
+  select('yearSel','2026');
+  select('regionSel','Americas');
+  const total=Number(get('count').textContent);
+  select('holidayStatusSel','early');
+  const early=Number(get('count').textContent);
+  assert.ok(early>0&&early<total);
+  assert.ok([...get('cards').querySelectorAll('.badge')].every(b=>b.textContent==='Early Close'));
+  get('downloadHolidays').click();
+  assert.deepEqual(exported,Array(early).fill('early'));
+  select('holidayDateLookup','2026-11-26');
+  assert.match(get('holidayDateStatus').textContent,/No matching entries/);
+  select('holidayDateLookup','2026-11-27');
+  assert.match(get('holidayDateMatches').textContent,/Early Close/);
+  select('marketSel','Forex');
+  assert.equal(get('count').textContent,'0');
+  assert.equal(get('downloadHolidays').disabled,true);
+  select('holidayStatusSel','warning');
+  assert.ok(Number(get('count').textContent)>0);
+  assert.match(get('cards').textContent,/Liquidity Warning/);
+  get('clearHolidayFilters').click();
+  assert.equal(get('holidayStatusSel').value,'all');
+  assert.equal(get('marketSel').value,'all');
+  assert.equal(get('regionSel').value,'all');
+  assert.equal(get('holidayDateLookup').value,'2026-11-27');
+  assert.equal(get('clearHolidayFilters').getAttribute('aria-disabled'),'true');
+ } finally { dom.window.close(); }
+ console.log('Market Holidays schedule-type filter and export checks passed');
 }

@@ -143,6 +143,17 @@ let fail = 0; const ok = (c, m) => { if (!c || process.env.VERBOSE) console.log(
     'REGIME: neither standardization nor mixture fitting sees held-out observations');
   const pc = await L.pcaRun('2y');
   ok(pc.P.N === 50 && pc.P.signal <= 2 && pc.roll.length > 30, `PCA: independent walks give ${pc.P.signal} factor(s) above the noise edge`);
+  const knownShares = L.pcaSectorShares(['Tech', 'Tech', 'Banks', null], [1, -1, 2, 0]);
+  ok(knownShares.length === 3 && knownShares[0].sector === 'Banks' && knownShares[0].loadingShare === 4 / 6 && knownShares[0].sampleShare === 1 / 4 &&
+    knownShares[1].sector === 'Tech' && knownShares[1].loadingShare === 2 / 6 && knownShares[1].sampleShare === 1 / 2 &&
+    knownShares[2].sector === 'Other' && knownShares[2].loadingShare === 0, 'PCA sector concentration separates sample share and squared loading share without sign cancellation');
+  ok(JSON.stringify(knownShares) === JSON.stringify(L.pcaSectorShares(['Tech', 'Tech', 'Banks', null], [-1, 1, -2, 0])),
+    'PCA sector concentration is unchanged when all signs flip');
+  ok([L.pcaSectorShares(['A','B'], [1]), L.pcaSectorShares(['A','B'], [1, NaN]),
+    L.pcaSectorShares(['A','B'], [0, 0])].every(x => !x.length), 'PCA never normalizes partial, invalid or zero loadings');
+  const fullShares = L.pcaSectorShares(pc.A.symbols.map((_, i) => i % 2 ? 'A' : 'B'), pc.P.vectors[1]);
+  ok(fullShares.reduce((a,x)=>a+x.stocks,0) === pc.P.N && Math.abs(fullShares.reduce((a,x)=>a+x.loadingShare,0)-1)<1e-10,
+    'PCA sector fractions on a fitted component sum to one over the actual aligned universe');
   const pr = await L.pairsRun(['KO', 'PEP', 'XOM', 'CVX', 'JPM', 'BAC', 'HD', 'LOW', 'V', 'MA']);
   ok(pr.m === 45 && pr.sig.some(x => (x.a === 'KO' && x.b === 'PEP') || (x.a === 'PEP' && x.b === 'KO')), `PAIRS: planted KO/PEP pair found among ${pr.sig.length} significant of ${pr.m} (chance ${pr.expected.toFixed(2)})`);
   const spread = L.pairSpreadSeries({z: [5, 7, -.5, -9, Infinity]}, 3);
@@ -158,6 +169,18 @@ let fail = 0; const ok = (c, m) => { if (!c || process.env.VERBOSE) console.log(
     'PAIRS: later view uses the existing strict 5% threshold');
   ok([undefined, NaN, Infinity, -.1, 1.1, '0.01'].every(p => L.pairValidationStatus(p) === 'unavailable'),
     'PAIRS: unavailable later-test observations do not look like failed or passed results');
+  const screened = {sig: [
+    {bh: true, pTest: 0.01}, {bh: true, pTest: 0.05}, {bh: false, pTest: NaN}, {bh: false, pTest: 0}
+  ]};
+  ok(L.pairValidationIndices?.(screened, 'all', 'all').join() === '0,1,2,3',
+    'PAIRS: default retains every nominal formation survivor');
+  ok(L.pairValidationIndices?.(screened, 'bh-pass', 'confirmed').join() === '0' &&
+    L.pairValidationIndices?.(screened, 'bh-pass', 'not-confirmed').join() === '1',
+    'PAIRS: formation correction and the strict later test are independent');
+  ok(L.pairValidationIndices?.(screened, 'bh-miss', 'unavailable').join() === '2' &&
+    L.pairValidationIndices?.(screened, 'bh-miss', 'confirmed').join() === '3' &&
+    L.pairValidationIndices?.(screened, 'bh-pass', 'unavailable').length === 0,
+    'PAIRS: the intersection distinguishes unknown, zero, and empty later data');
   const partial = await L.pairsRun(['FROZENA', 'FROZENB', 'XOM', 'FLAT']);
   const frozen = partial.sig.find(pair => pair.a === 'FROZENA' && pair.b === 'FROZENB');
   ok(partial.pairs.length === 6 && partial.m === 3 && partial.untested === 3 &&

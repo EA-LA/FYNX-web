@@ -132,5 +132,48 @@ ok(im5.post.method === 'history' && near(im5.post.move, Math.sqrt(0.0049 - 0.64 
 const im6 = E.impliedMove('ONE', {date: '2027-01-28', time: 'After close'}, 0.015);
 ok(im6.post === null && im6.beyond && im6.last === '2026-12-05' && E.impliedMove('NONE', {date: '2026-12-02'}) === null, 'report after the last listed expiry is reported as such, not as a move');
 ok(st.normalVol > 0 && st.normalVol < 0.01, `non-earnings daily volatility ${(st.normalVol * 100).toFixed(3)}% excludes the planted jumps`);
+const bucket = E.historyVsImpliedMove([0.07,-0.08,0,0.05,-0.05,NaN,undefined].map(simpleMove=>({simpleMove})), {move:0.05,method:'pre'});
+ok(bucket.above === 1 && bucket.below === 1 && bucket.within === 3 && bucket.measured === 5, 'snapshot band counts both tails, keeps exact edges and zero inside, excludes unknown returns');
+ok(E.historyVsImpliedMove(st.rows,{move:0,method:'history'})===null &&
+   E.historyVsImpliedMove(st.rows,{move:0.05,method:'raw'})===null &&
+   E.historyVsImpliedMove(st.rows,null)===null, 'missing, zero, and unadjusted snapshots are not presented as report-only bands');
+ok(near(st.rows[0].simpleMove,B.c[st.rows[0].i0]/B.c[st.rows[0].i0-1]-1) && near(Math.expm1(st.rows[0].raw),st.rows[0].simpleMove), 'comparison uses ordinary stock percent change, not log or benchmark-relative return');
+const broken = {...B,c:[...B.c]}; broken.c[st.rows[0].i0-1]=-100; broken.c[st.rows[0].i0]=-106;
+const badRow = E.study(d,broken,SPY).rows[0];
+ok(!Number.isFinite(badRow.simpleMove) && E.historyVsImpliedMove([badRow],{move:0.05,method:'history'}).measured===0,'invalid stock closes never become measured returns, even with a positive ratio');
+const outliers = E.historyVsImpliedMove([
+  {day:'2026-01-02', simpleMove:.07}, {day:'2026-04-02', simpleMove:-.08},
+  {day:'2026-07-02', simpleMove:.05 + 1e-14}, {day:'2026-10-02', simpleMove:-.05},
+  {day:'2026-11-02', simpleMove:NaN}, {day:'2026-12-02', simpleMove:.056}
+], {move:.05,method:'history'}).outside;
+ok(outliers?.length === 3 && outliers.map(x=>x.day).join(',') === '2026-04-02,2026-01-02,2026-12-02',
+  'only actual outliers are listed, largest band excess first');
+ok(outliers?.[0]?.move === -.08 && near(outliers[0].excess,.03) &&
+  outliers?.[1]?.move === .07 && near(outliers[1].excess,.02),
+  'outliers keep the signed move and an unsigned excess in percentage points');
+const releaseFilters = [
+ {id:'beat-down',react:-.025,surprise:{surprisePct:4}},
+ {id:'beat-up',react:.03,surprise:{surprisePct:1}},
+ {id:'miss-down',react:-.02,surprise:{surprisePct:-4}},
+ {id:'flat',react:1e-14,surprise:{surprisePct:0}},
+ {id:'gap',react:NaN,surprise:{surprisePct:2}},
+ {id:'no-data',react:null}
+];
+const ids = (eps, side) => E.filterReleaseHistory?.(releaseFilters, eps, side).map(r=>r.id).join(',');
+ok(ids('beat','below')==='beat-down', 'EPS beat and below-benchmark reaction intersect');
+ok(ids('all','above')==='beat-up' && ids('all','below')==='beat-down,miss-down', 'positive and negative reactions stay separate');
+ok(ids('all','flat')==='flat', 'numeric tolerance matches the follow-through bins');
+ok(ids('all','unknown')==='gap,no-data' && ids('unknown','unknown')==='no-data', 'missing benchmark data is never treated as a match');
+ok(ids('miss','above')==='' && ids('all','all')===releaseFilters.map(r=>r.id).join(','),'empty and reset cohorts are explicit and default order stays intact');
+const csv = E.releaseHistoryCsv?.('BRK.B', [
+ {filed:'2026-11-03',day:'2026-11-04',session:'after close',eps:{eps:1.5,yoy:.2},surprise:{consensus:1.25,surprisePct:20},tone:{tone:-.2,guidance:'maintained'},react:0,car3:-.01,drift:NaN,volx:2.5},
+ {filed:'2026-07-29',day:'2026-07-29',session:'before open',eps:{eps:0,yoy:-.1},surprise:{consensus:0,surprisePct:NaN},react:NaN,car3:NaN,drift:.03125}
+]);
+const lines = csv?.trimEnd().split('\r\n');
+ok(lines?.[0]?.includes('reaction_day_stock_minus_sp500_log_return_pct') && lines[0].includes('days_plus_1_to_plus_10_stock_minus_sp500_log_return_pct'),'CSV headers distinguish benchmark-relative log returns and windows');
+ok(lines?.[1]==='BRK.B,2026-11-03,2026-11-04,after close,1.5,20,1.25,20,beat,-0.2,maintained,0,-1,,2.5','CSV retains zero, signed numbers, percentage scaling, and blanks');
+ok(lines?.[2]==='BRK.B,2026-07-29,2026-07-29,before open,0,-10,0,,unknown,,,,,3.125,','CSV leaves missing input blank rather than assigning zero or a reaction');
+const textOnly = E.releaseHistoryCsv?.('invalid!', [{filed:'not a date',session:'  =bad',tone:{guidance:'bad,field'}}]);
+ok(textOnly?.split('\r\n')[1]?.split(',').length===15 && !textOnly.includes('=') && !textOnly.includes('bad') && !textOnly.includes('not a date'),'CSV does not pass arbitrary metadata through into cells');
 console.log(fail ? `${fail} earnings check(s) failed` : 'Earnings event study: sessions, abnormal returns, surprises, next date and implied move checks passed');
 process.exit(fail ? 1 : 0);

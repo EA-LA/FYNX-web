@@ -121,3 +121,21 @@ test('lesson page carries the box, its assets and the generator config', () => {
   for (const k of V.FIELDS) assert.ok(html.includes(`id="vr${k.charAt(0).toUpperCase() + k.slice(1)}"`), k);
   for (const id of ['vrStatus', 'vrStop', 'vrSize', 'vrLoss', 'vrKept', 'vrRows', 'vrNote', 'vrSaveMsg', 'vrClear']) assert.ok(html.includes(`id="${id}"`), id);
 });
+
+
+test('reject malformed numeric formatting without changing supported formats', () => {
+  const malformed = ['1 00', '1%00', '1,00', '1. 5', '1$$00', '1%%', '%1', '1, 000', '1,,000', '$100%', '1e2'];
+  for (const value of malformed) {
+    assert.ok(Number.isNaN(V.parseNumber(value)), value);
+    const input = raw(V.PRESETS.lesson.v);
+    input.b = value;
+    assert.match(V.readInputs(input).error, /loss budget/);
+  }
+  const valid = [['$1,000', 1000], ['1,234.50', 1234.5], [' 20 % ', 20], ['−1.5', -1.5], ['+.5', 0.5], ['$ 100', 100], ['1,000,000', 1000000]];
+  for (const [value, expected] of valid) assert.equal(V.parseNumber(value), expected, value);
+  for (const field of V.FIELDS) {
+    const input = raw(V.PRESETS.futures.v);
+    input[field] = '1 0';
+    assert.ok(V.readInputs(input).error, field);
+  }
+});

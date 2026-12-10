@@ -194,3 +194,22 @@ test('clear reports when browser storage is blocked', () => {
   assert.match(ui.node('brSaveMsg').textContent, /screen only/);
   assert.equal(ui.node('brIdx').value, '');
 });
+
+test('malformed scalar formatting is rejected without changing valid formatted values', () => {
+  for (const value of ['1%2', '1 2', '1,00', '1. 5', '1%%', '%2', '1$2', '1,,000', '$1%', '1,000,00']) {
+    assert.ok(Number.isNaN(B.parseNumber(value)), value);
+  }
+  for (const [value, expected] of [['$1,000', 1000], ['1,234.50', 1234.5], ['−0.8%', -0.8], ['+2 %', 2], ['.5', 0.5], ['-1,000', -1000]]) {
+    assert.equal(B.parseNumber(value), expected, value);
+  }
+  const base = raw(B.PRESETS.broad.v);
+  for (const field of ['idx', 'adv', 'dec', 'unch', 'eq', 'secUp', 'secAll', 'uv', 'dv']) {
+    assert.ok(B.readInputs({ ...base, [field]: '1 2' }).error, field);
+  }
+  const valid = B.readInputs({ ...base, idx: '+1.2 %', uv: '$3,100', dv: '600' });
+  assert.equal(valid.error, undefined);
+  assert.equal(valid.idx, 1.2);
+  assert.equal(valid.uv, 3100);
+  assert.equal(valid.dv, 600);
+  assert.deepEqual(B.parseList('120, -40;60'), [120, -40, 60]);
+});

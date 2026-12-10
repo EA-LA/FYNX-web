@@ -180,3 +180,29 @@ test('modified duration accepts decimal years but not percentage-marked or split
   assert.equal(Y.readInputs(raw(ok, ' 1.9 ', '0')).durShort, 1.9);
   assert.equal(Y.readInputs(raw(ok, ' 1.9 ', '0')).durLong, 0);
 });
+
+test('parallel explanation respects the actual durations and separate yield changes', () => {
+  const { x, r } = run(['4.0', '4.5', '', '4.20', '4.68', ''], '8', '8');
+  assert.equal(r.move.key, 'parallel');
+  assert.ok(Math.abs(r.rows[0].shortPct) > Math.abs(r.rows[0].longPct));
+  const note = Y.explain(x, r).join(' ');
+  assert.match(note, /each holding's modified duration and its own yield change/);
+  assert.ok(!note.includes('Long-duration holdings still move more'));
+});
+
+test('equal opposing moves share credit for dis-inversion', () => {
+  const { x, r } = run(['4.2', '4.0', '', '4.1', '4.1', '']);
+  assert.equal(r.disinverted, true);
+  assert.match(Y.explain(x, r).join(' '), /both contributed equally/);
+  const shortLed = run(['4.2', '4.0', '', '4.0', '4.1', '']);
+  assert.match(Y.explain(shortLed.x, shortLed.r).join(' '), /two-year falling did most/);
+  const longLed = run(['4.2', '4.0', '', '4.1', '4.3', '']);
+  assert.match(Y.explain(longLed.x, longLed.r).join(' '), /ten-year rising did most/);
+});
+
+test('flat-curve explanation matches the 10 bp classification boundary', () => {
+  const { x, r } = run(['4.0', '4.1', '', '4.0', '4.09', '']);
+  assert.equal(r.shapeBefore, 'upward-sloping');
+  assert.equal(r.shapeAfter, 'flat');
+  assert.match(Y.explain(x, r).join(' '), /0 to less than 10 bp/);
+});

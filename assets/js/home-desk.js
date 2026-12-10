@@ -433,6 +433,21 @@
     stat('Stop distance', ratio(distance / entry));
     stat('Position / balance', ratio((units * entry) / r.account));
     out.append(grid, el('p','hd-note','Units of the instrument in your account currency, before fees and slippage. Position / balance compares position value with your entered balance; it is not a margin or buying-power check.'));
+    // Compare the actual rounded position's modeled loss, not the requested risk.
+    // A partial or unavailable journal cannot establish a remaining daily budget.
+    if (r.dailyLimit !== null) {
+      const modeledRisk = units * distance;
+      const exceeds = limit => finite(modeledRisk) && modeledRisk - limit > Math.max(modeledRisk, limit) * 1e-12;
+      if (exceeds(r.dailyLimit)) {
+        out.append(el('p','hd-note','Modeled stop loss exceeds your daily loss limit of ' + money(r.dailyLimit, cur) + '.'));
+      } else {
+        const today = todayJournal();
+        if (today && finite(today.pl) && !today.missing && !today.otherCurrency) {
+          const remaining = Math.max(0, r.dailyLimit - Math.max(0, -today.pl));
+          if (exceeds(remaining)) out.append(el('p','hd-note','Modeled stop loss exceeds your remaining daily loss budget of ' + money(remaining, cur) + ' based on recorded closed P/L. Open positions, fees and slippage are not included.'));
+        }
+      }
+    }
   }
 
   /* ---------- market pulse: cross-asset risk tone ---------- */

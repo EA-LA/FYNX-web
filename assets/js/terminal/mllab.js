@@ -544,6 +544,46 @@
     kpis(w, [['MARKET FACTOR', pct(r.P.share[0], 0), 'of all variance (PC1)'], ['REAL FACTORS', String(r.P.signal), 'above the noise edge', AMBER], ['PC1 LAST 120 DAYS', pct(last, 0), last > r.P.share[0] * 1.2 ? 'stocks moving as one' : 'normal', last > r.P.share[0] * 1.2 ? RED : GREY]]);
     const cb = el('div', 'fx-ql-chart'); w.append(cb); requestAnimationFrame(() => lineChart(cb, {series: [{v: r.roll.map(x => x[1]), color: AMBER, width: 1.6}], xs: r.roll.map(x => x[0]), yfmt: v => pct(v, 0), aria: 'Rolling share of the market factor'}));
   }
+  function pcaSectorShares(sectors, vector) {
+    if (!sectors?.length || vector?.length !== sectors.length) return [];
+    const groups = new Map(); let total = 0;
+    for (let i = 0; i < sectors.length; i++) {
+      const loading = vector[i];
+      if (!finite(loading)) return [];
+      const sector = sectors[i] || 'Other', squared = loading * loading;
+      const entry = groups.get(sector) || {sector, stocks: 0, squared: 0};
+      entry.stocks++; entry.squared += squared; total += squared; groups.set(sector, entry);
+    }
+    if (!(total > 0) || !finite(total)) return [];
+    return [...groups.values()].map(({sector, stocks, squared}) =>
+      ({sector, stocks, sampleShare: stocks / sectors.length, loadingShare: squared / total}))
+      .sort((a, b) => b.loadingShare - a.loadingShare || a.sector.localeCompare(b.sector));
+  }
+  function pcaSectorConcentration(r) {
+    const group = el('section'); group.setAttribute('aria-label', 'Component loading concentration');
+    const panel = el('div'), status = note('');
+    status.setAttribute('role', 'status');
+    const sectors = r.A.symbols.map(symbol => SECTOR_OF[symbol]?.name || 'Other');
+    function draw(i) {
+      panel.replaceChildren();
+      const rows = pcaSectorShares(sectors, r.P.vectors[i]);
+      if (!rows.length) { status.textContent = 'Complete loadings are unavailable for this component.'; return; }
+      status.textContent = `PC${i + 1} · ${r.A.symbols.length} included stocks · ${r.P.values[i] > r.P.edge ? 'above' : 'not above'} the model’s noise threshold.`;
+      const wrap = table(['Sector', 'Stocks', 'Share of sample', 'Loading share', 'Difference (pp)'], rows.map(x => {
+        const delta = +(100 * (x.loadingShare - x.sampleShare)).toFixed(1);
+        return [x.sector, String(x.stocks), pct(x.sampleShare, 1), pct(x.loadingShare, 1), (delta > 0 ? '+' : '') + delta.toFixed(1)];
+      }));
+      wrap.firstChild.setAttribute('aria-label', 'Sector loading shares for PC' + (i + 1));
+      for (const th of wrap.firstChild.rows[0].cells) th.scope = 'col';
+      wrap.tabIndex = 0; wrap.setAttribute('role', 'region'); wrap.setAttribute('aria-label', 'Component loading table');
+      panel.append(wrap);
+    }
+    const label = sel('Principal component', 0, [[0, 'PC1'], [1, 'PC2'], [2, 'PC3'], [3, 'PC4']], val => draw(Number(val)));
+    label.querySelector('select').style.minHeight = '44px';
+    group.append(label, status, panel, note('Loading share adds the squared loadings within each sector. Squaring keeps positive and negative loadings from cancelling. The difference compares it with the sector’s share of the included stocks. This is a description of the fitted component, not portfolio risk, total market variance or a forecast.'));
+    draw(0);
+    return card('WHICH SECTORS DRIVE THIS COMPONENT?', group);
+  }
   async function renderPca(host) {
     const {ic, out, rerun} = shell(host, 'PCA', 'Hidden factors (principal components)', 'What really drives 50 large US stocks: eigenvalues of their correlation matrix against pure noise');
     ic.append(chips([['1y', '1 year'], ['2y', '2 years'], ['5y', '5 years']], CV.range, v => { CV.range = v; saveC(); rerun(); }));
@@ -557,6 +597,7 @@
     const two = el('div', 'fx-ml-grid'), sc = chartBox(260), rc = chartBox(260); out.append(two);
     two.append(card('EIGENVALUES (SCREE) VS THE NOISE EDGE', sc, note('Bars above the amber line carry real common structure; below it, the eigenvalues look like those of random data.')), card('MARKET FACTOR SHARE, ROLLING 120 DAYS', rc));
     const hc = chartBox(200); out.append(card('AVERAGE LOADING BY SECTOR · PC1–PC4', hc, note('Orange = positive loading, blue = negative. A component that is orange in one sector and blue in another is a long/short sector factor.')));
+    out.append(pcaSectorConcentration(r));
     const lt = el('div', 'fx-ml-grid'); out.append(lt);
     for (const k of [1, 2]) { const t = r.top(k); lt.append(card(`PC${k + 1} · MOST POSITIVE AND NEGATIVE STOCKS`, table(['Stock', 'Sector', 'Loading'], [...t.pos, ...t.neg].map(([s, v]) => [s, SECTOR_OF[s]?.name || '—', num(v, 3)]), (i, j) => j === 2 ? (i < 5 ? AMBER : BLUE) : null))); }
     const fc = chartBox(260); out.append(card('FACTOR RETURNS · GROWTH OF EACH COMPONENT PORTFOLIO', fc, note('Each line is a portfolio weighted by a component’s loadings (scaled). PC1 tracks the equal-weight market.')));
@@ -666,20 +707,30 @@
       note('Only pairs that passed the initial 5% screen are available here. The spread is scaled by its formation-period standard deviation and clipped to ±6 for display. A later p-value of 5% or higher does not confirm the earlier result. The existing simulation uses ±2 for entries and exits at zero, beyond ±4 or after its holding limit.'));
     return {node, setPairs};
   }
+  function pairValidationIndices(r, formation, later) {
+    return r.sig.map((pair, i) => {
+      const formationMatch = formation === 'all' || (formation === 'bh-pass' ? pair.bh === true : pair.bh === false);
+      return formationMatch && (later === 'all' || pairValidationStatus(pair.pTest) === later) ? i : -1;
+    }).filter(i => i >= 0);
+  }
   function pairValidationCard(r, spread) {
     const title = 'Significant pairs: formation vs later history', controls = el('div', 'fx-ql-row'), status = note(''), out = el('div');
     status.setAttribute('role', 'status'); out.style.minWidth = '0';
+    let formation = 'all', later = 'all';
+    const formationFilter = sel('Formation correction', 'all', [
+      ['all', 'All formation survivors'], ['bh-pass', 'Passed 10% FDR (BH)'], ['bh-miss', 'Did not pass 10% FDR (BH)']
+    ], mode => { formation = mode; update(); });
     const filter = sel('Later test result', 'all', [
       ['all', 'All formation survivors'], ['confirmed', 'Passed later test (p < 5%)'],
       ['not-confirmed', 'Did not pass later test'], ['unavailable', 'Later result unavailable']
-    ], update);
-    filter.querySelector('select').style.cssText = 'min-height:44px;max-width:100%';
-    controls.append(filter);
-    function update(mode) {
-      const indices = r.sig.map((pair, i) => mode === 'all' || pairValidationStatus(pair.pTest) === mode ? i : -1).filter(i => i >= 0);
+    ], mode => { later = mode; update(); });
+    for (const control of [formationFilter, filter]) control.querySelector('select').style.cssText = 'min-height:44px;max-width:100%';
+    controls.append(formationFilter, filter);
+    function update() {
+      const indices = pairValidationIndices(r, formation, later);
       status.textContent = `Showing ${indices.length} of ${r.sig.length} formation survivors.`;
       spread.setPairs(indices);
-      if (!indices.length) { out.replaceChildren(note('No pairs match this later-test result.')); return; }
+      if (!indices.length) { out.replaceChildren(note('No pairs match these filters.')); return; }
       const display = table(['Pair', 'p (formation)', 'Half-life', 'p (later)', 'Trades', 'Return'],
         indices.map(i => { const x = r.sig[i]; return [`${x.a}/${x.b}`, pv(x.p), finite(x.half) ? x.half.toFixed(0) + 'd' : '∞',
           pairLaterP(x.pTest), String(x.trades), spct(x.ret)]; }),
@@ -690,8 +741,8 @@
       for (const th of display.firstChild.rows[0].cells) th.scope = 'col';
       out.replaceChildren(display);
     }
-    update('all');
-    return card(title, controls, status, out, note('Filters the results already calculated and the spread picker. Passing the historical later test does not predict future behavior.'));
+    update();
+    return card(title, controls, status, out, note('Both filters narrow the table and spread picker without rerunning the test. Benjamini–Hochberg (BH) controls the false-discovery rate (FDR) across the formation tests. This table starts with pairs that passed the initial 5% screen. The later test uses a separate, unadjusted 5% cutoff and does not predict future behavior.'));
   }
   async function renderPairs(host) {
     const {ic, out, rerun} = shell(host, 'PAIRS', 'Pairs trading and the multiple-testing trap', 'Engle–Granger on every pair, how many “cointegrated” pairs chance alone produces, and whether the survivors still work later');
@@ -894,5 +945,5 @@
       grid: {cols: '1fr 1fr 1fr', areas: ['s1 s2 s3', 's4 s5 s6']}};
     const si = T.DESK_ORDER.indexOf('strategy'), qi = T.DESK_ORDER.indexOf('quant'), at = si >= 0 ? si + 1 : qi >= 0 ? qi + 1 : 1; T.DESK_ORDER.splice(at, 0, 'ailab');
   }
-  T.MLLab = {pairSpreadSeries, pairValidationStatus, pairLaterP, regimeForwardStats, regimeHoldout, regimeTransitions, probabilityCalibration, probabilityError, directionCallCounts, dirFeatures, mlpredRun, gbmHeldoutBias, volatilityForecastSides, volmlRun, regimeRun, pcaRun, pairsRun, anomalyRun, anomalyOutcomeStats, rlRun};
+  T.MLLab = {pairSpreadSeries, pairValidationStatus, pairLaterP, pairValidationIndices, regimeForwardStats, regimeHoldout, regimeTransitions, probabilityCalibration, probabilityError, directionCallCounts, dirFeatures, mlpredRun, gbmHeldoutBias, volatilityForecastSides, volmlRun, regimeRun, pcaRun, pcaSectorShares, pairsRun, anomalyRun, anomalyOutcomeStats, rlRun};
 });
