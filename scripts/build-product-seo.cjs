@@ -15,7 +15,7 @@ function schemas(p,existing){
  if(!types.has('Organization'))graph.push({'@type':'Organization','@id':SITE+'/#organization',name:'FYNX Finance World',url:SITE+'/',logo:SITE+'/apple-touch-icon.png'});
  if(!types.has('WebSite'))graph.push({'@type':'WebSite','@id':SITE+'/#website',name:'FYNX Finance World',url:SITE+'/',publisher:{'@id':SITE+'/#organization'}});
  if(![...types].some(t=>['WebPage','CollectionPage','AboutPage','ContactPage'].includes(t)))graph.push({'@type':'WebPage','@id':url+'#webpage',url,name:p.title,description:p.description,isPartOf:{'@id':SITE+'/#website'}});
- if(!types.has('BreadcrumbList'))graph.push({'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'FYNX Finance World',item:SITE+'/'},{'@type':'ListItem',position:2,name:p.name,item:url}]});
+ if(url!==SITE+'/'&&!types.has('BreadcrumbList'))graph.push({'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'FYNX Finance World',item:SITE+'/'},{'@type':'ListItem',position:2,name:p.name,item:url}]});
  if(!types.has('WebApplication')&&!types.has('SoftwareApplication')&&['Tools','APIs'].includes(p.category))graph.push({'@type':'SoftwareApplication','@id':url+'#tool',name:p.name,url,description:p.description,applicationCategory:'FinanceApplication',operatingSystem:'Web browser',isAccessibleForFree:['free','free-account'].includes(p.availability)});
  return graph.length?`<!-- product-schema:start --><script type="application/ld+json">${json({'@context':'https://schema.org','@graph':graph})}</script><!-- product-schema:end -->`:'';
 }

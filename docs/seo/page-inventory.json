@@ -2507,8 +2507,7 @@
         "WebSite",
         "Organization",
         "Person",
-        "WebPage",
-        "BreadcrumbList"
+        "WebPage"
       ],
       "productId": "index"
     },
