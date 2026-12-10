@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 (run 146) — [site-qa] News pages no longer scroll sideways on iPhone SE; links renamed by the new short web addresses get their phone fixes back
+
+- Fixed on iPhone: every News section page (Markets, World, Economics, Energy, Finance, Industries, Politics, Technology, Your News and the story page) was wider than the iPhone SE screen, so the page slid sideways and the "Plans" link was cut off. A duplicate "Account" link in the header, already covered by Sign in and the account menu, is hidden again: https://www.fynxfinanceworld.com/news/markets and https://www.fynxfinanceworld.com/news/world.
+- Fixed: the move to short web addresses on 6 December (for example /profile instead of /profile.html) quietly switched off several earlier phone fixes that looked for the old addresses: that header link, the phone "Plans" link and the larger tap areas for Partners, Risk disclosure and Affiliate disclosure links, e.g. https://www.fynxfinanceworld.com/partners. They now work with both forms, and a new automatic check stops this from happening again.
+- Checked on iPhone SE, 14, 15 Pro Max and desktop (Chromium; WebKit unavailable): 212 public pages with no sideways scrolling or script errors after the fix. Earlier iPhone items re-checked and unchanged (Correlation page clocks, Position Size heading, calculator header).
+
 ## 2026-12-05 (run 145) — [site-qa] London and New York Session Playbook lesson shows both sessions on two dates in your own time zone
 
 - New: the "London and New York Session Playbook" forex lesson has a "London and New York on two dates, in your own time" box: https://www.fynxfinanceworld.com/learn/lessons/forex/london-and-new-york-session-playbook.html#soBox. Pick two dates and the session hours you want to study (each in its own city's time) and, optionally, a New York release time such as 08:30. It shows both sessions, their overlap and the release time in London, New York, UTC and your own time zone (your device's, or one picked from a list), and lists the weeks of the year when London and New York are 4 hours apart instead of 5 (in 2026: 8–28 March and 25–31 October), which is the lesson's point about fixed UTC schedules. Clock-change dates come from your browser's time zone data; session hours are your own convention, not an official schedule. Entries are saved in your browser only.

@@ -29,7 +29,7 @@
     "test:macro": "node --test tests/macro/*.test.cjs",
     "build:social": "node scripts/build-social-images.cjs",
     "test:social": "node --test scripts/test-social-images.cjs",
-    "test:seo": "node --test scripts/test-clean-urls.cjs scripts/test-routing.cjs scripts/test-site-metadata.cjs scripts/test-social-images.cjs && node scripts/test-public-links.cjs",
+    "test:seo": "node --test scripts/test-clean-urls.cjs scripts/test-css-clean-url-selectors.cjs scripts/test-routing.cjs scripts/test-site-metadata.cjs scripts/test-social-images.cjs && node scripts/test-public-links.cjs",
     "test:site-browser": "node scripts/test-site-browser.cjs",
     "preview:site": "node scripts/serve-static-preview.cjs",
     "build:site": "node scripts/build-site-presentation.cjs",

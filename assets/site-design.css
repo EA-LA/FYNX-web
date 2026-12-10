@@ -262,8 +262,8 @@ html body[data-fynx-layout] [hidden]{display:none!important}
   html body :is(.field,.form-grid,.settings-grid,form) :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea){min-height:44px;font-size:16px;box-sizing:border-box}
   html body :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea){font-size:16px}
   html body :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select){min-height:44px;box-sizing:border-box}
-  html body :is(.partners-nav a,.partner-nav a,nav.jump a,.page-top a,.back-link,a[href="index.html"],a[href="/"],a[href="partners.html"],a[href="risk-disclosure.html"],a[href="affiliate-disclosure.html"]):not(p a){display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
-  html body main p a[href="partners.html"],html body main p a[href="risk-disclosure.html"],html body main p a[href="affiliate-disclosure.html"]{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
+  html body :is(.partners-nav a,.partner-nav a,nav.jump a,.page-top a,.back-link,a[href="index.html"],a[href="/"],a[href="partners.html"],a[href="partners"],a[href="risk-disclosure.html"],a[href="risk-disclosure"],a[href="affiliate-disclosure.html"],a[href="affiliate-disclosure"]):not(p a){display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
+  html body main p a:is([href="partners.html"],[href="partners"],[href="risk-disclosure.html"],[href="risk-disclosure"],[href="affiliate-disclosure.html"],[href="affiliate-disclosure"]){display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
 }
 @media (max-width:600px) and (pointer:coarse){
   html body :is(.params,.row,.data-controls) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select){min-height:44px!important;font-size:16px!important;box-sizing:border-box}
@@ -317,7 +317,7 @@ html body[data-fynx-layout] [hidden]{display:none!important}
 /* [site-qa] run 32: 44px source-note links in research-tool footers and the economic calendar link on touch phones. */
 @media (hover:none) and (pointer:coarse) and (max-width:820px){
   html body .desk-sources.tool-explainer a[target=_blank]{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
-  html body .tool-note a[href$="economic-calendar.html"],html body p>a[href="economic-calendar.html"]{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
+  html body .tool-note a:is([href$="economic-calendar.html"],[href$="economic-calendar"]),html body p>a:is([href="economic-calendar.html"],[href="economic-calendar"]){display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
 }
 
 /* [site-qa] run 33: Learn hub Quiz/Glossary links and short header links at least 44px wide on touch phones. */
