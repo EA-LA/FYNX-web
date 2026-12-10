@@ -21,6 +21,8 @@ on:
       - 'scripts/test-terminal-pro-tools-e2e.cjs'
       - 'scripts/test-terminal-dashboard-e2e.cjs'
       - 'scripts/test-terminal-markets-plus-e2e.cjs'
+      - 'scripts/test-terminal-keyboard-focus-release.cjs'
+      - 'scripts/release-asset-overrides/terminal-keyboard-focus.json'
       - 'scripts/refresh-sentiment.cjs'
       - 'backend/filings-core.cjs'
       - 'scripts/refresh-equities.cjs'
@@ -46,6 +48,7 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - run: npm ci --ignore-scripts
+      - run: node --test scripts/test-terminal-keyboard-focus-release.cjs
       - name: Install browser test harness
         run: |
           npm install --no-save --ignore-scripts playwright@1.56.1
