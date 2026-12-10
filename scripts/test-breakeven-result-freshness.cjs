@@ -26,7 +26,7 @@ function fixture() {
     });
     return node;
   };
-  for (const id of [...Object.keys(defaults), 'be', 'cost', 'pips', 'beCostDetail', 'beCostNote', 'beSpreadCost', 'beCommissionCost', 'statusBox', 'calculationStatus', 'beMoves', 'beMovesBody', 'customExit', 'customExitResult', 'targetProfit', 'targetProfitResult']) {
+  for (const id of [...Object.keys(defaults), 'be', 'cost', 'pips', 'beCostDetail', 'beCostNote', 'beSpreadCost', 'beCommissionCost', 'statusBox', 'calculationStatus', 'beMoves', 'beMovesBody', 'customExit', 'customExitResult', 'targetProfit', 'targetProfitResult', 'alternateCommission', 'alternateCommissionResult']) {
     const handlers = { input: [], change: [] };
     if (id === 'beMoves' || id === 'beMovesBody') { elements[id] = makeNode('div'); continue; }
     const el = {
@@ -314,4 +314,44 @@ test('decimal thresholds distinguish exact zero, a tied spread and a tiny nonzer
   assert.match(f.elements.customExitResult.textContent,/less than 0\.0001 pips above that limit/);
   f.context.resetCalc();
   assert.doesNotMatch(f.elements.customExitResult.textContent,/Maximum spread/);
+});
+
+test('alternate commission compares one modeled fee without changing the original calculation', () => {
+  const f = fixture();
+  f.context.calc();
+  f.edit('alternateCommission', '4');
+  assert.match(f.elements.alternateCommissionResult.textContent, /Alternate cost: \$14\.00 · 1\.40 pips to break even at 1\.10014\. \$3\.00 less/);
+  assert.equal(f.elements.commission.value, '7');
+  assert.equal(f.result(), '1.10017');
+  f.edit('alternateCommission', '7');
+  assert.match(f.elements.alternateCommissionResult.textContent, /Same modeled cost/);
+  f.edit('alternateCommission', '7.01');
+  assert.match(f.elements.alternateCommissionResult.textContent, /\$0\.01 more/);
+  f.edit('alternateCommission', '7.001');
+  assert.match(f.elements.alternateCommissionResult.textContent, /Less than \$0\.01 more/);
+});
+
+test('alternate commission follows the short side, shows zero fees and rejects invalid exits', () => {
+  const f = fixture();
+  for (const [id,value] of Object.entries({type:'sell',entry:'150',pipSize:'0.01',lot:'2',pipValue:'6.5',commission:'2.6'})) f.edit(id,value);
+  f.context.calc();
+  f.edit('alternateCommission', '0');
+  assert.match(f.elements.alternateCommissionResult.textContent, /Alternate cost: \$13\.00 · 1\.00 pips to break even at 149\.990/);
+  f.edit('alternateCommission', '200000');
+  assert.match(f.elements.alternateCommissionResult.textContent, /does not produce a valid positive/);
+  f.edit('alternateCommission', '-1');
+  assert.match(f.elements.alternateCommissionResult.textContent, /Enter a nonnegative/);
+});
+
+test('alternate commission never uses stale trade data and resets with the form', () => {
+  const f = fixture();
+  f.context.calc(); f.edit('alternateCommission', '4');
+  f.edit('spread', '2');
+  assert.equal(f.elements.beMoves.hidden, true);
+  assert.doesNotMatch(f.elements.alternateCommissionResult.textContent, /Alternate cost/);
+  f.context.calc();
+  assert.match(f.elements.alternateCommissionResult.textContent, /Alternate cost: \$24\.00/);
+  f.context.resetCalc();
+  assert.equal(f.elements.alternateCommission.value, '');
+  assert.doesNotMatch(f.elements.alternateCommissionResult.textContent, /Alternate cost/);
 });
