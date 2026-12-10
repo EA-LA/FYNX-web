@@ -461,6 +461,24 @@ for (const width of [1365, 390]) {
         assert.deepEqual(await summary.locator('tbody tr').evaluateAll(rows => rows.map(r=>[...r.cells].map(c=>c.textContent))),data);
       }
       await filter.selectOption('all');
+      const spreadFilter = page.getByRole('combobox', {name:'Filter by long–short spread',exact:true});
+      const columns = csv.trimEnd().split('\r\n').slice(1).reverse().map(row => {
+        const parts = row.split(',');
+        return {date:parts.at(-5),ic:Number(parts.at(-2)),spread:Number(parts.at(-1))};
+      });
+      for (const [ic, spread] of [['all','negative'],['positive','negative'],['negative','positive'],['all','zero']]) {
+        await filter.selectOption(ic);
+        await spreadFilter.selectOption(spread,{timeout:3500});
+        const meets = (n,s) => s==='all' || (s==='negative' ? n<0 : s==='positive' ? n>0 : n===0);
+        const selected = columns.filter(r=>meets(r.ic,ic) && meets(r.spread,spread)).map(r=>r.date);
+        if (ic==='all' && spread==='negative') assert.ok(selected.length>0 && selected.length<total);
+        assert.deepEqual(await windows.locator('th').allTextContents(),selected);
+        assert.match(await matchStatus.innerText(),new RegExp('Showing ' + selected.length + ' of ' + total));
+        if (!selected.length) assert.match(await matchStatus.innerText(),/No windows match/);
+        assert.equal(await spreadFilter.evaluate(n=>n.getBoundingClientRect().right<=innerWidth+1),true);
+      }
+      await filter.selectOption('all');
+      await spreadFilter.selectOption('all');
       assert.equal(await windows.count(),total);
       assert.deepEqual(await gotCounts(),wantCounts);
       assert.equal(await download(),csv);
@@ -478,6 +496,7 @@ for (const width of [1365, 390]) {
       assert.equal(await page.getByText('Compare validation by year',{exact:true}).count(),0);
       assert.equal(await page.getByText('Compare rank IC and spread direction',{exact:true}).count(),0);
       assert.equal(await page.getByRole('combobox',{name:'Filter by rank IC',exact:true}).count(),0);
+      assert.equal(await page.getByRole('combobox',{name:'Filter by long–short spread',exact:true}).count(),0);
       assert.deepEqual(prices,[]);
     } finally { await ctx.close(); }
   });
