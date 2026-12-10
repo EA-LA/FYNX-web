@@ -509,6 +509,16 @@
               <label for="price">Current Price (optional)</label>
               <input id="price" type="number" step="any" inputmode="decimal" placeholder="e.g. 1.1030 — shows where price sits among the levels">
             </div>
+            <div class="field-group">
+              <label for="pivotAgreement">Agreement zone width</label>
+              <select id="pivotAgreement" aria-describedby="pivotAgreementHint" aria-controls="pivotExtras">
+                <option value="1">1% of candle range</option>
+                <option value="2">2% of candle range</option>
+                <option value="5" selected>5% of candle range (default)</option>
+                <option value="10">10% of candle range</option>
+              </select>
+              <div class="muted" id="pivotAgreementHint">Sets how close the methods’ levels must be to count as one area. Does not change the levels or downloads.</div>
+            </div>
             <div class="actions">
               <button type="button" id="calculateBtn"><i class="fas fa-calculator"></i> Calculate</button>
               <button type="button" id="clearBtn"><i class="fas fa-broom"></i> Clear</button>
@@ -758,6 +768,7 @@
     (function () {
       const priceInput = document.getElementById("price");
       const box = document.getElementById("pivotExtras");
+      const widthInput = document.getElementById("pivotAgreement");
       if (!priceInput || !box) return;
       let last = null;
       const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -873,11 +884,10 @@
       // [site-qa] run 108: "Where the methods agree": price areas where at least 3 of the 4 methods put a level
       // within 5% of the candle's range of each other. Levels sorted by price and grouped greedily (a group spans at
       // most that tolerance). A group made of one price only (e.g. the shared PP formula) does not count.
-      const AGREE_SHARE = 0.05;
-      function agreeZones(h, l, c) {
+      function agreeZones(h, l, c, widthPercent) {
         const r = h - l;
         if (!(r > 0)) return { tol: 0, zones: [] };
-        const tol = r * AGREE_SHARE;
+        const tol = r * (widthPercent / 100);
         const pts = [];
         allMethods(h, l, c).forEach(m => {
           pts.push({ m: m.name, label: "PP", value: m.pp });
@@ -901,7 +911,9 @@
       }
       function agreeHtml() {
         const h = parseFloat(highInput.value), l = parseFloat(lowInput.value), c = parseFloat(closeInput.value);
-        const { tol, zones } = agreeZones(h, l, c);
+        const selected = Number(widthInput?.value);
+        const widthPercent = [1, 2, 5, 10].includes(selected) ? selected : 5;
+        const { tol, zones } = agreeZones(h, l, c, widthPercent);
         if (!tol) return "";
         const raw = String(priceInput.value).trim();
         const p = raw === "" ? NaN : Number(raw);
@@ -921,7 +933,7 @@
         const list = items.length
           ? `<ul class="px-zones">${items.join("")}</ul>`
           : `<div class="px-line">No price area where 3 or more methods agree for this candle.</div>`;
-        return `<div class="px-card" id="pxAgree"><h3>Where the methods agree</h3>${list}<div class="px-note">An area is listed when at least 3 of the 4 methods have a level within ${formatValue(tol)} of each other (5% of the candle's range). Classic, Fibonacci and Camarilla share the same PP, and Classic R2/S2 equal Fibonacci R3/S3, so part of any agreement comes from the formulas themselves. These are reference levels from the previous period, not a forecast.</div></div>`;
+        return `<div class="px-card" id="pxAgree"><h3>Where the methods agree</h3>${list}<div class="px-note">An area is listed when at least 3 of the 4 methods have a level within ${formatValue(tol)} of each other (${widthPercent}% of the candle's range). Classic, Fibonacci and Camarilla share the same PP, and Classic R2/S2 equal Fibonacci R3/S3, so part of any agreement comes from the formulas themselves. These are reference levels from the previous period, not a forecast.</div></div>`;
       }
       function updateComparisonScroll() {
         const wrap = box.querySelector(".px-wrap");
@@ -969,7 +981,14 @@
       };
       priceInput.addEventListener("input", draw);
       priceInput.addEventListener("keydown", e => { if (e.key === "Enter") calculatePivots(); });
-      clearBtn.addEventListener("click", () => { priceInput.value = ""; });
+      widthInput?.addEventListener("change", () => {
+        const card = last && box.querySelector("#pxAgree");
+        if (card) card.outerHTML = agreeHtml();
+      });
+      clearBtn.addEventListener("click", () => {
+        priceInput.value = "";
+        if (widthInput) widthInput.value = "5";
+      });
     })();
   </script>
 <footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>

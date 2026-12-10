@@ -320,3 +320,35 @@ test('roundoff at an exact pivot is not mistaken for a distinct level', () => {
   try { assert.match(text(dom,'pxPosition'), /is at PP/); assert.equal(marks(dom).PP,'● Price here'); }
   finally { dom.window.close(); }
 });
+
+test('changing the agreement width only updates grouping and Clear restores 5%', () => {
+  const dom = run({ high: '110', low: '100', close: '108', method: 'classic', price: '109' });
+  try {
+    const doc = dom.window.document;
+    const sel = doc.getElementById('pivotAgreement');
+    assert.ok(sel);
+    assert.equal(sel.value, '5');
+    const compare = doc.querySelector('#pxCompare');
+    const csv = compare.querySelector('a[download]').href;
+    const before = zones(dom);
+    const change = n => { sel.value = n; sel.dispatchEvent(new dom.window.Event('change')); };
+    sel.focus();
+    change('1');
+    assert.match(text(dom, 'pxAgree'), /within 0\.10 of each other \(1%/);
+    assert.notDeepEqual(zones(dom), before);
+    assert.equal(doc.querySelector('#pxCompare'), compare);
+    assert.equal(compare.querySelector('a[download]').href, csv);
+    assert.equal(doc.activeElement, sel);
+    change('10');
+    assert.match(text(dom, 'pxAgree'), /within 1\.00 of each other \(10%/);
+    change('5');
+    assert.deepEqual(zones(dom), before);
+    doc.getElementById('high').dispatchEvent(new dom.window.Event('input'));
+    change('2');
+    assert.equal(text(dom, 'pxAgree'), null, 'changing zone width must not revive stale candle results');
+    doc.getElementById('calculateBtn').click();
+    assert.match(text(dom, 'pxAgree'), /within 0\.20 of each other \(2%/);
+    doc.getElementById('clearBtn').click();
+    assert.equal(sel.value, '5');
+  } finally { dom.window.close(); }
+});
