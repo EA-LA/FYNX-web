@@ -130,6 +130,7 @@
     .be-custom-exit{margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--panel-border);min-width:0}
     .be-custom-exit label{display:block;font-weight:600}
     .be-custom-exit input{min-width:0;min-height:44px;font:inherit}
+    #alternateCommissionResult{margin-top:.5rem;line-height:1.5;overflow-wrap:anywhere;color:var(--text)}
     #customExitResult{margin-top:.5rem;line-height:1.5;overflow-wrap:anywhere;color:var(--text)}
     @media(max-width:420px){
       main,.hero{padding-inline:clamp(12px,4vw,20px)}
@@ -290,6 +291,12 @@
             <p class="be-note" id="customExitHelp">Optional hypothetical exit using the calculated trade. The spread limit uses the same commission and fixed pip value. Not a live quote or part of the shared scenario link.</p>
             <p id="customExitResult" role="status" aria-live="polite" aria-atomic="true">Enter an exit price to estimate your net result.</p>
           </div>
+          <div class="be-custom-exit">
+            <label for="alternateCommission">Compare a different round-trip commission ($)</label>
+            <input id="alternateCommission" type="number" inputmode="decimal" min="0" step="any" autocomplete="off" placeholder="e.g. 4" aria-describedby="alternateCommissionHelp">
+            <p class="be-note" id="alternateCommissionHelp">A hypothetical fee using the same trade and spread. This preview does not change your inputs or shared scenario link.</p>
+            <p id="alternateCommissionResult" role="status" aria-live="polite" aria-atomic="true">Enter another commission to compare costs and break-even.</p>
+          </div>
         </div>
         <div id="beSpreads" class="be-moves" hidden>
           <h4>Same trade, other spreads</h4>
@@ -316,6 +323,7 @@
 <script>
 function clearResults(message = "Inputs changed. Calculate again."){
   customExitPlan = null;
+  renderAlternateCommission();
   document.getElementById("beCostDetail").hidden = true;
   document.getElementById("beCostNote").hidden = true;
   for(const id of ["beSpreadCost", "beCommissionCost"]){
@@ -426,7 +434,39 @@ function renderTargetProfit(){
 
 document.getElementById("targetProfit").addEventListener("input", renderTargetProfit);
 
-function renderMoves(type, entry, pipSize, pipValue, totalCost, pipsNeeded, digits, spreadInputs){
+function renderAlternateCommission(){
+  const field = document.getElementById("alternateCommission");
+  const output = document.getElementById("alternateCommissionResult");
+  if(!customExitPlan || (!field.value && !field.validity.badInput)){
+    output.textContent = "Enter another commission to compare costs and break-even.";
+    return;
+  }
+  const alternate = Number(field.value);
+  if(field.validity.badInput || !Number.isFinite(alternate) || alternate < 0){
+    output.textContent = "Enter a nonnegative round-trip commission.";
+    return;
+  }
+  const {type, entry, pipSize, pipValue, spreadCost, commission, spreadInputs, digits} = customExitPlan;
+  const cost = spreadCost + alternate;
+  const pips = cost / pipValue;
+  const price = entry + (type === "buy" ? 1 : -1) * pips * pipSize;
+  if(![cost, pips, price].every(Number.isFinite) || price <= 0){
+    output.textContent = "This commission does not produce a valid positive break-even price.";
+    return;
+  }
+  const dollars = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"});
+  const difference = SpreadDecimal
+    ? new SpreadDecimal(field.value).minus(spreadInputs.commission).toNumber() : alternate - commission;
+  const absoluteDifference = Math.abs(difference);
+  const change = difference === 0 ? "Same modeled cost." :
+    (absoluteDifference < .01 ? "Less than $0.01" : dollars.format(absoluteDifference)) +
+    (difference < 0 ? " less" : " more") + " than your current modeled cost.";
+  output.textContent = "Alternate cost: " + dollars.format(cost) + " · " + pips.toFixed(2) +
+    " pips to break even at " + price.toFixed(digits) + ". " + change;
+}
+document.getElementById("alternateCommission").addEventListener("input", renderAlternateCommission);
+
+function renderMoves(type, entry, pipSize, pipValue, totalCost, pipsNeeded, digits, spreadInputs, spreadCost, commission){
   const body = document.getElementById("beMovesBody");
   body.textContent = "";
   const dir = type === "buy" ? 1 : -1;
@@ -451,7 +491,8 @@ function renderMoves(type, entry, pipSize, pipValue, totalCost, pipsNeeded, digi
     body.appendChild(tr);
   }
   document.getElementById("beMoves").hidden = false;
-  customExitPlan = {type, entry, pipSize, pipValue, totalCost, spreadInputs};
+  customExitPlan = {type, entry, pipSize, pipValue, totalCost, spreadInputs, spreadCost, commission, digits};
+  renderAlternateCommission();
   renderCustomExit();
   renderTargetProfit();
 }
@@ -521,7 +562,7 @@ function calc(){
     status.innerHTML = "Status: <span class='bad'>Expensive Trade</span>";
   }
   const spreadInputs = Object.fromEntries(["entry", "lot", "pipValue", "commission", "spread"].map(id => [id, document.getElementById(id).value]));
-  renderMoves(type, entry, pipSize, pipValue, totalCost, pipsNeeded, digits, spreadInputs);
+  renderMoves(type, entry, pipSize, pipValue, totalCost, pipsNeeded, digits, spreadInputs, spreadCost, commission);
   document.getElementById("calculationStatus").textContent = "Calculated using the current inputs.";
 }
 
@@ -536,6 +577,7 @@ function resetCalc(){
 
   document.getElementById("customExit").value = "";
   document.getElementById("targetProfit").value = "";
+  document.getElementById("alternateCommission").value = "";
   clearResults("Inputs reset. Calculate to update results.");
 }
 
