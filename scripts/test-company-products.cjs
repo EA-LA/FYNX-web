@@ -202,8 +202,13 @@ test('directory search combines words across fields and keeps the featured dupli
     assert(wallet.includes('https://ea-la.github.io/FYNX-Wallet/'));
     assert.deepEqual(search('WAITLIST   wallet'), wallet);
     assert.equal(featured.hidden, true);
-    assert(search('forex flagship').includes('/terminal'));
+    // Match the current title, status and description across three fields.
+    // Desk labels in the featured preview must not become extra search terms.
+    assert.deepEqual(search('terminal flagship headlines'), ['/terminal']);
     assert.equal(featured.hidden, false);
+    assert.equal(dialog.querySelector('[data-company-products-count]').textContent, '1 of ' + products.length + ' products & resources');
+    assert(!search('forex flagship').includes('/terminal'));
+    assert.equal(featured.hidden, true, 'Preview-only desk labels cannot create a false result');
     assert(!search('open terminal').includes('/terminal'));
     assert.equal(featured.hidden, true, 'Preview-only call to action cannot create a false result');
     assert.equal(search('zzq-unmatched').length, 0);

@@ -83,6 +83,7 @@ CI checks missing/duplicate metadata, accidental public `noindex`, canonicals, s
 | Image layout review | 1,105 text lines across all 131 cards measured without horizontal clipping; representative PNGs visually inspected |
 | Existing-page preservation audit | No removed controls, forms, handlers or element IDs across 126 existing configured product pages |
 | News integration and heading tests | 34 passed on both Node 22.24.0 and Node 24.13.0 |
+| Catalog search and featured-card consistency | Nine passed on both Node 22 and 24; assertions cover current searchable copy and exclude preview-only labels |
 | Calculator/API proof | Passed: 16 parity cases, invalid-input rejection, six-route access restriction, 16 adapters plus unsupported-gold rejection and controller gates |
 | Historical Funded comparison | Nine synthetic cases ran against committed reference `dc83d0b3b30a40790b84e18f7fda52ac0495f62c`; four equivalent and five already-documented policy differences. This is not current customer-history or production parity. The user's modified Funded checkout was untouched. |
 | Google Rich Results Test | Article and calculator code submitted; Google returned “Log in and try again.” No eligibility result claimed. |
