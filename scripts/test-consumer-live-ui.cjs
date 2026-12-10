@@ -2595,6 +2595,54 @@ test('same-account saved watchlist refresh preserves eligible choices and curren
  }finally{h.close();}
 });
 
+test('paid watchlist refresh retains the chosen copy scope for the same ordered pair',async()=>{
+ const watch=(id,...symbols)=>({id,name:'Synthetic '+id,product:'watchlist',result:{symbols}});
+ const a=watch('a','AAA','ONE','TWO'),b=watch('b','BBB','ONE'),c=watch('c','CCC','TWO');
+ let items=[a,b,c],resolveList,delay=false;
+ const h=await load({user:true,tier:'starter',query:'?tool=watchlist',handler:d=>{
+  if(d.action==='list')return delay?new Promise(resolve=>{resolveList=resolve;}):{items,limit:25};
+ }});
+ try{
+  const doc=h.document,w=doc.defaultView,writes=[];
+  let rejectCopy;
+  Object.defineProperty(w.navigator,'clipboard',{configurable:true,value:{writeText:text=>{writes.push(text);return new Promise((_,reject)=>{rejectCopy=reject;});}}});
+  const panel=()=>doc.querySelector('[data-saved-watchlist-compare]');
+  const selects=()=>panel().querySelectorAll('select'),scope=()=>selects()[2],copy=()=>panel().querySelector('button');
+  const change=(el,value)=>{el.value=value;el.dispatchEvent(new w.Event('change'));};
+  const refresh=async(next,moveFocus)=>{
+   delay=true;resolveList=null;
+   const request=doc.getElementById('loadSaved').onclick();
+   await new Promise(resolve=>setImmediate(resolve));assert.equal(typeof resolveList,'function');
+   moveFocus?.();items=next;resolveList({items,limit:25});await request;delay=false;
+  };
+  panel().open=true;change(selects()[0],'a');change(selects()[1],'b');change(scope(),'1');
+  scope().focus();
+  const pendingCopy=copy().onclick();assert.deepEqual(writes,['ONE']);
+  await refresh([watch('b','NEW','TWO'),a,c]);
+  assert.equal(scope().value,'1');assert.equal(doc.activeElement,scope());assert.equal(copy().disabled,false);
+  assert.match(copy().textContent,/Copy shared symbols/);
+  rejectCopy(Error('Clipboard unavailable'));await pendingCopy;
+  assert.equal(panel().querySelector('textarea').closest('label').hidden,true);
+  assert.equal(panel().querySelector('textarea').closest('label').style.display,'none');
+  assert.equal(panel().querySelector('textarea').value,'');
+  assert.deepEqual(writes,['ONE']);
+  await refresh([a,watch('b','NEW'),c],()=>scope().focus());
+  assert.equal(scope().value,'1');assert.equal(doc.activeElement,scope());assert.equal(copy().disabled,true);
+  assert.match(panel().textContent,/No symbols in this group/);
+  await copy().onclick();assert.deepEqual(writes,['ONE']);
+  const search=doc.getElementById('savedSearch');
+  await refresh([a,watch('b','OTHER'),c],()=>search.focus());
+  assert.equal(doc.activeElement,search);assert.equal(scope().value,'1');
+  change(selects()[1],'c');assert.equal(scope().value,'0');assert.equal(copy().disabled,false);
+  change(scope(),'1');await refresh([a,b,c],()=>{change(selects()[1],'b');selects()[1].focus();});
+  assert.equal(doc.activeElement,selects()[1]);
+  assert.equal(scope().value,'0');
+  await h.changeUser({uid:'another-synthetic-account'});
+  assert.deepEqual([...selects()].map(e=>e.value),['','']);
+  assert.deepEqual(h.calls.map(d=>d.action),Array(6).fill(['status','list']).flat());
+ }finally{h.close();}
+});
+
 test('paid scenario cost preview is local, distinguishes zero and blank, and allows a negative net target',async()=>{
  const {run}=require('../backend/consumer-core.cjs');
  const h=await load({user:true,tier:'starter',query:'?tool=scenarios',handler:d=>
