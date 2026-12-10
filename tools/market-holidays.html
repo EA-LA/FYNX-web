@@ -167,6 +167,7 @@
     /* Wrapped filters must not cover timeline controls on small screens. */
     @media (max-width:540px){.bar{position:static}}
     .controls{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end}
+    @media (pointer:coarse){.controls :is(select,button){min-height:44px}}
     .group{display:flex;flex-direction:column;gap:.45rem}
     .group label{color:rgba(255, 255, 255, .45);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
     body:not(.dark-mode) .group label{color:rgba(0, 0, 0, .50)}
@@ -518,7 +519,7 @@
     <div class="bar">
       <div class="controls">
         <div class="group">
-          <label>Region</label>
+          <label for="regionSel">Region</label>
           <select id="regionSel" aria-label="Market region">
             <option value="all">All Regions</option>
             <option value="Americas">Americas</option>
@@ -528,8 +529,8 @@
         </div>
 
         <div class="group">
-          <label>Market Type</label>
-          <select id="marketSel" aria-label="Market">
+          <label for="marketSel">Market Type</label>
+          <select id="marketSel">
             <option value="all">All Markets</option>
             <option value="Stocks">Stocks</option>
             <option value="Options">Options</option>
@@ -549,7 +550,7 @@
         </div>
 
         <div class="group">
-          <label>Year</label>
+          <label for="yearSel">Year</label>
           <select id="yearSel" aria-label="Year">
             <option value="2025">2025</option>
             <option value="2026">2026</option>
