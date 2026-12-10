@@ -181,11 +181,12 @@
     }
     .panel-grid{
       display:grid;
-      grid-template-columns:1.1fr .9fr;
+      grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);
       gap:1.25rem;
       margin-top:1.5rem;
     }
     .panel{
+      min-width:0;
       border:1px solid var(--panel-border);
       background:var(--panel-bg);
       border-radius:18px;
@@ -259,10 +260,12 @@
     }
     .results-grid{
       display:grid;
-      grid-template-columns:repeat(2,minmax(0,1fr));
+      grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));
       gap:.9rem;
     }
     .metric{
+      min-width:0;
+      overflow-wrap:anywhere;
       border:1px solid var(--panel-border);
       background:var(--panel-bg-2);
       border-radius:16px;
@@ -288,6 +291,7 @@
       line-height:1.5;
     }
     .goal-box{margin-top:1rem;border:1px solid var(--panel-border);background:var(--panel-bg-2);border-radius:16px;padding:1rem}
+    #summaryText,.goal-box [role="status"]{overflow-wrap:anywhere}
     .goal-box h3,html body[data-fynx-layout] .goal-box h3{font-size:1.05rem;font-weight:800;margin-bottom:.6rem}
     .goal-list{list-style:none;margin:0;padding:0;display:grid;gap:.55rem}
     .goal-list li{border:1px solid var(--panel-border);border-radius:12px;padding:.7rem .8rem;line-height:1.45;overflow-wrap:anywhere}
@@ -351,7 +355,7 @@
     }
     @media (max-width: 960px){
       .panel-grid{
-        grid-template-columns:1fr;
+        grid-template-columns:minmax(0,1fr);
       }
     }
     @media (max-width: 720px){
