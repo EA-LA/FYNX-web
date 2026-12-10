@@ -567,19 +567,21 @@
       }
     }
 
-    function fmt(num) {
-      return Number(num).toLocaleString("en-US", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
+    function fmt(value, places = 2) {
+      const [whole, fraction] = value.toFixed(places).split(".");
+      return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (fraction ? "." + fraction : "");
+    }
+
+    function fmtPrice(value) {
+      return fmt(value, Math.max(2, value.decimalPlaces()));
     }
 
     function calculateOptionPL() {
       const type = optionType.value;
       const position = positionType.value;
       const inputs = window.FynxOptionsInputs;
-      if (!inputs) {
-        showPendingResult("Unable to load Options input validation. Reload the page and try again.");
+      if (!inputs || !window.Decimal) {
+        showPendingResult("Unable to load the Options calculator. Reload the page and try again.");
         return;
       }
 
@@ -600,69 +602,31 @@
         return;
       }
 
-      const contractCount = Number(quantity);
-      const [strike, prem, stock] = prices.map(Number);
-      const sharesPerContract = 100;
-      const totalShares = contractCount * sharesPerContract;
-
-      let intrinsicValuePerShare = 0;
-
-      if (type === "call") {
-        intrinsicValuePerShare = Math.max(stock - strike, 0);
-      } else {
-        intrinsicValuePerShare = Math.max(strike - stock, 0);
-      }
-
-      const premiumTotal = prem * totalShares;
-      const intrinsicTotal = intrinsicValuePerShare * totalShares;
-
-      let pnl = 0;
-      let breakEven = 0;
-      let maxProfitText = "";
-      let maxLossText = "";
-      let firstBoundLabel = "Max Profit";
-      let secondBoundLabel = "Max Loss";
-      const noPutBreakEven = type === "put" && prem > strike;
-
-      if (type === "call" && position === "long") {
-        pnl = intrinsicTotal - premiumTotal;
-        breakEven = strike + prem;
-        maxProfitText = "Unlimited";
-        maxLossText = `$${fmt(premiumTotal)}`;
-      }
-
-      if (type === "call" && position === "short") {
-        pnl = premiumTotal - intrinsicTotal;
-        breakEven = strike + prem;
-        maxProfitText = `$${fmt(premiumTotal)}`;
-        maxLossText = "Unlimited";
-      }
-
-      if (type === "put" && position === "long") {
-        pnl = intrinsicTotal - premiumTotal;
-        breakEven = noPutBreakEven ? null : strike - prem;
-        if (noPutBreakEven) firstBoundLabel = "Min Loss (at $0)";
-        maxProfitText = `$${fmt(Math.abs(strike - prem) * totalShares)}`;
-        maxLossText = `$${fmt(premiumTotal)}`;
-      }
-
-      if (type === "put" && position === "short") {
-        pnl = premiumTotal - intrinsicTotal;
-        breakEven = noPutBreakEven ? null : strike - prem;
-        maxProfitText = `$${fmt(premiumTotal)}`;
-        if (noPutBreakEven) secondBoundLabel = "Min Profit (at $0)";
-        maxLossText = `$${fmt(Math.abs(strike - prem) * totalShares)}`;
-      }
-
-      const profitLossLabel = pnl >= 0 ? "Profit" : "Loss";
+      const Decimal = window.Decimal.clone({ precision: 80 });
+      const totalShares = Number(quantity) * 100;
+      const [strike, prem, stock] = prices.map(value => new Decimal(value));
+      const intrinsicAt = price => Decimal.max(type === "call" ? price.minus(strike) : strike.minus(price), 0);
+      const intrinsicValuePerShare = intrinsicAt(stock);
+      const premiumTotal = prem.times(totalShares);
+      const pnlAt = price => intrinsicAt(price).minus(prem).times(position === "long" ? totalShares : -totalShares);
+      const pnl = pnlAt(stock);
+      const noPutBreakEven = type === "put" && prem.gt(strike);
+      const breakEven = type === "call" ? strike.plus(prem) : noPutBreakEven ? null : strike.minus(prem);
+      const flatLimit = type === "put" ? "$" + fmt(strike.minus(prem).abs().times(totalShares)) : "Unlimited";
+      const premiumBound = "$" + fmt(premiumTotal);
+      const maxProfitText = position === "short" ? premiumBound : flatLimit;
+      const maxLossText = position === "long" ? premiumBound : flatLimit;
+      const firstBoundLabel = noPutBreakEven && position === "long" ? "Min Loss (at $0)" : "Max Profit";
+      const secondBoundLabel = noPutBreakEven && position === "short" ? "Min Profit (at $0)" : "Max Loss";
+      const profitLossLabel = pnl.isNeg() && !pnl.isZero() ? "Loss" : "Profit";
 
       resultArea.className = "result-box";
       resultArea.innerHTML = `
-        <div class="big-result">${profitLossLabel}: $${fmt(Math.abs(pnl))}</div>
+        <div class="big-result">${profitLossLabel}: $${fmt(pnl.abs())}</div>
         <div class="result-line"><strong>Type:</strong> ${position.charAt(0).toUpperCase() + position.slice(1)} ${type.charAt(0).toUpperCase() + type.slice(1)}</div>
-        <div class="result-line"><strong>Intrinsic Value / Share:</strong> $${fmt(intrinsicValuePerShare)}</div>
+        <div class="result-line"><strong>Intrinsic Value / Share:</strong> $${fmtPrice(intrinsicValuePerShare)}</div>
         <div class="result-line"><strong>Total Premium:</strong> $${fmt(premiumTotal)}</div>
-        <div class="result-line"><strong>Break-even Price:</strong> ${noPutBreakEven ? "None (premium exceeds the strike)" : `$${fmt(breakEven)}`}</div>
+        <div class="result-line"><strong>Break-even Price:</strong> ${noPutBreakEven ? "None (premium exceeds the strike)" : `$${fmtPrice(breakEven)}`}</div>
 
         <div class="pnl-boxes">
           <div class="mini-box">
@@ -674,53 +638,45 @@
             <div class="mini-value">${maxLossText}</div>
           </div>
         </div>
-        ${payoffTableHtml({ type, position, strike, prem, stock, totalShares, breakEven })}
+        ${payoffTableHtml({ position, strike, stock, totalShares, premiumTotal, breakEven, pnlAt })}
       `;
-      const payoffLabel = pnl === 0 ? "Expiration payoff: $0.00" : `Expiration ${profitLossLabel.toLowerCase()}: $${fmt(Math.abs(pnl))}`;
-      const breakEvenSummary = noPutBreakEven ? "No break-even price exists" : `Break-even: $${fmt(breakEven)}`;
+      const payoffLabel = pnl.isZero() ? "Expiration payoff: $0.00" : `Expiration ${profitLossLabel.toLowerCase()}: $${fmt(pnl.abs())}`;
+      const breakEvenSummary = noPutBreakEven ? "No break-even price exists" : `Break-even: $${fmtPrice(breakEven)}`;
       payoffAnnouncement.textContent = `${payoffLabel}. ${breakEvenSummary}. Payoff table available.`;
     }
 
     // Payoff at expiration for example prices around the strike, plus break-even and your price.
-    function optionPayoffRows({ type, position, strike, prem, stock, totalShares, breakEven }) {
-      const sign = position === "long" ? 1 : -1;
-      const premiumTotal = prem * totalShares;
-      const cents = value => Math.round(value * 100) / 100;
-      const pnlAt = price => {
-        const intrinsic = type === "call" ? Math.max(price - strike, 0) : Math.max(strike - price, 0);
-        return sign * (intrinsic - prem) * totalShares;
-      };
+    function optionPayoffRows({ strike, stock, premiumTotal, breakEven, pnlAt }) {
       const rows = [];
       const add = (price, kind, move) => {
-        if (!Number.isFinite(price) || price < 0) return;
-        const key = cents(price);
-        const existing = rows.find(row => cents(row.price) === key);
+        // Compare unrounded prices so a near miss cannot inherit another scenario's label or P/L.
+        const existing = rows.find(row => row.price.eq(price));
         if (existing) { existing.kinds.push(kind); if (move !== undefined) existing.move = move; return; }
         rows.push({ price, kinds: [kind], move });
       };
-      if (strike > 0) [-30, -20, -10, -5, 0, 5, 10, 20, 30].forEach(move => add(strike * (1 + move / 100), move === 0 ? "strike" : "move", move));
-      else add(0, "strike", 0);
+      if (strike.gt(0)) [-30, -20, -10, -5, 0, 5, 10, 20, 30].forEach(move =>
+        add(strike.times(100 + move).div(100), move === 0 ? "strike" : "move", move));
+      else add(strike, "strike", 0);
       if (breakEven !== null) add(breakEven, "be");
       add(stock, "yours");
-      rows.sort((a, b) => a.price - b.price);
+      rows.sort((a, b) => a.price.cmp(b.price));
       return rows.map(row => {
         const pnl = pnlAt(row.price);
-        return { ...row, pnl, ofPremium: premiumTotal > 0 ? pnl / premiumTotal : null };
+        return { ...row, pnl, ofPremium: premiumTotal.gt(0) ? pnl.div(premiumTotal) : null };
       });
     }
 
     function payoffTableHtml(inputs) {
       const rows = optionPayoffRows(inputs);
       const money = value => {
-        const rounded = Math.round(value * 100) / 100;
-        if (rounded === 0) return "$0.00";
-        return (rounded > 0 ? "+$" : "−$") + fmt(Math.abs(rounded));
+        if (value.toDecimalPlaces(2).isZero()) return "$0.00";
+        return (value.isNeg() ? "−$" : "+$") + fmt(value.abs());
       };
       const pct = ratio => {
         if (ratio === null) return "—";
-        const rounded = Math.round(ratio * 1000) / 10;
-        if (rounded === 0) return "0%";
-        return (rounded > 0 ? "+" : "−") + Math.abs(rounded).toLocaleString("en-US", { maximumFractionDigits: 1 }) + "%";
+        const rounded = ratio.times(100).toDecimalPlaces(1);
+        if (rounded.isZero()) return "0%";
+        return (rounded.isNeg() ? "−" : "+") + fmt(rounded.abs(), rounded.decimalPlaces()) + "%";
       };
       const label = kind => kind.kind === "yours" ? "Your price"
         : kind.kind === "be" ? "Break-even"
@@ -732,10 +688,10 @@
       return `
         <div class="move-wrap">
           <h3 id="option-payoff-title">Payoff at expiration</h3>
-          <p class="move-note">Profit or loss on ${inputs.totalShares.toLocaleString("en-US")} shares at example prices around the strike (−10% = 10% below the strike), plus ${inputs.breakEven === null ? "your price. No break-even price exists." : "break-even and your price."} "% of premium" compares it with the $${fmt(inputs.prem * inputs.totalShares)} premium ${premiumWord}. Examples, not forecasts; before commissions.</p>
+          <p class="move-note">Profit or loss on ${inputs.totalShares.toLocaleString("en-US")} shares at example prices around the strike (−10% = 10% below the strike), plus ${inputs.breakEven === null ? "your price. No break-even price exists." : "break-even and your price."} "% of premium" compares it with the $${fmt(inputs.premiumTotal)} premium ${premiumWord}. Examples, not forecasts; before commissions.</p>
           <div class="move-scroll" tabindex="0" role="region" aria-label="Scroll payoff scenarios"><table class="move-table" id="payoffTable" aria-labelledby="option-payoff-title">
             <thead><tr><th scope="col">Price at expiry</th><th scope="col">P/L</th><th scope="col">% of premium</th></tr></thead>
-            <tbody>${rows.map(row => `<tr class="${cls(row)}"><td>$${fmt(row.price)}<span class="mv-tag">${tag(row)}</span></td><td>${money(row.pnl)}</td><td>${pct(row.ofPremium)}</td></tr>`).join("")}</tbody>
+            <tbody>${rows.map(row => `<tr class="${cls(row)}"><td>$${fmtPrice(row.price)}<span class="mv-tag">${tag(row)}</span></td><td>${money(row.pnl)}</td><td>${pct(row.ofPremium)}</td></tr>`).join("")}</tbody>
           </table></div>
         </div>`;
     }
