@@ -95,3 +95,15 @@ test('lesson page and generator config both carry the widget', () => {
   const i = html.indexOf('<form class="lesson-tool" id="fmBox"');
   assert.equal(html.slice(i, html.indexOf('</form>', i) + 7), cfg.html);
 });
+
+test('grouped and decorated inputs are accepted only in their field context', () => {
+  for (const [value, unit, expected] of [
+    ['  $10,000.50  ', 'currency', 10000.5], ['1.5 %', 'percent', 1.5],
+    ['1,000', 'count', 1000], ['5,000.25', 'points', 5000.25], ['.5', 'percent', 0.5],
+  ]) assert.equal(F.parseNumber(value, unit), expected, value);
+  for (const [value, unit] of [
+    ['1,5', 'percent'], ['1,00', 'currency'], ['10 000', 'currency'],
+    ['5$,000', 'currency'], ['2%%', 'percent'], ['2x', 'points'],
+    ['2%', 'currency'], ['$5', 'points'], ['1.0', 'count'], ['$5%', 'any'],
+  ]) assert.ok(Number.isNaN(F.parseNumber(value, unit)), value);
+});
