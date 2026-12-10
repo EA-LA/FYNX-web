@@ -47,7 +47,7 @@ function cleanReference(value, sourceFile, routes, normalizeSlashes = true) {
     try {
       const url = new URL(pathname, ORIGIN);
       if (!['www.fynxfinanceworld.com', 'fynxfinanceworld.com'].includes(url.hostname) || url.username || url.password || url.port) return value;
-      const canonical = routes[url.pathname] || (normalizeSlashes && canonicalAlias(url.pathname, routes));
+      const canonical = routes[url.pathname] || (normalizeSlashes && (canonicalAlias(url.pathname, routes) || (Object.values(routes).includes(url.pathname) ? url.pathname : null)));
       return canonical ? ORIGIN + canonical + suffix : value;
     } catch { return value; }
   }

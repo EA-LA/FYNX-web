@@ -199,8 +199,8 @@ function fakeBridge(cfg) {
     terminalList: () => [...st.followed], saveTerminalList: async l => { st.saved.push(l); st.followed = l; acb.forEach(cb => cb(acct())); }
   };
 }
-async function boot({time = NOW, width = 1600, height = 1100, filingsDown = false, plan = null, bridge = null, url = '', phone = false, account = null, seed = null, intercept = null, init = null, blockSockets = false} = {}) {
-  const ctx = await browser.newContext({...(phone ? {viewport: {width, height}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'} : {viewport: {width, height}}), ...(blockSockets ? {serviceWorkers: 'block'} : {})}), page = await ctx.newPage();
+async function boot({time = NOW, width = 1600, height = 1100, filingsDown = false, plan = null, bridge = null, url = '', phone = false, account = null, seed = null, intercept = null, init = null, blockSockets = false, timezoneId, locale} = {}) {
+  const ctx = await browser.newContext({locale, timezoneId, ...(phone ? {viewport: {width, height}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'} : {viewport: {width, height}}), ...(blockSockets ? {serviceWorkers: 'block'} : {})}), page = await ctx.newPage();
   if (blockSockets) await page.routeWebSocket('**/*', ws => ws.close());
   if (account) await page.routeWebSocket('**/*', ws => ws.close());
   await page.clock.install({time: new Date(time)});
@@ -561,10 +561,17 @@ test('OPTIONS: expected move table and cone from the straddles', async () => {
   await ctx.close();
 });
 
+const BANK_PATH = '/assets/data/macro/central-banks.json';
+const BANK_SNAPSHOT = {banks: [
+  {short:'Fed',name:'Federal Reserve',currency:'USD',area:'US',decisions:[]},
+  {short:'ECB',name:'European Central Bank',currency:'EUR',area:'XM',decisions:[]}
+]};
+
 test('Terminal route history: changing an options or bank tab preserves its parent after reload', async () => {
   for (const width of [1365, 390]) {
     const phone = width === 390;
     const {ctx, page, errors} = await boot({width, height: 900, phone, url: '?desk=stocks', intercept(url, route, json) {
+      if (url.pathname === BANK_PATH) { json(route, BANK_SNAPSHOT); return true; }
       if (!url.pathname.endsWith('/terminal-data/options.json')) return false;
       json(route, {...OPTIONS, underlyings: {...OPTIONS.underlyings, AAPL: {...OPTIONS.underlyings.SPY, symbol: 'AAPL'}}});
       return true;
@@ -602,6 +609,55 @@ test('Terminal route history: changing an options or bank tab preserves its pare
       assert.deepEqual(errors, []);
     } finally { await ctx.close(); }
   }
+});
+
+for (const width of [1365, 390]) test('Terminal central bank schedule can recover on the same route at '+width, async () => {
+  let attempts=0;
+  const {ctx,page,errors}=await boot({width,phone:width===390,blockSockets:true,intercept(url,route,json){
+    if(url.pathname!==BANK_PATH)return false;
+    attempts++;
+    if(attempts===1)json(route,{error:'temporarily unavailable'},503);
+    else if(attempts===2)json(route,{banks:[]});
+    else json(route,BANK_SNAPSHOT);
+    return true;
+  }});
+  try {
+    await command(page,'HELP');
+    await command(page,'CB ECB');
+    assert.equal(new URL(page.url()).hash,'#cb/ECB','a supported command still opens its route without the snapshot');
+    const retry=page.getByRole('button',{name:'Retry schedule'});
+    const status=page.locator('#fx-page-body').getByRole('status');
+    await status.getByText('The central bank schedule is unavailable right now.',{exact:true}).waitFor({timeout:4000});
+    const length=await page.evaluate(()=>history.length);
+    await (width===390?retry.tap():retry.press('Enter'));
+    await page.waitForFunction(() => document.querySelector('#fx-page-body [role="status"]')?.textContent === 'The central bank schedule is unavailable right now.');
+    assert.equal(attempts,2,'an empty response is not a successful refresh');
+    await (width===390?retry.tap():retry.press('Enter'));
+    await page.locator('#fx-page-name').getByText('European Central Bank',{exact:true}).waitFor({timeout:4000});
+    assert.equal(attempts,3);
+    assert.equal(new URL(page.url()).hash,'#cb/ECB');
+    assert.equal(await page.evaluate(()=>history.length),length);
+    assert.equal(await retry.count(),0);
+    assert.equal(await page.locator('#fx-page-crumbs .pg-crumb').getByText('Help',{exact:true}).count(),1);
+    await (width===390?page.locator('#fx-page-back').tap():page.locator('#fx-page-back').press('Enter'));
+    await page.waitForFunction(()=>location.hash==='#help');
+    assert.deepEqual(errors,[]);
+  } finally { await ctx.close(); }
+});
+
+test('Terminal central bank route never substitutes a different bank for a missing bank',async()=>{
+ const {ctx,page}=await boot({url:'#cb/ECB',blockSockets:true,intercept(url,route,json){
+  if(url.pathname!==BANK_PATH)return false;
+  json(route,{banks:[BANK_SNAPSHOT.banks[0]]});return true;
+ }});
+ try{
+  assert.equal(new URL(page.url()).hash,'#cb/ECB');
+  await page.locator('#fx-page-body').getByText('This central bank is not in the current schedule.',{exact:true}).waitFor({timeout:4000});
+  assert.equal(await page.locator('#fx-page-name').getByText('Federal Reserve',{exact:true}).count(),0);
+  await page.locator('#fx-page-body').getByRole('button',{name:'FED',exact:true}).click();
+  assert.equal(new URL(page.url()).hash,'#cb/Fed');
+  assert.equal(await page.locator('#fx-page-name').getByText('Federal Reserve',{exact:true}).count(),1);
+ }finally{await ctx.close();}
 });
 
 /* ---------- membership: free vs Pro vs owner ---------- */
@@ -2242,4 +2298,51 @@ for (const [label, width, phone] of [['desktop', 1280, false], ['phone', 390, tr
       } finally { release(); await ctx.close(); }
     });
   }
+}
+
+const BANK_CLOCK_FIXTURE = {banks: [
+  {area: 'NZ', currency: 'NZD', short: 'RBNZ', name: 'Reserve Bank of New Zealand', time: '14:00', timeZone: 'Pacific/Auckland', decisions: ['2026-12-09', '2027-02-17']},
+  {area: 'AU', currency: 'AUD', short: 'RBA', name: 'Reserve Bank of Australia', time: '14:30', timeZone: 'Australia/Sydney', decisions: ['2026-12-08', '2027-02-09']},
+  {area: 'JP', currency: 'JPY', short: 'BoJ', name: 'Bank of Japan', time: null, timeZone: 'Asia/Tokyo', decisions: ['2026-12-18']},
+]};
+const BANK_CLOCK_CASES = [
+  ['America/Boise', 1365, 'RBNZ', '2026-12-08T19:19Z', 'Dec 8', /Tue.*06:00 PM/, 'Tuesday, December 8, 2026'],
+  ['Pacific/Auckland', 390, 'RBNZ', '2026-12-08T19:19Z', 'Dec 9', /Wed.*02:00 PM/, 'Wednesday, December 9, 2026'],
+  ['America/Boise', 1365, 'RBA', '2026-12-08T19:19Z', 'Feb 8', /Mon.*08:30 PM/, 'Monday, February 8, 2027'],
+  ['Pacific/Auckland', 390, 'RBA', '2026-12-08T19:19Z', 'Feb 9', /Tue.*04:30 PM/, 'Tuesday, February 9, 2027'],
+  ['America/Boise', 1365, 'RBA', '2026-12-08T04:15Z', 'Dec 7', /Mon.*08:30 PM/, 'Monday, December 7, 2026'],
+  ['Pacific/Auckland', 390, 'BoJ', '2026-12-08T19:19Z', 'Dec 18', null, 'Friday, December 18, 2026'],
+  ['America/Boise', 1365, 'BoJ', '2026-12-18T15:01Z', '—', null, null],
+];
+for (const [zone, width, bank, time, date, clock, next] of BANK_CLOCK_CASES) {
+  test(`Terminal central bank decision dates: ${bank} ${zone} at ${time}`, async () => {
+    const {ctx, page, errors} = await boot({width, phone: width < 500, timezoneId: zone, locale: 'en-US', time: Date.parse(time), url: '#cb/' + bank, blockSockets: true, intercept(url, route, json) {
+      if (url.pathname !== BANK_PATH) return false;
+      json(route, BANK_CLOCK_FIXTURE);
+      return true;
+    }});
+    try {
+      const detail = page.locator('#fx-page-body');
+      const card = detail.locator('.pg-cards > div', {hasText: 'NEXT DECISION'});
+      await card.waitFor();
+      assert.equal(await card.locator('b').textContent(), date);
+      if (clock) assert.match(await card.locator('small').textContent(), clock);
+      else if (next) assert.deepEqual(await card.locator('small').allTextContents(), ['Bank-local date · time not published']);
+      else assert.equal(await card.locator('small').count(), 0);
+      const schedule = detail.locator('.pg-sec', {has: page.getByRole('heading', {name: 'Decision schedule', exact: true})});
+      const first = schedule.locator('dt, dd');
+      if (next) {
+        const rows = await first.allTextContents();
+        assert.deepEqual(rows.slice(0, 2), ['Next', next]);
+        if (bank === 'RBA' && time === '2026-12-08T04:15Z') {
+          assert.deepEqual(rows.slice(2, 4), ['Then', 'Monday, February 8, 2027']);
+          assert.match(await detail.locator('.pg-cards > div', {hasText: 'COUNTDOWN'}).textContent(), /now/);
+        }
+      } else {
+        assert.equal(await first.count(), 0);
+        assert.equal(await schedule.getByText('No upcoming decisions in this schedule.').count(), 1);
+      }
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
 }

@@ -44,7 +44,17 @@ function compute(members, {group = 'industry', minMembers = 1} = {}) {
       leaders: leaders.slice(0, 3).map(m => ({sym: m.sym, r3m: r2(m.r3m)})), laggards: leaders.slice(-3).reverse().filter(m => !leaders.slice(0, 3).includes(m)).map(m => ({sym: m.sym, r3m: r2(m.r3m)}))});
   }
   // Composite strength score 0–100: percentile of 3M and 1M relative strength, breadth above the 10-week average.
-  const pct = (key) => { const vals = out.map(g => g[key]).filter(finite).sort((a, b) => a - b); return v => !finite(v) || vals.length < 2 ? null : vals.filter(x => x < v).length / (vals.length - 1) * 100; };
+  // Use the average occupied rank for ties in the published metrics. Otherwise
+  // equally strong groups all receive the lowest rank, even when every group ties.
+  const pct = (key) => {
+    const vals = out.map(g => g[key]).filter(finite);
+    return v => {
+      if (!finite(v) || vals.length < 2) return null;
+      const below = vals.filter(x => x < v).length;
+      const tied = vals.filter(x => x === v).length;
+      return (below + (tied - 1) / 2) / (vals.length - 1) * 100;
+    };
+  };
   const p3 = pct('rs3m'), p1 = pct('rs1m'), pb = pct('aboveMa');
   for (const g of out) { const parts = [p3(g.rs3m), p1(g.rs1m), pb(g.aboveMa)].filter(finite); g.score = parts.length === 3 ? Math.round((parts[0] * 0.45 + parts[1] * 0.35 + parts[2] * 0.2)) : null; }
   out.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
@@ -75,7 +85,7 @@ async function analyticsFor(data, deps = {}) {
   const c = await load(deps.fetch || fetch, deps.now || Date.now());
   const res = c[level];
   return {level, asOf: c.asOf, generatedAt: new Date(c.at).toISOString(), benchmark: res.benchmark, groups: res.groups,
-    method: 'Market-value-weighted returns of S&P 500 members by GICS group. Relative strength = group return minus the S&P 500 members\' market-value-weighted return. Momentum = 1-month relative strength minus one third of 3-month relative strength. Quadrant: Leading (RS and momentum up), Weakening (RS up, momentum down), Lagging (both down), Improving (RS down, momentum up). Breadth = members above their 10-week average; near high = within 5% of the 52-week high (weekly closes). Dispersion = standard deviation of members\' 1-month returns. Score = 45% 3-month RS rank + 35% 1-month RS rank + 20% breadth rank.',
+    method: 'Market-value-weighted returns of S&P 500 members by GICS group. Relative strength = group return minus the S&P 500 members\' market-value-weighted return. Momentum = 1-month relative strength minus one third of 3-month relative strength. Quadrant: Leading (RS and momentum up), Weakening (RS up, momentum down), Lagging (both down), Improving (RS down, momentum up). Breadth = members above their 10-week average; near high = within 5% of the 52-week high (weekly closes). Dispersion = standard deviation of members\' 1-month returns. Score = 45% 3-month RS rank + 35% 1-month RS rank + 20% breadth rank. Tied published values share the average of their occupied percentile ranks; a metric with fewer than two groups has no rank.',
     sources: 'FYNX snapshots: S&P 500 members and GICS groups (Wikipedia list), closes (Yahoo Finance), market values (Nasdaq screener)'};
 }
 module.exports = {compute, membersFrom, periodReturn, quadrant, analyticsFor, _reset: () => { cache = null; }};

@@ -428,6 +428,26 @@ for (const width of [1365, 390]) {
         // Window ICs in the original table already round to 3 decimals; the group uses full precision.
         assert.ok(Math.abs(Number(avg.replace('−','-')) - values.reduce((a,b)=>a+b,0)/values.length) < 0.0011);
       }
+      const directions = page.getByText('Compare rank IC and spread direction',{exact:true});
+      await (phone ? directions.tap() : directions.press('Enter'));
+      const matrix = page.getByRole('table',{name:'Held-out rank and spread direction counts'});
+      await matrix.waitFor();
+      assert.equal(await matrix.locator('..').evaluate(n => n.tabIndex === 0 && n.getBoundingClientRect().right <= innerWidth + 1),true);
+      const csvButton = page.getByRole('button',{name:'Download validation windows (CSV)',exact:true});
+      const download = async () => {
+        const [file] = await Promise.all([page.waitForEvent('download'),csvButton.click()]);
+        return fs.readFileSync(await file.path(),'utf8');
+      };
+      const csv = await download(), wantCounts = [[0,0,0],[0,0,0],[0,0,0]];
+      const sign = n => n > 0 ? 0 : n < 0 ? 2 : 1;
+      for (const line of csv.trimEnd().split('\r\n').slice(1)) {
+        // All string fields precede the two final numeric columns.
+        const [ic, spread] = line.split(',').slice(-2);
+        if (ic && spread) wantCounts[sign(Number(ic))][sign(Number(spread))]++;
+      }
+      const gotCounts = () => matrix.locator('tbody tr').evaluateAll(rows => rows.map(r => [...r.querySelectorAll('td')].map(c=>Number(c.textContent))));
+      assert.deepEqual(await gotCounts(),wantCounts);
+      assert.ok(wantCounts.flat().reduce((a,b)=>a+b,0)>0);
       const filter = page.getByRole('combobox', {name:'Filter by rank IC',exact:true});
       const matchStatus = filter.locator('../..').getByRole('status');
       const windows = raw.locator('tbody tr'), total = await windows.count();
@@ -441,7 +461,27 @@ for (const width of [1365, 390]) {
         assert.deepEqual(await summary.locator('tbody tr').evaluateAll(rows => rows.map(r=>[...r.cells].map(c=>c.textContent))),data);
       }
       await filter.selectOption('all');
+      const spreadFilter = page.getByRole('combobox', {name:'Filter by long–short spread',exact:true});
+      const columns = csv.trimEnd().split('\r\n').slice(1).reverse().map(row => {
+        const parts = row.split(',');
+        return {date:parts.at(-5),ic:Number(parts.at(-2)),spread:Number(parts.at(-1))};
+      });
+      for (const [ic, spread] of [['all','negative'],['positive','negative'],['negative','positive'],['all','zero']]) {
+        await filter.selectOption(ic);
+        await spreadFilter.selectOption(spread,{timeout:3500});
+        const meets = (n,s) => s==='all' || (s==='negative' ? n<0 : s==='positive' ? n>0 : n===0);
+        const selected = columns.filter(r=>meets(r.ic,ic) && meets(r.spread,spread)).map(r=>r.date);
+        if (ic==='all' && spread==='negative') assert.ok(selected.length>0 && selected.length<total);
+        assert.deepEqual(await windows.locator('th').allTextContents(),selected);
+        assert.match(await matchStatus.innerText(),new RegExp('Showing ' + selected.length + ' of ' + total));
+        if (!selected.length) assert.match(await matchStatus.innerText(),/No windows match/);
+        assert.equal(await spreadFilter.evaluate(n=>n.getBoundingClientRect().right<=innerWidth+1),true);
+      }
+      await filter.selectOption('all');
+      await spreadFilter.selectOption('all');
       assert.equal(await windows.count(),total);
+      assert.deepEqual(await gotCounts(),wantCounts);
+      assert.equal(await download(),csv);
       assert.equal(await page.getByRole('button',{name:'Download validation windows (CSV)',exact:true}).isVisible(),true);
       assert.deepEqual(prices,before);
       assert.deepEqual(await page.evaluate(() => window.__optimCharges),charges);
@@ -454,7 +494,9 @@ for (const width of [1365, 390]) {
       await command(page, 'FACTORLOOP');
       await page.locator('#fx-page-body .fxp-lock').waitFor({timeout:5000});
       assert.equal(await page.getByText('Compare validation by year',{exact:true}).count(),0);
+      assert.equal(await page.getByText('Compare rank IC and spread direction',{exact:true}).count(),0);
       assert.equal(await page.getByRole('combobox',{name:'Filter by rank IC',exact:true}).count(),0);
+      assert.equal(await page.getByRole('combobox',{name:'Filter by long–short spread',exact:true}).count(),0);
       assert.deepEqual(prices,[]);
     } finally { await ctx.close(); }
   });

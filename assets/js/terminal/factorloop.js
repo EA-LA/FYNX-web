@@ -211,23 +211,67 @@
     if (skipped) details.append(note(`${skipped} window${skipped === 1 ? '' : 's'} without a valid end date or rank IC not counted.`));
     return details;
   }
-  function validationWindowMatches(window, sign) {
-    if (sign === 'all') return true;
-    const ic = window?.ic;
-    if (!finite(ic) || Math.abs(ic) > 1) return false;
-    return sign === 'negative' ? ic < 0 : sign === 'positive' ? ic > 0 : sign === 'zero' && ic === 0;
+  function validationDirectionCounts(windows) {
+    const sign = n => n > 0 ? 0 : n < 0 ? 2 : 1;
+    const counts = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    let unavailable = 0;
+    for (const w of windows) {
+      if (!finite(w?.ic) || Math.abs(w.ic) > 1 || !finite(w?.spread)) { unavailable++; continue; }
+      counts[sign(w.ic)][sign(w.spread)]++;
+    }
+    return {counts, unavailable};
+  }
+  function validationDirections(windows) {
+    const details = el('details'), summary = el('summary', '', 'Compare rank IC and spread direction');
+    summary.style.cssText = 'min-height:44px;align-content:center;cursor:pointer';
+    const {counts, unavailable} = validationDirectionCounts(windows);
+    details.append(summary, note('Counts use all held-out windows and unrounded values. Rank IC measures how well the factor ordered stocks. The spread compares the top and bottom groups’ average log returns before costs. A positive IC does not guarantee a positive spread.'));
+    if (unavailable === windows.length) {
+      details.append(note('No held-out windows had both a valid rank IC and a finite spread.'));
+      return details;
+    }
+    const scroller = el('div'), table = el('table', 'fx-ql-tbl'), head = el('thead'), headings = el('tr'), body = el('tbody');
+    scroller.style.cssText = 'min-width:0;max-width:100%;overflow:auto';
+    scroller.tabIndex = 0; scroller.setAttribute('role', 'region');
+    scroller.setAttribute('aria-label', 'Scroll rank and spread directions');
+    table.setAttribute('aria-label', 'Held-out rank and spread direction counts');
+    for (const label of ['Rank IC', 'Positive spread', 'Zero spread', 'Negative spread']) {
+      const th = el('th', '', label); th.scope = 'col'; headings.append(th);
+    }
+    for (const [i, label] of ['Positive IC', 'Zero IC', 'Negative IC'].entries()) {
+      const row = el('tr'), th = el('th', '', label); th.scope = 'row';
+      row.append(th, ...counts[i].map(n => el('td', '', String(n)))); body.append(row);
+    }
+    head.append(headings); table.append(head, body); scroller.append(table); details.append(scroller);
+    if (unavailable) details.append(note(`${unavailable} window${unavailable === 1 ? '' : 's'} without both values not counted.`));
+    return details;
+  }
+  function matchesDirection(value, direction, limit = Infinity) {
+    if (direction === 'all') return true;
+    if (!finite(value) || Math.abs(value) > limit) return false;
+    return direction === 'negative' ? value < 0 : direction === 'positive' ? value > 0 : direction === 'zero' && value === 0;
+  }
+  function validationWindowMatches(window, icDirection, spreadDirection = 'all') {
+    return matchesDirection(window?.ic, icDirection, 1) && matchesDirection(window?.spread, spreadDirection);
   }
   function evidenceCard(r) {
     const details = el('details', 'fx-factor-evidence'), summary = el('summary', '', `Show ${r.evidence.length} validation windows`);
     summary.style.cssText = 'min-height:44px;align-content:center;cursor:pointer';
-    const controls = el('div', 'fx-ql-row'), filterLabel = el('label', '', 'Filter by rank IC'), filter = el('select');
-    filter.style.minHeight = '44px';
-    for (const [value, label] of [['all','All windows'], ['negative','Negative IC'], ['zero','Zero IC'], ['positive','Positive IC']]) {
-      const option = el('option', '', label); option.value = value; filter.append(option);
+    const controls = el('div', 'fx-ql-row');
+    controls.style.flexWrap = 'wrap';
+    function directionPicker(label, metric) {
+      const field = el('label', '', label + ' '), select = el('select');
+      select.style.minHeight = '44px';
+      for (const [value, text] of [['all','All windows'], ['negative','Negative ' + metric], ['zero','Zero ' + metric], ['positive','Positive ' + metric]]) {
+        const option = el('option', '', text); option.value = value; select.append(option);
+      }
+      field.append(select); controls.append(field);
+      return select;
     }
-    filterLabel.append(filter);
+    const filter = directionPicker('Filter by rank IC', 'IC');
+    const spreadFilter = directionPicker('Filter by long–short spread', 'spread');
     const status = note(''); status.setAttribute('role', 'status');
-    controls.append(filterLabel, status);
+    controls.append(status);
     const scroller = el('div'); scroller.style.overflowX = 'auto';
     const table = el('table', 'fx-ql-tbl'), head = el('thead'), row = el('tr'), body = el('tbody');
     table.setAttribute('aria-label', 'Winning factor validation windows');
@@ -237,7 +281,7 @@
     head.append(row); table.append(head, body); scroller.append(table);
     const newestFirst = [...r.evidence].reverse();
     function updateEvidence() {
-      const chosen = newestFirst.filter(w => validationWindowMatches(w, filter.value));
+      const chosen = newestFirst.filter(w => validationWindowMatches(w, filter.value, spreadFilter.value));
       body.replaceChildren();
       for (const w of chosen) {
         const tr = el('tr'), first = el('th', '', w.from || '—'); first.scope = 'row';
@@ -249,11 +293,12 @@
         (chosen.length ? '' : ' No windows match this filter.');
     }
     filter.addEventListener('change', updateEvidence);
+    spreadFilter.addEventListener('change', updateEvidence);
     updateEvidence();
-    details.append(summary, controls, scroller, note('Filters use the unrounded IC and affect this table only. The yearly summary and CSV still include all applicable windows.'));
+    details.append(summary, controls, scroller, note('Filters use the unrounded rank IC and long–short log spread before costs. Both filters apply to this table only; the summaries and CSV still include all applicable windows.'));
     return card('WINNER · VALIDATION BY WINDOW',
       note('Later data only. Each row compares the factor ranking on one date with returns over the next 21 trading days. The spread is the difference in average log return between the two groups, before costs.'),
-      ...(r.evidence.length ? [validationExport(r), details, annualValidation(r.evidence), note('CSV includes this loop’s seed, rounds and winning formula. Long–short log spreads are decimal values before costs (0.01 = 1 log percentage point).')] : [note('No validation windows had enough stocks.')]));
+      ...(r.evidence.length ? [validationExport(r), details, annualValidation(r.evidence), validationDirections(r.evidence), note('CSV includes this loop’s seed, rounds and winning formula. Long–short log spreads are decimal values before costs (0.01 = 1 log percentage point).')] : [note('No validation windows had enough stocks.')]));
   }
   async function renderPage(host) {
     PG.setHead('FACTORLOOP', 'Automated factor research loop', 'Propose, implement, evaluate, feed back: a research loop in the spirit of RD-Agent(Q) on 50 US stocks, then one honest test on unseen years');
@@ -296,5 +341,5 @@
   T.PANELS.factorloop = ['FACTORLOOP', 'Factor research loop', 'factorloop']; T.PANEL_DESC.factorloop = 'RD-Agent-style propose → test → feedback, then unseen years'; T.LINK_LABEL.factorloop = 'Full'; T.RENDER.factorloop = renderPanel;
   if (PG) { for (const n of ['factorloop', 'rdagent', 'factorlab']) { T.premium?.(n, 'ai', 'Factor research loop', ['factorloop']); PG.add(n, 'Factor research loop', renderPage); } T.PAGE_NAMES.push('FACTORLOOP', 'RDAGENT', 'FACTORLAB'); }
   const grp = T.EXTRA_GROUPS.find(g => g[0] === 'AI lab'); if (grp) grp[1].push('factorloop'); else T.EXTRA_GROUPS.push(['AI lab', ['factorloop']]);
-  T.FactorLoop = {FAM, prepare, evaluate, loop, spearman, rank, keyOf, sayOf, validationCsv, validationByYear, validationWindowMatches};
+  T.FactorLoop = {FAM, prepare, evaluate, loop, spearman, rank, keyOf, sayOf, validationCsv, validationByYear, validationWindowMatches, validationDirectionCounts};
 });

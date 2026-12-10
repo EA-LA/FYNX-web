@@ -8,6 +8,7 @@ const { join } = require('node:path');
 const { JSDOM } = require('jsdom');
 
 const inputs = require('../assets/js/options-inputs.js');
+const Decimal = require('../assets/vendor/decimal.js');
 const page = readFileSync(join(__dirname, '..', 'tools', 'options.html'), 'utf8');
 const inline = [...page.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
   .map(match => match[1])
@@ -17,6 +18,7 @@ assert.ok(inline, 'The options calculator script must exist');
 function run(values) {
   const dom = new JSDOM(page, { url: 'https://www.fynxfinanceworld.com/tools/options.html', runScripts: 'outside-only' });
   dom.window.FynxOptionsInputs = inputs;
+  dom.window.Decimal = Decimal;
   dom.window.eval(inline);
   const doc = dom.window.document;
   for (const [id, value] of Object.entries(values)) doc.getElementById(id).value = value;
@@ -136,6 +138,7 @@ test('valid copied scenarios keep their payoff; invalid legacy values on replay 
   function scenarioPage(url) {
     const dom = new JSDOM(page, { url, runScripts: 'outside-only' });
     dom.window.FynxOptionsInputs = inputs;
+  dom.window.Decimal = Decimal;
     dom.window.eval(inline);
     return dom;
   }
@@ -224,4 +227,27 @@ test('put premium equal to a positive strike can break even at a zero stock pric
       assert.equal(byPrice(state.rows)['$0.00'].pnl, '$0.00');
     } finally { dom.window.close(); }
   }
+});
+
+test('same-cent prices cannot share the strike, break-even and entered-price labels', () => {
+ const {dom,state}=run({...typicalCall,strikePrice:'1',premium:'0.001',stockPrice:'1.004',contracts:'1'});
+ try {
+  const rows=byPrice(state.rows);
+  assert.equal(rows['$1.00'].label,'Strike');
+  assert.deepEqual([rows['$1.001'].label,rows['$1.001'].pnl],['Break-even','$0.00']);
+  assert.deepEqual([rows['$1.004'].label,rows['$1.004'].pnl],['Your price','+$0.30']);
+  assert.match(state.text,/Profit: \$0\.30/);
+  assert.match(state.text,/Break-even Price:\s*\$1\.001\b/);
+ }finally{dom.window.close();}
+});
+
+test('large same-floating-point prices retain exact profit or loss', () => {
+ const {dom,state}=run({...typicalCall,optionType:'put',strikePrice:'999999999999.000001',premium:'0.000002',stockPrice:'999999999999',contracts:'1000000000'});
+ try {
+  const rows=byPrice(state.rows);
+  assert.deepEqual([rows['$999,999,999,998.999999'].label,rows['$999,999,999,998.999999'].pnl],['Break-even','$0.00']);
+  assert.deepEqual([rows['$999,999,999,999.00'].label,rows['$999,999,999,999.00'].pnl],['Your price','−$100,000.00']);
+  assert.equal(rows['$999,999,999,999.000001'].label,'Strike');
+  assert.match(state.text,/Loss: \$100,000\.00/);
+ }finally{dom.window.close();}
 });

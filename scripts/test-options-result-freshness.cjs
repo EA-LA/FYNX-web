@@ -7,6 +7,7 @@ const { join } = require('node:path');
 const { runInNewContext } = require('node:vm');
 
 const inputs = require('../assets/js/options-inputs.js');
+const Decimal = require('../assets/vendor/decimal.js');
 const page = readFileSync(join(__dirname, '../tools/options.html'), 'utf8');
 const match = page.match(/<script>\s*(const THEME_KEY[\s\S]*?)<\/script>/);
 assert.ok(match, 'Execute the actual shipped Options Calculator controller');
@@ -59,6 +60,7 @@ function boot() {
   };
   const window = {
     FynxOptionsInputs: inputs,
+    Decimal,
     FynxPreferences: { getItem() { return null; } },
     addEventListener() {}
   };

@@ -124,7 +124,7 @@
   <link rel="stylesheet" href="/assets/editorial-pages.css?v=20261109-nav-wrap">
   <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
 
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261210-product-seo-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
 <!-- site-metadata:start -->
 <title>FYNX Finance World | Learn — Topic</title>
 <meta name="description" content="Learn — Topic. Explore this resource from FYNX Finance World.">
@@ -509,7 +509,7 @@
       document.getElementById('chipGlossary').classList.toggle('active', safeSection === 'glossary');
 
       document.title = `FYNX Finance World | ${labels[safeTopic]} — ${sectionLabels[safeSection]}`;
-      document.querySelector('link[rel=canonical]').href = 'https://www.fynxfinanceworld.com' + linkFor(safeTopic, safeSection);
+      document.querySelector('link[rel=canonical]').href = new URL(linkFor(safeTopic, safeSection), 'https://www.fynxfinanceworld.com').href;
       document.querySelector('meta[name=description]').content = document.getElementById('pageDesc').textContent;
       /* site-metadata:learning */
       for (const [selector, value] of [

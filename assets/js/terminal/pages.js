@@ -550,14 +550,51 @@ window.FynxTerminalPages = T => {
   };
 
   PAGES.cb = (host, short) => {
-    const banks = S.schedule?.banks || [], b = banks.find(x => x.short?.toLowerCase() === String(short || '').toLowerCase()) || banks.find(x => x.area === 'US');
-    if (!b) { setHead('CB', 'Central banks'); return host.append(el('p', 'fx-empty', 'Loading central banks…')); }
-    const rate = M.policyRate(b.currency, S.desk), n = M.nextDecision(b), odds = b.area === 'US' ? S.desk?.fed?.odds : null;
+    const banks = S.schedule?.banks || [];
+    const requested = String(short || '').toLowerCase();
+    const b = requested ? banks.find(x => x.short?.toLowerCase() === requested) : banks.find(x => x.area === 'US') || banks[0];
+    if (!b) {
+      setHead('CB', 'Central banks');
+      if (banks.length) {
+        host.append(pageTabs(banks.map(x => [x.short, x.short.toUpperCase()]), null, replaceTopArg));
+        return host.append(el('p', 'fx-empty', 'This central bank is not in the current schedule.'));
+      }
+      const tried = S.tried?.schedule !== undefined;
+      const status = el('p', 'fx-empty', tried ? 'The central bank schedule is unavailable right now.' : 'Loading central banks…');
+      status.setAttribute('role', 'status'); host.append(status);
+      if (tried && T.loadSchedule) {
+        const retry = btn('Retry schedule', 'fx-chip fx-chip-link', () => {
+          if (retry.getAttribute('aria-disabled') === 'true') return;
+          retry.setAttribute('aria-disabled', 'true');
+          status.textContent = 'Loading central banks…';
+          T.loadSchedule(true);
+        });
+        host.append(retry);
+      }
+      return;
+    }
+    const now = Date.now();
+    const rate = M.policyRate(b.currency, S.desk), n = M.nextDecision(b, now), odds = b.area === 'US' ? S.desk?.fed?.odds : null;
+    // Timed releases are viewer-local; date-only notices refer to the bank's published civil day.
+    const decisionDate = (meeting, options) => meeting.at == null
+      ? new Date(meeting.date + 'T00:00:00Z').toLocaleDateString(undefined, {...options, timeZone: 'UTC'})
+      : new Date(meeting.at).toLocaleDateString(undefined, options);
     setHead('CB', b.name, `${b.currency} · ${b.instrument || ''}`);
     host.append(pageTabs(banks.map(x => [x.short, x.short.toUpperCase()]), b.short, replaceTopArg));
-    host.append(cards([['POLICY RATE', rate?.display || '—', '', rate ? `${rate.source}, ${rate.observationDate}` : ''], ['NEXT DECISION', n ? day(n.date) : '—', '', n?.at ? new Date(n.at).toLocaleString([], {weekday: 'short', hour: '2-digit', minute: '2-digit'}) : ''], ['COUNTDOWN', n ? (n.at ? M.countdown(n.at - Date.now()) : n.daysAway + ' days') : '—', 'fx-up'], ['FUTURES IMPLY', odds ? signed(odds.expectedChangeBp, 0, ' bp') : '—', '', odds ? 'CBOT Fed funds futures' : 'No free public futures feed']]));
+    host.append(cards([['POLICY RATE', rate?.display || '—', '', rate ? `${rate.source}, ${rate.observationDate}` : ''], ['NEXT DECISION', n ? decisionDate(n, {month: 'short', day: 'numeric'}) : '—', '', n?.at != null ? new Date(n.at).toLocaleString([], {weekday: 'short', hour: '2-digit', minute: '2-digit'}) : n ? 'Bank-local date · time not published' : ''], ['COUNTDOWN', n ? (n.at != null ? M.countdown(n.at - now) : n.daysAway + ' days') : '—', 'fx-up'], ['FUTURES IMPLY', odds ? signed(odds.expectedChangeBp, 0, ' bp') : '—', '', odds ? 'CBOT Fed funds futures' : 'No free public futures feed']]));
     if (odds) { const s = section('Fed funds futures pricing'); const bar = el('span', 'fx-oddsbar pg-oddsbar'); for (const [k, c] of [['cut50', 'c2'], ['cut', 'c1'], ['hold', 'h'], ['hike', 'k1'], ['hike50', 'k2']]) if (odds[k] > 0) { const i = el('i', c); i.style.width = odds[k] + '%'; bar.append(i); } s.append(bar); kv(s, [...[['cut50', 'Cut 50 bp'], ['cut', 'Cut 25 bp'], ['hold', 'No change'], ['hike', 'Hike 25 bp'], ['hike50', 'Hike 50 bp']].filter(([k]) => odds[k] > 0).map(([k, l]) => [l, Math.round(odds[k]) + '%']), ['Implied rate after', finite(odds.impliedRateAfter) ? odds.impliedRateAfter.toFixed(3) + '%' : null], ['EFFR', S.desk.fed.effr ? `${S.desk.fed.effr.value.toFixed(2)}% (${S.desk.fed.effr.date})` : null], ['Method', odds.method === 'meeting-month' ? 'Meeting-month contract, FedWatch-style' : 'Following-month contract']]); host.append(s); }
-    const sched = section('Decision schedule'); kv(sched, (b.decisions || []).filter(d => d >= new Date().toISOString().slice(0, 10)).slice(0, 8).map((d, i) => [i ? 'Then' : 'Next', new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'})])); sched.append(chips([b.calendarURL ? link('Official calendar ↗︎', b.calendarURL, 'fx-chip fx-chip-link') : null]));
+    const sched = section('Decision schedule');
+    if (n) {
+      const dates = b.decisions.slice(b.decisions.indexOf(n.date)).slice(0, 8);
+      const options = {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'};
+      kv(sched, dates.map((date, i) => {
+        const meeting = i === 0 ? n : {date, at: n.timeKnown ? M.zonedToUTC(date, b.time, b.timeZone) : null};
+        return [i ? 'Then' : 'Next', decisionDate(meeting, options)];
+      }));
+    } else {
+      sched.append(el('p', 'fx-empty', 'No upcoming decisions in this schedule.'));
+    }
+    sched.append(chips([b.calendarURL ? link('Official calendar ↗︎', b.calendarURL, 'fx-chip fx-chip-link') : null]));
     const ev = section('This week'), evs = (S.desk?.events?.events || []).filter(e => e.currency === b.currency).concat((S.calendar?.events || []).filter(e => e.currency === b.currency && e.impact === 'high'));
     const seen = new Set(); evs.filter(e => { const k = e.title + e.time; if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, c) => Date.parse(a.time) - Date.parse(c.time)).forEach(e => ev.append(el('p', 'pg-p', `${new Date(e.time).toLocaleString([], {weekday: 'short', hour: '2-digit', minute: '2-digit'})} · ${e.title}`)));
     if (!ev.querySelector('.pg-p')) ev.append(el('p', 'fx-empty', 'No scheduled events for this currency this week.'));

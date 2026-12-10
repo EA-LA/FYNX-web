@@ -414,3 +414,28 @@ test('leverage comparison exposes remaining free margin and a named keyboard-scr
     assert.equal(rows.find(row => row[0].includes('yours')).at(-1), doc.getElementById('freeMarginValue').textContent);
   } finally { dom.window.close(); }
 });
+
+test('threshold table distinguishes zero pips of room from already below', () => {
+  const base = { entryPrice: '1', leverage: '100', usedMarginExisting: '0' };
+  const atCall = run({ ...base, accountBalance: '1000' });
+  assert.deepEqual(atCall.rows[0], ['100%', '$1,000.00', '0.0', '1.00000', '1.00000']);
+  assert.equal(atCall.rows[1][2], '50.0');
+  const atStop = run({ ...base, accountBalance: '500' });
+  assert.match(atStop.rows[0][2], /Already below/);
+  assert.deepEqual(atStop.rows[1], ['50%', '$500.00', '0.0', '1.00000', '1.00000']);
+  assert.match(run({ ...base, accountBalance: '499' }).rows[1][2], /Already below/);
+  assert.equal(run({ ...base, accountBalance: '501' }).rows[1][2], '0.1');
+});
+
+test('exactly 50% is zero pips in the leverage comparison and CSV, not below', () => {
+  const {dom,doc,rows} = runLev({ entryPrice: '1', leverage: '100', accountBalance: '500', usedMarginExisting: '0' });
+  try {
+    assert.equal(rows.find(row=>row[0]==='50:1')[3], 'Already below 50%');
+    assert.deepEqual(rows.find(row=>row[0]==='100:1yours'), ['100:1yours', '$1,000.00', '50%', '0.0', '-$500.00']);
+    assert.equal(rows.find(row=>row[0]==='200:1')[3], '25.0');
+    const href = doc.getElementById('levExportLink').getAttribute('href');
+    const csv = decodeURIComponent(href.split(',').slice(1).join(','));
+    assert.match(csv, /^100,Yes,1000\.00,50,0\.0,,-500\.00\r?$/m);
+    assert.match(csv, /^50,No,2000\.00,25,,Already below 50%,-1500\.00\r?$/m);
+  } finally { dom.window.close(); }
+});

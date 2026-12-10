@@ -416,3 +416,91 @@ test('a background tap can still dismiss an input without blurring controls', ()
     assert.equal(doc.activeElement, calc);
   } finally { dom.window.close(); }
 });
+
+function distanceFixture(t,locale='en-US') {
+  const dom=open(locale); t.after(()=>dom.window.close());
+  const get=id=>dom.window.document.getElementById(id);
+  const edit=(id,value,type='input')=>{
+    const field=get(id);
+    assert.ok(field,id);
+    field.value=value;
+    field.dispatchEvent(new dom.window.Event(type,{bubbles:true}));
+  };
+  return {get,edit,result:()=>get('pipDistanceOut').textContent};
+}
+
+test('price distance shows a signed fractional move without changing the main calculation',t=>{
+  const f=distanceFixture(t);
+  f.edit('pipMove','25'); f.get('calcBtn').click();
+  f.edit('pipDistanceStart','1.10000'); f.edit('pipDistanceEnd','1.10253');
+  assert.equal(f.result(),'25.3 pips up.');
+  f.edit('pipDistanceEnd','1.09990'); assert.equal(f.result(),'1 pip down.');
+  f.edit('pipDistanceEnd','1.10000001'); assert.equal(f.result(),'0.0001 pips up.');
+  f.edit('pipDistanceEnd','1.10000000'); assert.equal(f.result(),'0 pips: prices match.');
+  assert.equal(f.get('pipMove').value,'25');
+  assert.match(f.get('pipMoveTable').textContent,/125|250/);
+});
+
+test('price distance follows the selected pip size and accepts comma-locale decimals',t=>{
+  const f=distanceFixture(t,'es-ES');
+  f.edit('pipDistanceStart','150,000'); f.edit('pipDistanceEnd','149,728');
+  f.edit('pipIncrement','0.01','change'); assert.equal(f.result(),'27,2 pips down.');
+  f.edit('pipIncrement','0.0001','change'); assert.equal(f.result(),'2720 pips down.');
+});
+
+test('price distance clears invalid or incomplete output and does not keep stale pair inputs',t=>{
+  const f=distanceFixture(t);
+  f.edit('pipDistanceStart','150'); f.edit('pipDistanceEnd','151');
+  for (const val of ['0','1e3','149,728','20 000','1.000000001','-1']) {
+    f.edit('pipDistanceEnd',val); assert.match(f.result(),/plain positive prices/);
+  }
+  f.edit('pipDistanceEnd',''); assert.match(f.result(),/Enter both prices/);
+  f.edit('pipDistanceEnd','151'); f.edit('pair','custom','change');
+  assert.equal(f.get('pipDistanceStart').value,'');
+  assert.equal(f.get('pipDistanceEnd').value,'');
+  assert.match(f.result(),/Enter both prices/);
+  f.edit('pipDistanceStart','1.2'); f.edit('pipDistanceEnd','1.3');
+  f.get('clearBtn').click(); assert.match(f.result(),/Enter both prices/);
+  assert.equal(f.get('pipDistanceStart').value,'');
+  assert.equal(f.get('pipDistanceEnd').value,'');
+});
+
+test('Copy and Share fallback report actual clipboard success and clean up after failure', async t => {
+  const dom = open(); t.after(() => dom.window.close());
+  const {window:w} = dom, doc = w.document;
+  doc.getElementById('calcBtn').click();
+  const initialTextareas = doc.querySelectorAll('textarea').length;
+  Object.defineProperty(w.navigator, 'share', {configurable: true, value: undefined});
+  for (const mode of ['modern', 'legacy-success', 'legacy-false', 'legacy-throw', 'unavailable']) {
+    for (const action of ['copyBtn', 'shareBtn']) {
+      const calls = [];
+      Object.defineProperty(w.navigator, 'clipboard', {configurable: true, value:
+        mode === 'unavailable' ? undefined : {writeText: async text => {
+          calls.push(['modern', text]);
+          if (mode !== 'modern') throw Error('Clipboard permission denied');
+        }}
+      });
+      doc.execCommand = mode === 'unavailable' ? undefined : command => {
+        assert.equal(command, 'copy');
+        calls.push(['legacy', doc.activeElement.value]);
+        if (mode === 'legacy-throw') throw Error('Legacy clipboard blocked');
+        return mode === 'legacy-success';
+      };
+      const button = doc.getElementById(action);
+      button.focus();
+      button.click();
+      await new Promise(setImmediate);
+      const succeeded = mode === 'modern' || mode === 'legacy-success';
+      const expected = succeeded ? (action === 'shareBtn' ? 'Share not supported — copied' : 'Copied') : 'Copy failed';
+      assert.equal(doc.getElementById('toast').textContent, expected, mode + ':' + action);
+      assert.equal(doc.activeElement, button);
+      assert.equal(doc.querySelectorAll('textarea').length, initialTextareas);
+      assert.deepEqual(calls.map(call => call[0]), mode === 'modern' ? ['modern'] : mode === 'unavailable' ? [] : ['modern', 'legacy']);
+      for (const [, text] of calls) {
+        assert.match(text, /FYNX • Pip Calculator/);
+        assert.match(text, /Pip value \(your lots\)/);
+        assert.equal(text, calls[0][1]);
+      }
+    }
+  }
+});

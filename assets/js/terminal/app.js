@@ -268,7 +268,25 @@
   async function loadDesk() { try { S.desk = M.validateDesk(await getJSON(DESK_URL, {bust: true})); feed('rates', true); } catch (e) { report('desk', e); feed('rates', false); } }
   async function loadEdge() { const d = await research('edge.json', d => Array.isArray(d?.markets)); if (d) S.edge = d; feed('edge', Boolean(S.edge)); }
   async function loadCalendar() { const d = await research('calendar.json', d => Array.isArray(d?.events)); if (d) S.calendar = d; feed('calendar', Boolean(S.calendar)); }
-  async function loadSchedule() { if (!S.schedule) try { S.schedule = await getJSON('/assets/data/macro/central-banks.json'); } catch (e) { report('schedule', e); } S.tried.schedule = Boolean(S.schedule); }
+  let scheduleRequest = null;
+  function loadSchedule(retry = false) {
+    if (S.schedule) return Promise.resolve();
+    if (scheduleRequest) return scheduleRequest;
+    scheduleRequest = getJSON('/assets/data/macro/central-banks.json', {bust: retry})
+      .then(snapshot => {
+        const banks = Array.isArray(snapshot?.banks) ? snapshot.banks.filter(b =>
+          typeof b?.short === 'string' && b.short && typeof b.name === 'string' && b.name && typeof b.currency === 'string') : [];
+        if (!banks.length) throw new Error('Missing central bank schedule');
+        S.schedule = {...snapshot, banks};
+      })
+      .catch(e => report('schedule', e))
+      .finally(() => {
+        scheduleRequest = null;
+        S.tried.schedule = Boolean(S.schedule);
+        if (retry) { R('cb', 'eco', 'intel'); PG?.refresh('cb'); }
+      });
+    return scheduleRequest;
+  }
   // Headlines: a failed load (often a slow first request while the terminal boots) is retried on a short backoff
   // (10 s, 20 s, 40 s, 1, 2, 3 min) instead of waiting for the 5-minute refresh; panels repaint when it succeeds.
   const brief = {tries: 0, timer: null};
@@ -1122,6 +1140,28 @@
   }
 
   /* --- TOOLS: calculators, journal, sessions ----------------------------------- */
+  const FX_CALC_MAX_QUOTE_AGE = 30 * 60 * 1000;
+  function freshFxCalcQuote(ids, now) {
+    let best = null;
+    // Use actual timestamped quotes, not Edge daily closes or the time a response arrived.
+    for (const id of new Set(ids.filter(Boolean))) {
+      for (const q of [S.quotes[id], S.symQuotes[id], MKQ()[id]]) {
+        if (!q || q.stale || q.dailyClose || !finite(q.price) || q.price <= 0 ||
+            typeof q.asOf !== 'string' || !/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(q.asOf)) continue;
+        const time = Date.parse(q.asOf);
+        if (!finite(time) || time > now || now - time > FX_CALC_MAX_QUOTE_AGE || (best && time <= best.time)) continue;
+        best = {price: q.price, source: q.source || 'Yahoo Finance', delayed: q.delayed !== false, time};
+      }
+    }
+    return best;
+  }
+  const fxCalcRefreshers = new Set();
+  function refreshFxCalcResults() {
+    for (const entry of fxCalcRefreshers) {
+      if (entry.out.isConnected) entry.render();
+      else fxCalcRefreshers.delete(entry);
+    }
+  }
   const CALC_TITLE = {fx: 'Position size', shares: 'Share size', crypto: 'Crypto size', futures: 'Futures contracts', options: 'Option payoff', bond: 'Bond price', real: 'Real return'};
   function renderTools() {
     const kind = D().calc;
@@ -1156,20 +1196,37 @@
     if (kind === 'fx') {
       const pairs = M.PAIRS.map(p => p.id).concat(['XAUUSD']);
       const sel = field('Pair', select(pairs.map(p => [p, p]), st.pair)), bal = field('Balance $', num(st.balance, '100')), risk = field('Risk %', num(st.risk, '0.1')), stop = field('Stop (pips)', num(st.stop, '1'));
+      let lastResult;
+      const showObservation = q => `${q.source}${q.delayed ? ' · delayed' : ''} · ${new Date(q.time).toISOString().slice(0, 19).replace('T', ' ')} UTC`;
+      const render = () => {
+        const id = sel.value, balance = Number(bal.value), riskPct = Number(risk.value), stopPips = Number(stop.value);
+        const pip = EDGE[id][1], quoteCcy = id.slice(3), now = Date.now(), usdPair = 'USD' + quoteCcy, inversePair = quoteCcy + 'USD';
+        const price = freshFxCalcQuote([id, EDGE_TO_FX[id], id + '=X'], now);
+        const direct = quoteCcy === 'USD' ? null : freshFxCalcQuote([usdPair, EDGE_TO_FX[usdPair], quoteCcy + '=X', usdPair + '=X'], now);
+        const inverse = quoteCcy === 'USD' || direct ? null : freshFxCalcQuote([inversePair, EDGE_TO_FX[inversePair], inversePair + '=X'], now);
+        const key = JSON.stringify([id, balance, riskPct, stopPips, price, direct, inverse]);
+        if (key === lastResult) return;
+        lastResult = key;
+        out.replaceChildren();
+        if (![balance, riskPct, stopPips].every(v => finite(v) && v > 0)) return note('Enter positive balance, risk and stop values.');
+        const usdPerQuote = quoteCcy === 'USD' ? 1 : direct ? 1 / direct.price : inverse?.price;
+        if (!finite(usdPerQuote)) return note(`USD/${quoteCcy} conversion unavailable. Position size requires a price observed in the last 30 minutes.`);
+        const contract = id === 'XAUUSD' ? 100 : 100000;
+        const pipValue = pip * contract * usdPerQuote, riskUsd = balance * riskPct / 100, lots = Math.floor(riskUsd / (stopPips * pipValue) * 100) / 100;
+        if (![pipValue, riskUsd, lots, lots * contract].every(finite) || pipValue <= 0) return note('These inputs are outside the supported calculation range.');
+        card('RISK', '$' + riskUsd.toFixed(2)); card('LOTS', lots.toFixed(2)); card('UNITS', Math.round(lots * contract).toLocaleString()); card('PIP / LOT', '$' + pipValue.toFixed(2));
+        const notional = price ? lots * contract * price.price * usdPerQuote : null;
+        if (!compact) { card('PIP / MINI', '$' + (pipValue / 10).toFixed(2)); card('NOTIONAL', finite(notional) ? '$' + Math.round(notional).toLocaleString() : '—'); }
+        if (price) note(`Price ${fmt(price.price, EDGE[id][2])} · ${showObservation(price)}`);
+        else if (!compact) note('Estimated notional unavailable without a price observed in the last 30 minutes.');
+        if (direct || inverse) note(`${direct ? usdPair : inversePair} conversion · ${showObservation(direct || inverse)}`);
+        note("Lots rounded down to 0.01 · confirm your broker's contract size.");
+      };
+      for (const entry of fxCalcRefreshers) if (!entry.out.isConnected) fxCalcRefreshers.delete(entry);
+      fxCalcRefreshers.add({out, render});
       compute = () => {
         Object.assign(st, {pair: sel.value, balance: Number(bal.value), risk: Number(risk.value), stop: Number(stop.value)});
-        const id = st.pair, pip = EDGE[id][1], quoteCcy = id.slice(3), edgePx = s => S.edge?.markets?.find(m => m.symbol === s)?.state?.close?.value, price = quoteFor(id)?.price ?? edgePx(id);
-        const contract = id === 'XAUUSD' ? 100 : 100000;
-        let usdPerQuote = null;
-        if (quoteCcy === 'USD') usdPerQuote = 1;
-        else if (id.startsWith('USD') && finite(price)) usdPerQuote = 1 / price;
-        else { const conv = quoteFor('USD' + quoteCcy)?.price ?? quoteFor(quoteCcy + '=X')?.price ?? edgePx('USD' + quoteCcy); const inv = quoteFor(quoteCcy + 'USD')?.price ?? edgePx(quoteCcy + 'USD'); usdPerQuote = finite(conv) ? 1 / conv : finite(inv) ? inv : null; }
-        out.replaceChildren();
-        if (![st.balance, st.risk, st.stop].every(v => finite(v) && v > 0) || !finite(usdPerQuote)) return note('Enter positive values. A current price is needed for this pair.');
-        const pipValue = pip * contract * usdPerQuote, riskUsd = st.balance * st.risk / 100, lots = Math.floor(riskUsd / (st.stop * pipValue) * 100) / 100;
-        card('RISK', '$' + riskUsd.toFixed(2)); card('LOTS', lots.toFixed(2)); card('UNITS', Math.round(lots * contract).toLocaleString()); card('PIP / LOT', '$' + pipValue.toFixed(2));
-        if (!compact) { card('PIP / MINI', '$' + (pipValue / 10).toFixed(2)); card('NOTIONAL', finite(price) ? '$' + Math.round(lots * contract * price * (quoteCcy === 'USD' ? 1 : usdPerQuote)).toLocaleString() : '—'); }
-        note(`Price ${finite(price) ? fmt(price, EDGE[id][2]) : '—'} · lots rounded down to 0.01 · confirm your broker's contract size.`);
+        render();
       };
     } else if (kind === 'shares' || kind === 'crypto') {
       const def = kind === 'crypto' ? 'BTC-USD' : (info(S.focus).group === 'Stocks' || /funds/.test(info(S.focus).group) ? S.focus : 'AAPL');
@@ -1909,7 +1966,12 @@
     if (verb === 'DESK' || DESK_DEFS[verb.toLowerCase()] && !resolve(verb)) { const k = (verb === 'DESK' ? arg : verb || '').toLowerCase(); if (DESK_DEFS[k]) { if (k === 'all' && verb === 'ALL' && (S.sym || S.cmp)) return clearFocus(); leaveFocus(); setDesk(k); return; } return say('Desks: ' + DESK_ORDER.map(k => DESK_DEFS[k].label).join(', ')); }
     if (verb === 'NEWS' || verb === 'N') { const c = NEWS_CATS.find(([k, l]) => k.toUpperCase() === arg || l.toUpperCase() === arg); if (c) { openPage('news', {cat: c[0]}); return say(`News: ${c[1]}`); } openPage('news', rest ? {q: rest} : undefined); return say(rest ? `News search: ${rest}` : 'All news'); }
     if (verb === 'CURVE') { const a = {US: 'US', EA: 'EA', EU: 'EA', UK: 'GB', GB: 'GB', JP: 'JP', JAPAN: 'JP'}[arg || 'US']; if (a) { setCurve(a); return say('Curve: ' + M.AREAS[a].short); } return say('Use CURVE US, EA, UK or JP.'); }
-    if (verb === 'CB') { const b = S.schedule?.banks?.find(x => x.short.toUpperCase() === arg || x.currency === arg); if (b) { openPage('cb', b.short); return say(b.name); } return say('Use CB FED, ECB, BOE, BOJ, SNB, BOC, RBA or RBNZ.'); }
+    if (verb === 'CB') {
+      const bank = S.schedule?.banks?.find(x => x.short.toUpperCase() === arg || x.currency === arg);
+      const short = bank?.short || (!S.schedule ? ['Fed', 'ECB', 'BoE', 'BoJ', 'SNB', 'BoC', 'RBA', 'RBNZ'].find(code => code.toUpperCase() === arg) : null);
+      if (short) { openPage('cb', short); return say(bank?.name || 'Central banks · ' + short); }
+      return say('Use CB FED, ECB, BOE, BOJ, SNB, BOC, RBA or RBNZ.');
+    }
     if ((verb === 'FIN' || verb === 'FA') && arg) { openPage('fa', arg); return say('Financials: ' + arg); }
     if (verb === 'DES' && arg) { const id = resolve(rest) || arg; openPage('des', id); return say('Description: ' + nameOf(id)); }
     if (verb === 'OPT' || verb === 'OMON') { const s = arg && OPT()[arg] ? arg : S.optSym; openPage('options', s); return say(`Options: ${s}`); }
@@ -1956,13 +2018,13 @@
   try { const ref = document.referrer && new URL(document.referrer); if (ref && ref.origin === location.origin && !ref.pathname.startsWith('/terminal')) $('fx-classic').href = ref.pathname + ref.search; } catch {}
 
   /* --- orchestration -------------------------------------------------------- */
-  const renderQuotesAll = () => { renderStrip(); R('mkts', 'heat', 'bias', 'movers', 'xa', 'idx', 'perf', 'intel', 'term', 'sess'); if (S.focus) R('focus'); };
+  const renderQuotesAll = () => { refreshFxCalcResults(); renderStrip(); R('mkts', 'heat', 'bias', 'movers', 'xa', 'idx', 'perf', 'intel', 'term', 'sess'); if (S.focus) R('focus'); };
   function renderAll() { renderClocks(); renderStrip(); renderNews(); for (const k of getSlots()) renderSlot(k); renderLive(); }
 
   const CORE = {S, M, $, el, btn, link, svg, kv, inspect, signed, tone, ago, hhmm, day, fmt, big, count, finite, empty, rowButton, tabs, say,
     CATALOG, EDGE, FX_TO_EDGE, EDGE_TO_FX, NEWS_CATS, DESK_DEFS, DESK_ORDER, SESSIONS, EXCHANGES, FUTSPEC, KEYS, CALC_TITLE,
     info, nameOf, shortOf, quoteFor, stat, digitsOf, universe, resolve, focusOn, setDesk, setSymbol, clearSymbol, clearFocus, setCompare, addCompare, removeCompare, setMode, modeOf, canon, symCurrencies, openFinder, symHistory, fnMarket, riskStats, compareChart, benchFor, symClass, perfOf, volOf, getSlots, PANELS, PANEL_DESC, EXTRA_GROUPS, LINK_LABEL, RENDER, TABBED, store, TDATA, WDATA, MKQ, report, setText, panel, nextEvents, buildGrid, renderDeskBar, lineChart, curveChart, tenorGrid, finTable, headlineRow, quoteRow, ecoRow, calendarView, intelItems, intelRow, biasRows, trendPos, optSummary, chainTable, calculator, renderJournal, sessionRows, periodReturn, setCurve,
-    loadSeries, loadFin, loadDirectory, findCompany, loadNews, loadBriefing, getJSON, D, R, run, renderAll, PAGE_NAMES: PAGES, openPage, tk, commitTicks};
+    loadSeries, loadFin, loadDirectory, findCompany, loadNews, loadBriefing, loadSchedule, getJSON, D, R, run, renderAll, PAGE_NAMES: PAGES, openPage, tk, commitTicks};
   PG = window.FynxTerminalPages ? window.FynxTerminalPages(CORE) : null;
   CORE.PG = PG;
   // Plugins (World desk, portfolio, charts) add panels, desks and pages through CORE.
@@ -2039,7 +2101,7 @@
     $('fx-main').before(bar);
   });
   const every = (ms, task) => setInterval(async () => { if (!document.hidden) await task(); }, ms);
-  every(30000, async () => { await loadQuotes(); commitTicks(); renderQuotesAll(); R('story'); });
+  every(30000, async () => { refreshFxCalcResults(); await loadQuotes(); commitTicks(); renderQuotesAll(); R('story'); });
   // Crypto top of book: every 15 s while the Book box is on screen, every 60 s when only the Risk box shows its spread line.
   let bookTick = 0;
   every(15000, async () => { const slots = getSlots(), full = slots.includes('books'); if (!full && !slots.includes('vix')) return; if (!full && bookTick++ % 4) return; await loadBooks(['BTC-USD', 'ETH-USD']); commitTicks(); R('vix', 'books'); });
@@ -2047,6 +2109,6 @@
   every(120000, async () => { await Promise.allSettled([loadBriefing(), D().news !== 'all' ? loadNews(D().news, true) : null]); renderNews(); R('top', 'story', 'intel', 'official'); });
   every(300000, async () => { await Promise.allSettled([loadDesk(), loadMarkets(), loadOptions(), loadNews(S.deskTab, true)]); commitTicks(); renderQuotesAll(); R('cb', 'curve', 'gov', 'rates', 'story', 'bias', 'desks', 'opt', 'optlist', 'chain', 'active', 'intel'); renderStrip(); });
   every(1800000, async () => { await Promise.allSettled([loadEdge(), loadCalendar(), loadVix(), loadEarnings()]); commitTicks(); R('edge', 'pos', 'eco', 'vix', 'earn', 'intel'); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadQuotes().then(() => { commitTicks(true); renderQuotesAll(); }); loadBriefing().then(() => { renderNews(); R('top', 'intel'); }); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshFxCalcResults(); loadQuotes().then(() => { commitTicks(true); renderQuotesAll(); }); loadBriefing().then(() => { renderNews(); R('top', 'intel'); }); } });
   start();
 })();

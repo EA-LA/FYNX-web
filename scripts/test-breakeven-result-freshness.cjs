@@ -26,7 +26,7 @@ function fixture() {
     });
     return node;
   };
-  for (const id of [...Object.keys(defaults), 'be', 'cost', 'pips', 'beCostDetail', 'beCostNote', 'beSpreadCost', 'beCommissionCost', 'statusBox', 'calculationStatus', 'beMoves', 'beMovesBody', 'customExit', 'customExitResult', 'targetProfit', 'targetProfitResult']) {
+  for (const id of [...Object.keys(defaults), 'be', 'cost', 'pips', 'beCostDetail', 'beCostNote', 'beSpreadCost', 'beCommissionCost', 'statusBox', 'calculationStatus', 'beMoves', 'beMovesBody', 'customExit', 'customExitResult', 'targetProfit', 'targetProfitResult', 'alternateCommission', 'alternateCommissionResult']) {
     const handlers = { input: [], change: [] };
     if (id === 'beMoves' || id === 'beMovesBody') { elements[id] = makeNode('div'); continue; }
     const el = {
@@ -53,6 +53,7 @@ function fixture() {
       }
     },
     window,
+    Decimal: require('../assets/vendor/decimal.js'),
     alert() { throw new Error('Blocking alerts are not allowed for input validation'); }
   };
   runInNewContext(inlineController[1], context, { filename: 'tools/breakeven.html' });
@@ -274,4 +275,83 @@ test('profit target uses JPY precision, validates input, and clears on reset', (
   assert.equal(f.elements.targetProfit.value, '');
   assert.match(f.elements.targetProfitResult.textContent, /Enter a profit target/);
   assert.match(page, /id="targetProfitResult" role="status" aria-live="polite"/);
+});
+
+test('custom exit shows the largest modeled spread and room for an ordinary long', () => {
+  const f = fixture();
+  f.context.calc();
+  f.edit('customExit','1.101');
+  assert.match(f.elements.customExitResult.textContent, /\+\$83\.00 \(profit\)/);
+  assert.match(f.elements.customExitResult.textContent, /Maximum spread to break even: 9\.3 pips/);
+  assert.match(f.elements.customExitResult.textContent, /8\.3 pips below that limit/);
+  f.edit('spread','10');
+  assert.doesNotMatch(f.elements.customExitResult.textContent, /Maximum spread/);
+  f.context.calc();
+  assert.match(f.elements.customExitResult.textContent, /0\.7 pips above that limit/);
+});
+
+test('short JPY exit uses trade direction, lot size and pip value', () => {
+  const f = fixture();
+  for (const [id,value] of Object.entries({type:'sell',entry:'150',pipSize:'0.01',lot:'2',pipValue:'6.5',commission:'2.6'})) f.edit(id,value);
+  f.context.calc();
+  f.edit('customExit','149.95');
+  assert.match(f.elements.customExitResult.textContent,/Maximum spread to break even: 4\.8 pips/);
+  assert.match(f.elements.customExitResult.textContent,/3\.8 pips below that limit/);
+  f.edit('customExit','150.05');
+  assert.match(f.elements.customExitResult.textContent,/Even with zero spread, this exit would not break even/);
+});
+
+test('decimal thresholds distinguish exact zero, a tied spread and a tiny nonzero difference', () => {
+  const f = fixture();
+  f.context.calc();
+  f.edit('customExit','1.10007');
+  assert.match(f.elements.customExitResult.textContent,/Maximum spread to break even: 0 pips/);
+  f.edit('customExit','1.10017');
+  assert.match(f.elements.customExitResult.textContent,/Your entered spread is at that limit/);
+  f.edit('customExit','1.100170001');
+  assert.match(f.elements.customExitResult.textContent,/less than 0\.0001 pips below that limit/);
+  f.edit('customExit','1.100169999');
+  assert.match(f.elements.customExitResult.textContent,/less than 0\.0001 pips above that limit/);
+  f.context.resetCalc();
+  assert.doesNotMatch(f.elements.customExitResult.textContent,/Maximum spread/);
+});
+
+test('alternate commission compares one modeled fee without changing the original calculation', () => {
+  const f = fixture();
+  f.context.calc();
+  f.edit('alternateCommission', '4');
+  assert.match(f.elements.alternateCommissionResult.textContent, /Alternate cost: \$14\.00 · 1\.40 pips to break even at 1\.10014\. \$3\.00 less/);
+  assert.equal(f.elements.commission.value, '7');
+  assert.equal(f.result(), '1.10017');
+  f.edit('alternateCommission', '7');
+  assert.match(f.elements.alternateCommissionResult.textContent, /Same modeled cost/);
+  f.edit('alternateCommission', '7.01');
+  assert.match(f.elements.alternateCommissionResult.textContent, /\$0\.01 more/);
+  f.edit('alternateCommission', '7.001');
+  assert.match(f.elements.alternateCommissionResult.textContent, /Less than \$0\.01 more/);
+});
+
+test('alternate commission follows the short side, shows zero fees and rejects invalid exits', () => {
+  const f = fixture();
+  for (const [id,value] of Object.entries({type:'sell',entry:'150',pipSize:'0.01',lot:'2',pipValue:'6.5',commission:'2.6'})) f.edit(id,value);
+  f.context.calc();
+  f.edit('alternateCommission', '0');
+  assert.match(f.elements.alternateCommissionResult.textContent, /Alternate cost: \$13\.00 · 1\.00 pips to break even at 149\.990/);
+  f.edit('alternateCommission', '200000');
+  assert.match(f.elements.alternateCommissionResult.textContent, /does not produce a valid positive/);
+  f.edit('alternateCommission', '-1');
+  assert.match(f.elements.alternateCommissionResult.textContent, /Enter a nonnegative/);
+});
+
+test('alternate commission never uses stale trade data and resets with the form', () => {
+  const f = fixture();
+  f.context.calc(); f.edit('alternateCommission', '4');
+  f.edit('spread', '2');
+  assert.equal(f.elements.beMoves.hidden, true);
+  assert.doesNotMatch(f.elements.alternateCommissionResult.textContent, /Alternate cost/);
+  f.context.calc();
+  assert.match(f.elements.alternateCommissionResult.textContent, /Alternate cost: \$24\.00/);
+  f.context.resetCalc();
+  assert.equal(f.elements.alternateCommission.value, '');
+  assert.doesNotMatch(f.elements.alternateCommissionResult.textContent, /Alternate cost/);
 });

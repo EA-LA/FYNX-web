@@ -74,6 +74,25 @@ ok(lockedOnly.outside === 1 && lockedOnly.relativeCount === 0 && lockedOnly.rela
   'locked-only misses remain countable without a normalized rank');
 ok(O.score(modelsAtBoundary,[exact],true).flat.relativeMisses.length === 0,
   'inside-spread evaluations never appear in a normalized miss list');
+const summaryClose = (a, b) => Math.abs(a - b) < 1e-9;
+ok(summaryClose(ranked.medianDollarMiss, 0.5) && summaryClose(ranked.medianWidthMiss, 0.25),
+  'median size summarizes all usable misses without counting inside or unavailable quotes');
+const manySmaller = Array(6).fill({...exact,bid:c+0.1,ask:c+0.2});
+const fewLarger = Array(5).fill({...exact,bid:c+0.5,ask:c+0.6});
+const whole = O.score(modelsAtBoundary,[...manySmaller,...fewLarger,exact],true).flat;
+ok(whole.misses.length === 5 && whole.misses.every(q => summaryClose(q.distance,0.5)) &&
+  summaryClose(whole.medianDollarMiss,0.1) && summaryClose(whole.medianWidthMiss,1),
+  'median uses all 11 misses, including the six omitted by the largest-five table');
+const even = O.score(modelsAtBoundary,[{...exact,bid:c+0.1,ask:c+0.2},{...exact,bid:c+0.5,ask:c+0.6}],true).flat;
+ok(summaryClose(even.medianDollarMiss,0.3) && summaryClose(even.medianWidthMiss,3),
+  'even-sample medians use the midpoint of the two middle observations');
+ok(summaryClose(lockedOnly.medianDollarMiss,0.6) && lockedOnly.medianWidthMiss === null,
+  'locked spread contributes dollars, but no width median');
+const noMiss = O.score(modelsAtBoundary,[exact,{...exact,F:Infinity}],true).flat;
+ok(noMiss.medianDollarMiss === null && noMiss.medianWidthMiss === null,
+  'no usable misses leave both medians unavailable, never zero');
+ok(!Object.hasOwn(O.score(modelsAtBoundary,[exact]).flat,'medianDollarMiss'),
+  'ordinary training/evaluation does not compute the misses summary');
 for (const [,bucket] of evaluation) {
  if(!bucket) continue;
  for(const model of Object.keys(S)){
@@ -84,6 +103,20 @@ for (const [,bucket] of evaluation) {
    'directional counts reconcile across call and put filters');
  }
 }
+const onlyAbove = {...exact,bid:c-0.03,ask:c-0.01};
+const biased = O.score(modelsAtBoundary,[...wide,narrow,locked,onlyAbove,exact,{...exact,F:Infinity}],true).flat;
+ok(biased.misses.every(m => m.below) && biased.direction.above.outside === 1
+  && biased.direction.above.misses.length === 1 && !biased.direction.above.misses[0].below,
+  'direction ranks the full subset before capping: an above-ask miss omitted from the default five remains visible');
+ok(biased.direction.below.outside === 8 && biased.direction.below.relativeCount === 7
+  && biased.direction.below.relativeMisses[0].bid === narrow.bid && summaryClose(biased.direction.below.medianDollarMiss,0.5)
+  && summaryClose(biased.direction.above.medianDollarMiss,0.01),
+  'direction combines with width ranks and computes medians from its own full sample');
+const emptyDirection = O.score(modelsAtBoundary,[locked,exact],true).flat.direction;
+ok(emptyDirection.below.outside === 1 && emptyDirection.below.relativeCount === 0 && emptyDirection.below.medianWidthMiss === null
+  && emptyDirection.above.outside === 0 && emptyDirection.above.misses.length === 0 && emptyDirection.above.medianDollarMiss === null,
+  'locked widths and empty directions remain distinct');
+ok(!Object.hasOwn(O.score(modelsAtBoundary,[exact]).flat,'direction'), 'uninspected evaluations do not collect directional rows');
 const badPriceModels = Object.fromEntries(Object.keys(S).map(k => [k, () => Infinity]));
 ok(O.score(badPriceModels, [{...exact, F:Infinity}], true).flat.unavailable === 1,
   'unusable model prices do not fabricate an outside quote');
@@ -140,5 +173,32 @@ for (const [date, bucket] of evaluation.filter(([, row]) => row)) {
 }
 ok([...sparse.evaluation.values()].some(row => row && Object.values(row.sides).includes(null)), 'one-sided held-out group remains unavailable');
 ok(sparse.exps.some(e => !sparse.test.some(q => q.exp === e.date) && sparse.evaluation.get(e.date) === null), 'no evaluation quotes is unavailable, not zero model error');
+// Test both boundaries with exact integer strikes and all three outcomes.
+const distanceSample = [
+  [98, 'inside'], [102, 'outside'], [95, 'inside'], [105, 'unavailable'], [94, 'outside'], [106, 'unavailable']
+].map(([K, kind]) => {
+  const call = K >= 100, mid = O.black(100, K, 0.25, 0.3, 1, call);
+  return {F: 100, K, D: kind === 'unavailable' ? NaN : 1, Tm: 0.25, iv: 0.3, call, mid,
+    bid: kind === 'outside' ? mid + 0.01 : mid - 0.001, ask: mid + 0.02};
+});
+const perQuoteModel = Object.fromEntries(['flat', 'term', 'quad', 'nn'].map(k => [k, q => q.iv]));
+const expectedBands = [{inside: 1, outside: 1, unavailable: 0}, {inside: 1, outside: 0, unavailable: 1}, {inside: 0, outside: 1, unavailable: 1}];
+const scoredDistance = O.score(perQuoteModel, distanceSample, true);
+for (const [key, score] of Object.entries(scoredDistance)) {
+  ok(JSON.stringify(score.strikeBands) === JSON.stringify(expectedBands), key + ' strike bands separate exact 2% and 5%, misses, and unavailable prices');
+}
+const bandTotal = rs => rs.reduce((n, b) => n + b.inside + b.outside + b.unavailable, 0);
+for (const row of a.evaluation.values()) {
+  if (!row) continue;
+  for (const group of [row, ...Object.values(row.sides)].filter(Boolean)) {
+    ok(Object.values(group.scores).every(result =>
+      bandTotal(result.strikeBands) === group.n &&
+      result.strikeBands.reduce((n, b) => n + b.inside, 0) === result.insideCount &&
+      result.strikeBands.reduce((n, b) => n + b.outside, 0) === result.outside &&
+      result.strikeBands.reduce((n, b) => n + b.unavailable, 0) === result.unavailable
+    ), 'strike totals reconcile within an expiry and side');
+  }
+}
+ok(!Object.hasOwn(O.score(perQuoteModel, distanceSample).flat, 'strikeBands'), 'ordinary evaluation scoring does not compute the diagnostic');
 console.log(fail ? `${fail} options lab check(s) failed` : 'Options lab: Black-76, implied volatility, parity forwards and model ranking checks passed');
 process.exit(fail ? 1 : 0);

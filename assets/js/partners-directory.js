@@ -64,6 +64,21 @@
     render();
     revealResults(category(), event.detail === 0);
   }));
-  window.addEventListener('hashchange',render);window.addEventListener('popstate',render);
+  function renderHistory() {
+    // A history change can hide the result containing keyboard focus.
+    // Capture it before render; leave focus alone when its result stays visible.
+    const focusedResult = document.activeElement?.closest('.partner-section, #partnerEmpty');
+    const wasVisible = focusedResult && !focusedResult.hidden;
+    render();
+    if (wasVisible && focusedResult.hidden) {
+      // Native fragment navigation may reset focus after popstate. Recover on
+      // the next frame, but not if another control has received focus meanwhile.
+      window.requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (focusedResult.hidden && (active === document.body || focusedResult.contains(active))) search.focus();
+      });
+    }
+  }
+  window.addEventListener('hashchange',renderHistory);window.addEventListener('popstate',renderHistory);
   render();
 })();

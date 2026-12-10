@@ -181,3 +181,32 @@ test('home quick sizing flags stop risk above the daily or complete recorded rem
   state.risk.dailyPct='2'; state.size.stop='100';
   assert.ok(!render('synced',[row(-175)]).includes('exceeds'));
 });
+
+test('home indicative FX sessions use real local dates at month, year and DST boundaries', () => {
+  const html = readFileSync(join(__dirname, '../home.html'), 'utf8');
+  const start = html.indexOf('const SESSIONS =');
+  const end = html.indexOf('    function setSessionUI', start);
+  assert.ok(start >= 0 && end > start);
+  const {SESSIONS, computeSession, zonedParts} = new Function(
+    html.slice(start, end) + ';return {SESSIONS, computeSession, zonedParts};'
+  )();
+  const cases = [
+    ['Sydney','2026-12-31T00:00:00Z','2026-12-30T21:00:00Z','2026-12-31T06:00:00Z'],
+    ['Asia','2026-12-31T02:00:00Z','2026-12-31T00:00:00Z','2026-12-31T09:00:00Z'],
+    ['Sydney','2026-07-31T00:00:00Z','2026-07-30T22:00:00Z','2026-07-31T07:00:00Z'],
+    ['Sydney','2026-07-31T07:00:00Z','2026-08-02T22:00:00Z','2026-08-03T07:00:00Z'],
+    ['Asia','2026-09-30T09:00:00Z','2026-10-01T00:00:00Z','2026-10-01T09:00:00Z'],
+    ['NewYork','2026-03-08T04:30:00Z','2026-03-09T12:00:00Z','2026-03-09T21:00:00Z'],
+    ['NewYork','2026-11-01T03:30:00Z','2026-11-02T13:00:00Z','2026-11-02T22:00:00Z'],
+    ['London','2026-03-27T17:00:00Z','2026-03-30T07:00:00Z','2026-03-30T16:00:00Z'],
+    ['Sydney','2026-10-03T13:30:00Z','2026-10-04T21:00:00Z','2026-10-05T06:00:00Z'],
+    ['Asia','2026-12-08T00:00:00Z','2026-12-08T00:00:00Z','2026-12-08T09:00:00Z']
+  ];
+  for (const [key, now, open, close] of cases) {
+    const session = computeSession(SESSIONS[key], new Date(now));
+    assert.equal(session.openAt.getTime(), Date.parse(open), key + ' open at ' + now);
+    assert.equal(session.closeAt.getTime(), Date.parse(close), key + ' close at ' + now);
+    assert.equal(session.closeAt - session.openAt, 9 * 3600000);
+  }
+  assert.equal(zonedParts(new Date('2026-12-08T00:00:00Z'), 'Europe/London').hour, 0);
+});

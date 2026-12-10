@@ -313,7 +313,9 @@
       background:var(--surface);
       border-radius:16px;
       padding:1rem;
+      min-width:0;
     }
+    .metric-label,.metric-value,.metric-sub{overflow-wrap:anywhere}
     .metric-label{
       color:var(--text-soft);
       font-size:.8rem;
@@ -327,6 +329,7 @@
       font-size:1.35rem;
       font-weight:900;
       letter-spacing:-.03em;
+      font-variant-numeric:tabular-nums;
     }
     .metric-sub{
       margin-top:.35rem;
@@ -356,6 +359,13 @@
       overflow:auto;
       background:var(--surface-2);
     }
+    .payoff-years{margin-top:1.25rem}
+    .payoff-years summary{
+      min-height:44px;align-content:center;cursor:pointer;font-weight:800;color:var(--text-strong)
+    }
+    .payoff-years > p{color:var(--text-muted);margin-top:.35rem}
+    .payoff-years .table-wrap{margin-top:.6rem}
+    .payoff-years table{min-width:590px}
     .table-wrap:focus-visible{outline:2px solid currentColor;outline-offset:3px}
     .table-wrap table{display:table;max-width:none;overflow:visible;font-variant-numeric:tabular-nums}
     .table-wrap caption{padding:.9rem .85rem;text-align:left;font-weight:800;color:var(--text-strong)}
@@ -428,18 +438,16 @@
 <style>.scenario-link-status{margin:10px 0 0;font-size:13px;line-height:1.5;color:inherit;opacity:.85}.scenario-link-status:empty{display:none}.scenario-link-box{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:16px;padding:10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit}</style>
 <script src="/assets/js/scenario-link.js?v=20261111-scenario-privacy-4" defer></script>
 
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261208-discovery-index-1" defer></script><!-- discovery-assets:end -->
 <!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore?category=Tools"},{"@type":"ListItem","position":3,"name":"Debt Payoff & Interest Calculator","item":"https://www.fynxfinanceworld.com/tools/debt-payoff"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/debt-payoff#webpage","url":"https://www.fynxfinanceworld.com/tools/debt-payoff","name":"FYNX Finance World | Debt Payoff & Interest Calculator","description":"Estimate how long debt repayment takes, total interest and the effect of changing a monthly payment.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/debt-payoff#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/debt-payoff#tool","url":"https://www.fynxfinanceworld.com/tools/debt-payoff","name":"Debt Payoff & Interest Calculator","description":"Estimate how long debt repayment takes, total interest and the effect of changing a monthly payment.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
-<!-- FYNX ADSENSE VERIFICATION START -->
-<script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
-     crossorigin="anonymous"></script>
-<!-- FYNX ADSENSE VERIFICATION END -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/debt-payoff#webpage","url":"https://www.fynxfinanceworld.com/tools/debt-payoff","name":"Debt Payoff and Extra Payment Calculator | FYNX","description":"Compare payoff timing and interest using your balance, annual rate, recurring payment and extra-payment assumptions.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/debt-payoff#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/debt-payoff#tool","url":"https://www.fynxfinanceworld.com/tools/debt-payoff","name":"Debt Payoff and Extra Payment Calculator","description":"Compare payoff timing and interest using your balance, annual rate, recurring payment and extra-payment assumptions.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"isAccessibleForFree":true}]}</script><!-- search-identity:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261210-product-seo-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+
+<link rel="stylesheet" href="/assets/css/product-seo.css?v=20261210-product-seo-1">
+
 <!-- site-metadata:start -->
-<title>FYNX Finance World | Debt Payoff &amp; Interest Calculator</title>
-<meta name="description" content="Estimate how long debt repayment takes, total interest and the effect of changing a monthly payment.">
+<title>Debt Payoff and Extra Payment Calculator | FYNX</title>
+<meta name="description" content="Compare payoff timing and interest using your balance, annual rate, recurring payment and extra-payment assumptions.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://www.fynxfinanceworld.com/tools/debt-payoff">
 <meta name="application-name" content="FYNX Finance World">
@@ -450,22 +458,27 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FYNX Finance World">
 <meta property="og:locale" content="en_US">
-<meta property="og:title" content="FYNX Finance World | Debt Payoff &amp; Interest Calculator">
-<meta property="og:description" content="Estimate how long debt repayment takes, total interest and the effect of changing a monthly payment.">
+<meta property="og:title" content="Debt Payoff and Extra Payment Calculator | FYNX">
+<meta property="og:description" content="Compare payoff timing and interest using your balance, annual rate, recurring payment and extra-payment assumptions.">
 <meta property="og:url" content="https://www.fynxfinanceworld.com/tools/debt-payoff">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
-<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/products/tools-debt-payoff.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/products/tools-debt-payoff.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="FYNX Finance World — Debt Payoff &amp; Interest Calculator">
+<meta property="og:image:alt" content="FYNX Finance World — Debt Payoff and Extra Payment Calculator">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="FYNX Finance World | Debt Payoff &amp; Interest Calculator">
-<meta name="twitter:description" content="Estimate how long debt repayment takes, total interest and the effect of changing a monthly payment.">
+<meta name="twitter:title" content="Debt Payoff and Extra Payment Calculator | FYNX">
+<meta name="twitter:description" content="Compare payoff timing and interest using your balance, annual rate, recurring payment and extra-payment assumptions.">
 <meta name="twitter:url" content="https://www.fynxfinanceworld.com/tools/debt-payoff">
-<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-tools.png">
-<meta name="twitter:image:alt" content="FYNX Finance World — Debt Payoff &amp; Interest Calculator">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/products/tools-debt-payoff.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Debt Payoff and Extra Payment Calculator">
 <!-- site-metadata:end -->
+<!-- FYNX ADSENSE VERIFICATION START -->
+<script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
+     crossorigin="anonymous"></script>
+<!-- FYNX ADSENSE VERIFICATION END -->
 </head>
 <body data-fynx-layout="standalone" data-fynx-section="TOOLS">
 <!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
@@ -492,7 +505,7 @@
   <main>
 <!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Tools">Tools</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <section class="hero">
-      <h1>Debt Payoff Calculator</h1>
+      <h1>Debt Payoff and Extra Payment Calculator</h1>
       <p>Calculate how long it takes to pay off debt, how much interest you will pay, and how your monthly payment changes the payoff speed.</p>
 
       <div class="panel-grid">
@@ -617,6 +630,24 @@
         </div>
         <p id="scheduleExportStatus" role="status" aria-atomic="true"></p>
       </section>
+      <details id="payoffYears" class="payoff-years" hidden>
+        <summary>Year-by-year payoff breakdown</summary>
+        <p>Years start with your first modeled payment, not January. Each total uses the unrounded monthly amounts, so it can differ slightly from adding the displayed rows.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Yearly payoff breakdown">
+          <table>
+            <caption>Yearly payoff breakdown</caption>
+            <thead><tr>
+              <th scope="col">Payment year</th>
+              <th scope="col">Total paid</th>
+              <th scope="col">Principal paid</th>
+              <th scope="col">Interest paid</th>
+              <th scope="col">Balance left</th>
+            </tr></thead>
+            <tbody id="payoffYearsBody"></tbody>
+          </table>
+        </div>
+      </details>
+
       <div class="table-wrap" tabindex="0" role="region" aria-label="Monthly payoff schedule">
         <table>
           <caption>Monthly payoff schedule</caption>
@@ -646,6 +677,9 @@
     </section>
   <!-- tool-guide:start --><section class="tool-explainer" aria-labelledby="tool-guide-title"><div class="discovery-kicker">HOW TO USE THIS TOOL</div><h2 id="tool-guide-title">Estimate a debt payoff schedule</h2><div class="tool-explainer-grid"><div><h3>Start with your inputs</h3><p>Enter your balance, annual rate and recurring payment. Compare the time and interest under an additional-payment scenario.</p><h3>The calculation or concept</h3><p>Each modeled period adds interest and subtracts the payment. Payoff requires the payment to exceed the accrued interest.</p></div><div class="tool-example"><h3>Worked example</h3><p>A $1,000 balance at a nominal 12% annual rate accrues about $10 during the first month under a monthly model. A $100 payment reduces principal by about $90.</p><small>Hypothetical example, not a current quote.</small></div></div><details><summary>Assumptions and limitations</summary><p>Actual lenders may use daily interest, fees and variable rates, so confirm your lender’s schedule.</p></details></section><!-- tool-guide:end -->
 <!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/compound"><strong>Compound Growth &amp; Savings Calculator</strong><span>Estimate compound growth using starting capital, return assumptions and recurring deposits for savings or investing scenarios.</span></a><a href="/tools/currency"><strong>Currency Conversion Calculator: Manual Rates</strong><span>Convert currencies using a verified exchange rate you enter. The calculator does not provide live exchange rates.</span></a><a href="/tools/breakeven"><strong>Trading Break-Even Price Calculator</strong><span>Calculate a trade&#39;s estimated break-even price using position size, fees and spread assumptions.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+<!-- product-seo:start -->
+<section class="product-seo-content" data-product-seo="tools-debt-payoff" aria-label="Product guide"><h2>Using Debt Payoff and Extra Payment Calculator</h2><p>People comparing repayment arithmetic with a lender’s actual terms.</p><section><h3>When to use this tool</h3><p>Keep the interest period and payment frequency consistent, then compare the base schedule with an extra-payment scenario. Use the lender’s own statement to check fees, rate changes and the treatment of additional payments.</p></section><section><h2>Frequently asked questions</h2><details><summary>Why might the balance fail to decrease?</summary><p>If a payment does not cover the interest added in the modeled period, principal may not fall. A payoff date cannot be assumed for that schedule.</p></details><details><summary>Will the result exactly match my lender?</summary><p>Not always. Daily interest, payment dates, fees and variable rates can differ from this simplified model. Compare the assumptions with the loan agreement.</p></details></section><nav aria-label="Related FYNX products"><h2>Related tools and resources</h2><ul><li><a href="/tools/compound">Compound Interest Calculator with Contributions and Goals</a></li><li><a href="/tools/currency">Manual Currency Conversion and Exchange Rate Calculator</a></li><li><a href="/tools/breakeven">Forex Break-Even Price Calculator with Trading Costs</a></li></ul></nav><p class="product-seo-access">Free public tool. <a href="/risk-disclosure">Financial risk disclosure</a> · <a href="/data-sources">Data sources and limitations</a></p></section>
+<!-- product-seo:end -->
 </main>
 
   <script>
@@ -736,8 +770,19 @@
           `<li><strong>${percent}% of principal repaid</strong><span>Month ${month} · ${formatCurrency(balance)} balance left · ${formatCurrency(interest)} interest paid so far</span></li>`).join("");
     }
 
+    function renderPayoffYears(years = []){
+      const details = document.getElementById("payoffYears");
+      details.hidden = years.length === 0;
+      if (details.hidden) details.open = false;
+      document.getElementById("payoffYearsBody").innerHTML = years.map(
+        ({first, last, paid, principal, interest, balance}, i) =>
+          `<tr><th scope="row">Year ${i + 1} · ${first === last ? "month " + first : "months " + first + "–" + last}</th><td>${formatCurrency(paid)}</td><td>${formatCurrency(principal)}</td><td>${formatCurrency(interest)}</td><td>${formatCurrency(balance)}</td></tr>`
+      ).join("");
+    }
+
     function resetOutput(){
       renderPrincipalMilestones();
+      renderPayoffYears();
       setScheduleExport();
       document.getElementById("resultStatus").className = "result-status";
       document.getElementById("resultStatus").textContent = "Enter your numbers and calculate.";
@@ -961,7 +1006,7 @@
       let totalPaid = 0;
       let finalPayment = null;
       let rows = "";
-      const csvRows = [];
+      const csvRows = [], payoffYears = [];
       let allRowsFinite = true;
       const milestonePercents = [25, 50, 75], milestones = [];
 
@@ -981,6 +1026,13 @@
         totalPaid += payment;
         finalPayment = payment;
         const remaining = Math.max(0, balance);
+        if ((month - 1) % 12 === 0) payoffYears.push({first: month, paid: 0, principal: 0, interest: 0});
+        const year = payoffYears[payoffYears.length - 1];
+        year.last = month;
+        year.paid += payment;
+        year.principal += principalPaid;
+        year.interest += interest;
+        year.balance = remaining;
         while (milestones.length < milestonePercents.length) {
           const percent = milestonePercents[milestones.length];
           const threshold = originalLoan * (1 - percent / 100);
@@ -1056,6 +1108,7 @@
       renderTargets(originalLoan, monthlyRate, monthlyPaymentInput, targetMonths);
       scheduleBody.innerHTML = rows;
       setScheduleExport(allRowsFinite ? csvRows : null);
+      renderPayoffYears(allRowsFinite ? payoffYears : []);
       renderPrincipalMilestones(allRowsFinite && Number.isFinite(totalInterest) ? milestones : []);
       renderUpfrontComparison(originalLoan, monthlyRate, monthlyPaymentInput);
     }

@@ -5,11 +5,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {publicSiteFiles} = require('./public-site-files.cjs');
 const {canonicalPath} = require('./url-routing.cjs');
+const {withFontResourceHints} = require('./site-performance.cjs');
+const {withNewsHeading} = require('./news-heading.cjs');
 const pages = require('./site-page-metadata.json');
+const productPages = new Map(require('../content/product-seo.cjs').products.map(p=>[p.file,p]));
 const SITE = 'https://www.fynxfinanceworld.com';
 const BRAND = 'FYNX Finance World';
 const ALIASES = Object.freeze({
-  'directory.html': '/explore', 'learn/risk-management.html': '/risk-management',
+  'directory.html': '/explore', 'news/news.html':'/news', 'learn/risk-management.html': '/risk-management',
   'learn/trading-psychology.html': '/trading-psychology', 'resources/market-analysis.html': '/market-analysis',
   'resources/quizzes.html': '/trading-quizzes', 'resources/trading-glossary.html': '/trading-glossary',
   'tools/heatmap.html': '/tools/research-heatmap', 'tools/options-payoff.html': '/tools/debt-payoff',
@@ -80,18 +83,18 @@ function category(file) {
   return 'company';
 }
 function metadataFor(file, html) {
-  const old = inspect(html), custom = pages[file] || {}, name = custom.name || pageName(file, old.title);
+  const old = inspect(html), product = productPages.get(file), custom = {...(pages[file] || {}), ...(product || {})}, name = custom.name || pageName(file, old.title);
   const edgeDescription = /^edge-radar\/[^/]+\/index\.html$/.test(file) ? `Explore ${name.replace(/ Edge Radar$/, '')} market regimes, historical strategy fit, positioning and event risk. Review sources, sample sizes and assumptions.` : null;
   const description = (custom.description || edgeDescription || old.meta.description || `${name}. Explore this FYNX Finance World resource for your financial research and learning.`).replace(/\s+/g,' ').trim();
   const noindex = custom.noindex === true || PRIVATE.has(file) || /^(?:auth\/|profile\/)/.test(file) || /\bnoindex\b/i.test(old.meta.robots || '') || Boolean(ALIASES[file]) || file === '404.html';
   const canonical = SITE + (ALIASES[file] || canonicalPath(file));
   const schemas = old.schemas.flatMap(s => s['@graph'] || [s]);
   const article = schemas.some(s => ['NewsArticle','Article','BlogPosting'].includes(s['@type']));
-  const image = `${SITE}/assets/social/fynx-${custom.image || category(file)}.png`;
+  const image = product ? `${SITE}/assets/social/products/${product.id}.png` : `${SITE}/assets/social/fynx-${custom.image || category(file)}.png`;
   // Keep an explicitly supplied article photo. Brand cards cover page hubs and
   // articles with no image; this does not modify publisher photos in page bodies.
   const articleImage = article && /^https:\/\//.test(old.meta['og:image'] || '') && !/\/assets\/social\//.test(old.meta['og:image']) ? old.meta['og:image'] : null;
-  return {file, name, title:`${BRAND} | ${name}`, description, canonical, noindex,
+  return {file, name, title:product?.title || `${BRAND} | ${name}`, description, canonical, noindex,
     robots:noindex ? (/\bnofollow\b/i.test(old.meta.robots || '') ? 'noindex,nofollow' : 'noindex,follow') : 'index,follow,max-image-preview:large',
     type:article ? 'article' : 'website', image:articleImage || image,
     imageAlt:articleImage ? (old.meta['og:image:alt'] || name) : `${BRAND} — ${name}`,
@@ -106,6 +109,10 @@ function rewriteSchema(value, meta) {
   if (['WebPage','AboutPage','ContactPage','ProfilePage','CollectionPage'].includes(out['@type'])) {
     out.url = meta.canonical; out.name = meta.title; out.description = meta.description;
     if (out['@id']) out['@id'] = meta.canonical + '#webpage';
+  }
+  const product=productPages.get(meta.file);
+  if(product && ['SoftwareApplication','WebApplication'].includes(out['@type'])){
+    Object.assign(out,{url:meta.canonical,name:product.h1,description:product.description,isAccessibleForFree:['free','free-account'].includes(product.availability)});
   }
   return out;
 }
@@ -124,6 +131,8 @@ function metadataBlock(meta) {
   return `<!-- site-metadata:start -->\n${rows.join('\n')}\n<!-- site-metadata:end -->`;
 }
 function transformPage(file, html) {
+  html=withFontResourceHints(html);
+  if(file==='news/news.html')html=withNewsHeading(html,file);
   const meta = metadataFor(file,html);
   let head = meta.old.head.replace(/<!-- site-metadata:(?:start|end) -->\n?/g,'');
   head = head.replace(HEAD_TOKENS, token => {
@@ -142,6 +151,7 @@ function transformPage(file, html) {
   // The learning template updates its identity after choosing a topic. Keep that
   // metadata update aligned with the static head without changing rendered lessons.
   if (/^learn\/(?:topic|[a-z]+-(?:howto|quizzes|glossary))\.html$/.test(file)) {
+    result=result.replace("'https://www.fynxfinanceworld.com/' + linkFor(safeTopic, safeSection)","new URL(linkFor(safeTopic, safeSection), 'https://www.fynxfinanceworld.com').href");
     result = result.replace('document.title = `${labels[safeTopic]} — ${sectionLabels[safeSection]} | FYNX Finance World`;', 'document.title = `FYNX Finance World | ${labels[safeTopic]} — ${sectionLabels[safeSection]}`;');
     const anchor = "document.querySelector('meta[name=description]').content = document.getElementById('pageDesc').textContent;";
     if (!result.includes('/* site-metadata:learning */')) result = result.replace(anchor, anchor + `
@@ -151,17 +161,29 @@ function transformPage(file, html) {
         ['meta[property="og:description"]', document.getElementById('pageDesc').textContent], ['meta[name="twitter:description"]', document.getElementById('pageDesc').textContent],
         ['meta[property="og:url"]', document.querySelector('link[rel=canonical]').href], ['meta[name="twitter:url"]', document.querySelector('link[rel=canonical]').href]
       ]) document.querySelector(selector)?.setAttribute('content', value);`);
+    const product=productPages.get(file);
+    if(product){
+      result=result.replace(/\n\s*\/\* product-seo:learning:start \*\/[\s\S]*?\/\* product-seo:learning:end \*\//g,'');
+      const marker="]) document.querySelector(selector)?.setAttribute('content', value);";
+      result=result.replace(marker,marker+`\n      /* product-seo:learning:start */
+      document.title=${JSON.stringify(product.title).replace(/</g,'\\u003c')};
+      document.getElementById('pageTitle').textContent=${JSON.stringify(product.h1).replace(/</g,'\\u003c')};
+      for(const selector of ['meta[property="og:title"]','meta[name="twitter:title"]'])document.querySelector(selector)?.setAttribute('content',document.title);
+      for(const selector of ['meta[name="description"]','meta[property="og:description"]','meta[name="twitter:description"]'])document.querySelector(selector)?.setAttribute('content',${JSON.stringify(product.description).replace(/</g,'\\u003c')});
+      /* product-seo:learning:end */`);
+    }
   }
   return {html:result, metadata:meta};
 }
 function sitemap(rows) {
-  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+rows.map(row=>`  <url><loc>${escape(row.canonical)}</loc></url>`).join('\n')+'\n</urlset>\n';
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+rows.map(row=>`  <url><loc>${escape(row.canonical)}</loc>${row.lastmod ? `<lastmod>${escape(row.lastmod)}</lastmod>` : ''}</url>`).join('\n')+'\n</urlset>\n';
 }
 function build(root = path.resolve(__dirname,'..')) {
   const records = [];
   for (const file of publicSiteFiles(root)) {
     const target = path.join(root,file), original = fs.readFileSync(target,'utf8'), result = transformPage(file,original);
-    records.push(result.metadata);
+    const article=result.metadata.old.schemas.flatMap(s=>s['@graph']||[s]).find(s=>['NewsArticle','Article','BlogPosting'].includes(s['@type']));
+    records.push({...result.metadata,lastmod:article?.dateModified || article?.datePublished});
     if (result.html !== original) fs.writeFileSync(target,result.html);
   }
   // Intelligence has its own regularly updated sitemap; keep it separate so a
@@ -171,7 +193,7 @@ function build(root = path.resolve(__dirname,'..')) {
   const intelligence = records.filter(row=>!row.noindex && row.file.startsWith('intelligence/'));
   if (fs.existsSync(path.join(root,'intelligence'))) fs.writeFileSync(path.join(root,'intelligence/sitemap.xml'),sitemap(intelligence));
   // Do not disallow private URLs here: crawlers must be able to read noindex.
-  fs.writeFileSync(path.join(root,'robots.txt'),`User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\nSitemap: ${SITE}/intelligence/sitemap.xml\n`);
+  fs.writeFileSync(path.join(root,'robots.txt'),`# Public content is crawlable. Private/account pages carry noindex in HTML.\n# Do not disallow those routes: crawlers must see the noindex directive.\nUser-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\nSitemap: ${SITE}/intelligence/sitemap.xml\n${fs.existsSync(path.join(root,'intelligence/news-sitemap.xml')) ? `Sitemap: ${SITE}/intelligence/news-sitemap.xml\n` : ''}`);
   console.log(`Finalized page branding, social cards and clean canonicals on ${records.length} pages; ${included.length + intelligence.length} indexable URLs.`);
   return records;
 }

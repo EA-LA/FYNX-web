@@ -70,3 +70,26 @@ test('actual ATR page updates the scenario without changing the baseline table o
   set('entry','0');
   assert.match(out.textContent,/Enter valid trade inputs/);
 });
+
+test('a positive ATR value below the display precision is not shown as zero',t=>{
+  const dom=new JSDOM(read('tools/atr-stop.html'),{runScripts:'outside-only',url:'https://www.fynxfinanceworld.com/tools/atr-stop.html'});
+  const w=dom.window,d=w.document,id=name=>d.getElementById(name);
+  t.after(()=>w.close());
+  for(const file of ['atr-multiples.js','calculator-decimal-input.js','atr-stop-fill.js'])w.eval(read('assets/js/'+file));
+  w.eval([...d.scripts].find(el=>el.textContent.includes('function buildMultipleChips')).textContent);
+  const set=(key,value)=>{id(key).value=value;id(key).dispatchEvent(new w.Event('input',{bubbles:true}));};
+  set('entry','1.000004');set('atrValue','0.666667');set('stopFillPips','0');
+  assert.equal(id('stopOut').textContent,'< 0.00001');
+  assert.equal(id('multBody').querySelector('tr.yours td:nth-child(2)').textContent,'< 0.00001');
+  assert.match(id('stopFillResult').textContent,/modeled fill: < 0\.00001/);
+  set('entry','1.10000');set('atrValue','0.000002');
+  assert.equal(id('atrDistanceOut').textContent,'< 0.00001');
+  assert.equal(id('pipsOut').textContent,'< 0.1 pips');
+  assert.match(id('stopHint').textContent,/rounds to the same displayed price as entry/);
+  assert.equal(id('multBody').querySelector('tr.yours td:nth-child(3)').textContent,'< 0.1');
+  set('atrValue','0.0040');
+  assert.equal(id('pipsOut').textContent,'60.0 pips');
+  assert.equal(id('stopHint').textContent,'Stop below entry');
+  set('entry','0.0060');
+  assert.equal(id('stopOut').textContent,'—','exact-zero stop remains invalid');
+});
