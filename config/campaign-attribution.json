@@ -1,0 +1,5 @@
+{
+  "enabled": false,
+  "allowedPaths": ["/", "/news", "/intelligence/", "/pro", "/calculator", "/learn"],
+  "campaigns": []
+}

@@ -53,6 +53,6 @@ require('./build-account-sync.cjs').build(root);
 require('./normalize-arrows.cjs').run(root);
 // Apply URL and document identity after every generator, then refresh browser
 // asset identities so cached navigation cannot reintroduce legacy URLs.
-require('./build-site-metadata.cjs').build(root);
-require('./build-clean-urls.cjs').build(root);
-require('./build-release-assets.cjs').build(root);
+// Generators above retain large DOM trees. Run final presentation in a fresh
+// process so the complete SEO pass has a bounded heap even on CI workers.
+require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'build-site-presentation.cjs')],{cwd:root,stdio:'inherit'});
