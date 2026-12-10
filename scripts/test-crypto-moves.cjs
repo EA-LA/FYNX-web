@@ -192,3 +192,71 @@ test('unchanged price exposes the round-trip fee drag for long and short positio
     assert.ok(flat.some(r => r[0] === 'Break-even'));
   }
 });
+
+const feeInputs = {capital:'1000',entryPrice:'100',exitPrice:'110',feePercent:'1',tradeType:'long'};
+function feeDom(values = {}) {
+  const dom = new JSDOM(page, { url: 'https://www.fynxfinanceworld.com/tools/crypto.html', runScripts: 'outside-only' });
+  dom.window.eval(inline);
+  const doc = dom.window.document;
+  for (const [id, value] of Object.entries({...feeInputs,...values})) {
+    const input = doc.getElementById(id);
+    assert.ok(input, id);
+    input.value = value;
+  }
+  doc.getElementById('calculateBtn').click();
+  return { dom, doc };
+}
+function feeRows(doc) {
+  return Object.fromEntries([...doc.querySelectorAll('#feeComparison .plan-row')].map(row => [
+    row.querySelector('dt').textContent, row.querySelector('dd').textContent
+  ]));
+}
+test('fee comparison holds long prices and quantity fixed and does not change the original CSV or share fields', () => {
+  const base = feeDom();
+  const comparison = feeDom({compareFeePercent:'0.5'});
+  try {
+    assert.equal(base.doc.getElementById('feeComparison'),null);
+    assert.deepEqual(feeRows(comparison.doc),{
+      'Total trading fees':'$21.00 → $10.50',
+      'Net P/L':'$79.00 → $89.50',
+      'Change in net P/L':'+$10.50'
+    });
+    for(const selector of ['.big-result','#moveExport']) {
+      assert.equal(comparison.doc.querySelector(selector).outerHTML,base.doc.querySelector(selector).outerHTML);
+    }
+    assert.equal(comparison.doc.getElementById('shareScenarioBtn').dataset.scenarioFields, 'capital,entryPrice,exitPrice,feePercent,tradeType,targetProfit,stopPrice');
+  } finally { base.dom.window.close(); comparison.dom.window.close(); }
+});
+test('higher fees lower net P/L for a short; zero is a valid comparison', () => {
+  const short = feeDom({tradeType:'short',exitPrice:'90',compareFeePercent:'2'});
+  const zero = feeDom({compareFeePercent:'0'});
+  try {
+    assert.deepEqual(feeRows(short.doc),{
+      'Total trading fees':'$19.00 → $38.00',
+      'Net P/L':'$81.00 → $62.00',
+      'Change in net P/L':'−$19.00'
+    });
+    assert.equal(feeRows(zero.doc)['Change in net P/L'],'+$21.00');
+  } finally { short.dom.window.close(); zero.dom.window.close(); }
+});
+test('invalid optional fees preserve the original result, and Clear removes the comparison', () => {
+  for(const compareFeePercent of ['-1','100']) {
+    const {dom,doc}=feeDom({compareFeePercent});
+    try {
+      assert.match(doc.querySelector('#feeComparison').textContent,/between 0% and less than 100%/);
+      assert.equal(doc.querySelector('.big-result').textContent,'Net Profit: $79.00');
+      assert.ok(doc.querySelector('#moveExport'));
+      doc.getElementById('clearBtn').click();
+      assert.equal(doc.getElementById('compareFeePercent').value,'');
+      assert.equal(doc.querySelector('#feeComparison'),null);
+    } finally {dom.window.close();}
+  }
+});
+test('tiny changes are not silently called zero, and equal fees stay neutral', () => {
+  const tiny=feeDom({compareFeePercent:'0.99999999'});
+  const equal=feeDom({compareFeePercent:'1'});
+  try {
+    assert.equal(feeRows(tiny.doc)['Change in net P/L'],'Increase under $0.01');
+    assert.equal(feeRows(equal.doc)['Change in net P/L'],'$0.00');
+  } finally {tiny.dom.window.close();equal.dom.window.close();}
+});
