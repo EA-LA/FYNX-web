@@ -355,13 +355,14 @@
     .stock-average-lots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.65rem;margin:.75rem 0}
     .stock-average-lot{min-width:0;padding:.7rem;border:1px solid currentColor;border-radius:.7rem}
     .stock-average-lot .field+.field{margin-top:.5rem}
+    .stock-average-lot .stock-average-lots .field+.field{margin-top:0}
     .stock-average-lot .field,.stock-average-fees{grid-template-columns:minmax(0,1fr);gap:.45rem;align-items:stretch}
     .stock-average-lot legend,.stock-average-lot label,.stock-average-fees label{overflow-wrap:anywhere}
     .stock-average-lot input,.stock-average-fees input{min-width:0;min-height:44px}
     .stock-average-fees{max-width:18rem}
     .stock-average-actions{display:flex;gap:.65rem;flex-wrap:wrap;margin:.75rem 0}
     .stock-average-actions button{min-height:44px}
-    #stock-average-summary,#stock-average-metrics{overflow-wrap:anywhere}
+    #stock-average-summary,#stock-average-metrics,#stock-average-sale-status,#stock-average-sale-metrics{overflow-wrap:anywhere}
     @media(max-width:700px){.stock-average-lots{grid-template-columns:minmax(0,1fr)}}
   </style>
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
@@ -374,7 +375,7 @@
 <script src="/assets/vendor/decimal.js" defer></script>
 <script src="/assets/js/stock-two-exit.js?v=20261205-first-target-minimum-1" defer></script>
 <script src="/assets/js/calculator-decimal-input.js?v=20261129-1" defer></script>
-<script src="/assets/js/stock-average-entry.js?v=20261129-average-1" defer></script>
+<script src="/assets/js/stock-average-entry.js?v=20261209-sale-preview-1" defer></script>
 <script src="/assets/js/scenario-link.js?v=20261111-scenario-privacy-4" defer></script>
 
 <!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
@@ -549,7 +550,7 @@
   </section>
   <details class="tool-explainer" id="stock-average-entry">
     <summary>Average entry across purchases</summary>
-    <p id="stock-average-help">Combine two or three stock buys to find your weighted cost per share. Fractional shares are supported. Enter only buys in USD; this does not calculate tax basis or adjust for any sales or corporate actions.</p>
+    <p id="stock-average-help">Combine two or three stock buys to find your weighted cost per share. Fractional shares are supported. This does not calculate tax basis or adjust for past sales or corporate actions. Enter all prices and fees in USD.</p>
     <form id="stock-average-form" aria-describedby="stock-average-help">
       <fieldset id="stock-average-fields" style="border:0;min-width:0" disabled>
         <legend class="discovery-kicker">Your purchases</legend>
@@ -571,8 +572,16 @@
           </fieldset>
         </div>
         <div class="field stock-average-fees"><label for="stock-average-fees">Total buy fees (USD, optional)</label><input id="stock-average-fees" type="text" inputmode="decimal" autocomplete="off" maxlength="32"></div>
+        <fieldset id="stock-average-sale-fields" class="stock-average-lot" style="margin-top:.75rem" aria-describedby="stock-average-sale-help" disabled>
+          <legend>Hypothetical sale of all shares (optional)</legend>
+          <p id="stock-average-sale-help">Leave blank to calculate only average entry. Enter a sale price for the full position to estimate proceeds and profit or loss after the fees you enter. Assumes an exact fill; excludes taxes and slippage.</p>
+          <div class="stock-average-lots">
+            <div class="field"><label for="stock-average-sale-price">Sale price per share (USD)</label><input id="stock-average-sale-price" type="text" inputmode="decimal" autocomplete="off" maxlength="32"></div>
+            <div class="field"><label for="stock-average-sale-fee">Total sale fee (USD, optional)</label><input id="stock-average-sale-fee" type="text" inputmode="decimal" autocomplete="off" maxlength="32"></div>
+          </div>
+        </fieldset>
         <div class="stock-average-actions">
-          <button class="btn btn-primary" type="submit">Calculate average entry</button>
+          <button class="btn btn-primary" type="submit">Calculate average entry and optional sale</button>
           <button class="btn" type="reset">Reset purchases</button>
         </div>
       </fieldset>
@@ -583,6 +592,13 @@
         <div class="result-item"><dt>Total shares bought</dt><dd id="stock-average-shares"></dd></div>
         <div class="result-item"><dt>Total cash paid, including fees</dt><dd id="stock-average-paid"></dd></div>
         <div class="result-item"><dt>Average cost per share, including fees</dt><dd id="stock-average-cost"></dd></div>
+      </dl>
+    </div>
+    <div role="status" aria-atomic="true">
+      <p id="stock-average-sale-status"></p>
+      <dl id="stock-average-sale-metrics" hidden>
+        <div class="result-item"><dt>Net proceeds after the sale fee</dt><dd id="stock-average-sale-net"></dd></div>
+        <div class="result-item"><dt>Modeled profit or loss after buying and selling fees</dt><dd id="stock-average-sale-profit"></dd></div>
       </dl>
     </div>
   </details>
