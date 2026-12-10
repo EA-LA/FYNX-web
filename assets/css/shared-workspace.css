@@ -106,9 +106,8 @@ body.workspace-page.dark-mode,html[data-theme=dark] body.workspace-page{backgrou
 
 /* 2026-12-10: counts, toolbar, story cards and empty states */
 .workspace-tabs button{display:inline-flex;gap:8px}
-.ws-count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--ws-soft);color:var(--ws-muted);font:600 11px/1 "IBM Plex Mono",ui-monospace,monospace}
-.ws-count:empty{display:none}
-.shared-workspace .workspace-tabs button[aria-current=true] .ws-count{background:var(--ws-green);color:#fff}
+.shared-workspace .workspace-tabs .ws-tab[data-count]:not([data-count=""])::after{content:attr(data-count);display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:var(--ws-soft);color:var(--ws-muted);font:600 11px/20px "IBM Plex Mono",ui-monospace,monospace}
+.shared-workspace .workspace-tabs .ws-tab[aria-current=true][data-count]:not([data-count=""])::after{background:var(--ws-green);color:#fff}
 .ws-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
 .shared-workspace .ws-toolbar input[type=search]{flex:1 1 260px;width:auto;min-width:0}
 .shared-workspace .ws-toolbar select{flex:0 0 auto;width:auto;min-width:150px}
