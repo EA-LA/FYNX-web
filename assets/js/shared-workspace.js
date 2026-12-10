@@ -1,4 +1,4 @@
-import {sync,subscribe,save,saveMany,remove,requireSync,accountData,imports,offerImport,stableID,storyID,membership} from './account-sync.js?v=20261206-clean-urls-1';
+import {sync,subscribe,save,saveMany,remove,requireSync,accountData,imports,offerImport,stableID,storyID,membership} from './account-sync.js?v=20261210-sync-quota-1';
 import {auth} from '../../auth/firebase.js?v=20261206-clean-urls-1';
 const $=id=>document.getElementById(id),node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 const definitions={
@@ -19,30 +19,76 @@ const definitions={
 };
 const fieldValue=(data,key)=>key.split('.').reduce((value,part)=>value?.[part],data);
 function fieldSet(data,key,value){const parts=key.split('.');if(parts.length===1)data[key]=value;else {data[parts[0]]??={};data[parts[0]][parts[1]]=value;}}
-let active='readingRecords',editing=null,dirty=false;
+const slug=domain=>domain.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
+const fromHash=()=>{const h=decodeURIComponent(location.hash.slice(1));return Object.keys(definitions).find(d=>slug(d)===h)||null;};
+let active=fromHash()||'readingRecords',editing=null,dirty=false,filterText='',sortBy='recent',storyView='all';
 function safeURL(value){try{const u=new URL(value,location.origin);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}}
 function download(name,value){const u=URL.createObjectURL(new Blob([typeof value==='string'?value:JSON.stringify(value,null,2)],{type:'application/json'})),a=node('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 async function work(fn){try{await fn();}catch(error){$('sync-status').textContent=error.message;}}
-for(const [domain,d]of Object.entries(definitions)){const b=node('button',d.label);b.type='button';b.onclick=()=>{active=domain;render();};b.dataset.domain=domain;$('workspace-tabs').append(b);}
+/* A source shown to a person is a name, never a 300-character link. Aggregator links (Google News RSS) are
+   labelled with the publisher instead of the redirect host. */
+const AGGREGATORS=/(^|\.)(news\.google\.com|feedproxy\.google\.com|news\.yahoo\.com|msn\.com|flipboard\.com)$/i;
+function hostOf(value){try{return new URL(value).hostname.replace(/^www\./,'');}catch{return '';}}
+function sourceLabel(data){const host=hostOf(data.url||data.sourceURL||'');const publisher=String(data.source||data.publisher||'').trim();if(publisher)return {name:publisher,host:AGGREGATORS.test(host)?'':host};return {name:host||'Source',host:''};}
+const rtf=typeof Intl.RelativeTimeFormat==='function'?new Intl.RelativeTimeFormat(undefined,{numeric:'auto'}):null;
+function when(value){const t=typeof value==='number'?value:Date.parse(value);if(!Number.isFinite(t)||t<=0)return '';const diff=(t-Date.now())/1000,abs=Math.abs(diff);
+ if(rtf&&abs<60)return 'just now';if(rtf&&abs<3600)return rtf.format(Math.round(diff/60),'minute');if(rtf&&abs<86400)return rtf.format(Math.round(diff/3600),'hour');if(rtf&&abs<7*86400)return rtf.format(Math.round(diff/86400),'day');
+ return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'});}
+const EMPTY={readingRecords:['Save a story from News or Intelligence and it appears here on every device.','/news','Browse the newsroom'],newsWatchlists:['Create a watchlist to follow symbols across News and the Terminal.',null,null],portfolios:['Add a manual portfolio to track positions and cash.',null,null],researchNotes:['Write down a question, the evidence and what would prove you wrong.',null,null],toolWorkspaces:['Save a result from any FYNX calculator to keep it here.','/calculator','Open calculators'],journalArchive:['Journal sessions you archive on iPhone appear here.','/journal','Open journal'],mediaLibrary:['Videos and podcast episodes you save appear here.',null,null],researchChats:['Research conversations saved on iPhone appear here.','/tools/research-desk','Open Research Desk'],progress:['Complete a lesson or quiz to start your learning record.','/learn','Start learning'],challenges:['Set a practice goal and track it across devices.',null,null],calculatorPresets:['Save calculator inputs you reuse often.','/calculator','Open calculators'],checklists:['Build a routine you run before every trade.',null,null],notificationPreferences:['Choose which alerts reach you on every device.',null,null],notificationState:['Nothing in your notification history yet.','/notifications','Open notifications']};
+const tabs=new Map();
+for(const [domain,d]of Object.entries(definitions)){const b=node('button');b.type='button';b.append(node('span',d.label));const count=node('span');count.className='ws-count';b.append(count);b.onclick=()=>{active=domain;filterText='';storyView='all';try{history.replaceState(null,'','#'+slug(domain));}catch{}render();};b.dataset.domain=domain;tabs.set(domain,count);$('workspace-tabs').append(b);}
+window.addEventListener('hashchange',()=>{const d=fromHash();if(d&&d!==active){active=d;render();}});
 function format(value){if(Array.isArray(value))return value.filter(v=>['string','number'].includes(typeof v)).join(', ');if(typeof value==='boolean')return value?'Yes':'No';return value==null?'':String(value);}
+const titleOf=(data,d)=>String(data.title||data.name||data.symbol||data.market||d.label);
+const stamp=row=>Date.parse(row.data?.openedAt||'')||row.updatedAt||0;
+function toolbar(rows){const bar=node('div');bar.className='ws-toolbar';
+ const search=node('input');search.type='search';search.placeholder='Search '+definitions[active].label.toLowerCase()+'…';search.value=filterText;search.setAttribute('aria-label','Search '+definitions[active].label);search.oninput=()=>{filterText=search.value;const pos=search.selectionStart;render();const again=document.querySelector('.ws-toolbar input[type=search]');if(again){again.focus();try{again.setSelectionRange(pos,pos);}catch{}}};
+ const sort=node('select');sort.setAttribute('aria-label','Sort');for(const [v,l]of [['recent','Newest first'],['oldest','Oldest first'],['title','A to Z']]){const o=node('option',l);o.value=v;o.selected=sortBy===v;sort.append(o);}sort.onchange=()=>{sortBy=sort.value;render();};
+ bar.append(search,sort);
+ if(active==='readingRecords'){const seg=node('div');seg.className='ws-seg';seg.setAttribute('role','group');seg.setAttribute('aria-label','Show');const kept=rows.filter(r=>r.data.saved).length;for(const [v,l]of [['all','All '+rows.length],['saved','Saved '+kept],['history','Recently read '+(rows.length-kept)]]){const b=node('button',l);b.type='button';b.setAttribute('aria-pressed',String(storyView===v));b.onclick=()=>{storyView=v;render();};seg.append(b);}bar.append(seg);}
+ return bar;}
+function emptyState(text){const box=node('div');box.className='ws-empty';box.append(node('p',text));const [,href,label]=EMPTY[active]||[];if(href){const a=node('a',label+' →');a.href=href;box.append(a);}else if(!definitions[active].noCreate&&definitions[active].fields.length&&sync.ready){const b=node('button','Add your first item');b.type='button';b.onclick=()=>$('workspace-add').click();box.append(b);}return box;}
+function storyCard(row){const data=row.data,card=node('article');card.className='workspace-card ws-story'+(data.saved?' is-saved':'');
+ const src=sourceLabel(data),meta=node('p');meta.className='ws-story-meta';const pub=node('span',src.name);pub.className='ws-source';meta.append(pub);if(src.host&&src.host.toLowerCase()!==src.name.toLowerCase()){const h=node('span',src.host);h.className='ws-host';meta.append(h);}
+ if(data.saved){const tag=node('span','Saved');tag.className='ws-tag';meta.append(tag);}card.append(meta);
+ const source=safeURL(data.url),id=/^[a-f0-9]{64}$/.test(data.intelligenceStoryID||'')?data.intelligenceStoryID:null,brief=id?'/intelligence/story?id='+id:source?'/news/article?url='+encodeURIComponent(source):null;
+ const h=node('h3');if(brief){const a=node('a',titleOf(data,definitions.readingRecords));a.href=brief;h.append(a);}else h.textContent=titleOf(data,definitions.readingRecords);card.append(h);
+ const times=[];if(data.openedAt)times.push('Opened '+when(data.openedAt));if(row.updatedAt&&!data.openedAt)times.push('Saved '+when(row.updatedAt));if(times.length)card.append(node('small',times.join(' · ')));
+ const actions=node('div');actions.className='actions';
+ if(brief){const a=node('a','Read FYNX brief');a.href=brief;a.className='ws-primary-link';actions.append(a);}
+ if(source){const a=node('a','Original ↗');a.href=source;a.target='_blank';a.rel='noopener noreferrer';a.title=src.name+' · opens the publisher';actions.append(a);}
+ const keep=node('button',data.saved?'Unsave':'Save');keep.type='button';keep.title=data.saved?'Move to recently read':'Keep in saved stories';keep.onclick=()=>work(()=>save('readingRecords',row.id,{saved:!data.saved}));actions.append(keep);
+ const foot=node('div');foot.className='ws-card-foot';const more=node('button','Edit details');more.type='button';more.onclick=()=>editor(row);const del=node('button','Delete');del.type='button';del.className='ws-danger';del.onclick=()=>{if(confirm('Delete this story from your FYNX account on every device?'))work(()=>remove('readingRecords',row.id));};foot.append(more,del);
+ card.append(actions,foot);return card;}
 function render(){
  const d=definitions[active];$('workspace-heading').textContent=d.label;$('workspace-description').textContent=d.description;$('workspace-add').hidden=!d.fields.length||d.noCreate;$('workspace-add').disabled=!sync.uid||!sync.ready;
  document.querySelectorAll('#workspace-tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.domain===active)));
- const list=$('workspace-list');list.replaceChildren();if(!sync.uid){list.append(node('p','Sign in to see your saved work. Earlier browser data is available through the import controls.'));return;}
- const rows=sync.records(active);if(!rows.length){list.append(node('p',sync.ready?'Nothing saved here yet. Add an item or import earlier work from this browser.':'Loading your shared account…'));return;}
- for(const row of rows){const data=row.data,card=node('article');card.className='workspace-card';card.append(node('h3',data.title||data.name||data.symbol||data.market||d.label));
-  const dl=node('dl');for(const [key,label,type]of d.fields){if(['newMessage','itemsText'].includes(key)||key==='title'||key==='name'||key==='holdings')continue;const value=format(fieldValue(data,key));if(value){dl.append(node('dt',label),node('dd',value));}}card.append(dl);
+ for(const [domain,count]of tabs){const n=sync.uid?sync.records(domain).length:0;count.textContent=n?String(n):'';}
+ const current=document.querySelector('#workspace-tabs button[aria-current=true]');if(current&&current.scrollIntoView&&!render.scrolled){render.scrolled=true;try{current.scrollIntoView({block:'nearest',inline:'center'});}catch{}}
+ const list=$('workspace-list');list.replaceChildren();const old=document.querySelector('.ws-toolbar');if(old)old.remove();
+ if(!sync.uid){list.append(emptyState('Sign in to see your saved work. Earlier browser data is available through the import controls.'));return;}
+ const all=sync.records(active);if(!all.length){list.append(sync.ready?emptyState((EMPTY[active]||['Nothing saved here yet.'])[0]):node('p','Loading your shared account…'));return;}
+ if(all.length>1||active==='readingRecords')list.before(toolbar(all));
+ const q=filterText.trim().toLowerCase();
+ let rows=all.filter(r=>active!=='readingRecords'||storyView==='all'||(storyView==='saved')===!!r.data.saved).filter(r=>!q||JSON.stringify([titleOf(r.data,d),r.data.source,r.data.symbols,r.data.market,r.data.question,r.data.notes,hostOf(r.data.url||'')]).toLowerCase().includes(q));
+ rows.sort(sortBy==='title'?(a,b)=>titleOf(a.data,d).localeCompare(titleOf(b.data,d)):sortBy==='oldest'?(a,b)=>stamp(a)-stamp(b):(a,b)=>stamp(b)-stamp(a));
+ if(!rows.length){list.append(node('p',q?'No items match “'+filterText.trim()+'”.':'Nothing in this view yet.'));return;}
+ for(const row of rows){if(active==='readingRecords'){list.append(storyCard(row));continue;}
+  const data=row.data,card=node('article');card.className='workspace-card';card.append(node('h3',titleOf(data,d)));
+  const dl=node('dl');for(const [key,label,type]of d.fields){if(['newMessage','itemsText'].includes(key)||key==='title'||key==='name'||key==='holdings'||type==='url')continue;const value=format(fieldValue(data,key));if(value){dl.append(node('dt',label),node('dd',value));}}if(dl.children.length)card.append(dl);
+  for(const [key,,type]of d.fields){if(type!=='url')continue;const link=safeURL(fieldValue(data,key));if(link){const a=node('a',sourceLabel({url:link}).name+' ↗');a.href=link;a.target='_blank';a.rel='noopener noreferrer';a.className='ws-link';card.append(a);}}
   if(active==='toolWorkspaces'){card.append(node('p','Tool: '+(data.product||'Saved calculation')));const details=node('details');details.append(node('summary','View saved inputs and results'));const draw=(value,host)=>{if(value&&typeof value==='object'){const dl=node('dl');for(const [key,v] of Object.entries(value)){const dd=node('dd');draw(v,dd);dl.append(node('dt',key.replace(/([A-Z])/g,' $1')),dd);}host.append(dl);}else host.append(node('span',value==null?'—':String(value)));};draw({inputs:data.input,results:data.result},details);card.append(details);const a=node('a','Open FYNX tools');a.href='/pro';card.append(a);}
   if(active==='journalArchive'){const detail=node('details');detail.append(node('summary','View archived journal'));const archive=data.nativeData?.value||data;const display=(value,host)=>{if(Array.isArray(value)){value.forEach(v=>display(v,host));}else if(value&&typeof value==='object'){for(const [k,v]of Object.entries(value)){if(['id','schemaVersion','dateEncoding'].includes(k))continue;const line=node('div');line.append(node('strong',k.replace(/([A-Z])/g,' $1')+': '));display(v,line);host.append(line);}}else host.append(node('span',String(value??'—')));};display(archive,detail);card.append(detail);}
-  if(active==='portfolios'){const ul=node('ul');for(const h of data.holdings||[])ul.append(node('li',`${h.symbol}: ${h.units} units${h.averageCost==null?' · cost not recorded':' · average cost '+h.averageCost}`));card.append(ul);}
-  if(active==='mediaLibrary'){const link=safeURL(data.url);if(link){const a=node('a','Open publisher player');a.href=link;a.target='_blank';a.rel='noopener noreferrer';card.append(a);}if(data.queuedAt)card.append(node('small','In your media queue'));}
-  if(active==='readingRecords'){const source=safeURL(data.url),id=/^[a-f0-9]{64}$/.test(data.intelligenceStoryID||'')?data.intelligenceStoryID:null;const link=id?'/intelligence/story?id='+id:source?'/news/article?url='+encodeURIComponent(source):null;if(link){const a=node('a','Read FYNX brief');a.href=link;a.target='_blank';a.rel='noopener noreferrer';card.append(a);}if(data.openedAt)card.append(node('small','Last opened '+new Date(data.openedAt).toLocaleString()));}
+  if(active==='portfolios'){const ul=node('ul');ul.className='ws-rows';for(const h of data.holdings||[])ul.append(node('li',`${h.symbol}: ${h.units} units${h.averageCost==null?' · cost not recorded':' · average cost '+h.averageCost}`));if(ul.children.length)card.append(ul);}
+  if(active==='newsWatchlists'&&Array.isArray(data.symbols)){const chips=node('div');chips.className='ws-chips';for(const sym of data.symbols){const a=node('a',sym);a.href='/terminal?symbol='+encodeURIComponent(sym);chips.append(a);}card.append(chips);}
+  if(active==='mediaLibrary'){if(data.queuedAt)card.append(node('small','In your media queue'));}
   if(active==='researchChats'){const details=node('details');details.append(node('summary',`${(data.messages||[]).length} messages`));for(const m of data.messages||[]){details.append(node('strong',m.role==='assistant'?'FYNX':'You'),node('p',m.content||m.text||''));}card.append(details);}
-  if(active==='checklists'){const ul=node('ul');for(const item of data.items||[])ul.append(node('li',`${item.completed?'✓':'○'} ${item.title||item.text||item.label||''}`));card.append(ul);}
+  if(active==='checklists'){const ul=node('ul');ul.className='ws-rows';for(const item of data.items||[])ul.append(node('li',`${item.completed?'✓':'○'} ${item.title||item.text||item.label||''}`));card.append(ul);}
+  if(active==='challenges'&&Number(data.target)>0){const pct=Math.max(0,Math.min(100,Math.round(Number(data.progress||0)/Number(data.target)*100)));const bar=node('div');bar.className='ws-progress';bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuenow',String(pct));bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');const fill=node('span');fill.style.width=pct+'%';bar.append(fill);card.append(bar,node('small',pct+'% of target'));}
   if(active==='notificationState'){card.append(node('p',`${data.read?'Read':'Unread'}${data.dismissed||data.archived?' · Dismissed':''}`));}
-  card.append(node('small','Updated '+new Date(row.updatedAt).toLocaleString()));const actions=node('div');actions.className='actions';
-  if(d.fields.length){const edit=node('button','Edit');edit.onclick=()=>editor(row);actions.append(edit);}if(active==='notificationState'){const read=node('button',data.read?'Mark unread':'Mark read');read.onclick=()=>work(()=>save(active,row.id,{read:!data.read}));actions.append(read);}
-  const del=node('button','Delete');del.onclick=()=>{if(confirm('Delete this item from your FYNX account on every device?'))work(()=>remove(active,row.id));};actions.append(del);card.append(actions);list.append(card);
+  card.append(node('small','Updated '+when(row.updatedAt)));const actions=node('div');actions.className='actions';
+  if(d.fields.length){const edit=node('button','Edit');edit.type='button';edit.onclick=()=>editor(row);actions.append(edit);}if(active==='notificationState'){const read=node('button',data.read?'Mark unread':'Mark read');read.type='button';read.onclick=()=>work(()=>save(active,row.id,{read:!data.read}));actions.append(read);}
+  const del=node('button','Delete');del.type='button';del.className='ws-danger';del.onclick=()=>{if(confirm('Delete this item from your FYNX account on every device?'))work(()=>remove(active,row.id));};actions.append(del);card.append(actions);list.append(card);
  }
 }
 const leadTimeMessage='Choose a whole number from 0 to 60 minutes. Zero reminds you at the event time.';

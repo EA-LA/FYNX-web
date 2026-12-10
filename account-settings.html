@@ -55,7 +55,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="assets/css/app-shell.css" />
-<link rel="stylesheet" href="/assets/css/settings.css?v=20261112-site-qa-82" />
+<link rel="stylesheet" href="/assets/css/settings.css?v=20261210-settings-2" />
 <!-- terminal-design:start -->
 <link rel="stylesheet" href="/assets/css/terminal-shell.css?v=20261028">
 <link rel="stylesheet" href="/assets/css/terminal-workspace.css?v=20261028">
@@ -150,13 +150,15 @@
             <div style="display:flex;gap:8px;align-items:center"><span id="saveStatus" role="status" aria-live="polite" class="status">Ready</span><button class="btn primary" type="submit">Save changes</button></div>
           </div>
         </form>
+        <!-- Edge Radar account protection (moved here from Profile on 2026-12-10). Filled by /assets/js/edge/profile.js. -->
+        <div id="edge-settings-host" class="edge-settings-host"></div>
       </div>
     </main>
   </div>
 
   <script type="module" src="assets/js/session-bootstrap.js?v=20261206-clean-urls-1"></script>
 <script type="module">
-    import {subscribe,accountData,sync} from './assets/js/account-sync.js?v=20261206-clean-urls-1';
+    import {subscribe,accountData,sync} from './assets/js/account-sync.js?v=20261210-sync-quota-1';
     import { auth, bootstrapAccount, saveUserProfile, uploadProfilePhoto, updateAuthProfile } from './assets/js/account-system.js?v=20261206-clean-urls-1';
     import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
     import { mountNotificationBell } from './assets/js/account-ui.js?v=20261206-clean-urls-1';
@@ -191,7 +193,7 @@
       profileRevision=sync.record('profile','default')?.revision||0;
       ['displayName','username','bio','country','timezone','preferredCurrency','experienceLevel','riskProfile'].forEach((id)=>{if(profile[id]!=null)document.getElementById(id).value=profile[id];});
       profilePreview.dataset.photoUrl = profile.photoURL || '';
-      profilePreview.src = profile.photoURL || 'https://dummyimage.com/112x112/eeeeee/666666&text=FX';
+      profilePreview.src = profile.photoURL || ('data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 112"><rect width="112" height="112" fill="#1f5a3f"/><text x="56" y="70" font-family="Inter,Arial,sans-serif" font-size="44" font-weight="800" fill="#fff" text-anchor="middle">'+(String(profile.displayName||'F').trim().charAt(0).toUpperCase().replace(/[<&>"]/g,'')||'F')+'</text></svg>'));
       selectedMarkets.clear();
       (profile.preferredMarkets || []).forEach((m)=>selectedMarkets.add(m));
       document.querySelectorAll('.market-pill').forEach((pill)=>pill.classList.toggle('on', selectedMarkets.has(pill.dataset.market)));
@@ -250,6 +252,7 @@
 
 <script src="fynx-nav.js?v=20261206-clean-urls-1"></script>
 <script src="/assets/js/settings-shell.js?v=20261206-clean-urls-1" defer></script>
-<script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
+<script src="/assets/js/research-service.js?v=20261113-shared-account-2"></script><script src="/assets/js/edge/profile.js?v=20261210-settings-1" defer></script>
+<script type="module" src="/assets/js/account-sync.js?v=20261210-sync-quota-1"></script>
 </body>
 </html>

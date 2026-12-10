@@ -1,0 +1,81 @@
+/* FYNX Terminal · TRADER system (Phase 1). Native terminal look: dark panels, mono numbers, green/red for outcomes,
+   amber for warnings. */
+.tr-nav{flex:none;display:flex;align-items:center;gap:8px;min-height:34px;padding:0 8px 0 10px;background:#0a0f0d;border-bottom:1px solid var(--ln,#1f2825)}
+.tr-nav-toggle{flex:none;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border:1px solid #2b3a33;background:#0f1a15;color:#7fe0b0;font:700 11px 'IBM Plex Mono',monospace;letter-spacing:.8px;cursor:pointer}
+.tr-nav-toggle:hover{border-color:#3ecf8e}
+.tr-nav-caret{transition:transform .15s;color:var(--mu,#8e9b94)}
+.tr-nav.is-collapsed .tr-nav-caret{transform:rotate(-90deg)}
+.tr-nav-list{display:flex;gap:2px;min-width:0;flex:1 1 0;overflow-x:auto;scrollbar-width:none}
+.tr-nav-list::-webkit-scrollbar{display:none}
+.tr-nav.is-collapsed .tr-nav-list{display:none}
+.tr-nav-btn{flex:none;height:24px;padding:0 10px;background:transparent;border:1px solid transparent;color:var(--tx,#e7ece9);font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.3px;cursor:pointer;white-space:nowrap}
+.tr-nav-btn:hover{border-color:#2b3a33;background:#0f1514}
+.tr-nav-btn:focus-visible,.tr-nav-toggle:focus-visible,.tr-btn:focus-visible,.tr-in:focus-visible{outline:2px solid #3ecf8e;outline-offset:1px}
+.tr-nav-status{flex:none;margin-left:auto;font:600 11px 'IBM Plex Mono',monospace;color:var(--mu,#8e9b94);white-space:nowrap}
+.tr-nav-status em{font-style:normal}
+.tr-nav.is-collapsed .tr-nav-status{display:inline}
+:is(.tr-nav,.tr-page-root) .up,.tr-kpi.up .tr-kpi-v,td.up{color:var(--up,#3ecf8e)}
+:is(.tr-nav,.tr-page-root) .dn,.tr-kpi.dn .tr-kpi-v,td.dn{color:var(--dn,#ff6b5f)}
+.tr-kpi.am .tr-kpi-v,.tr-note.am,.tr-list .am{color:var(--am,#ffb000)}
+.tr-note.dn,.tr-list .dn{color:var(--dn,#ff6b5f)}.tr-list .up{color:var(--up,#3ecf8e)}
+.tr-note.mu,.tr-list .mu{color:var(--mu,#8e9b94)}
+
+/* Pages */
+.fx-page-body .tr-card{margin:0 0 12px;padding:12px 14px;background:#0b1110;border:1px solid var(--ln,#1f2825)}
+.fx-page-body .tr-card-h{margin:0 0 10px;font:700 11px 'IBM Plex Mono',monospace;letter-spacing:1px;color:var(--mu,#8e9b94)}
+.tr-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0;padding:1px 0 0 1px}
+.tr-kpi{display:flex;flex-direction:column;gap:3px;padding:10px 12px;background:#0b1110;min-width:0;border:1px solid var(--ln,#1f2825);margin:-1px 0 0 -1px}
+.tr-kpi-l{font:700 10px 'IBM Plex Mono',monospace;letter-spacing:.8px;color:var(--mu,#8e9b94)}
+.tr-kpi-v{font:700 18px 'IBM Plex Mono',monospace;color:var(--tx,#e7ece9);overflow-wrap:anywhere}
+.tr-kpi-s{font-size:11px;color:var(--mu,#8e9b94);line-height:1.35}
+.tr-note{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:#c6d0ca}
+.tr-source{margin:4px 0 14px;font-size:11.5px;line-height:1.5;color:var(--mu,#8e9b94)}
+.tr-source b{margin-right:4px;padding:1px 5px;border:1px solid #2b3a33;color:#7fe0b0;font:700 9.5px 'IBM Plex Mono',monospace;letter-spacing:.8px}
+.tr-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:10px}
+.tr-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 12px}
+.tr-field{display:grid;gap:4px;min-width:0}
+.tr-field>span{font:700 10px 'IBM Plex Mono',monospace;letter-spacing:.6px;color:var(--mu,#8e9b94);text-transform:uppercase}
+.tr-field>small{font-size:11px;color:var(--mu,#8e9b94)}
+.tr-in{box-sizing:border-box;width:100%;min-height:34px;padding:6px 8px;background:#060a09;border:1px solid #2b3a33;color:var(--tx,#e7ece9);font:500 13px 'IBM Plex Mono',monospace}
+.tr-area{min-height:84px;resize:vertical;font-family:Inter,system-ui,sans-serif}
+.tr-btn{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 14px;background:#0f1514;border:1px solid #2b3a33;color:var(--tx,#e7ece9);font:700 11.5px 'IBM Plex Mono',monospace;letter-spacing:.4px;text-decoration:none;cursor:pointer}
+.tr-btn:hover{border-color:#3ecf8e}
+.tr-btn.pri{background:var(--am,#ffb000);border-color:var(--am,#ffb000);color:#000}
+.tr-check{display:flex;align-items:center;gap:6px;min-height:28px;font-size:12.5px;color:#c6d0ca}
+.tr-check input{accent-color:#3ecf8e}
+.tr-checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:2px 12px}
+.tr-list{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:12.5px;color:#c6d0ca}
+.tr-list li{display:flex;gap:8px;align-items:baseline}
+.tr-list b{font:600 11.5px 'IBM Plex Mono',monospace;color:var(--tx,#e7ece9);min-width:110px}
+.tr-tag{padding:0 5px;border:1px solid #2b3a33;font:700 10px 'IBM Plex Mono',monospace;color:var(--am,#ffb000)}
+.tr-verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:0 0 8px;padding:12px 14px;border:1px solid currentColor;background:#0b1110}
+.tr-verdict b{font:800 16px 'IBM Plex Mono',monospace;letter-spacing:.8px}
+.tr-verdict span{font-size:12.5px;color:#c6d0ca}
+.tr-verdict.up{color:var(--up,#3ecf8e)}.tr-verdict.dn{color:var(--dn,#ff6b5f)}.tr-verdict.am{color:var(--am,#ffb000)}.tr-verdict.mu{color:var(--mu,#8e9b94)}
+.tr-rules{margin:0 0 12px;padding:0;list-style:none;border:1px solid var(--ln,#1f2825)}
+.tr-rule{display:grid;grid-template-columns:22px minmax(160px,280px) 1fr;gap:4px 10px;align-items:baseline;padding:8px 10px;border-bottom:1px solid var(--ln,#1f2825);font-size:12.5px}
+.tr-rule:last-child{border-bottom:0}
+.tr-rule b{font:800 13px 'IBM Plex Mono',monospace}
+.tr-rule strong{font-weight:700;color:var(--tx,#e7ece9)}
+.tr-rule span{color:#b7c2bc}
+.tr-rule.pass b{color:var(--up,#3ecf8e)}.tr-rule.fail b{color:var(--dn,#ff6b5f)}.tr-rule.caution b{color:var(--am,#ffb000)}.tr-rule.nodata b{color:var(--mu,#8e9b94)}
+.tr-rule.fail{background:rgba(255,107,95,.06)}
+.tr-table{width:100%;border-collapse:collapse;font:500 12px 'IBM Plex Mono',monospace}
+.tr-table th{padding:6px 8px;text-align:left;font-size:10px;letter-spacing:.8px;color:var(--mu,#8e9b94);border-bottom:1px solid #2b3a33}
+.tr-table td{padding:6px 8px;border-bottom:1px solid var(--ln,#1f2825);color:var(--tx,#e7ece9)}
+.tr-table td:not(:first-child),.tr-table th:not(:first-child){text-align:right}
+.tr-grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:0 12px}
+@media (max-width:760px){
+  .tr-nav{flex-wrap:wrap;padding:4px 8px;gap:4px 8px}
+  .tr-nav-list{order:3;flex-basis:100%}
+  .tr-nav-btn,.tr-nav-toggle{height:40px}
+  .tr-nav-status{font-size:10.5px}
+  .tr-rule{grid-template-columns:22px 1fr}.tr-rule span{grid-column:2}
+  .tr-in{min-height:44px;font-size:16px}.tr-btn{min-height:44px}
+  .tr-grid2{grid-template-columns:minmax(0,1fr)}
+}
+/* Beat the terminal's global form-control rules inside TRADER pages. */
+.fx-page-body .tr-card .tr-in,.fx-page-body .tr-card select.tr-in,.fx-page-body .tr-card textarea.tr-in{background:#060a09!important;color:var(--tx,#e7ece9)!important;border:1px solid #2b3a33!important;border-radius:0!important;box-shadow:none!important;height:auto}
+.fx-page-body .tr-card .tr-in::placeholder{color:#5f6c66}
+.fx-page-body .tr-card .tr-in option{background:#0b1110;color:var(--tx,#e7ece9)}
+.fx-page-body .tr-card .tr-field{align-self:start}

@@ -1103,7 +1103,7 @@
       if(sharedPresets?.sync.uid){const old=loadPresets(),next=list.map(p=>({...p,id:p.id||crypto.randomUUID(),calculator:'position-size'}));const changes=[...next.map(p=>({domain:'calculatorPresets',id:p.id,data:p})),...old.filter(p=>!next.some(n=>n.id===p.id)).map(p=>({domain:'calculatorPresets',id:p.id,deleted:true}))];sharedPresets.saveMany(changes).then(()=>renderPresets()).catch(error=>setMessage(error.message));return;}
       localStorage.setItem(PRESET_KEY, JSON.stringify(list));
     }
-    import('/assets/js/account-sync.js?v=20261206-clean-urls-1').then(api=>{sharedPresets=api;api.subscribe(()=>renderPresets());}).catch(()=>{});
+    import('/assets/js/account-sync.js?v=20261210-sync-quota-1').then(api=>{sharedPresets=api;api.subscribe(()=>renderPresets());}).catch(()=>{});
 
 
     function renderPresets(){
@@ -1415,6 +1415,6 @@ const selected=els.pair.value;if(isGoldPair(selected))throw new Error('Gold cont
 
 <script type="module" src="/assets/js/api-calculator-pilot.js?v=20261206-clean-urls-1"></script>
 <script src="/assets/js/broker-lot-check.js?v=20261125"></script>
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261210-sync-quota-1"></script>
 </body>
 </html>

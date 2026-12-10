@@ -6,7 +6,7 @@ import {
   auth, bootstrapAccount, listenNotifications, markNotificationRead, markAllNotificationsRead, addNotification,
   getNotificationPreferences, saveNotificationPreferences, requestBrowserNotificationPermission
 } from '../account-system.js?v=20261206-clean-urls-1';
-import {sync, subscribe, save, accountData, connected} from '../account-sync.js?v=20261206-clean-urls-1';
+import {sync, subscribe, save, accountData, connected} from '../account-sync.js?v=20261210-sync-quota-1';
 import {onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
 
 const ID = 'terminal-default';

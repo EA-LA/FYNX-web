@@ -107,7 +107,9 @@ test('clean URL cache migration refreshes dependency importers while keeping sco
  const routingAssets=new Set(require('./routing-assets.json'));
  const discoveryPin='20261208-discovery-index-1';
  assert.equal(ASSET_VERSIONS['assets/js/discovery.js'],discoveryPin);
- for(const asset of routingAssets)assert.equal(ASSET_VERSIONS[asset],asset==='assets/js/discovery.js'?discoveryPin:TERMINAL_MANIFEST_OVERRIDES.has(asset)?TERMINAL_QUEUE_PIN:VERSION,asset);
+ // Later, scoped cache refreshes (2026-12-10: account sync quota fix, workspace, profile/settings, vote, Terminal TRADER).
+ const LATER_PINS={'assets/js/account-sync-core.js':'20261210-sync-quota-1','assets/js/account-sync.js':'20261210-sync-quota-1','assets/js/shared-workspace.js':'20261210-workspace-2','assets/css/shared-workspace.css':'20261210-workspace-2','assets/js/edge/profile.js':'20261210-settings-1','assets/js/home-poll.js':'20261210-vote-markets-1','assets/js/profile-sync.js':'20261210-profile-2','assets/js/terminal/journal.js':'20261210-trader-1'};
+ for(const asset of routingAssets)assert.equal(ASSET_VERSIONS[asset],asset==='assets/js/discovery.js'?discoveryPin:LATER_PINS[asset]||(TERMINAL_MANIFEST_OVERRIDES.has(asset)?TERMINAL_QUEUE_PIN:VERSION),asset);
  for(const file of publicSiteFiles(root,{extensions:['.js'],exclude:['assets/vendor']})){
   const source=fs.readFileSync(path.join(root,file),'utf8');
   for(const match of source.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)(["'])([^"']+)\1/g)){

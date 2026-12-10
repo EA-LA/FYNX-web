@@ -686,6 +686,7 @@
 <script src="/assets/js/terminal-header.js?v=20261206-clean-urls-1" defer></script>
 <script src="/assets/js/terminal-market-ui.js?v=20261206-clean-urls-1" defer></script>
 <link rel="stylesheet" href="/assets/css/terminal-pages.css?v=20261030-r1">
+<link rel="stylesheet" href="/assets/css/profile-v2.css?v=20261210-profile-2">
 <script src="/assets/js/terminal-pages.js?v=20261206-clean-urls-1" defer></script>
 <!-- terminal-design:end -->
 <!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
@@ -806,10 +807,11 @@
         </div>
       </div>
 
-      <div class="content-area">
-        <div class="section-header">
+      <div class="content-area fx-profile">
+        <div class="section-header fxp-head">
+          <p class="fxp-eyebrow">Your account</p>
           <h2>Profile</h2>
-          <p>Manage your account and settings</p>
+          <p>Your identity, trading record and every account control in one place.</p>
           <div class="demo-auth-cta" id="demoAuthCta">
             <div class="demo-auth-copy">
               <strong>Your account and journal</strong>
@@ -823,193 +825,109 @@
         </div>
 
         <section class="panel">
-          <div class="profile-header">
-            <div class="profile-avatar-large" id="profileAvatarLarge">FX</div>
-
-            <div class="profile-info">
-              <div class="profile-name-row">
+          <div class="fxp-hero">
+            <div class="fxp-avatar" id="profileAvatarLarge" aria-hidden="true">F</div>
+            <div class="fxp-identity">
+              <div class="fxp-name-row">
                 <h2 id="profileName">FYNX User</h2>
-                <button class="edit-profile-btn" id="editProfileBtn">Edit Profile</button>
+                <span class="fxp-handle" id="profileHandle" hidden></span>
               </div>
-
-              <div class="profile-email" id="profileEmail">—</div>
+              <div class="fxp-email"><span id="profileEmail">—</span><span class="fxp-verified" id="profileVerified" hidden>Verified</span></div>
               <div class="profile-membership" id="profileMembership" role="status" hidden></div>
-
-              <!-- ✅ NEW: description shown under email -->
-              <div class="profile-desc" id="profileDesc"></div>
-
-              <div class="profile-stats">
-                <div class="profile-stat-item">
-                  <h4>TOTAL TRADES</h4>
-                  <p id="statTotalTrades">—</p>
-                </div>
-                <div class="profile-stat-item">
-                  <h4>WIN RATE</h4>
-                  <p id="statWinRate">—</p>
-                </div>
-                <div class="profile-stat-item">
-                  <h4>AVG. RETURN</h4>
-                  <p id="statAvgReturn">—</p>
-                </div>
-                <div class="profile-stat-item">
-                  <h4>MEMBERSHIP</h4>
-                  <p id="statMembership">—</p>
-                </div>
-                <div class="profile-stat-item">
-                  <h4>MEMBER SINCE</h4>
-                  <p id="statMemberSince">—</p>
-                </div>
-              </div>
+              <p class="fxp-bio" id="profileDesc"></p>
+              <ul class="fxp-meta" id="profileMeta" aria-label="Profile details"></ul>
+            </div>
+            <div class="fxp-actions">
+              <a class="fxp-btn fxp-btn-primary" id="editProfileBtn" href="/account-settings">Edit profile</a>
+              <a class="fxp-btn" href="/workspace">My workspace</a>
             </div>
           </div>
-
-          <div class="hint">
-            <span id="profileSyncStatus" role="status">Connecting to your account and journal…</span>
-          </div>
+          <dl class="fxp-stats">
+            <div><dt>Trades logged</dt><dd id="statTotalTrades">—</dd></div>
+            <div><dt>Win rate</dt><dd id="statWinRate">—</dd></div>
+            <div><dt>Avg. return</dt><dd id="statAvgReturn">—</dd></div>
+            <div><dt>Membership</dt><dd id="statMembership">—</dd></div>
+            <div><dt>Member since</dt><dd id="statMemberSince">—</dd></div>
+          </dl>
+          <p class="fxp-sync"><span class="fxp-dot" aria-hidden="true"></span><span id="profileSyncStatus" role="status">Connecting to your account and journal…</span></p>
         </section>
 
-        <div class="settings-section-title">Settings</div>
+        <div class="fxp-layout">
+          <div class="fxp-main">
+            <section class="fxp-card" aria-labelledby="fxpStrengthTitle">
+              <div class="fxp-card-head"><h3 id="fxpStrengthTitle">Profile strength</h3><b id="profileStrengthValue">—</b></div>
+              <div class="fxp-meter" role="progressbar" aria-labelledby="fxpStrengthTitle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="profileStrengthMeter"><span></span></div>
+              <ul class="fxp-checklist" id="profileChecklist"></ul>
+            </section>
 
-        <div class="settings-list">
-          <a id="accountsProfileEntry" class="settings-item" href="/profile/accounts/"><div class="settings-text"><div class="settings-label">My accounts</div><div class="settings-value">Check availability for trading account connections and imported statements.</div></div></a>
-          <div class="settings-item"><div class="settings-text"><div class="settings-label">Appearance</div><div class="settings-value">Use one theme across your entire FYNX workspace.</div></div><button type="button" class="btn" data-journal-theme data-theme-control><span data-theme-label>Dark theme</span> ◐</button></div>
-          <a class="settings-item" href="account-settings">
-            <svg class="settings-icon" viewBox="0 0 24 24">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-            <div class="settings-text">
-              <div class="settings-label">Account Settings</div>
-              <div class="settings-value">Update your personal information</div>
-            </div>
-          </a>
+            <section class="fxp-card" aria-labelledby="fxpTradingTitle">
+              <div class="fxp-card-head"><h3 id="fxpTradingTitle">Trading profile</h3><a class="fxp-link" href="/account-settings">Edit →</a></div>
+              <dl class="fxp-facts">
+                <div><dt>Experience</dt><dd id="profileExperience">Not set</dd></div>
+                <div><dt>Risk profile</dt><dd id="profileRisk">Not set</dd></div>
+                <div><dt>Base currency</dt><dd id="profileCurrency">USD</dd></div>
+                <div><dt>Time zone</dt><dd id="profileTimezone">—</dd></div>
+              </dl>
+              <div class="fxp-markets" id="profileMarkets" aria-label="Preferred markets"></div>
+            </section>
 
-          <a class="settings-item" href="security">
-            <svg class="settings-icon" viewBox="0 0 24 24">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-            </svg>
-            <div class="settings-text">
-              <div class="settings-label">Security</div>
-              <div class="settings-value">Manage password and 2FA</div>
+            <div class="settings-section-heading">Account &amp; tools</div>
+            <div class="settings-list">
+              <a class="settings-item fxp-tile" href="/workspace"><span class="fxp-ic" aria-hidden="true">▣</span><div class="settings-text"><div class="settings-label">My workspace</div><div class="settings-value">Saved stories, watchlists, portfolios and notes</div></div></a>
+              <a class="settings-item fxp-tile" href="/journal"><span class="fxp-ic" aria-hidden="true">✎</span><div class="settings-text"><div class="settings-label">Trading journal</div><div class="settings-value">Log trades and review performance</div></div></a>
+              <a class="settings-item" href="account-settings"><svg class="settings-icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div class="settings-text"><div class="settings-label">Account Settings</div><div class="settings-value">Name, photo, trading profile and Edge Radar</div></div></a>
+              <a class="settings-item" href="security"><svg class="settings-icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg><div class="settings-text"><div class="settings-label">Security</div><div class="settings-value">Password, two-factor and signed-in devices</div></div></a>
+              <a class="settings-item" href="notifications"><svg class="settings-icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg><div class="settings-text"><div class="settings-label">Notifications</div><div class="settings-value">What FYNX alerts you about, and where</div></div></a>
+              <a class="settings-item" href="preferences"><svg class="settings-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M12 1v6m0 6v6m5.66-13.66l-4.24 4.24m0 6.84l-4.24 4.24m13.66-5.66h-6m-6 0H1m13.66 5.66l-4.24-4.24m0-6.84l-4.24-4.24"></path></svg><div class="settings-text"><div class="settings-label">Preferences</div><div class="settings-value">Edition, theme, currency and defaults</div></div></a>
+              <a id="accountsProfileEntry" class="settings-item fxp-tile" href="/profile/accounts/"><span class="fxp-ic" aria-hidden="true">⇄</span><div class="settings-text"><div class="settings-label">Trading accounts</div><div class="settings-value">Broker connections and imported statements</div></div></a>
+              <a class="settings-item fxp-tile" href="/account-settings#edge-settings"><span class="fxp-ic" aria-hidden="true">◎</span><div class="settings-text"><div class="settings-label">Edge Radar protection</div><div class="settings-value">MT5 loss-room heartbeat and score alerts</div></div></a>
             </div>
-          </a>
+          </div>
 
-          <a class="settings-item" href="notifications">
-            <svg class="settings-icon" viewBox="0 0 24 24">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
-            <div class="settings-text">
-              <div class="settings-label">Notifications</div>
-              <div class="settings-value">Configure alert preferences</div>
+          <aside class="fxp-aside" aria-label="Appearance and membership">
+            <div class="fxp-card fxp-appearance">
+              <h3>Appearance</h3>
+              <p>One theme across your entire FYNX workspace.</p>
+              <button type="button" class="fxp-btn profile-appearance-control" data-profile-appearance data-journal-theme data-theme-control><span data-theme-label>Dark theme</span> ◐</button>
             </div>
-          </a>
-
-          <a class="settings-item" href="preferences">
-            <svg class="settings-icon" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M12 1v6m0 6v6m5.66-13.66l-4.24 4.24m0 6.84l-4.24 4.24m13.66-5.66h-6m-6 0H1m13.66 5.66l-4.24-4.24m0-6.84l-4.24-4.24"></path>
-            </svg>
-            <div class="settings-text">
-              <div class="settings-label">Preferences</div>
-              <div class="settings-value">Customize your experience</div>
+            <a class="fxp-pro" href="/pro"><span>FYNX / PRO</span><strong>Pro tools &amp; plans</strong><small>Compare plans and the tools included with your membership →</small></a>
+            <div class="fxp-card fxp-help">
+              <h3>Help &amp; legal</h3>
+              <nav aria-label="Help and legal">
+                <a href="mailto:support@fynxfinanceworld.com">Contact support</a>
+                <a href="https://apps.apple.com/us/app/fynx-finance-world/id6752357210" target="_blank" rel="noopener">Get the iPhone app ↗</a>
+                <a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/risk-disclosure">Risk disclosure</a>
+              </nav>
             </div>
-          </a>
+          </aside>
         </div>
       </div>
     </main>
   </div>
 
-  <!-- Edit Profile Modal -->
-  <div class="modal-backdrop" id="modalBackdrop">
-    <div class="modal">
-      <div class="modal-head">
-        <div class="modal-title">Edit Profile</div>
-        <button class="modal-close" id="modalClose" aria-label="Close">
-          <svg width="16" height="16" viewBox="0 0 24 24" style="stroke:currentColor; fill:none; stroke-width:2;">
-            <path d="M18 6L6 18"></path>
-            <path d="M6 6l12 12"></path>
-          </svg>
-        </button>
-      </div>
-
-      <div class="form-row">
-        <div class="form-col">
-          <label for="nameInput">Name</label>
-          <input type="text" id="nameInput" placeholder="Your name" />
-        </div>
-        <div class="form-col">
-          <!-- ✅ FIX 4: real email from login (not editable) -->
-          <label for="emailInput">Email</label>
-          <input type="email" id="emailInput" placeholder="you@example.com" disabled />
-        </div>
-      </div>
-
-      <!-- ✅ NEW: description box -->
-      <div class="form-row">
-        <div class="form-col">
-          <label for="descInput">Description</label>
-          <textarea id="descInput" placeholder="Tell people about you..."></textarea>
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-col">
-          <label for="avatarInput">Profile Image</label>
-          <input type="file" id="avatarInput" accept="image/*" />
-          <!-- ✅ FIX 5: removed demo hint text -->
-        </div>
-      </div>
-
-      <div class="modal-actions">
-        <button class="btn" id="cancelBtn">Cancel</button>
-        <button class="btn btn-primary" id="saveBtn">Save</button>
-      </div>
-    </div>
-  </div>
-
   <script src="demo-mode.js?v=20261206-clean-urls-1"></script>
   <script>
-    /* =========================
-       GLOBAL THEME (SYNCED)
-       - theme button ONLY here on profile
-    ========================= */
+    /* Profile view. Identity and statistics come from the signed-in account reader (profile-sync.js);
+       this script only renders them. Editing happens in Account settings. */
     const THEME_KEY = "fynx_theme";
-    const themeBtn = document.getElementById("themeBtn");
-
     function applySavedTheme(){
       const saved = window.FynxPreferences?.getItem(THEME_KEY) || "light";
       document.body.classList.toggle("dark-mode", saved === "dark");
     }
     applySavedTheme();
+    document.getElementById("themeBtn")?.addEventListener("click", () => {
+      const isDarkNow = !document.body.classList.contains("dark-mode");
+      document.body.classList.toggle("dark-mode", isDarkNow);
+      window.FynxPreferences?.setItem(THEME_KEY, isDarkNow ? "dark" : "light");
+    });
 
-    if (themeBtn) {
-      themeBtn.addEventListener("click", () => {
-        const isDarkNow = !document.body.classList.contains("dark-mode");
-        document.body.classList.toggle("dark-mode", isDarkNow);
-        window.FynxPreferences?.setItem(THEME_KEY, isDarkNow ? "dark" : "light");
-      });
-    }
-
-    // Profile identity and statistics come from the signed-in account reader.
-
-    const DEFAULT_PROFILE = {
-      name: "FYNX User",
-      avatarDataUrl: "",
-      description: "",
-      memberSince: "—"
+    const DEFAULT_PROFILE = { name: "FYNX User", avatarDataUrl: "", description: "", memberSince: "—" };
+    const LABELS = {
+      experience: { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced", pro: "Professional" },
+      risk: { conservative: "Conservative", moderate: "Moderate", aggressive: "Aggressive" }
     };
 
-    function safeJSONParse(v, fallback){
-      try { return JSON.parse(v); } catch(e){ return fallback; }
-    }
-
-    function getAuthEmail(){
-      const v = window.FynxProfileState?.email || "";
-      return v || "";
-    }
-
+    function getAuthEmail(){ return window.FynxProfileState?.email || ""; }
     function getProfile(){
       const p = window.FynxProfileState?.profile || null;
       const merged = { ...DEFAULT_PROFILE, name: window.FynxProfileState?.uid ? "FYNX User" : "Guest", ...(p || {}) };
@@ -1017,33 +935,27 @@
       return merged;
     }
 
-    function setProfile(profile){
-      // ✅ never store email in profile
-      const copy = { ...(profile || {}) };
-      delete copy.email;
-      localStorage.setItem("fynx_profile", JSON.stringify(copy));
-    }
-
+    // One letter for a one-word name ("E"), two for a full name ("EA").
     function initialsFromName(name){
       const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
-      const a = (parts[0] || "F").slice(0,1);
-      const b = (parts[1] || parts[0] || "X").slice(0,1);
-      return (a + b).toUpperCase();
+      if (!parts.length) return "F";
+      return (parts.length === 1 ? parts[0].slice(0,1) : parts[0].slice(0,1) + parts[parts.length - 1].slice(0,1)).toUpperCase();
     }
 
-    // Your account photo (the same one every other page shows) comes first, then a photo saved on this device,
+    // Your account photo (the same one every other page shows) comes first, then the saved profile photo,
     // then initials. A photo that fails to load falls back to initials instead of a broken-image icon.
     function renderAvatar(el, profile){
       if (!el) return;
-      el.innerHTML = "";
+      el.replaceChildren();
       const id = window.FynxIdentity || {};
-      const src = (/^(https:\/\/|data:image\/)/.test(id.photoURL || "") && id.photoURL) || profile.avatarDataUrl || "";
+      const ok = v => /^(https:\/\/|data:image\/)/.test(v || "");
+      const src = (ok(id.photoURL) && id.photoURL) || (ok(profile.avatarDataUrl) && profile.avatarDataUrl) || "";
       const name = profile.name || id.displayName || id.email || "";
       if (src){
         const img = document.createElement("img");
-        img.alt = "Profile photo";
+        img.alt = "";
         img.referrerPolicy = "no-referrer";
-        img.onerror = () => { el.innerHTML = ""; el.textContent = initialsFromName(name); };
+        img.onerror = () => { el.replaceChildren(); el.textContent = initialsFromName(name); };
         img.src = src;
         el.appendChild(img);
       } else {
@@ -1052,133 +964,89 @@
     }
     window.addEventListener("fynx:identity", () => { try { renderAvatar(document.getElementById("profileAvatarLarge"), getProfile()); } catch (_) {} });
 
-    function loadMetrics(){
-      return window.FynxProfileState?.metrics || { total: 0, winRate: null, avgReturn: null, memberSince: "—" };
-    }
+    function loadMetrics(){ return window.FynxProfileState?.metrics || { total: 0, winRate: null, avgReturn: null, memberSince: "—" }; }
+    function fmtNumber(n){ const x = Number(n); return Number.isNaN(x) ? "—" : x.toLocaleString(); }
+    function fmtPercent(n, decimals=1){ const x = Number(n); return Number.isNaN(x) ? "—" : x.toFixed(decimals) + "%"; }
+    function fmtReturn(n){ const x = Number(n); if (Number.isNaN(x)) return "—"; return (x > 0 ? "+" : "") + x.toFixed(1) + "%"; }
+    function setText(id, value){ const el = document.getElementById(id); if (el) el.textContent = value; }
+    function li(text, cls){ const n = document.createElement("li"); if (cls) n.className = cls; n.textContent = text; return n; }
 
-    function fmtNumber(n){
-      const x = Number(n);
-      if (Number.isNaN(x)) return "—";
-      return x.toLocaleString();
-    }
+    function renderDetails(profile, signedIn){
+      const raw = profile.raw || {};
+      const handle = document.getElementById("profileHandle");
+      if (handle){ const h = String(raw.username || "").replace(/^@/, "").trim(); handle.textContent = h ? "@" + h : ""; handle.hidden = !h; }
+      const verified = document.getElementById("profileVerified");
+      if (verified) verified.hidden = !(signedIn && window.FynxProfileState?.emailVerified);
 
-    function fmtPercent(n, decimals=1){
-      const x = Number(n);
-      if (Number.isNaN(x)) return "—";
-      return x.toFixed(decimals) + "%";
-    }
+      const meta = document.getElementById("profileMeta");
+      if (meta){
+        meta.replaceChildren();
+        if (raw.country) meta.append(li(raw.country));
+        if (LABELS.experience[raw.experienceLevel]) meta.append(li(LABELS.experience[raw.experienceLevel] + " trader"));
+        const since = loadMetrics().memberSince || profile.memberSince;
+        if (signedIn && since && since !== "—") meta.append(li("Member since " + since));
+      }
+      setText("profileExperience", LABELS.experience[raw.experienceLevel] || "Not set");
+      setText("profileRisk", LABELS.risk[raw.riskProfile] || "Not set");
+      setText("profileCurrency", raw.preferredCurrency || "USD");
+      setText("profileTimezone", raw.timezone || (signedIn ? Intl.DateTimeFormat().resolvedOptions().timeZone : "—"));
+      const markets = document.getElementById("profileMarkets");
+      if (markets){
+        markets.replaceChildren();
+        const list = Array.isArray(raw.preferredMarkets) ? raw.preferredMarkets : [];
+        if (!list.length){ const p = document.createElement("span"); p.className = "fxp-muted"; p.textContent = signedIn ? "No preferred markets yet." : "Sign in to see your trading profile."; markets.append(p); }
+        for (const m of list){ const chip = document.createElement("span"); chip.className = "fxp-chip"; chip.textContent = String(m).toUpperCase(); markets.append(chip); }
+      }
 
-    function fmtReturn(n){
-      const x = Number(n);
-      if (Number.isNaN(x)) return "—";
-      const sign = x > 0 ? "+" : "";
-      return sign + x.toFixed(1) + "%";
+      // Profile strength: each item is a real field in your account, and each links to where you set it.
+      const checks = [
+        ["Profile photo", !!(profile.avatarDataUrl || (window.FynxIdentity || {}).photoURL), "/account-settings"],
+        ["Display name", !!(profile.name && !["FYNX User", "Guest"].includes(profile.name)), "/account-settings"],
+        ["Username", !!raw.username, "/account-settings"],
+        ["Short bio", !!(profile.description || "").trim(), "/account-settings"],
+        ["Trading profile", !!(raw.experienceLevel && raw.riskProfile), "/account-settings"],
+        ["Preferred markets", Array.isArray(raw.preferredMarkets) && raw.preferredMarkets.length > 0, "/account-settings"],
+        ["First journal trade", loadMetrics().total > 0, "/journal"]
+      ];
+      const done = signedIn ? checks.filter(c => c[1]).length : 0, pct = Math.round(done / checks.length * 100);
+      setText("profileStrengthValue", signedIn ? pct + "%" : "—");
+      const meter = document.getElementById("profileStrengthMeter");
+      if (meter){ meter.setAttribute("aria-valuenow", String(pct)); meter.firstElementChild.style.width = pct + "%"; }
+      const list = document.getElementById("profileChecklist");
+      if (list){
+        list.replaceChildren();
+        for (const [label, ok, href] of checks){
+          const item = document.createElement("li"); item.className = ok && signedIn ? "is-done" : "";
+          const a = document.createElement("a"); a.href = href; a.textContent = label;
+          const mark = document.createElement("span"); mark.setAttribute("aria-hidden", "true"); mark.textContent = ok && signedIn ? "✓" : "○";
+          const sr = document.createElement("span"); sr.className = "fxp-sr"; sr.textContent = ok && signedIn ? " (done)" : " (to do)";
+          item.append(mark, a, sr); list.append(item);
+        }
+      }
     }
 
     function renderProfile(){
       const profile = getProfile();
+      const signedIn = !!window.FynxProfileState?.uid;
       const demoAuthCta = document.getElementById("demoAuthCta");
-      if (demoAuthCta){
-        demoAuthCta.style.display = !window.FynxProfileState?.uid ? "flex" : "none";
-      }
+      if (demoAuthCta) demoAuthCta.style.display = !signedIn ? "flex" : "none";
 
-      // ✅ FIX 3: name persists forever via localStorage fynx_profile
       document.getElementById("profileName").textContent = profile.name || DEFAULT_PROFILE.name;
-
-      // ✅ FIX 4: real email from auth storage only
-      const authEmail = getAuthEmail();
-      document.getElementById("profileEmail").textContent = authEmail || "—";
-
-      // ✅ NEW: description shown
+      document.getElementById("profileEmail").textContent = getAuthEmail() || "—";
       document.getElementById("profileDesc").textContent = (profile.description || "").trim();
-
-      // ✅ FIX 5: avatar behaves like IG/WhatsApp (circle image)
       renderAvatar(document.getElementById("profileAvatarLarge"), profile);
 
       const m = loadMetrics();
-
-      document.getElementById("statTotalTrades").textContent =
-        (m.total !== undefined && m.total !== null) ? fmtNumber(m.total) : "—";
-
-      document.getElementById("statWinRate").textContent =
-        (m.winRate !== undefined && m.winRate !== null) ? fmtPercent(m.winRate, 1) : "—";
-
-      document.getElementById("statAvgReturn").textContent =
-        (m.avgReturn !== undefined && m.avgReturn !== null) ? fmtReturn(m.avgReturn) : "—";
-
-      document.getElementById("statMemberSince").textContent =
-        (m.memberSince || profile.memberSince || DEFAULT_PROFILE.memberSince);
+      document.getElementById("statTotalTrades").textContent = (m.total !== undefined && m.total !== null) ? fmtNumber(m.total) : "—";
+      document.getElementById("statWinRate").textContent = (m.winRate !== undefined && m.winRate !== null) ? fmtPercent(m.winRate, 1) : "—";
+      document.getElementById("statAvgReturn").textContent = (m.avgReturn !== undefined && m.avgReturn !== null) ? fmtReturn(m.avgReturn) : "—";
+      const avg = document.getElementById("statAvgReturn");
+      avg.classList.toggle("is-up", Number(m.avgReturn) > 0); avg.classList.toggle("is-down", Number(m.avgReturn) < 0);
+      document.getElementById("statMemberSince").textContent = (m.memberSince || profile.memberSince || DEFAULT_PROFILE.memberSince);
+      renderDetails(profile, signedIn);
     }
 
     renderProfile();
-
-    // ---------- Edit profile modal ----------
-    const modalBackdrop = document.getElementById("modalBackdrop");
-    const editBtn = document.getElementById("editProfileBtn");
-    const closeBtn = document.getElementById("modalClose");
-    const cancelBtn = document.getElementById("cancelBtn");
-    const saveBtn = document.getElementById("saveBtn");
-
-    const nameInput = document.getElementById("nameInput");
-    const emailInput = document.getElementById("emailInput");
-    const descInput = document.getElementById("descInput");
-    const avatarInput = document.getElementById("avatarInput");
-
-    let pendingAvatarDataUrl = "";
-
-    function openModal(){
-      location.href = "account-settings";
-      return;
-      const p = getProfile();
-      nameInput.value = p.name || "";
-      descInput.value = p.description || "";
-
-      // ✅ FIX 4: email shown but not editable (real login email)
-      emailInput.value = getAuthEmail() || "";
-      pendingAvatarDataUrl = p.avatarDataUrl || "";
-      avatarInput.value = "";
-      modalBackdrop.style.display = "flex";
-    }
-
-    function closeModal(){
-      modalBackdrop.style.display = "none";
-    }
-
-    editBtn.addEventListener("click", openModal);
-    closeBtn.addEventListener("click", closeModal);
-    cancelBtn.addEventListener("click", closeModal);
-
-    modalBackdrop.addEventListener("click", (e) => {
-      if (e.target === modalBackdrop) closeModal();
-    });
-
-    avatarInput.addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = () => {
-        pendingAvatarDataUrl = String(reader.result || "");
-      };
-      reader.readAsDataURL(file);
-    });
-
-    saveBtn.addEventListener("click", () => {
-      const p = getProfile();
-      const next = {
-        ...p,
-        // ✅ FIX 3: save name forever (localStorage)
-        name: (nameInput.value || "").trim() || DEFAULT_PROFILE.name,
-        // ✅ NEW: save description
-        description: (descInput.value || "").trim(),
-        // ✅ FIX 5: save avatar
-        avatarDataUrl: pendingAvatarDataUrl || p.avatarDataUrl || ""
-      };
-
-      setProfile(next);
-      renderProfile();
-      closeModal();
-    });
   </script>
 
   <script src="fynx-nav.js?v=20261206-clean-urls-1"></script>
@@ -1188,9 +1056,9 @@
     mountNotificationBell();
   </script>
 
-  <script type="module" src="assets/js/profile-sync.js?v=20261206-clean-urls-1"></script>
+  <script type="module" src="assets/js/profile-sync.js?v=20261210-profile-2"></script>
   <script src="/assets/js/fynx-plan.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/profile-membership.js?v=20261126-owner-1" defer></script>
   <style>.profile-membership{margin:6px 0 2px;font-size:12.5px;color:#b8c3bd}.profile-membership b{color:#e8ecea}.profile-membership.owner b{color:#000;background:#ffb000;padding:2px 8px;font-weight:800;letter-spacing:.02em}</style>
-<script src="/assets/js/research-service.js?v=20261113-shared-account-2"></script><script src="/assets/js/quant/profile.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/edge/profile.js?v=20261206-clean-urls-1" defer></script><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
+<script src="/assets/js/research-service.js?v=20261113-shared-account-2"></script><script src="/assets/js/quant/profile.js?v=20261206-clean-urls-1" defer></script><script type="module" src="/assets/js/account-sync.js?v=20261210-sync-quota-1"></script>
 </body>
 </html>

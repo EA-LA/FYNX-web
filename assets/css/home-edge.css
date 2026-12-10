@@ -34,6 +34,22 @@ html[data-theme=dark] .he-mood-fearful, html[data-theme=dark] .he-bad { color: #
 .he-spark i { flex: 1; min-width: 3px; background: var(--terminal-green); opacity: .55; }
 .he-spark i:last-child { opacity: 1; }
 /* vote */
+/* vote: market switcher + search */
+.he-vote-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px; }
+.he-vote-tab { min-height: 30px; padding: 0 9px; border: 1px solid var(--terminal-line); background: transparent; color: var(--terminal-muted); font: 700 11.5px/1 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .02em; cursor: pointer; white-space: nowrap; }
+.he-vote-tab:hover { color: var(--terminal-text); border-color: var(--terminal-text); }
+.he-vote-tab.is-active { background: var(--terminal-text); border-color: var(--terminal-text); color: var(--terminal-bg); }
+.he-vote-more { margin-left: auto; font-family: inherit; }
+.he-vote-tab:focus-visible, .he-vote-result:focus-visible, .he-vote-input:focus-visible { outline: 2px solid #178158; outline-offset: 1px; }
+.he-vote-search { display: grid; gap: 6px; }
+.he-vote-input { width: 100%; box-sizing: border-box; min-height: 40px; padding: 0 10px; border: 1px solid var(--terminal-line); background: var(--terminal-bg); color: var(--terminal-text); font-size: 14px; }
+.he-vote-results { display: grid; max-height: 188px; overflow-y: auto; border: 1px solid var(--terminal-line); }
+.he-vote-result { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border: 0; border-bottom: 1px solid var(--terminal-line); background: var(--terminal-bg); color: var(--terminal-text); font-size: 13px; text-align: left; cursor: pointer; }
+.he-vote-result:last-child { border-bottom: 0; }
+.he-vote-result:hover { background: color-mix(in srgb, #178158 9%, var(--terminal-bg)); }
+.he-vote-result span { color: var(--terminal-muted); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.he-vote-results .he-muted { margin: 0; padding: 10px; }
+@media (max-width: 640px), (pointer: coarse) { .he-vote-tab { min-height: 44px; padding: 0 12px; } .he-vote-input { min-height: 46px; font-size: 16px; } .he-vote-result { min-height: 44px; } }
 .he-vote-q { margin: 0 0 10px; font-size: 14px; font-weight: 800; line-height: 1.3; color: var(--terminal-text) !important; }
 .he-vote-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
 .he-vote-btn { min-height: 44px; border: 1px solid var(--terminal-line); background: var(--terminal-bg); color: var(--terminal-text); font-size: 13px; font-weight: 800; cursor: pointer; }

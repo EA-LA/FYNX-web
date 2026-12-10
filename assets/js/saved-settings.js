@@ -8,7 +8,7 @@
  * Guests keep everything on the device, as before. Another account signing in on the same browser never
  * inherits or uploads the previous person's settings. */
 import './saved-settings-core.js?v=20261127-sync-1';
-import {sync, subscribe, connected, stableID} from './account-sync.js?v=20261206-clean-urls-1';
+import {sync, subscribe, connected, stableID} from './account-sync.js?v=20261210-sync-quota-1';
 
 const C = globalThis.FynxSavedSettingsCore;
 const LS = (() => { try { return window.localStorage; } catch { return null; } })();
