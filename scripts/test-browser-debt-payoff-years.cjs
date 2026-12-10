@@ -5,7 +5,7 @@ const html=fs.readFileSync(path.join(root,'tools','debt-payoff.html'),'utf8')
  .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,s=>s.includes('function calculatePayoff()')?s:'');
 (async()=>{
  const browser=await chromium.launch(process.env.FYNX_CHROMIUM_PATH?{executablePath:process.env.FYNX_CHROMIUM_PATH}:{});
- try{for(const width of [1365,390,320]){
+ try{for(const width of [1365,1024,901,390,320]){
   const ctx=await browser.newContext({viewport:{width,height:900},hasTouch:width<500,isMobile:width<500,locale:'en-US',serviceWorkers:'block',acceptDownloads:true});
   try{
    await ctx.routeWebSocket('**/*',s=>s.close());
@@ -44,6 +44,21 @@ const html=fs.readFileSync(path.join(root,'tools','debt-payoff.html'),'utf8')
    await page.locator('#monthlyPayment').fill('110');
    assert.equal(await details.isHidden(),true);
    assert.equal(await page.locator('#payoffYearsBody tr').count(),0);
+   // Large, valid payoff amounts must remain readable at normal and enlarged root text sizes.
+   for(const [id,value] of Object.entries({loanAmount:'12345678.90',interestRate:'0',monthlyPayment:'12345678.90'}))await page.locator('#'+id).fill(value);
+   if(width<500)await calculate.tap();else await calculate.press('Enter');
+   assert.equal(await page.locator('#totalPaidValue').textContent(),'$12,345,678.90');
+   for(const fontSize of [16,32]){
+    await page.evaluate(size=>{document.documentElement.style.fontSize=size+'px'},fontSize);
+    const overflow=await page.locator('.results-grid .metric').evaluateAll(cards=>cards.flatMap(card=>{
+     const bounds=card.getBoundingClientRect();
+     return Array.from(card.children).filter(el=>{
+      const range=document.createRange();range.selectNodeContents(el);
+      return Array.from(range.getClientRects()).some(rect=>rect.left<bounds.left-1||rect.right>bounds.right+1);
+     }).map(el=>el.id||el.textContent);
+    }));
+    assert.deepEqual(overflow,[],`Payoff result text overflow at ${width}px / ${fontSize}px root`);
+   }
    assert.deepEqual(errors,[]);console.log(width,'passed');
   }finally{await ctx.close();}
  }}finally{await browser.close();}
