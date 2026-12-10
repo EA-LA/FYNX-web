@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),vm=require('node:vm');
-const {build,VERSION,SHARED_NEWS_VERSION,ASSET_VERSIONS,rewriteReferences,ASSETS}=require('./build-release-assets.cjs');
+const {build,VERSION,SHARED_NEWS_VERSION,SCOPED_ASSET_VERSIONS,ASSET_VERSIONS,rewriteReferences,ASSETS}=require('./build-release-assets.cjs');
 const {publicSiteFiles,isPublicSitePath,PUBLIC_DIRECTORIES}=require('./public-site-files.cjs');
 
 test('public traversal includes published routes and excludes test, private, hidden and unrecognized source directories',()=>{
@@ -71,8 +71,8 @@ test('reader uses the shared news script version and its independent stylesheet 
  const targets=new Set(['assets/js/news-reader.js','assets/css/news-reader.css']);
  const source='<script src="/assets/js/news-reader.js?v=old"></script><link href="/assets/css/news-reader.css?v=old"><script src="/assets/js/news-reader-links.js?v=preserved"></script>';
  const rewritten=rewriteReferences(source,'news/article.html',targets);
- assert.equal(ASSET_VERSIONS['assets/js/news-reader.js'],SHARED_NEWS_VERSION);
- assert.equal(ASSET_VERSIONS['assets/css/news-reader.css'],'20261120-news-in-site-1');
+ assert.equal(ASSET_VERSIONS['assets/js/news-reader.js'],SCOPED_ASSET_VERSIONS['assets/js/news-reader.js'] || SHARED_NEWS_VERSION);
+ assert.equal(ASSET_VERSIONS['assets/css/news-reader.css'],SCOPED_ASSET_VERSIONS['assets/css/news-reader.css'] || '20261120-news-in-site-1');
  for(const asset of targets){assert(rewritten.includes(asset+'?v='+ASSET_VERSIONS[asset]));}
  assert(rewritten.includes('news-reader-links.js?v=preserved'));assert.equal(rewriteReferences(rewritten,'news/article.html',targets),rewritten);
  const page=fs.readFileSync(path.join(__dirname,'../news/article.html'),'utf8');
@@ -108,7 +108,7 @@ test('clean URL cache migration refreshes dependency importers while keeping sco
  const discoveryPin='20261208-discovery-index-1';
  assert.equal(ASSET_VERSIONS['assets/js/discovery.js'],discoveryPin);
  const productOverrides=new Set(['assets/js/company-products-data.js','assets/js/research/navigation.js','assets/js/research/routes.js']);
- for(const asset of routingAssets)assert.equal(ASSET_VERSIONS[asset],productOverrides.has(asset)?'20261210-product-seo-1':asset==='assets/js/discovery.js'?discoveryPin:TERMINAL_MANIFEST_OVERRIDES.has(asset)?TERMINAL_QUEUE_PIN:VERSION,asset);
+ for(const asset of routingAssets)assert.equal(ASSET_VERSIONS[asset],SCOPED_ASSET_VERSIONS[asset] || (productOverrides.has(asset)?'20261210-product-seo-1':asset==='assets/js/discovery.js'?discoveryPin:TERMINAL_MANIFEST_OVERRIDES.has(asset)?TERMINAL_QUEUE_PIN:VERSION),asset);
  for(const asset of ['assets/css/product-seo.css','assets/css/news-intelligence.css'])assert.equal(ASSET_VERSIONS[asset],'20261210-product-seo-1',asset);
  for(const file of publicSiteFiles(root,{extensions:['.js'],exclude:['assets/vendor']})){
   const source=fs.readFileSync(path.join(root,file),'utf8');
@@ -119,4 +119,23 @@ test('clean URL cache migration refreshes dependency importers while keeping sco
    if(routingAssets.has(dependency))assert(routingAssets.has(file),'Importer must refresh with its migrated dependency: '+file+' → '+dependency);
   }
  }
+});
+
+// Multiple feature branches can add pins without editing the central manifest.
+test('scoped release manifests combine independent assets and reject conflicting identities',()=>{
+ const {loadOverrides}=require('./release-asset-overrides.cjs');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'fynx-release-pins-'));
+ try {
+  fs.writeFileSync(path.join(dir,'reader.json'),JSON.stringify({'assets/js/news-reader.js':'reader-1'}));
+  fs.writeFileSync(path.join(dir,'reminder.json'),JSON.stringify({'assets/js/cloud-reminders.js':'reminder-1'}));
+  assert.deepEqual(loadOverrides(dir),{'assets/js/news-reader.js':'reader-1','assets/js/cloud-reminders.js':'reminder-1'});
+  fs.writeFileSync(path.join(dir,'shared.json'),JSON.stringify({'assets/js/news-reader.js':'reader-1'}));
+  assert.equal(loadOverrides(dir)['assets/js/news-reader.js'],'reader-1');
+  fs.writeFileSync(path.join(dir,'shared.json'),JSON.stringify({'assets/js/news-reader.js':'different'}));
+  assert.throws(()=>loadOverrides(dir),/Conflicting release versions/);
+  fs.writeFileSync(path.join(dir,'shared.json'),JSON.stringify({'../private.js':'bad'}));
+  assert.throws(()=>loadOverrides(dir),/Invalid release asset/);
+  fs.writeFileSync(path.join(dir,'shared.json'),JSON.stringify({'assets/js/example.js':'bad&query=1'}));
+  assert.throws(()=>loadOverrides(dir),/Invalid release version/);
+ } finally {fs.rmSync(dir,{recursive:true,force:true});}
 });
