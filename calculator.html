@@ -1049,6 +1049,14 @@
         : "No matching tools. Try another search.";
     }
 
+    // Common market names for the existing free USD-quoted Edge Radar pages.
+    const marketNames = new Map([
+      ["/edge-radar/xauusd/", "gold"],
+      ["/edge-radar/xagusd/", "silver"],
+      ["/edge-radar/btcusd/", "bitcoin"],
+      ["/edge-radar/ethusd/", "ethereum"]
+    ]);
+
     function filterTools() {
       clearSearch.disabled = searchInput.value.length === 0;
       const terms = searchInput.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -1059,6 +1067,7 @@
         // Match compact and hyphenated spellings of displayed market pairs.
         const pair = /^([a-z]{3})\/([a-z]{3})(?:\s|$)/.exec(name);
         return terms.every(term => name.includes(term) || desc.includes(term) ||
+          term === marketNames.get(t.file) ||
           (pair && (term === pair[1] + pair[2] || term === pair[1] + "-" + pair[2])));
       });
       renderTools(filtered);
