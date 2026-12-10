@@ -738,7 +738,7 @@ function savedActionContexts(items){
   return label+' ('+index+' of '+count+')';
  });
 }
-function combinedWatchlistCopy(first,second,allowed){
+function combinedWatchlistCopy(first,second,allowed,initialScope){
  const symbols=[...new Set([...first,...second])].sort();
  const area=node('div',undefined,'wide');
  if(symbols.some(value=>/[,\r\n]/.test(value))){
@@ -755,27 +755,33 @@ function combinedWatchlistCopy(first,second,allowed){
   ['Symbols only in second watchlist',second.filter(symbol=>!firstSet.has(symbol))]
  ];
  const groupLabel=node('label','Symbols to copy','saved-tool-filter'),group=node('select');
+ group.setAttribute('data-watchlist-copy-control','scope');
  groups.forEach(([name,values],i)=>{
   const option=node('option',name+' ('+values.length+')');option.value=String(i);
   option.disabled=!values.length;group.append(option);
  });
  groupLabel.append(group);
  const copy=node('button','Copy combined symbols');copy.type='button';
+ copy.setAttribute('data-watchlist-copy-control','copy');
  const notice=node('p');notice.setAttribute('role','status');notice.setAttribute('aria-atomic','true');
  const label=node('label'),labelText=node('span','Combined symbols to copy'),field=node('textarea');
- label.hidden=true;field.readOnly=true;field.rows=2;label.append(labelText,field);
+ field.readOnly=true;field.rows=2;label.append(labelText,field);
+ field.setAttribute('data-watchlist-copy-control','manual');
  const current=()=>area.isConnected&&allowed();
  let revision=0;
- const reset=()=>{label.hidden=true;field.value='';notice.textContent='';};
+ // Workbench label styling can override the browser's default [hidden] display.
+ const reset=()=>{label.hidden=true;label.style.display='none';field.value='';notice.textContent='';};
  group.onchange=()=>{
   revision++;reset();
-  const name=groups[Number(group.value)]?.[0]||'symbols';
+  const [name,values]=groups[group.selectedIndex]||groups[0];
   copy.textContent='Copy '+name.toLowerCase();
   labelText.textContent=name+' to copy';
+  copy.disabled=!values.length;
+  if(copy.disabled)notice.textContent='No symbols in this group. Choose a different group to copy.';
  };
  copy.onclick=async()=>{
   if(!current())return;
-  const values=groups[Number(group.value)]?.[1];
+  const values=groups[group.selectedIndex]?.[1];
   if(!values?.length)return;
   const requested=++revision;
   const stillCurrent=()=>current()&&revision===requested;
@@ -786,17 +792,19 @@ function combinedWatchlistCopy(first,second,allowed){
    if(stillCurrent())notice.textContent='Copied '+values.length+' symbols.';
   }catch{
    if(!stillCurrent())return;
-   field.value=text;label.hidden=false;
+   field.value=text;label.hidden=false;label.style.removeProperty('display');
    notice.textContent='Copy unavailable. Select the symbols below to copy them manually.';
   }
  };
+ group.value=/^[0-3]$/.test(initialScope)?initialScope:'0';
+ group.onchange();
  area.append(count,groupLabel,copy,notice,label);
  return area;
 }
 function watchlistComparisonControls(panel){
  return [panel?.querySelector('summary'),...(panel?.querySelectorAll('[data-compare-watchlist-select]')||[])];
 }
-function compareSavedWatchlists(items,labels,{isCurrent,accountCurrent,open,selections}){
+function compareSavedWatchlists(items,labels,{isCurrent,accountCurrent,open,selections,copyScope}){
  const allowed=()=>accountCurrent()&&state.plans[state.tier]?.products?.includes('watchlist');
  if(!allowed()||!isCurrent())return null;
  const records=new Map();
@@ -823,7 +831,7 @@ function compareSavedWatchlists(items,labels,{isCurrent,accountCurrent,open,sele
  status.setAttribute('role','status');status.setAttribute('aria-atomic','true');
  const results=node('div',null,'saved-watchlist-results');
  panel.append(status,results);
- const update=()=>{
+ const update=(scope)=>{
   results.replaceChildren();
   if(!allowed()){panel.remove();return;}
   if(!isCurrent()){status.textContent='Refreshing saved watchlists. Available choices will be kept.';return;}
@@ -842,11 +850,11 @@ function compareSavedWatchlists(items,labels,{isCurrent,accountCurrent,open,sele
    else{const list=node('ul');list.append(...symbols.map(symbol=>node('li',symbol)));group.append(list);}
    results.append(group);
   }
-  results.append(combinedWatchlistCopy(a.symbols,b.symbols,()=>allowed()&&isCurrent()));
+  results.append(combinedWatchlistCopy(a.symbols,b.symbols,()=>allowed()&&isCurrent(),scope));
   status.textContent=groups.map(([label,symbols])=>label+': '+symbols.length).join('. ')+'.';
  };
- for(const control of controls)control.addEventListener('change',update);
- update();
+ for(const control of controls)control.addEventListener('change',()=>update());
+ update(copyScope);
  return panel;
 }
 function appendSavedReviewComparison(panel,sample,keys){
@@ -928,16 +936,29 @@ async function loadSaved(revision=membershipRevision){
  const reviewHadFocus=!!previousReview&&document.activeElement===previousReview.querySelector('summary');
  const previousComparison=$('savedItems').querySelector('[data-saved-watchlist-compare]');
  const previousControls=watchlistComparisonControls(previousComparison);
- const comparisonFocus=previousControls.indexOf(document.activeElement);
+ const active=document.activeElement;
+ const comparisonFocus=previousControls.indexOf(active);
+ const copyFocus=previousComparison?.contains(active)?active.getAttribute('data-watchlist-copy-control'):null;
+ const copyScope=previousComparison?.querySelector('[data-watchlist-copy-control=scope]')?.value;
  $('savedSearchControls').hidden=false;$('savedItems').replaceChildren(node('p',`${d.items.length} / ${d.limit} saved`));const actionContexts=savedActionContexts(d.items);
  const comparison=compareSavedWatchlists(d.items,actionContexts,{
   isCurrent:current,accountCurrent:()=>accountIsCurrent(uid,epoch),open:previousComparison?.open===true,
-  selections:previousControls.slice(1).map(control=>control.value)
+  selections:previousControls.slice(1).map(control=>control.value),copyScope
  });
  if(comparison){
   $('savedItems').append(comparison);
   if(comparisonFocus===0||(comparison.open&&comparisonFocus>0))
    watchlistComparisonControls(comparison)[comparisonFocus]?.focus({preventScroll:true});
+  else if(comparison.open&&copyFocus){
+   const scope=comparison.querySelector('[data-watchlist-copy-control=scope]');
+   const copy=comparison.querySelector('[data-watchlist-copy-control=copy]');
+   // Never restore the manual clipboard text after a refresh; let the user choose again.
+   const target=copyFocus==='copy'&&copy&&!copy.disabled?copy:scope||watchlistComparisonControls(comparison)[2];
+   target?.focus({preventScroll:true});
+  }
+ }else if(copyFocus){
+  const heading=$('savedItems').closest('.saved').querySelector('h2');
+  heading.tabIndex=-1;heading.focus({preventScroll:true});
  }
  if(accountIsCurrent(uid,epoch)&&state.plans[state.tier]?.products?.includes('review')){
   const summary=savedReviewSummary(d.items);
