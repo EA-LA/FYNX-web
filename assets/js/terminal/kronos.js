@@ -145,6 +145,14 @@
     const outcome = Math.abs(model - flat) <= eps ? 'tie' : model < flat ? 'kronos' : 'flat';
     return {model, flat, outcome};
   }
+  function pastRangeOutcome({lo, hi, act}) {
+    if (![lo, hi, act].every(v => finite(v) && v > 0) || lo > hi) return 'unavailable';
+    return act < lo ? 'below' : act > hi ? 'above' : 'inside';
+  }
+  function pastCheckMatches(checkWindow, benchmark, range) {
+    return (benchmark === 'all' || (pastBenchmarkError(checkWindow)?.outcome || 'unavailable') === benchmark)
+      && (range === 'all' || pastRangeOutcome(checkWindow) === range);
+  }
   // Export the same evaluated windows as the table, without rounding prices or benchmark errors.
   function pastChecksCsv(B, o, tests) {
     const header = 'symbol,model,bar_interval,horizon_bars,forecast_bar,actual_bar,starting_close,forecast_median,range_low_p10,range_high_p90,actual_close,kronos_error_fraction,no_change_error_fraction,closer';
@@ -301,8 +309,12 @@
       const controls = el('div', 'fx-kr-run'), label = el('label', '', 'Compare with no change ');
       const filter = el('select'); filter.id = 'fx-kr-past-benchmark-filter';
       label.htmlFor = filter.id; label.append(filter);
+      const rangeLabel = el('label', '', 'Actual vs forecast range '), rangeFilter = el('select');
+      rangeFilter.id = 'fx-kr-past-range-filter'; rangeFilter.style.minHeight = '44px'; rangeLabel.htmlFor = rangeFilter.id; rangeLabel.append(rangeFilter);
       const labels = {all: 'All past forecasts', kronos: 'Kronos closer', flat: 'No change closer', tie: 'Same error', unavailable: 'Unavailable'};
       const totals = {kronos: 0, flat: 0, tie: 0, unavailable: 0};
+      const rangeLabels = {all: 'Any range outcome', inside: 'Inside range', below: 'Below range', above: 'Above range', unavailable: 'Range unavailable'};
+      const rangeTotals = {inside: 0, below: 0, above: 0, unavailable: 0};
       const summary = el('p', 'fx-kr-status'); summary.setAttribute('role', 'status');
       const rows = el('table', 'fx-kr-table'), h2 = el('tr');
       const headings = ['Forecast made', 'Price then', 'Median', '80% range', 'Actual', 'Direction', 'Kronos error', 'No-change error', 'Closer'];
@@ -311,13 +323,14 @@
       for (const x of c.tests) {
         const error = pastBenchmarkError(x), outcome = error?.outcome || 'unavailable';
         const tr = el('tr'), when = el('th', '', B.day[x.e]), ok = (x.med > x.c0) === (x.act > x.c0);
-        totals[outcome]++;
-        when.scope = 'row'; when.style.position = 'static'; tr.append(when); tr.dataset.outcome = outcome;
-        [px(x.c0), px(x.med), `${px(x.lo)} – ${px(x.hi)}`, px(x.act), ok ? 'right' : 'wrong',
+        const range = pastRangeOutcome(x);
+        totals[outcome]++; rangeTotals[range]++;
+        when.scope = 'row'; when.style.position = 'static'; tr.append(when);
+        [px(x.c0), px(x.med), `${px(x.lo)} – ${px(x.hi)}`, `${px(x.act)} · ${rangeLabels[range]}`, ok ? 'right' : 'wrong',
           error ? pct(error.model, 2) : '—', error ? pct(error.flat, 2) : '—', labels[outcome]].forEach((t, k) => {
           const td = el('td', '', t);
           if (k === 4) td.style.color = ok ? '#3ecf8e' : '#ff5a4f';
-          if (k === 3 && (x.act < x.lo || x.act > x.hi)) td.style.color = '#ffb000';
+          if (k === 3 && (range === 'below' || range === 'above')) td.style.color = '#ffb000';
           tr.append(td);
         });
         tbody.append(tr);
@@ -325,10 +338,13 @@
       for (const [id, name] of Object.entries(labels)) {
         const option = el('option', '', name); option.value = id; filter.append(option);
       }
+      for (const [id, name] of Object.entries(rangeLabels)) {
+        const option = el('option', '', name); option.value = id; rangeFilter.append(option);
+      }
+      const shownWindows = () => c.tests.filter(x => pastCheckMatches(x, filter.value, rangeFilter.value));
       const downloadStatus = el('span', 'fx-kr-status'); downloadStatus.setAttribute('role', 'status');
       const download = btn('Download shown windows (CSV)', 'fx-ql-btn', () => {
-        const shown = filter.value === 'all' ? c.tests :
-          c.tests.filter(x => (pastBenchmarkError(x)?.outcome || 'unavailable') === filter.value);
+        const shown = shownWindows();
         if (!shown.length) return;
         let url, link;
         try {
@@ -347,12 +363,13 @@
       });
       download.type = 'button'; download.style.minHeight = '44px';
       const updateRows = () => {
-        let visible = 0;
-        for (const row of tbody.rows) { row.hidden = filter.value !== 'all' && row.dataset.outcome !== filter.value; if (!row.hidden) visible++; }
-        download.disabled = visible === 0; downloadStatus.textContent = '';
-        summary.textContent = `Showing ${visible} of ${c.m} windows. Kronos closer: ${totals.kronos}; no change closer: ${totals.flat}; same error: ${totals.tie}; unavailable: ${totals.unavailable}.`;
+        const shown = new Set(shownWindows());
+        [...tbody.rows].forEach((row, i) => { row.hidden = !shown.has(c.tests[i]); });
+        download.disabled = shown.size === 0; downloadStatus.textContent = '';
+        summary.textContent = `Showing ${shown.size} of ${c.m} windows. Kronos closer: ${totals.kronos}; no change closer: ${totals.flat}; same error: ${totals.tie}; unavailable: ${totals.unavailable}. Range totals: ${rangeTotals.inside} inside; ${rangeTotals.below} below; ${rangeTotals.above} above; ${rangeTotals.unavailable} unavailable.`;
       };
-      filter.addEventListener('change', updateRows); updateRows(); controls.append(label, download, downloadStatus);
+      filter.addEventListener('change', updateRows); rangeFilter.addEventListener('change', updateRows);
+      updateRows(); controls.append(label, rangeLabel, download, downloadStatus);
       const s2 = el('div', 'fx-kr-scroll');
       s2.tabIndex = 0; s2.setAttribute('role', 'region'); s2.setAttribute('aria-label', 'Past forecast comparison');
       s2.append(rows); box.append(controls, summary, s2, note('Both errors are absolute differences from the actual closing price, as a percentage of the starting close. No change uses that starting close as its forecast. Closer compares before rounding. The CSV uses decimals for errors (0.02 = 2%) and UTC timestamps for hourly bars. These are past checks, not a performance guarantee.'));
@@ -472,5 +489,5 @@
   T.RENDER.kronos = renderPanel;
   const grp = T.EXTRA_GROUPS.find(g => g[0] === 'Strategy lab'); if (grp) grp[1].push('kronos'); else T.EXTRA_GROUPS.push(['Strategy lab', ['kronos']]);
   if (PG) { PG.add('kronos', 'Kronos AI forecast', renderPage); T.PAGE_NAMES.push('KRONOS'); }
-  T.Kronos = {futureBars, stampOf, summarize, sampledCloseTarget, pastCheckStarts, pastBenchmarkError, pastChecksCsv, MODELS};
+  T.Kronos = {futureBars, stampOf, summarize, sampledCloseTarget, pastCheckStarts, pastBenchmarkError, pastRangeOutcome, pastCheckMatches, pastChecksCsv, MODELS};
 });

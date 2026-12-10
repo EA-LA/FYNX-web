@@ -83,5 +83,13 @@ ok(csvRows(cd,co,[{...ct[0],act:null,lo:NaN}])[1]?.slice(8).join()===',112,,,,un
 ok(csvRows({...cd,day:['=unsafe','2026-11-20']},co,[ct[0]])[1]?.[4]==='', 'unrecognized date text is never written into a CSV cell');
 ok(csvRows(cd,co,[]).length===1 && csv(cd,co,ct).endsWith('\r\n'), 'empty input produces headers only, with standard CSV line endings');
 
+const lo = {c0:100,med:105,lo:95,hi:110,act:90};
+const hi = {...lo,act:112};
+ok(K.pastRangeOutcome(lo)==='below'&&K.pastRangeOutcome(hi)==='above','misses identify which side of the range was crossed');
+ok([95,100,110].every(act=>K.pastRangeOutcome({...lo,act})==='inside'),'exact edges count inside the range');
+ok([null,NaN,Infinity,0].every(act=>K.pastRangeOutcome({...lo,act})==='unavailable')&&K.pastRangeOutcome({...lo,lo:120})==='unavailable','missing or inverted ranges are not counted as misses');
+ok(K.pastCheckMatches(lo,'flat','below')&&!K.pastCheckMatches(lo,'kronos','below')&&!K.pastCheckMatches(lo,'flat','above')&&K.pastCheckMatches(hi,'all','above')&&K.pastCheckMatches(lo,'all','all'),'benchmark and range filters combine by intersection');
+ok(K.pastCheckMatches({...lo,lo:null},'flat','unavailable')&&!K.pastCheckMatches({...lo,lo:null},'unavailable','unavailable'),'range values and benchmark availability are separate');
+
 console.log(fail ? `${fail} Kronos page check(s) failed` : 'Kronos Terminal page checks passed');
 process.exit(fail ? 1 : 0);
