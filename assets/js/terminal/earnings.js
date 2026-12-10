@@ -132,6 +132,25 @@
     return rows.filter(row => (eps === 'all' || outcome(row) === eps) &&
       (reaction === 'all' || reactionSide(row.react) === reaction));
   }
+  // Export the displayed selection, not the unfiltered study. Text columns need only short
+  // filing labels and ISO dates; keep arbitrary research text outside the spreadsheet.
+  function releaseHistoryCsv(symbol, rows) {
+    const header = ['symbol', 'sec_filing_date', 'reaction_date', 'release_session', 'diluted_eps_usd',
+      'eps_vs_year_ago_pct', 'consensus_eps_usd', 'eps_surprise_pct', 'eps_outcome', 'release_tone_score',
+      'guidance', 'reaction_day_stock_minus_sp500_log_return_pct',
+      'days_minus_1_to_plus_1_stock_minus_sp500_log_return_pct',
+      'days_plus_1_to_plus_10_stock_minus_sp500_log_return_pct', 'reaction_day_volume_multiple'];
+    const day = value => typeof value === 'string' && value.length === 10 && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '';
+    const label = value => typeof value === 'string' && /^[a-z]+(?: [a-z]+)*$/i.test(value) && value.length <= 40 && value === value.trim() ? value : '';
+    const num = value => finite(value) ? String(Number(value.toPrecision(12))) : '';
+    const percent = value => finite(value) ? num(value * 100) : '';
+    const ticker = typeof symbol === 'string' && symbol === symbol.trim() && SYM_RE.test(symbol) ? symbol : '';
+    const lines = rows.map(row => [ticker, day(row.filed), day(row.day), label(row.session),
+      num(row.eps?.eps), percent(row.eps?.yoy), num(row.surprise?.consensus), num(row.surprise?.surprisePct),
+      outcome(row), num(row.tone?.tone), label(row.tone?.guidance), percent(row.react), percent(row.car3),
+      percent(row.drift), num(row.volx)].join(','));
+    return [header.join(','), ...lines].join('\r\n') + '\r\n';
+  }
   function releaseFollowThrough(rows) {
     const bins = ['above', 'flat', 'below'];
     const split = Object.fromEntries(bins.map(key => [key, {above: 0, flat: 0, below: 0}]));
@@ -215,7 +234,8 @@
     ic.append(chips(soon.length ? soon : [['AAPL', 'Apple'], ['NVDA', 'Nvidia'], ['MSFT', 'Microsoft'], ['JPM', 'JPMorgan'], ['NKE', 'Nike'], ['COST', 'Costco']], EV.sym, s => { EV.sym = s; save(); rerun(); }));
     wrap.append(ic);
     const out = el('div'); out.style.cssText = 'display:flex;flex-direction:column;gap:12px'; wrap.append(out); out.append(note(`Reading two years of ${EV.sym} earnings releases from SEC EDGAR (about 10 seconds the first time)…`));
-    let r; try { r = await get(EV.sym); } catch (e) { report('earnings', e); return out.replaceChildren(el('div', 'fx-sl-err', e.message || 'Earnings data unavailable.')); }
+    const reportSymbol = EV.sym;
+    let r; try { r = await get(reportSymbol); } catch (e) { report('earnings', e); return out.replaceChildren(el('div', 'fx-sl-err', e.message || 'Earnings data unavailable.')); }
     if (!out.isConnected) return; out.replaceChildren();
     const S = r.s, n = r.next, last = S.rows[S.rows.length - 1], im = r.opt?.post?.move, rich = finite(im) && finite(S.avgMove) ? im / S.avgMove : NaN;
     const hd = el('div', 'fx-ql-head'), s0 = el('span', 'fx-ql-state', n ? `NEXT EARNINGS ${fmtDay(n.date).toUpperCase()}` : 'NO REPORT SCHEDULED'); s0.style.color = AMBER;
@@ -290,8 +310,29 @@
     const thead = el('thead'); thead.append(hr);
     ['Release', 'Session', 'Quarter EPS', 'vs year ago', 'Consensus', 'Tone', 'Guidance', 'Reaction', '3 days', 'Next 10 days', 'Volume'].forEach(x => { const th = el('th', '', x); th.scope = 'col'; hr.append(th); });
     t.append(thead, body); tw.append(t);
+    let shown = [];
+    const downloadStatus = note(''); downloadStatus.setAttribute('role', 'status');
+    const download = btn('Download shown releases (CSV)', 'fx-ql-btn', () => {
+      if (!shown.length || !out.isConnected) return;
+      let url, link;
+      try {
+        url = URL.createObjectURL(new Blob([releaseHistoryCsv(reportSymbol, shown)], {type: 'text/csv;charset=utf-8'}));
+        link = el('a'); link.href = url; link.download = `fynx-earnings-${reportSymbol}-${filter.value}-${reactionFilter.value}.csv`;
+        document.body.append(link); link.click();
+        downloadStatus.textContent = 'CSV download requested.';
+      } catch {
+        downloadStatus.textContent = 'The browser could not start the CSV download.';
+      } finally {
+        link?.remove();
+        if (url) setTimeout(() => URL.revokeObjectURL(url), 15000);
+      }
+    });
+    download.style.cssText = 'min-height:44px;max-width:100%;white-space:normal;align-self:end';
+    filters.append(download);
     const refreshHistory = () => {
-      const rows = filterReleaseHistory(S.rows, filter.value, reactionFilter.value).reverse();
+      const rows = shown = filterReleaseHistory(S.rows, filter.value, reactionFilter.value).reverse();
+      download.disabled = !rows.length;
+      downloadStatus.textContent = '';
       tw.hidden = cohort.hidden = follow.hidden = !rows.length;
       const summary = releaseReactionSummary(rows), count = rows.length;
       const describe = ({n, median}) => (median === null ? 'unavailable' : 'median ' + (median === 0 ? pct(median, 2) : spct(median, 2))) +
@@ -325,7 +366,7 @@
     filter.addEventListener('change', refreshHistory);
     reactionFilter.addEventListener('change', refreshHistory);
     refreshHistory();
-    out.append(card('RELEASE HISTORY (SEC 8-K ITEM 2.02) · RETURNS ARE ABNORMAL: STOCK MINUS S&P 500', filters, status, cohort, follow, tw));
+    out.append(card('RELEASE HISTORY (SEC 8-K ITEM 2.02) · RETURNS ARE ABNORMAL: STOCK MINUS S&P 500', filters, status, downloadStatus, cohort, follow, tw));
     out.append(card('HOW IT WORKS', ...[`Releases: every 8-K reporting Item 2.02 (results of operations) in the last two years from SEC EDGAR, with the SEC acceptance time, so after-close reports are measured on the next session. Tone: the Exhibit 99.1 press release is read on the server and only word counts are kept: (positive − negative) ÷ (positive + negative) using FYNX finance word lists with negation handling, plus whether the outlook was raised, lowered, maintained or given. FinBERT-style language models need a GPU server; word lists are transparent and fast.`, 'EPS: three-month diluted EPS from the company’s XBRL filings, matched to the release, with the same quarter a year earlier. Consensus and surprises come from Nasdaq when available. Implied move: the at-the-money straddle for the first expiry after the report, divided by the price (Cboe delayed), with the ordinary days before expiry taken out using the last expiry before the report (or the stock’s volatility on non-earnings days), so what is left is the move priced for the report itself. Average past move: the absolute reaction-day return.', `Event study: abnormal return = stock log return − S&P 500 log return, cumulated from 5 days before to 10 after. With ${S.rows.length} events, averages are noisy. ${r.d.source}. Not advice.`].map(note)));
     requestAnimationFrame(() => {
       const xs = Array.from({length: 16}, (_, i) => (i - 5 > 0 ? '+' : '') + (i - 5)), series = [{v: S.avgPath, color: AMBER, width: 2.2, name: 'All releases'}];
@@ -338,5 +379,5 @@
   T.PANELS.earnprev = ['EARNINGS', 'Earnings preview', 'earnprev']; T.PANEL_DESC.earnprev = 'Release tone, EPS, beats, implied move, event study'; T.LINK_LABEL.earnprev = 'Full'; T.RENDER.earnprev = renderPanel;
   if (PG) { for (const name of ['earnprev', 'earnings-preview', 'eventstudy']) { T.premium?.(name, 'ai', 'Earnings preview', ['earnings']); PG.add(name, 'Earnings preview', renderPage); } T.PAGE_NAMES.push('EARNPREV', 'EVENTSTUDY'); }
   const grp = T.EXTRA_GROUPS.find(g => g[0] === 'AI lab'); if (grp) grp[1].push('earnprev'); else T.EXTRA_GROUPS.push(['AI lab', ['earnprev']]);
-  T.Earnings = {study, upcoming, impliedMove, spearman, releaseReactionSummary, releaseFollowThrough, filterReleaseHistory, historyVsImpliedMove};
+  T.Earnings = {study, upcoming, impliedMove, spearman, releaseReactionSummary, releaseFollowThrough, filterReleaseHistory, historyVsImpliedMove, releaseHistoryCsv};
 });
