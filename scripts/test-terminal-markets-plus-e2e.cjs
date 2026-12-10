@@ -763,6 +763,37 @@ test('FOCUS: typing a ticker turns every box to it; ✕ returns to ALL with the 
   await ctx.close();
 });
 
+
+for (const width of [1365, 390]) {
+  test('clearing a market chip returns keyboard focus at ' + width + 'px', async () => {
+    const {ctx, page, errors} = await boot({width, height: 900, phone: width === 390, blockSockets: true});
+    try {
+      const find = page.locator('#fx-find-btn');
+      const commandInput = page.locator('#fx-command');
+      const before = await boxes(page);
+      const focus = () => page.evaluate(() => document.activeElement.id);
+      for (const [query, name] of [['AAPL', /^Close AAPL/], ['AAPL NVDA', /^Clear the selection/]]) {
+        await command(page, query);
+        await page.clock.runFor(1600);
+        const close = page.locator('#fx-symchip').getByRole('button', {name});
+        await close.press('Enter');
+        assert.equal(await focus(), 'fx-find-btn');
+        await page.clock.runFor(900);
+        assert.equal(await focus(), 'fx-find-btn');
+        assert.equal(await mode(page), 'ALL* FOCUS COMPARE');
+        assert.deepEqual(await boxes(page), before);
+        assert.ok(await find.isVisible());
+      }
+      await command(page, 'AAPL');
+      await page.clock.runFor(1600);
+      await commandInput.focus();
+      await page.locator('#fx-symchip').getByRole('button', {name: /^Close AAPL/}).evaluate(button => button.click());
+      assert.equal(await focus(), 'fx-command', 'no focus move when a different control held focus');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+}
+
 test('the quote ticker changes the whole FOCUS workspace without changing ALL or COMPARE semantics', async () => {
   for (const width of [1365, 390]) {
     const phone = width === 390;
@@ -1245,14 +1276,26 @@ test('iPhone layout: compact header, menu sheet, desk tabs, even controls, pages
 
 test('desktop keeps its header buttons (phone menu only below 761px)', async () => {
   const {ctx, page} = await boot({width: 1600, height: 1000});
-  for (const id of ['fx-plan', 'fx-live', 'fx-tour-btn', 'fx-build', 'fx-edit', 'fx-classic']) assert.equal(await page.$eval('#' + id, n => n.closest('#fx-msheet') === null && n.closest('header.fx-top') !== null), true, `${id} stays in the header`);
-  assert.equal(await page.$eval('#fx-mmenu', n => n.getBoundingClientRect().width), 0, 'no menu button on desktop');
-  await page.setViewportSize({width: 393, height: 852}); await page.clock.runFor(300);
-  assert.equal(await page.$eval('#fx-edit', n => n.closest('#fx-msheet') !== null), true, 'narrowing the window moves them into the menu');
-  await page.setViewportSize({width: 1600, height: 1000}); await page.clock.runFor(300);
-  if (process.env.FYNX_DBG) console.log(await page.evaluate(() => JSON.stringify({mq: matchMedia('(max-width:760px)').matches, iw: innerWidth, edit: document.getElementById('fx-edit').parentElement.className, comments: [...document.querySelector('header.fx-top').childNodes].filter(n => n.nodeType === 8).map(n => n.data)})));
-  assert.equal(await page.$eval('#fx-edit', n => n.closest('#fx-msheet') === null), true, 'and widening moves them back');
-  await ctx.close();
+  const ids = ['fx-plan', 'fx-live', 'fx-tour-btn', 'fx-build', 'fx-edit', 'fx-classic'];
+  // Viewport/media-query events are native browser work, outside the mocked
+  // clock. Wait for actual placement instead of assuming runFor flushes them.
+  const placed = phone => until(page, ({phone, ids}) => matchMedia('(max-width:760px)').matches === phone && ids.every(id => {
+    const n = document.getElementById(id);
+    return n && (phone ? n.closest('#fx-msheet') !== null : n.closest('#fx-msheet') === null && n.closest('header.fx-top') !== null);
+  }), {phone, ids}, {step:100, max:30});
+  try {
+    for (const id of ids) assert.equal(await page.$eval('#' + id, n => n.closest('#fx-msheet') === null && n.closest('header.fx-top') !== null), true, `${id} stays in the header`);
+    assert.equal(await page.$eval('#fx-mmenu', n => n.getBoundingClientRect().width), 0, 'no menu button on desktop');
+    await page.setViewportSize({width: 393, height: 852});
+    assert.equal(await placed(true), true, 'narrowing the window moves every header action into the menu');
+    assert.equal(await page.$eval('#fx-edit', n => n.closest('#fx-msheet') !== null), true, 'narrowing the window moves them into the menu');
+    assert.ok(await page.$eval('#fx-mmenu', n => n.getBoundingClientRect().width) > 0, 'phone menu button is visible');
+    await page.setViewportSize({width: 1600, height: 1000});
+    assert.equal(await placed(false), true, 'widening the window restores every action to its header');
+    if (process.env.FYNX_DBG) console.log(await page.evaluate(() => JSON.stringify({mq: matchMedia('(max-width:760px)').matches, iw: innerWidth, edit: document.getElementById('fx-edit').parentElement.className, comments: [...document.querySelector('header.fx-top').childNodes].filter(n => n.nodeType === 8).map(n => n.data)})));
+    assert.equal(await page.$eval('#fx-edit', n => n.closest('#fx-msheet') === null), true, 'and widening moves them back');
+    assert.equal(await page.$eval('#fx-mmenu', n => n.getBoundingClientRect().width), 0, 'desktop hides the phone menu again');
+  } finally { await ctx.close(); }
 });
 
 test('focus probe', {skip: !process.env.FYNX_FOCUS}, async () => {

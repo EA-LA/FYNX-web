@@ -1730,6 +1730,11 @@
     announce();
   }
   function clearFocus() { leaveFocus(); setDesk(S.deskKey); }
+  function clearFocusFromChip(event) {
+    const chipHadFocus = document.activeElement === event.currentTarget;
+    clearFocus();
+    if (chipHadFocus && document.activeElement === document.body) $('fx-find-btn')?.focus();
+  }
   // Tell plugins (order flow, depth of market, charts…) which instruments the workspace is on.
   function announce() { try { window.dispatchEvent(new CustomEvent('fynx:focus', {detail: {mode: modeOf(), symbol: S.sym?.symbol || null, cls: S.sym?.cls || null, ids: S.cmp ? [...S.cmp] : S.sym ? [S.sym.symbol] : []}})); } catch {} }
   // Canonical instrument id: the Yahoo-style symbol the quote feeds use (EURUSD → EURUSD=X, BTC → BTC-USD).
@@ -1919,11 +1924,11 @@
     for (const k of DESK_ORDER) { const b = btn(DESK_DEFS[k].label, 'fx-desk' + (k === S.deskKey && !S.sym && !S.cmp ? ' on' : k === S.deskKey ? ' base' : ''), () => { leaveFocus(); setDesk(k); }, `${DESK_DEFS[k].label} desk`); b.setAttribute('aria-pressed', String(k === S.deskKey && !S.sym)); host.append(b); }
     renderModeBar();
     const chip = $('fx-symchip'); chip.replaceChildren(); chip.hidden = !S.sym && !S.cmp;
-    if (S.sym) { chip.append(el('b', '', shortOf(S.sym.symbol)), el('span', '', S.sym.name || ''), btn('+', 'fx-symx fx-symadd', () => openFinder({onPick: addCompare, title: `Compare ${shortOf(S.sym.symbol)} with…`}), `Compare ${S.sym.symbol} with another market`), btn('✕', 'fx-symx', clearFocus, `Close ${S.sym.symbol}, back to the ${DESK_DEFS[S.deskKey].label} desk`)); }
+    if (S.sym) { chip.append(el('b', '', shortOf(S.sym.symbol)), el('span', '', S.sym.name || ''), btn('+', 'fx-symx fx-symadd', () => openFinder({onPick: addCompare, title: `Compare ${shortOf(S.sym.symbol)} with…`}), `Compare ${S.sym.symbol} with another market`), btn('✕', 'fx-symx', clearFocusFromChip, `Close ${S.sym.symbol}, back to the ${DESK_DEFS[S.deskKey].label} desk`)); }
     if (S.cmp) {
       S.cmp.forEach((id, i) => { const c = el('span', 'fx-cmpchip'); c.style.borderColor = CMP_COLORS[i % CMP_COLORS.length]; c.append(btn(shortOf(id), 'fx-cmpname', () => setSymbol({symbol: id}), `Focus on ${id}`), btn('✕', 'fx-cmpx', () => removeCompare(id), `Remove ${id} from the comparison`)); chip.append(c); });
       if (S.cmp.length < 8) chip.append(btn('+ Add', 'fx-cmpadd', () => openFinder({onPick: addCompare, title: 'Add a market to the comparison'}), 'Add a market to the comparison'));
-      chip.append(btn('Clear ✕', 'fx-cmpclear', clearFocus, 'Clear the selection and return to the ALL workspace'));
+      chip.append(btn('Clear ✕', 'fx-cmpclear', clearFocusFromChip, 'Clear the selection and return to the ALL workspace'));
     }
     setText('fx-deskbar-note', S.cmp ? `Every box compares ${S.cmp.length} markets` : S.sym ? `Every box shows ${shortOf(S.sym.symbol)}` : `FYNX Intelligence ranking ${Object.keys(S.feeds).length || 'the'} live feeds for ${D().who}`);
     const on = host.querySelector('.on'); if (on && host.scrollWidth > host.clientWidth) on.scrollIntoView({block: 'nearest', inline: 'nearest'});
