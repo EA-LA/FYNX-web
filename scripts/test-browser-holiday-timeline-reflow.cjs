@@ -50,3 +50,46 @@ for(const [width,columns,enlarged] of [[1365,7,false],[390,2,false],[320,2,true]
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+for(const [width,mode] of [[1365,'dark'],[390,'light'],[320,'dark']])test('Market Holidays filter labels and targets '+width+' '+mode,async()=>{
+ const browser=await chromium.launch({executablePath:process.env.FYNX_CHROMIUM_PATH});
+ try {
+  const page=await browser.newPage({viewport:{width,height:850},isMobile:width<500,hasTouch:width<500,serviceWorkers:'block'});
+  await page.routeWebSocket('**/*',ws=>ws.close());
+  await page.route('**/*',r=>{
+   const u=new URL(r.request().url());
+   if(u.origin!==origin||r.request().method()!=='GET')return r.abort();
+   if(u.pathname===slug)return r.fulfill({body:read(process.env.HOLIDAY_BASE?'exact-base.html':slug+'.html'),contentType:'text/html'});
+   if(/^\/assets\/(funded-system|site-design|discovery)\.css$/.test(u.pathname))return r.fulfill({body:read(u.pathname),contentType:'text/css'});
+   if(/^\/assets\/js\/(exchange-holidays|holiday-calendar-export)\.js$/.test(u.pathname))return r.fulfill({body:read(u.pathname),contentType:'text/javascript'});
+   return r.abort();
+  });
+  await page.goto(origin+slug);
+  await page.locator('body').evaluate((el,dark)=>el.classList.toggle('dark-mode',dark),mode==='dark');
+  if(width===320)await page.addStyleTag({content:'html{font-size:150%}'});
+  for(const [id,label] of [['regionSel','Region'],['marketSel','Market Type'],['holidayStatusSel','Schedule type'],['yearSel','Year']]){
+   const field=page.locator('#'+id);
+   assert.equal(await field.evaluate(el=>el.labels?.[0]?.textContent),label,id+' has a linked visible label');
+  }
+  assert.equal(await page.getByRole('combobox',{name:'Market Type',exact:true}).count(),1);
+  if(width<500)for(const id of ['regionSel','marketSel','holidayStatusSel','yearSel','impactBtn','viewTimeline']){
+   const field=page.locator('#'+id);
+   assert.ok((await field.boundingBox()).height>=44,id+' has a larger touch target');
+  }
+  await page.locator('#regionSel').focus();
+  for(const id of ['regionSel','marketSel','holidayStatusSel','yearSel']){
+   const field=page.locator('#'+id);
+   const style=await field.evaluate(el=>{
+    const s=getComputedStyle(el);
+    return [document.activeElement===el,el.matches(':focus-visible'),s.outlineStyle,s.outlineWidth,s.outlineOffset];
+   });
+   assert.deepEqual(style,[true,true,'solid','2px','3px'],id+' keeps the existing keyboard outline');
+   await page.keyboard.press('Tab');
+  }
+  assert.equal(await page.locator('#impactBtn').evaluate(el=>el===document.activeElement),true);
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#impactBtn').getAttribute('aria-pressed'),'true');
+  await page.getByLabel('Schedule type').selectOption('early');
+  assert.equal(await page.getByLabel('Schedule type').inputValue(),'early');
+ }finally{await browser.close();}
+});
