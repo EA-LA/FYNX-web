@@ -151,5 +151,19 @@ ok(outliers?.length === 3 && outliers.map(x=>x.day).join(',') === '2026-04-02,20
 ok(outliers?.[0]?.move === -.08 && near(outliers[0].excess,.03) &&
   outliers?.[1]?.move === .07 && near(outliers[1].excess,.02),
   'outliers keep the signed move and an unsigned excess in percentage points');
+const releaseFilters = [
+ {id:'beat-down',react:-.025,surprise:{surprisePct:4}},
+ {id:'beat-up',react:.03,surprise:{surprisePct:1}},
+ {id:'miss-down',react:-.02,surprise:{surprisePct:-4}},
+ {id:'flat',react:1e-14,surprise:{surprisePct:0}},
+ {id:'gap',react:NaN,surprise:{surprisePct:2}},
+ {id:'no-data',react:null}
+];
+const ids = (eps, side) => E.filterReleaseHistory?.(releaseFilters, eps, side).map(r=>r.id).join(',');
+ok(ids('beat','below')==='beat-down', 'EPS beat and below-benchmark reaction intersect');
+ok(ids('all','above')==='beat-up' && ids('all','below')==='beat-down,miss-down', 'positive and negative reactions stay separate');
+ok(ids('all','flat')==='flat', 'numeric tolerance matches the follow-through bins');
+ok(ids('all','unknown')==='gap,no-data' && ids('unknown','unknown')==='no-data', 'missing benchmark data is never treated as a match');
+ok(ids('miss','above')==='' && ids('all','all')===releaseFilters.map(r=>r.id).join(','),'empty and reset cohorts are explicit and default order stays intact');
 console.log(fail ? `${fail} earnings check(s) failed` : 'Earnings event study: sessions, abnormal returns, surprises, next date and implied move checks passed');
 process.exit(fail ? 1 : 0);

@@ -127,14 +127,18 @@
     };
     return {reaction: summarize('react'), later: summarize('drift')};
   }
+  const reactionSide = value => !finite(value) ? 'unknown' : Math.abs(value) <= 1e-12 ? 'flat' : value > 0 ? 'above' : 'below';
+  function filterReleaseHistory(rows, eps, reaction) {
+    return rows.filter(row => (eps === 'all' || outcome(row) === eps) &&
+      (reaction === 'all' || reactionSide(row.react) === reaction));
+  }
   function releaseFollowThrough(rows) {
     const bins = ['above', 'flat', 'below'];
     const split = Object.fromEntries(bins.map(key => [key, {above: 0, flat: 0, below: 0}]));
-    const side = value => Math.abs(value) <= 1e-12 ? 'flat' : value > 0 ? 'above' : 'below';
     let paired = 0;
     for (const row of rows) {
       if (!finite(row?.react) || !finite(row?.drift)) continue;
-      split[side(row.react)][side(row.drift)]++;
+      split[reactionSide(row.react)][reactionSide(row.drift)]++;
       paired++;
     }
     return {paired, split};
@@ -258,7 +262,19 @@
     for (const [key, label] of OUTCOMES) {
       const option = el('option', '', label); option.value = key; filter.append(option);
     }
+    controls.style.cssText = 'display:grid;gap:4px;max-width:100%';
     controls.append(filter);
+    const reactionControl = el('label', '', 'Reaction day vs S&P 500');
+    reactionControl.style.cssText = controls.style.cssText;
+    const reactionFilter = el('select'); reactionFilter.style.cssText = filter.style.cssText;
+    reactionFilter.setAttribute('aria-label', 'Reaction day vs S&P 500');
+    for (const [key, label] of [['all', 'All reactions'], ['above', 'Above benchmark'], ['flat', 'Matched benchmark'],
+      ['below', 'Below benchmark'], ['unknown', 'Reaction unavailable']]) {
+      const option = el('option', '', label); option.value = key; reactionFilter.append(option);
+    }
+    reactionControl.append(reactionFilter);
+    const filters = el('div'); filters.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px 12px';
+    filters.append(controls, reactionControl);
     const status = note(''); status.setAttribute('role', 'status');
     const cohort = el('section'); cohort.setAttribute('aria-label', 'Filtered release reaction');
     const reaction = note(''), later = note('');
@@ -275,7 +291,7 @@
     ['Release', 'Session', 'Quarter EPS', 'vs year ago', 'Consensus', 'Tone', 'Guidance', 'Reaction', '3 days', 'Next 10 days', 'Volume'].forEach(x => { const th = el('th', '', x); th.scope = 'col'; hr.append(th); });
     t.append(thead, body); tw.append(t);
     const refreshHistory = () => {
-      const rows = S.rows.filter(r => filter.value === 'all' || outcome(r) === filter.value).reverse();
+      const rows = filterReleaseHistory(S.rows, filter.value, reactionFilter.value).reverse();
       tw.hidden = cohort.hidden = follow.hidden = !rows.length;
       const summary = releaseReactionSummary(rows), count = rows.length;
       const describe = ({n, median}) => (median === null ? 'unavailable' : 'median ' + (median === 0 ? pct(median, 2) : spct(median, 2))) +
@@ -307,8 +323,9 @@
       }
     };
     filter.addEventListener('change', refreshHistory);
+    reactionFilter.addEventListener('change', refreshHistory);
     refreshHistory();
-    out.append(card('RELEASE HISTORY (SEC 8-K ITEM 2.02) · RETURNS ARE ABNORMAL: STOCK MINUS S&P 500', controls, status, cohort, follow, tw));
+    out.append(card('RELEASE HISTORY (SEC 8-K ITEM 2.02) · RETURNS ARE ABNORMAL: STOCK MINUS S&P 500', filters, status, cohort, follow, tw));
     out.append(card('HOW IT WORKS', ...[`Releases: every 8-K reporting Item 2.02 (results of operations) in the last two years from SEC EDGAR, with the SEC acceptance time, so after-close reports are measured on the next session. Tone: the Exhibit 99.1 press release is read on the server and only word counts are kept: (positive − negative) ÷ (positive + negative) using FYNX finance word lists with negation handling, plus whether the outlook was raised, lowered, maintained or given. FinBERT-style language models need a GPU server; word lists are transparent and fast.`, 'EPS: three-month diluted EPS from the company’s XBRL filings, matched to the release, with the same quarter a year earlier. Consensus and surprises come from Nasdaq when available. Implied move: the at-the-money straddle for the first expiry after the report, divided by the price (Cboe delayed), with the ordinary days before expiry taken out using the last expiry before the report (or the stock’s volatility on non-earnings days), so what is left is the move priced for the report itself. Average past move: the absolute reaction-day return.', `Event study: abnormal return = stock log return − S&P 500 log return, cumulated from 5 days before to 10 after. With ${S.rows.length} events, averages are noisy. ${r.d.source}. Not advice.`].map(note)));
     requestAnimationFrame(() => {
       const xs = Array.from({length: 16}, (_, i) => (i - 5 > 0 ? '+' : '') + (i - 5)), series = [{v: S.avgPath, color: AMBER, width: 2.2, name: 'All releases'}];
@@ -321,5 +338,5 @@
   T.PANELS.earnprev = ['EARNINGS', 'Earnings preview', 'earnprev']; T.PANEL_DESC.earnprev = 'Release tone, EPS, beats, implied move, event study'; T.LINK_LABEL.earnprev = 'Full'; T.RENDER.earnprev = renderPanel;
   if (PG) { for (const name of ['earnprev', 'earnings-preview', 'eventstudy']) { T.premium?.(name, 'ai', 'Earnings preview', ['earnings']); PG.add(name, 'Earnings preview', renderPage); } T.PAGE_NAMES.push('EARNPREV', 'EVENTSTUDY'); }
   const grp = T.EXTRA_GROUPS.find(g => g[0] === 'AI lab'); if (grp) grp[1].push('earnprev'); else T.EXTRA_GROUPS.push(['AI lab', ['earnprev']]);
-  T.Earnings = {study, upcoming, impliedMove, spearman, releaseReactionSummary, releaseFollowThrough, historyVsImpliedMove};
+  T.Earnings = {study, upcoming, impliedMove, spearman, releaseReactionSummary, releaseFollowThrough, filterReleaseHistory, historyVsImpliedMove};
 });
