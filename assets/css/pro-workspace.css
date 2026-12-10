@@ -106,3 +106,9 @@
     background:var(--bg);border-inline-end:1px solid var(--line);
   }
 }
+
+/* A saved simulation name must fit its narrow result card, including during edits. */
+#workbench #result :is(.simulation-compare,.simulation-baseline-pending) > p{overflow-wrap:anywhere}
+@media print{
+  #workbench #result .simulation-baseline-pending{display:none!important}
+}

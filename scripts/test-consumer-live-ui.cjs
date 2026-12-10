@@ -2681,3 +2681,60 @@ test('incomplete saved simulations stay readable but cannot become a baseline',a
   assert.deepEqual(h.calls.map(d=>d.action),['status','list']);
  }finally{h.close();}
 });
+
+test('editing a pinned Pro simulation keeps its name and Clear available without stale metrics or a request',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const input={balance:10000,riskPct:1,winRate:45,rewardRisk:2,trades:100};
+ const item={id:'named',name:'DecemberScenario'.repeat(6),product:'simulation',input,result:run('simulation',input)};
+ const h=await load({user:true,query:'?tool=simulation',tier:'pro',handler:d=>{
+  if(d.action==='list')return {items:[item],limit:25};
+  if(d.action==='run')return {result:run(d.product,d.input)};
+ }});
+ const doc=h.document,root=doc.getElementById('result'),risk=doc.getElementById('tool-riskPct');
+ try {
+  doc.querySelector('#savedItems article button').click();
+  doc.querySelector('.simulation-compare button').click();
+  const calls=h.calls.length;
+  const edit=(value)=>{const inputField=doc.getElementById('tool-riskPct');inputField.focus();inputField.value=value;inputField.dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));};
+  edit('2');
+  assert.equal(doc.activeElement.id,risk.id);
+  assert.match(root.textContent,/Inputs changed/);
+  const pending=root.querySelector('.simulation-baseline-pending');
+  assert.ok(pending?.textContent.includes(item.name));
+  assert.equal(root.querySelector('.metric-grid,table'),null);
+  edit('3');
+  assert.equal(root.querySelector('.simulation-baseline-pending'),pending);
+  const clear=pending.querySelector('button');
+  assert.equal(clear.textContent,'Clear baseline');
+  clear.click();
+  assert.equal(root.querySelector('.simulation-baseline-pending'),null);
+  assert.equal(doc.activeElement,doc.getElementById('runTool'));
+  assert.equal(h.calls.length,calls);
+  doc.getElementById('toolForm').onsubmit({preventDefault(){}});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(root.querySelector('.simulation-compare table'),null);
+  assert.equal(h.calls.filter(d=>d.action==='run').length,1);
+ }finally{h.close();}
+});
+
+test('the editing-state baseline label disappears if current Pro access is lost',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const input={balance:10000,riskPct:1,winRate:45,rewardRisk:2,trades:100};
+ const item={id:'named',name:'Saved simulation',product:'simulation',input,result:run('simulation',input)};
+ let tier='pro';
+ const h=await load({user:true,query:'?tool=simulation',statusTier:()=>tier,handler:d=>{
+  if(d.action==='list')return {items:[item],limit:25};
+ }});
+ const doc=h.document;
+ try {
+  doc.querySelector('#savedItems article button').click();
+  doc.querySelector('.simulation-compare button').click();
+  const field=doc.getElementById('tool-riskPct');
+  field.value='2';field.dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));
+  assert.ok(doc.querySelector('.simulation-baseline-pending'));
+  tier='plus';await doc.getElementById('loadSaved').onclick();
+  assert.equal(doc.querySelector('.simulation-baseline-pending'),null);
+  assert.doesNotMatch(doc.getElementById('result').textContent,/Saved simulation/);
+  assert.equal(h.calls.filter(d=>['run','save'].includes(d.action)).length,0);
+ }finally{h.close();}
+});
