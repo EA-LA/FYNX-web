@@ -85,6 +85,11 @@
     const middle = Math.floor(sorted.length / 2), upper = sorted[middle][key];
     return sorted.length % 2 ? upper : upper + (sorted[middle - 1][key] - upper) / 2;
   }
+  function summarizeMisses(byDollars, byWidth) {
+    return {outside: byDollars.length, misses: byDollars.slice(0, 5),
+      relativeMisses: byWidth.slice(0, 5), relativeCount: byWidth.length,
+      medianDollarMiss: medianMiss(byDollars, 'distance'), medianWidthMiss: medianMiss(byWidth, 'spreadWidths')};
+  }
   function score(models, test, collectMisses = false) {
     const out = {};
     const flatOutcomes = [], bands = collectMisses ? test.map(strikeBand) : null;
@@ -121,9 +126,11 @@
         const relative = misses.filter(m => m.spreadWidths !== null)
           .sort((a, b) => b.spreadWidths - a.spreadWidths || byDollarMiss(a, b));
         misses.sort(byDollarMiss);
-        Object.assign(out[k], {outside: belowBid + aboveAsk, belowBid, aboveAsk, unavailable,
-          misses: misses.slice(0, 5), relativeMisses: relative.slice(0, 5), relativeCount: relative.length,
-          medianDollarMiss: medianMiss(misses, 'distance'), medianWidthMiss: medianMiss(relative, 'spreadWidths'), strikeBands});
+        Object.assign(out[k], summarizeMisses(misses, relative), {belowBid, aboveAsk, unavailable, strikeBands,
+          direction: {
+            below: summarizeMisses(misses.filter(m => m.below), relative.filter(m => m.below)),
+            above: summarizeMisses(misses.filter(m => !m.below), relative.filter(m => !m.below))
+          }});
       }
       if (paired) out[k].paired = paired;
     }
@@ -245,6 +252,12 @@
       const option = el('option', '', label); option.value = value; rank.append(option);
     }
     rankLabel.append(rank);
+    const directionLabel = el('label', '', 'Pricing miss direction'), direction = el('select');
+    direction.style.minHeight = '44px'; direction.setAttribute('aria-label', 'Pricing miss direction');
+    for (const [value, label] of [['all', 'Both directions'], ['below', 'Below bid only'], ['above', 'Above ask only']]) {
+      const option = el('option', '', label); option.value = value; direction.append(option);
+    }
+    directionLabel.append(direction);
     const missStatus = note(''), typicalMiss = note(''), missRows = el('div'), missCounts = el('ul', 'fx-ql-sub');
     typicalMiss.classList.add('fx-opt-typical-miss');
     missCounts.setAttribute('aria-label', 'All held-out quote counts');
@@ -255,10 +268,11 @@
       note('Absolute strike distance divided by this expiry’s forward price. Counts use all held-out quotes for the selected expiry, side and model, not just the ranked misses.'), strikeCounts);
     missCounts.style.paddingInlineStart = "1.25em";
     missStatus.setAttribute('role', 'status'); missRows.style.cssText = 'max-width:100%;overflow-x:auto';
-    inspector.append(el('summary', '', 'Inspect largest held-out pricing misses'), inspectModelLabel, rankLabel,
-      note('Uses prices from the evaluation fit, not the all-quotes refit below. Distance is to the nearest edge of the delayed bid–ask spread. One spread width equals ask minus bid; locked or effectively zero-width quotes cannot be ranked by width. Neither ranking estimates fills or signals trades.'), missStatus, missCounts, typicalMiss, strikeDistance, missRows);
+    inspector.append(el('summary', '', 'Inspect largest held-out pricing misses'), inspectModelLabel, rankLabel, directionLabel,
+      note('Uses prices from the evaluation fit, not the all-quotes refit below. Distance is to the nearest edge of the delayed bid–ask spread. One spread width equals ask minus bid; locked or effectively zero-width quotes cannot be ranked by width. The direction filter applies to the ranked rows and median; the quote counts still cover the whole selection. Neither ranking estimates fills or signals trades.'), missStatus, missCounts, typicalMiss, strikeDistance, missRows);
     inspectModel.addEventListener('change', () => renderMisses(es.value));
     rank.addEventListener('change', () => renderMisses(es.value));
+    direction.addEventListener('change', () => renderMisses(es.value));
     const mark = n => '$' + (n < 10 ? n.toFixed(4) : n.toFixed(2));
     const widthLabel = value => value < 0.01 ? '<0.01×' : value.toLocaleString('en-US', {maximumFractionDigits: 2}) + '×';
     const dollarMissLabel = value => value < 0.0001 ? '<$0.0001' : mark(value);
@@ -281,7 +295,9 @@
           ? inside + ' inside, ' + outside + ' outside, ' + unavailable + ' unavailable'
           : 'no evaluation quotes')));
       });
-      const relative = rank.value === 'widths', rows = relative ? result.relativeMisses : result.misses;
+      const dir = direction.value;
+      const chosen = result.direction[dir] || result;
+      const relative = rank.value === 'widths', rows = relative ? chosen.relativeMisses : chosen.misses;
       const missing = result.unavailable ? '; ' + result.unavailable + ' model prices unavailable' : '';
       missStatus.textContent = result.outside
         ? 'Showing ' + result.misses.length + ' of ' + result.outside + ' outside-spread quotes (' + group.n + ' held out' + missing + ').'
@@ -292,9 +308,20 @@
         missStatus.textContent = 'Showing ' + rows.length + ' of ' + result.relativeCount + ' rankable outside-spread quotes by spread width (' + group.n + ' held out' + missing + ').'
           + (excluded ? ' Excluded for unusable spread width: ' + excluded + '. Switch to Dollar distance to include them in the ranking.' : '');
       }
-      const median = relative ? result.medianWidthMiss : result.medianDollarMiss;
+      if (dir !== 'all') {
+        const label = dir === 'below' ? 'below-bid' : 'above-ask';
+        if (!chosen.outside) {
+          missStatus.textContent = 'No ' + label + ' misses (' + group.n + ' held out' + missing + ').';
+        } else {
+          const excluded = relative ? chosen.outside - chosen.relativeCount : 0;
+          missStatus.textContent = 'Showing ' + rows.length + ' of ' + (relative ? chosen.relativeCount + ' rankable ' : chosen.outside + ' ')
+            + label + ' misses (' + group.n + ' held out' + missing + ').'
+            + (excluded ? ' Excluded for unusable spread width: ' + excluded + '. Switch to Dollar distance to include them in the ranking.' : '');
+        }
+      }
+      const median = relative ? chosen.medianWidthMiss : chosen.medianDollarMiss;
       if (median !== null) {
-        const n = relative ? result.relativeCount : result.outside, noun = n === 1 ? 'miss' : 'misses';
+        const n = relative ? chosen.relativeCount : chosen.outside, noun = n === 1 ? 'miss' : 'misses';
         typicalMiss.textContent = relative
           ? 'Typical miss (median): ' + widthLabel(median) + ' the spread width, across ' + n + ' rankable ' + noun + '.'
           : 'Typical dollar miss (median): ' + dollarMissLabel(median) + ' across ' + n + ' ' + noun + '.';
