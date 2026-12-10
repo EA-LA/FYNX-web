@@ -5,8 +5,12 @@ on:
     paths:
       - 'assets/js/news-reader.js'
       - 'assets/js/news-reader-links.js'
+      - 'assets/css/news-reader.css'
+      - 'news/article.html'
+      - 'scripts/release-asset-overrides/reader-revision.json'
       - 'scripts/test-news-reader-ui.cjs'
       - 'scripts/test-news-reader-links.cjs'
+      - 'scripts/test-reader-revision-cache.cjs'
       - '.github/workflows/news-reader-related.yml'
   workflow_dispatch:
 
@@ -29,4 +33,4 @@ jobs:
           node --check assets/js/news-reader.js
           node --check assets/js/news-reader-links.js
       - name: Verify real reader UI and route behaviors
-        run: node --test scripts/test-news-reader-ui.cjs scripts/test-news-reader-links.cjs
+        run: node --test scripts/test-news-reader-ui.cjs scripts/test-news-reader-links.cjs scripts/test-reader-revision-cache.cjs

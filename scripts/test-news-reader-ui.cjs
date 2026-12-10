@@ -70,22 +70,43 @@ test('cached article opens immediately and a changed brief waits for explicit ap
  h.q('[data-reader-refresh]').click();assert.match(h.q('[data-reader-summary]').textContent,/verified correction/);
 });
 
-test('a successful check withdraws a pending revision when the source returns to the displayed brief',async t=>{
- let next=article();const h=harness(t,{load:async()=>next});await tick();
- const original=h.q('[data-reader-points] summary');original.focus();
+test('a successful check withdraws a pending revision without replacing reading state',async t=>{
+ let next=article(),failure=null;const h=harness(t,{load:async()=>{if(failure)throw failure;return next;}});await tick();
+ const original=h.q('[data-reader-points] summary'),summary=h.q('[data-reader-summary]');
+ original.parentElement.open=true;original.focus();
+ const unchanged=()=>{
+  assert.equal(h.q('[data-reader-points] summary'),original);
+  assert.equal(h.q('[data-reader-summary]'),summary);
+  assert.equal(original.parentElement.open,true);
+  assert.equal(h.doc.activeElement,original);
+  assert.equal(summary.textContent,article().summary);
+ };
  next=article({summary:'An interim source revision.',updatedAt:iso(0)});
  await h.intervals[0].fn();await tick();
  assert.match(h.q('[data-reader-refresh]').textContent,/Read updated brief/);
- next=article();
- await h.intervals[0].fn();await tick();
+ assert.equal(h.q('[data-reader-refresh]').hasAttribute('data-reader-update-available'),true);unchanged();
+ // Returning to a visible tab is also a successful source check and must
+ // withdraw B when the source returns to the currently displayed A.
+ next=article();h.w.Date.now=()=>now+300001;
+ h.doc.dispatchEvent(new h.w.Event('visibilitychange'));await tick();
  assert.match(h.q('[data-reader-refresh]').textContent,/Check for updates/);
- assert.doesNotMatch(h.q('[data-reader-status]').textContent,/updated brief is available/);
- assert.equal(h.q('[data-reader-points] summary'),original);
- assert.equal(h.doc.activeElement,original);
- assert.doesNotMatch(h.q('[data-reader-summary]').textContent,/interim source revision/);
+ assert.equal(h.q('[data-reader-refresh]').hasAttribute('data-reader-update-available'),false);
+ assert.doesNotMatch(h.q('[data-reader-status]').textContent,/updated brief is available/);unchanged();
  h.q('[data-reader-refresh]').click();await tick();
- assert.equal(h.calls.at(-1).force,true);
- assert.doesNotMatch(h.q('[data-reader-summary]').textContent,/interim source revision/);
+ assert.equal(h.calls.at(-1).force,true);unchanged();
+ // A failed later check cannot resurrect the withdrawn B or claim freshness.
+ failure=new Error('Fixture source unavailable');
+ await h.intervals[0].fn();await tick();
+ assert.match(h.q('[data-reader-status]').textContent,/could not be refreshed/);
+ assert.match(h.q('[data-reader-refresh]').textContent,/Check for updates/);unchanged();
+ // Future valid updates still work and only replace A on explicit acceptance.
+ failure=null;next=article({summary:'A later verified source correction.',updatedAt:iso(300002)});
+ await h.intervals[0].fn();await tick();
+ assert.match(h.q('[data-reader-refresh]').textContent,/Read updated brief/);unchanged();
+ h.q('[data-reader-refresh]').click();
+ assert.equal(h.q('[data-reader-summary]').textContent,next.summary);
+ assert.match(h.q('[data-reader-refresh]').textContent,/Check for updates/);
+ assert.equal(h.q('[data-reader-refresh]').hasAttribute('data-reader-update-available'),false);
 });
 
 test('unchanged checks do not replace the active reading DOM',async t=>{

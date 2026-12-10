@@ -18,6 +18,9 @@ html body.fynx-reader-page .reader-main { width:min(100%,1200px); margin:0 auto;
 .reader-statusbar button,.reader-error button { padding:8px 11px; min-height:35px; border:1px solid var(--terminal-line); background:var(--terminal-bg); color:var(--terminal-text); border-radius:0; font:600 10px/1.5 Arial,Helvetica,sans-serif; cursor:pointer; }
 .reader-statusbar button:hover,.reader-error button:hover { background:var(--terminal-panel); border-color:var(--terminal-text); }
 .reader-statusbar button:disabled { color:var(--terminal-muted); cursor:progress; }
+/* A changed brief waits for consent; keep that action available even when the
+   shared company stylesheet hides automatic-refresh controls. */
+.fynx-reader-page [data-reader-refresh][data-reader-update-available] { display:inline-flex!important; }
 .reader-heading { max-width:1000px; padding:32px 0 25px; }
 .reader-kicker { color:var(--terminal-green); font-size:10px; font-weight:700; line-height:1.5; letter-spacing:.1em; text-transform:uppercase; }
 html body.fynx-reader-page .reader-heading h1 { margin:11px 0 18px; font-size:clamp(32px,4vw,53px); letter-spacing:-.052em; line-height:1.05; font-weight:800; overflow-wrap:anywhere; }

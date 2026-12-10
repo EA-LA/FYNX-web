@@ -54,6 +54,11 @@
     fail('This story’s source material has expired. Check for updates or open current reporting.');
   }
   function status(message) { $('[data-reader-status]').textContent=message; }
+  function updateRevisionAction() {
+    // Other news refresh buttons are intentionally hidden by shared styling.
+    // A reader revision needs an explicit, visible acceptance action.
+    $('[data-reader-refresh]').toggleAttribute('data-reader-update-available',!!pendingUpdate&&retained(pendingUpdate));
+  }
   function actionStatus(message) { $('[data-reader-action-status]').textContent=message; }
   function readingPreferences(save=false) {
     root.dataset.readerSize=preferences.size;
@@ -92,6 +97,7 @@
     }finally{sharing=false;button.disabled=!current;}
   }
   function updateStatus(note) {
+    updateRevisionAction();
     if(note){status(note);return;}
     if(!current)return;
     if(refreshUnavailable){status('The brief could not be refreshed. The previously prepared source material remains visible with its dates.');return;}
@@ -255,6 +261,7 @@
   }
   function fail(message) {
     if(current&&!retained(current)){current=null;pendingUpdate=null;}
+    updateRevisionAction();
     if(current){refreshUnavailable=true;updateStatus();return;}
     const host=$('[data-reader-error]');host.hidden=false;host.replaceChildren(node('h1','This brief is not available right now.'),node('p',message || 'The source item may have left the current news window or the news service could not retrieve it. Choose a current story from the newsroom.'));
     const back=node('a','Browse the latest reporting →');back.href=deskURL(window.FynxEdition?.get()||originalEdition);host.append(back);

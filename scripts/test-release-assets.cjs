@@ -72,7 +72,7 @@ test('reader uses the shared news script version and its independent stylesheet 
  const source='<script src="/assets/js/news-reader.js?v=old"></script><link href="/assets/css/news-reader.css?v=old"><script src="/assets/js/news-reader-links.js?v=preserved"></script>';
  const rewritten=rewriteReferences(source,'news/article.html',targets);
  assert.equal(ASSET_VERSIONS['assets/js/news-reader.js'],SCOPED_ASSET_VERSIONS['assets/js/news-reader.js'] || SHARED_NEWS_VERSION);
- assert.equal(ASSET_VERSIONS['assets/css/news-reader.css'],'20261120-news-in-site-1');
+ assert.equal(ASSET_VERSIONS['assets/css/news-reader.css'],SCOPED_ASSET_VERSIONS['assets/css/news-reader.css'] || '20261120-news-in-site-1');
  for(const asset of targets){assert(rewritten.includes(asset+'?v='+ASSET_VERSIONS[asset]));}
  assert(rewritten.includes('news-reader-links.js?v=preserved'));assert.equal(rewriteReferences(rewritten,'news/article.html',targets),rewritten);
  const page=fs.readFileSync(path.join(__dirname,'../news/article.html'),'utf8');
