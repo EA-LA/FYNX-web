@@ -261,3 +261,42 @@ test('recovery download updates with table inputs and removes stale results on v
     assert.match(csv(), /12,Yes,[^\r\n]+,2,2\r\n/);
   } finally { window.close(); }
 });
+
+test('minimum wins include compounded losses and preserve exact recovery boundaries', () => {
+  const base = {riskPct:10, rr:2, drawdown:20};
+  const {winsNeededWithLosses} = require('../assets/js/drawdown-recovery.js');
+  assert.equal(winsNeededWithLosses(base,0),2);
+  assert.equal(winsNeededWithLosses(base,1),2);
+  assert.equal(winsNeededWithLosses(base,2),3);
+  assert.ok(mixedRecovery({...base,wins:2,losses:2}).gapPct < 0);
+  assert.ok(mixedRecovery({...base,wins:3,losses:2}).gapPct > 0);
+  assert.equal(winsNeededWithLosses({riskPct:5,rr:5,drawdown:20},0),1);
+  assert.equal(winsNeededWithLosses({riskPct:5,rr:5,drawdown:20.00001},0),2);
+  assert.ok(winsNeededWithLosses({riskPct:.1,rr:.1,drawdown:99},100)>100);
+  for (const loss of [101,-1,1.5,null,Infinity]) assert.equal(winsNeededWithLosses(base,loss),null);
+  assert.equal(winsNeededWithLosses({...base,drawdown:null},0),null);
+});
+
+test('the extra wins estimate follows entered losses without changing the recovery table or CSV', () => {
+  const {JSDOM}=require('jsdom');
+  const root=join(__dirname,'..');
+  const {window}=new JSDOM(readFileSync(join(root,'risk-management.html'),'utf8'),{runScripts:'outside-only'});
+  const doc=window.document,get=id=>doc.getElementById(id);
+  const set=(id,value)=>{const field=get(id);field.value=value;field.dispatchEvent(new window.Event('input',{bubbles:true}));};
+  try{
+    window.eval(readFileSync(join(root,'assets/js/drawdown-recovery.js'),'utf8'));
+    doc.dispatchEvent(new window.Event('DOMContentLoaded'));
+    set('ddrRisk','10');set('ddrRR','2');set('ddrMixWins','2');
+    const first=get('ddrBody').firstElementChild, csv=get('ddrExport').href, result=get('ddrMixResult');
+    assert.doesNotMatch(result.textContent,/at least/);
+    set('ddrMixLosses','2');
+    assert.match(result.textContent,/With 2 losses, the model needs at least 3 wins in total/);
+    assert.equal(get('ddrBody').firstElementChild,first);
+    assert.equal(get('ddrExport').href,csv);
+    set('ddrMixLosses','0');assert.match(result.textContent,/With 0 losses, the model needs at least 2 wins/);
+    set('ddrMixLosses','100');set('ddrRisk','0.1');set('ddrRR','0.1');set('ddrDepth','99');
+    assert.match(result.textContent,/above the 100-win input limit/);
+    set('ddrMixLosses','101');assert.match(result.textContent,/whole numbers/);assert.doesNotMatch(result.textContent,/at least/);
+    set('ddrMixLosses','2');set('ddrRisk','0');assert.doesNotMatch(result.textContent,/at least/);
+  } finally{window.close();}
+});
