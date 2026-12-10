@@ -184,7 +184,9 @@
   async function analyze() {
     const list = holdings(); if (!list.length) return null;
     const hist = await Promise.all(list.map(h => T.symHistory(h.symbol, '2y'))), bench = await T.symHistory('SPY', '2y');
-    const series = list.map((h, i) => ({...h, rows: hist[i]?.rows || [], currency: hist[i]?.currency || 'USD', name: hist[i]?.name || nameOf(h.symbol)})).filter(h => h.rows.length > 30);
+    const histories = list.map((h, i) => ({...h, rows: hist[i]?.rows || [], currency: hist[i]?.currency || 'USD', name: hist[i]?.name || nameOf(h.symbol)}));
+    const series = histories.filter(h => h.rows.length > 30);
+    const excluded = histories.filter(h => h.rows.length <= 30).map(h => h.symbol);
     if (!series.length) return {empty: true};
     const dates = [...new Set(series.flatMap(h => h.rows.slice(-253).map(r => r.date.slice(0, 10))))].sort().slice(-253);
     const priceAt = series.map(h => { const m = new Map(h.rows.map(r => [r.date.slice(0, 10), r.close])); let last = null; return dates.map(d => (last = m.get(d) ?? last)); });
@@ -207,7 +209,7 @@
     const contrib = hr.map((r, i) => weights[i] * cov(r, pr) / vp * 100);
     const corr = hr.map(a => hr.map(b => cov(a, b) / Math.sqrt(cov(a, a) * cov(b, b))));
     const currencies = [...new Set(series.map(h => h.currency))];
-    return {series, weights, last, total, dayPL, vol: sdp * Math.sqrt(252) * 100, beta, mdd: mdd * 100, var95: var95 * 100, varUsd: var95 * total, divRatio, effN: 1 / weights.reduce((s, w) => s + w * w, 0), contrib, corr, vols: vols.map(v => v * Math.sqrt(252) * 100),
+    return {series, excluded, weights, last, total, dayPL, vol: sdp * Math.sqrt(252) * 100, beta, mdd: mdd * 100, var95: var95 * 100, varUsd: var95 * total, divRatio, effN: 1 / weights.reduce((s, w) => s + w * w, 0), contrib, corr, vols: vols.map(v => v * Math.sqrt(252) * 100),
       ret: (value.at(-1) / value[0] - 1) * 100, curve: idx.map((j, k) => ({date: dates[j], close: value[k]})), bench: bench?.rows || [], currencies, days: pr.length,
       // Each holding's profit or loss as % of the portfolio's starting value (one shared deposit, so they add up).
       pl: {dates: idx.map(j => dates[j]), lines: series.map((h, i) => idx.map(j => h.qty * (priceAt[i][j] - priceAt[i][idx[0]]) / value[0] * 100))}};
@@ -217,7 +219,10 @@
   const TK = window.FynxTick || null;
   const portTicks = a => { if (TK) { TK.observe('port:value', Math.round(a.total), {digits: 0}); TK.observe('port:day', Math.round(a.dayPL), {digits: 0}); } };
   const tickCard = (b, t) => TK && t ? TK.mark(b, t.key, t.value) : b;
-  const portCards = a => [['VALUE', '$' + Math.round(a.total).toLocaleString(), '', '', {key: 'port:value', value: Math.round(a.total)}], ['TODAY', signed(a.dayPL, 0), tone(a.dayPL), '', {key: 'port:day', value: Math.round(a.dayPL)}], ['1Y RETURN', signed(a.ret, 1, '%'), tone(a.ret)], ['VOLATILITY', a.vol.toFixed(1) + '% / yr'], ['BETA vs SPY', finite(a.beta) ? a.beta.toFixed(2) : '—'], ['MAX DRAWDOWN', a.mdd.toFixed(1) + '%', 'fx-down'], ['1-DAY VaR 95%', `$${Math.round(a.varUsd).toLocaleString()} (${a.var95.toFixed(2)}%)`], ['DIVERSIFICATION', `${a.divRatio.toFixed(2)}× · ${a.effN.toFixed(1)} effective`]];
+  const coverageNote = a => a.excluded.length
+    ? `Partial coverage: risk and value use ${a.series.length} of ${a.series.length + a.excluded.length} holdings. Not included (insufficient daily history): ${a.excluded.join(', ')}.`
+    : '';
+  const portCards = a => [[a.excluded.length ? 'COVERED VALUE' : 'VALUE', '$' + Math.round(a.total).toLocaleString(), '', '', {key: 'port:value', value: Math.round(a.total)}], [a.excluded.length ? 'COVERED TODAY' : 'TODAY', signed(a.dayPL, 0), tone(a.dayPL), '', {key: 'port:day', value: Math.round(a.dayPL)}], ['1Y RETURN', signed(a.ret, 1, '%'), tone(a.ret)], ['VOLATILITY', a.vol.toFixed(1) + '% / yr'], ['BETA vs SPY', finite(a.beta) ? a.beta.toFixed(2) : '—'], ['MAX DRAWDOWN', a.mdd.toFixed(1) + '%', 'fx-down'], ['1-DAY VaR 95%', `$${Math.round(a.varUsd).toLocaleString()} (${a.var95.toFixed(2)}%)`], ['DIVERSIFICATION', `${a.divRatio.toFixed(2)}× · ${a.effN.toFixed(1)} effective`]];
   /* --- Portfolio drawdown: holdings on one shared deposit ---------------------------------------------------------
    * Top: each holding's P/L as % of the starting portfolio value. Middle: the portfolio total (the sum). Bottom:
    * underwater — percentage points of the deposit each line sits below its own running peak. From real daily
@@ -250,7 +255,7 @@
     lines.forEach((l, i) => { const s = el('span'), sw = el('i'); sw.style.background = l.color; s.append(sw, el('b', '', l.label), el('small', tone(l.v.at(-1)), `${signed(l.v.at(-1), 2, ' pp')} · worst ${uw[i].worst.toFixed(2)} pp`)); legend.append(s); });
     sec.append(el('p', 'pg-note', `${n} holding${n === 1 ? '' : 's'} on one shared deposit (the portfolio's value ${dates[0]}) · each line is that holding's profit or loss as % of the deposit · today's quantities held through the year.`), legend);
     sec.append(ddChart(lines, dates, {aria: 'Each holding: profit or loss as percent of the starting portfolio value'}));
-    const t1 = el('div', 'pf-ddhead'); t1.append(el('b', '', 'Portfolio total'), el('span', tone(total.at(-1)), `${signed(total.at(-1), 2, '%')} of deposit`)); sec.append(t1, el('p', 'pg-note', 'additive on one shared deposit · own scale'));
+    const t1 = el('div', 'pf-ddhead'); t1.append(el('b', '', a.excluded.length ? 'Covered holdings total' : 'Portfolio total'), el('span', tone(total.at(-1)), `${signed(total.at(-1), 2, '%')} of deposit`)); sec.append(t1, el('p', 'pg-note', 'additive on one shared deposit · own scale'));
     sec.append(ddChart([{label: 'Total', color: '#ffffff', width: 2, v: total}], dates, {H: 230, fill: true, aria: 'Portfolio total as percent of the starting value'}));
     const t2 = el('div', 'pf-ddhead'); t2.append(el('b', '', 'Underwater'), el('span', 'fx-down', `worst ${worstTotal.toFixed(1)} pp of deposit`)); sec.append(t2);
     sec.append(el('p', 'pg-note', `points of the deposit below the running peak · portfolio total in white · worst single holding ${worstLine.label} ${worstLine.worst.toFixed(1)} pp`));
@@ -266,6 +271,7 @@
     const a = await analyze(); if (!host.isConnected) return; host.replaceChildren();
     if (!a || a.empty) return host.append(el('p', 'fx-empty', 'Price history is not available for these holdings.'));
     portTicks(a);
+    if (a.excluded.length) host.append(el('p', 'pg-note', coverageNote(a)));
     const out = el('div', 'fx-calcout'); portCards(a).slice(0, 6).forEach(([k, v, cls, , t]) => { const d = el('div'); d.append(el('span', '', k), tickCard(el('b', cls || '', v), t)); out.append(d); }); host.append(out);
     a.series.map((h, i) => ({h, w: a.weights[i], c: a.contrib[i]})).sort((x, y) => y.w - x.w).slice(0, 6).forEach(({h, w, c}) => { const r = el('div', 'fx-row fx-c3'); r.append(el('b', '', shortOf(h.symbol)), el('span', 'fx-num', (w * 100).toFixed(1) + '% wt'), el('span', 'fx-num fx-dim', c.toFixed(0) + '% risk')); host.append(r); });
     host.append(btn('Full analysis ▸', 'fx-chip fx-chip-link', () => T.openPage('port')));
@@ -333,7 +339,9 @@
     const res = el('div'); res.append(el('p', 'fx-empty', 'Loading a year of prices…')); host.append(res);
     const a = await analyze(); if (!alive()) return; res.replaceChildren();
     if (!a || a.empty) return res.append(el('p', 'fx-empty', 'Price history is not available for these holdings.'));
-    portTicks(a); res.append(PG.cards(portCards(a)));
+    portTicks(a);
+    if (a.excluded.length) res.append(PG.sourceNote(coverageNote(a)));
+    res.append(PG.cards(portCards(a)));
     if (a.currencies.length > 1) res.append(PG.sourceNote(`Holdings trade in ${a.currencies.join(', ')}; values add them without currency conversion.`));
     if (a.pl?.dates?.length > 5) res.append(drawdownSection(a));
     const g = PG.grid('pg-g2'), c1 = PG.section('Portfolio vs S&P 500 (SPY) · 1 year'); c1.append(T.compareChart([{label: 'Portfolio', rows: a.curve}, {label: 'SPY', rows: a.bench}], (host.clientWidth || innerWidth) < 700 ? {W: 640, H: 440, scale: 2} : {W: 620, H: 260})); g.append(c1);
