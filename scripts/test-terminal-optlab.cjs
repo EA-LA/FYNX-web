@@ -103,6 +103,20 @@ for (const [,bucket] of evaluation) {
    'directional counts reconcile across call and put filters');
  }
 }
+const onlyAbove = {...exact,bid:c-0.03,ask:c-0.01};
+const biased = O.score(modelsAtBoundary,[...wide,narrow,locked,onlyAbove,exact,{...exact,F:Infinity}],true).flat;
+ok(biased.misses.every(m => m.below) && biased.direction.above.outside === 1
+  && biased.direction.above.misses.length === 1 && !biased.direction.above.misses[0].below,
+  'direction ranks the full subset before capping: an above-ask miss omitted from the default five remains visible');
+ok(biased.direction.below.outside === 8 && biased.direction.below.relativeCount === 7
+  && biased.direction.below.relativeMisses[0].bid === narrow.bid && summaryClose(biased.direction.below.medianDollarMiss,0.5)
+  && summaryClose(biased.direction.above.medianDollarMiss,0.01),
+  'direction combines with width ranks and computes medians from its own full sample');
+const emptyDirection = O.score(modelsAtBoundary,[locked,exact],true).flat.direction;
+ok(emptyDirection.below.outside === 1 && emptyDirection.below.relativeCount === 0 && emptyDirection.below.medianWidthMiss === null
+  && emptyDirection.above.outside === 0 && emptyDirection.above.misses.length === 0 && emptyDirection.above.medianDollarMiss === null,
+  'locked widths and empty directions remain distinct');
+ok(!Object.hasOwn(O.score(modelsAtBoundary,[exact]).flat,'direction'), 'uninspected evaluations do not collect directional rows');
 const badPriceModels = Object.fromEntries(Object.keys(S).map(k => [k, () => Infinity]));
 ok(O.score(badPriceModels, [{...exact, F:Infinity}], true).flat.unavailable === 1,
   'unusable model prices do not fabricate an outside quote');
