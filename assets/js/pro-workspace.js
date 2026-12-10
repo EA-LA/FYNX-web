@@ -295,7 +295,23 @@ function renderSimulationComparison(area,result,input,saved=null){
     row.append(header,node('td',value(first)),node('td',value(last)),node('td',delta===null?'—':(delta>0?'+':'')+fmt(delta)+' pp'));
     body.append(row);
    }
+   // Compare each median to its own starting amount. Different trade horizons are not comparable.
+   const medianReturn=run=>100*(run.metrics.endingEquityMedian/run.assumptions.balance-1);
+   const initialReturn=medianReturn(baseline),latestReturn=medianReturn(latest);
+   const signedReturn=(value,unit)=>{
+    if(!Number.isFinite(value))return '—';
+    const shown=Math.abs(value)<0.005?0:value;
+    return (shown>0?'+':'')+shown.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+unit;
+   };
+   const returnValue=(value,trades)=>Number.isFinite(value)?signedReturn(value,'%')+' over '+trades+' trades':'—';
+   const returnRow=node('tr'),returnHeading=node('th','Median return from starting equity');
+   returnHeading.scope='row';
+   returnRow.append(returnHeading,node('td',returnValue(initialReturn,baseline.assumptions.trades)),
+    node('td',returnValue(latestReturn,latest.assumptions.trades)),
+    node('td',sameHorizon?signedReturn(latestReturn-initialReturn,' pp'):'—'));
+   body.append(returnRow);
    table.append(body);wrap.append(table);panel.append(wrap);
+   if(!sameHorizon)panel.append(node('p','Median return difference is shown only when both simulations use the same number of trades.'));
    if(first||last){
     panel.append(node('p','This share is out of all simulated paths. A path counts as recovered once it regains the peak before the first 10% crossing, even if it falls again later.'));
     if(!sameHorizon)panel.append(node('p','Compare the unrecovered share only when both simulations use the same number of trades per path.'));

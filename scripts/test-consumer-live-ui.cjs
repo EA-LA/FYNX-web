@@ -843,7 +843,7 @@ test('Professional compares fresh runs against a page-only baseline and can repl
   edit('riskPct',2);assert.equal(panel(),null);
   await submit();
   const rows=[...panel().querySelectorAll('tbody tr')].map(tr=>[...tr.children].map(td=>td.textContent));
-  assert.equal(rows.length,6);
+  assert.equal(rows.length,7);
   assert.equal(panel().querySelector('.table-wrap').tabIndex,0);
   assert.match(rows[0][0],/Median ending equity/);
   assert.match(rows[0][3],/^\+5,201/);
@@ -1316,7 +1316,7 @@ test('paid simulation comparison preserves small signed changes instead of displ
   doc.querySelector('.simulation-compare button').click();
   result={endingEquityMedian:2*tiny,drawdownP90:tiny,lossFrequency:0};
   await submit();
-  const changes=[...doc.querySelectorAll('.simulation-compare tbody tr')].map(row=>row.cells[3].textContent);
+  const changes=[...doc.querySelectorAll('.simulation-compare tbody tr')].slice(0,3).map(row=>row.cells[3].textContent);
   assert.deepEqual(changes,['+0.000122','-0.000122 pp','0 pp']);
  }finally{h.close();}
 });
@@ -1510,8 +1510,8 @@ test('Professional save keeps the current simulation comparison and its submitte
   assert.ok(panel(),'saving must not remove the simulation comparison');
   assert.match(panel().textContent,/1% risk\/trade/);
   assert.match(panel().textContent,/2% risk\/trade/);
-  assert.equal(panel().querySelectorAll('tbody tr').length,6);
-  assert.match(panel().querySelector('tbody tr:last-child').textContent,/Reached 10% drawdown/);
+  assert.equal(panel().querySelectorAll('tbody tr').length,7);
+  assert.ok([...panel().querySelectorAll('tbody tr')].some(row=>row.textContent.includes('Reached 10% drawdown')));
   assert.match($('status').textContent,/Workspace saved/);
   assert.equal(h.calls.filter(d=>d.action==='run').length,1);
   assert.equal(h.calls.filter(d=>d.action==='save').length,1);
@@ -2370,7 +2370,7 @@ test('Professional simulation compares lower and upper ending balances without i
   const inputsBefore=h.calls.length;
   await submit();
   const rows=[...doc.querySelectorAll('.simulation-compare tbody tr')].map(row=>[...row.cells].map(cell=>cell.textContent));
-  assert.deepEqual(rows.slice(3),[
+  assert.deepEqual(rows.filter(([label])=>/^(Lower|Upper) ending equity/.test(label)),[
    ['Lower ending equity (P10, account currency)','0','3,500','+3,500'],
    ['Upper ending equity (P90, account currency)','—','24,000','—']
   ]);
@@ -2796,4 +2796,38 @@ test('paid review windows require six unique comparable saves and reject ties ac
    if(tier)assert.ok(h.document.querySelector('[data-saved-review-summary]'),label+' keeps the existing summary');
   }finally{h.close();}
  }
+});
+
+test('Professional Simulator compares median returns relative to each starting balance',async()=>{
+ let median=11000;
+ const h=await load({user:true,tier:'pro',query:'?tool=simulation',handler:d=>d.action==='run'
+  ?{result:{endingEquityMedian:median,drawdownP90:10,lossFrequency:12}}:undefined});
+ try{
+  const doc=h.document;
+  const submit=async()=>{doc.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(resolve=>setImmediate(resolve));};
+  const field=(key,value)=>{
+   const el=doc.getElementById('tool-'+key);el.value=String(value);
+   el.dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));
+  };
+  const row=()=>[...doc.querySelectorAll('.simulation-compare tr')]
+   .find(el=>el.cells[0]?.textContent==='Median return from starting equity');
+  const values=()=>[...(row()?.cells||[])].slice(1).map(el=>el.textContent);
+  field('balance',10000);field('trades',100);
+  await submit();
+  doc.querySelector('.simulation-compare button').click();
+  field('balance',20000);median=22000;
+  await submit();
+  assert.deepEqual(values(),['+10.00% over 100 trades','+10.00% over 100 trades','0.00 pp']);
+  assert.equal(row().cells[0].scope,'row');
+  median=21600;await submit();
+  assert.deepEqual(values(),['+10.00% over 100 trades','+8.00% over 100 trades','-2.00 pp']);
+  median=21999.999999;await submit();
+  assert.equal(values()[2],'0.00 pp','tiny negative delta must not print a negative zero');
+  field('trades',120);await submit();
+  assert.deepEqual(values(),['+10.00% over 100 trades','+10.00% over 120 trades','—']);
+  assert.match(doc.querySelector('.simulation-compare').textContent,/Median return difference is shown only when both simulations use the same number of trades/);
+  median=0;await submit();
+  assert.equal(values()[1],'-100.00% over 120 trades','a valid zero balance is a complete loss, not missing data');
+  assert.deepEqual(h.calls.map(c=>c.action),['status','list','run','run','run','run','run','run']);
+ }finally{h.close();}
 });
