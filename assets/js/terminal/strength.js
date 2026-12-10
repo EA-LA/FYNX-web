@@ -87,6 +87,7 @@
 .fx-str-table th:first-child,.fx-str-table td:first-child{text-align:left}
 .fx-str-table td:first-child i{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:2px;vertical-align:-1px}
 .fx-str-note{margin:14px 0 0;color:var(--mu);font-size:12px;line-height:1.6;max-width:780px}
+.fx-str-coverage{margin:4px 8px 6px;color:var(--mu);font-size:11px;overflow-wrap:anywhere}
 @media (pointer:coarse){.fx-str-legend button{min-height:36px}}`;
     document.head.append(st);
   }
@@ -106,6 +107,10 @@
     }
     host.append(row);
   }
+  function describePartialHistory(host, data, sessions) {
+    if (data.partial) host.append(el('p', 'fx-str-coverage',
+      `Partial history: ${data.from} to ${data.to} · ${data.points.length} of ${sessions + 1} daily closes`));
+  }
   function lineChart(box, data) {
     const w = Math.max(240, Math.round(box.clientWidth || 600)), h = Math.max(140, Math.round(box.clientHeight || 220));
     const narrow = w < 420, padL = 6, padR = narrow ? 36 : 58, padT = 10, padB = 20, iw = w - padL - padR, ih = h - padT - padB;
@@ -113,7 +118,8 @@
     let lo = 0, hi = 0; for (const p of pts) for (const c of show) { lo = Math.min(lo, p.v[c]); hi = Math.max(hi, p.v[c]); }
     const span = Math.max(hi - lo, 0.2); lo -= span * 0.08; hi += span * 0.08;
     const X = i => padL + (pts.length === 1 ? iw : i / (pts.length - 1) * iw), Y = v => padT + (hi - v) / (hi - lo) * ih;
-    const s = svg('svg', {viewBox: `0 0 ${w} ${h}`, width: w, height: h, role: 'img', 'aria-label': `Currency strength over ${WIN_LABEL[win]}, strongest ${rank(data.now)[0]}, weakest ${rank(data.now).at(-1)}`});
+    const coverage = data.partial ? `partial history from ${data.from} to ${data.to}` : WIN_LABEL[win];
+    const s = svg('svg', {viewBox: `0 0 ${w} ${h}`, width: w, height: h, role: 'img', 'aria-label': `Currency strength over ${coverage}, strongest ${rank(data.now)[0]}, weakest ${rank(data.now).at(-1)}`});
     // grid + zero line
     const step = niceStep((hi - lo) / 4);
     for (let g = Math.ceil(lo / step) * step; g <= hi; g += step) {
@@ -190,7 +196,7 @@
     if (win === 'td') { bars(wrap, data.now); wrap.append(el('p', 'fx-foot', `Day change vs the 8-currency basket · FX quotes · ${data.asOf ? 'oldest source quote ' + ago(data.asOf) : 'source time unavailable for one or more pairs'}. Pick 1W–6M for the trend lines.`)); return; }
     const box = el('div', 'fx-str-chart');
     legend(wrap, () => lineChart(box, data));
-    wrap.append(box); rankStrip(wrap, data.now);
+    wrap.append(box); describePartialHistory(wrap, data, win); rankStrip(wrap, data.now);
     requestAnimationFrame(() => lineChart(box, data));
     ro?.disconnect(); let last = 0;
     ro = new ResizeObserver(() => { const k = Math.round(box.clientWidth) * 10000 + Math.round(box.clientHeight); if (k !== last && box.isConnected) { last = k; lineChart(box, data); } }); ro.observe(box);
@@ -208,18 +214,19 @@
     else {
       const box = el('div', 'fx-str-chart');
       legend(page, () => lineChart(box, data));
-      page.append(box); requestAnimationFrame(() => lineChart(box, data));
+      page.append(box); describePartialHistory(page, data, win); requestAnimationFrame(() => lineChart(box, data));
       pageRO?.disconnect(); let last = 0; pageRO = new ResizeObserver(() => { const k = Math.round(box.clientWidth); if (k !== last && box.isConnected) { last = k; lineChart(box, data); } }); pageRO.observe(box);
     }
     // Every window side by side.
-    const all = Object.fromEntries(WINDOWS.map(([k]) => [k, compute(k)?.now || null]));
+    const all = Object.fromEntries(WINDOWS.map(([k]) => [k, k === win ? data : compute(k)]));
+    const label = (k, name) => name + (all[k]?.partial ? ' (partial)' : '');
     const table = el('table', 'fx-str-table'), head = el('tr');
-    head.append(el('th', '', 'CURRENCY'), ...WINDOWS.map(([, l]) => el('th', '', l)), el('th', '', 'RANK ' + WINDOWS.find(w => w[0] === win)[1]));
+    head.append(el('th', '', 'CURRENCY'), ...WINDOWS.map(([k, l]) => el('th', '', label(k, l))), el('th', '', 'RANK ' + label(win, WINDOWS.find(w => w[0] === win)[1])));
     table.append(head);
     const order = rank(data.now);
     for (const c of order) {
       const tr = el('tr'), first = el('td'), sw = el('i'); sw.style.background = COLOR[c]; first.append(sw, document.createTextNode(`${c} · ${NAME[c]}`)); tr.append(first);
-      for (const [k] of WINDOWS) tr.append(el('td', all[k] ? T.tone(all[k][c]) : '', all[k] ? signed(all[k][c], 2, '%') : '—'));
+      for (const [k] of WINDOWS) tr.append(el('td', all[k] ? T.tone(all[k].now[c]) : '', all[k] ? signed(all[k].now[c], 2, '%') : '—'));
       tr.append(el('td', '', `${order.indexOf(c) + 1} of 8`)); table.append(tr);
     }
     page.append(table);
