@@ -43,6 +43,7 @@
   <url><loc>https://www.fynxfinanceworld.com/edge-radar/xagusd/</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/edge-radar/xauusd/</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/explore</loc></url>
+  <url><loc>https://www.fynxfinanceworld.com/financial-terminal</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/founder</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/home/hub</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/</loc></url>
@@ -138,13 +139,14 @@
   <url><loc>https://www.fynxfinanceworld.com/news/heatmap</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/news/industries</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/news/markets</loc></url>
-  <url><loc>https://www.fynxfinanceworld.com/news/news</loc></url>
+  <url><loc>https://www.fynxfinanceworld.com/news/personalized-financial-news</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/news/politics</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/news/sentiment</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/news/technology</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/news/world</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/news</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/partners</loc></url>
+  <url><loc>https://www.fynxfinanceworld.com/partnerships</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/privacy</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/pro</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/products</loc></url>
@@ -190,10 +192,12 @@
   <url><loc>https://www.fynxfinanceworld.com/tools/research-heatmap</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/tools/research-watchlists</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/tools/risk-reward</loc></url>
+  <url><loc>https://www.fynxfinanceworld.com/tools/saved-research-workspace</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/tools/scenario-comparison</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/tools/stock</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/tools/strategy-backtester</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/tools/symbol-news</loc></url>
+  <url><loc>https://www.fynxfinanceworld.com/tools/trading-account-analytics</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/tools/trading-journal</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/tools/trading-process-review</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/trading-glossary</loc></url>

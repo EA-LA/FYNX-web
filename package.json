@@ -29,11 +29,13 @@
     "test:macro": "node --test tests/macro/*.test.cjs",
     "build:social": "node scripts/build-social-images.cjs",
     "test:social": "node --test scripts/test-social-images.cjs",
-    "test:seo": "node --test scripts/test-clean-urls.cjs scripts/test-routing.cjs scripts/test-site-metadata.cjs scripts/test-social-images.cjs && node scripts/test-public-links.cjs",
+    "test:seo": "node --test scripts/test-clean-urls.cjs scripts/test-routing.cjs scripts/test-site-metadata.cjs scripts/test-social-images.cjs scripts/test-product-seo.cjs scripts/test-news-heading.cjs scripts/test-product-seo-technical.cjs scripts/test-campaign-attribution.cjs tests/intelligence/*.test.cjs && node scripts/test-public-links.cjs",
     "test:site-browser": "node scripts/test-site-browser.cjs",
     "preview:site": "node scripts/serve-static-preview.cjs",
     "build:site": "node scripts/build-site-presentation.cjs",
-    "test:site-http": "node scripts/test-site-http.cjs"
+    "test:site-http": "node scripts/test-site-http.cjs",
+    "build:product-social": "node scripts/build-product-social.cjs",
+    "test:product-browser": "node scripts/test-product-seo-browser.cjs"
   },
   "devDependencies": {
     "@resvg/resvg-js": "2.6.2",
