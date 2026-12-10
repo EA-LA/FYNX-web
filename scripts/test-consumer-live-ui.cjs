@@ -791,6 +791,49 @@ test('paid Portfolio Stress groups repeated symbols and ranks losses separately 
 });
 
 
+test('paid Portfolio Stress isolates a grouped symbol without running or saving again',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const h=await load({user:true,tier:'plus',query:'?tool=portfolio',handler:d=>d.action==='run'?{result:run(d.product,d.input)}:undefined});
+ try{
+  const $=id=>h.document.getElementById(id);
+  $('tool-balance').value='10000';$('tool-shock').value='-5';
+  $('tool-positions').value='AAPL, 8000\naapl, -2000\nSPY, -6000\nFLAT, 100\nflat, -100';
+  $('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+  const details=h.document.querySelector('.portfolio-drivers'),select=details.querySelector('select'),preview=details.querySelector('.portfolio-symbol-preview [role="status"]');
+  assert.ok(select);assert.deepEqual([...select.options].map(option=>option.value),['','AAPL','SPY']);
+  assert.equal(preview.textContent,'');const calls=h.calls.length;
+  for(const [symbol,output] of [['AAPL',/AAPL only.*5%.*P\/L: -300.*equity: 9,700/],['SPY',/SPY only.*P\/L: \+300.*equity: 10,300/]]){
+   select.value=symbol;select.dispatchEvent(new h.document.defaultView.Event('change'));
+   assert.match(preview.textContent,output);
+   assert.match(preview.textContent,/All symbols: P\/L: 0.*equity: 10,000/);
+  }
+  select.value='';select.dispatchEvent(new h.document.defaultView.Event('change'));assert.equal(preview.textContent,'');
+  assert.equal(h.calls.length,calls);
+  $('tool-shock').value='0';$('tool-shock').dispatchEvent(new h.document.defaultView.Event('input'));
+  assert.equal(h.document.querySelector('.portfolio-symbol-preview'),null);
+  $('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+  assert.equal(h.document.querySelector('.portfolio-symbol-preview'),null);
+ }finally{h.close();}
+});
+
+test('saved Pro symbol previews use their own matching shock and equity, not form defaults',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const input={balance:600,shock:25,positions:[{symbol:'SHORT',value:-3000}]};
+ const result=run('portfolio',input);
+ for(const [tier,fixtureInput,show] of [['pro',input,true],['starter',input,false],['pro',{...input,shock:10},false],['pro',{positions:input.positions},false]]){
+  const item={id:'fixture-shock',product:'portfolio',name:'Stored shock',input:fixtureInput,result};
+  const h=await load({user:true,tier,handler:d=>d.action==='list'?{items:[item],limit:25}:undefined});
+  try{
+   h.document.querySelector('#savedItems article button').click();
+   const section=h.document.querySelector('.portfolio-symbol-preview');
+   if(!show){assert.equal(section,null);continue;}
+   const select=section.querySelector('select');select.value='SHORT';select.dispatchEvent(new h.document.defaultView.Event('change'));
+   assert.match(section.textContent,/Saved result.*not a liquidation threshold.*SHORT only.*25%.*P\/L: -750.*equity: -150/);
+   assert.equal(h.calls.some(c=>c.action==='run'||c.action==='save'),false);
+  }finally{h.close();}
+ }
+});
+
 test('paid Portfolio Stress preserves genuine small symbol drivers and removes false fractional residuals',async()=>{
  const {run}=require('../backend/consumer-core.cjs');
  const h=await load({user:true,tier:'plus',query:'?tool=portfolio',handler:d=>d.action==='run'?{result:run(d.product,d.input)}:undefined});
