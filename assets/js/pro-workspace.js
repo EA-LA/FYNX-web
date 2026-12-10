@@ -800,23 +800,46 @@ function compareSavedWatchlists(items,labels,{isCurrent,accountCurrent,open,sele
  update();
  return panel;
 }
+function appendSavedReviewComparison(panel,sample,keys){
+ const windows=sample.slice(0,6);
+ // A tie inside one window is harmless. A tie across a boundary would
+ // arbitrarily assign a checklist to a different window or leave it out.
+ if(windows.length!==6||windows[2].date===windows[3].date||
+  (sample[6]&&windows[5].date===sample[6].date))return;
+ const recent=windows.slice(0,3),previous=windows.slice(3,6);
+ const group=node('section');
+ group.setAttribute('data-saved-review-comparison','');
+ group.append(node('h3','Compare two groups of 3 saves'));
+ for(const [label,records] of [['Previous 3 saves',previous],['Latest 3 saves',recent]]){
+  const dateRange=node('p',label+': ');
+  dateRange.append(journalSnapshotDate(records[2].date),document.createTextNode(' to '),journalSnapshotDate(records[0].date));
+  group.append(dateRange);
+ }
+ const list=node('ul');
+ for(const [key,label] of keys){
+  const before=previous.filter(record=>record.unchecked.has(key)).length;
+  const after=recent.filter(record=>record.unchecked.has(key)).length;
+  list.append(node('li',label+': '+before+' of 3 unchecked before; '+after+' of 3 unchecked in the latest group.'));
+ }
+ group.append(list);panel.append(group);
+}
 function savedReviewSummary(items){
  const keys=definitions.review.filter(([, , ,type])=>type==='checkbox');
  const eligible=items.filter(item=>item?.product==='review'&&item.locked!==true&&
   typeof item.id==='string'&&item.id.trim()&&Number.isFinite(item.createdAt)&&
   Number.isFinite(new Date(item.createdAt).valueOf())).sort((a,b)=>b.createdAt-a.createdAt);
- const seen=new Set(),sample=[];
+ const seen=new Set(),duplicates=new Set(),valid=[];
  for(const item of eligible){
-  if(seen.has(item.id))continue;
   const {completed,missing}=item.result||{};
   if(!Array.isArray(completed)||!Array.isArray(missing)||completed.length+missing.length!==keys.length)continue;
   const done=new Set(completed),unchecked=new Set(missing);
   if(keys.some(([key])=>done.has(key)===unchecked.has(key)))continue;
-  seen.add(item.id);sample.push(unchecked);
-  if(sample.length===5)break;
+  if(seen.has(item.id)){duplicates.add(item.id);continue;}
+  seen.add(item.id);valid.push({id:item.id,date:item.createdAt,unchecked});
  }
+ const sample=valid.slice(0,5);
  if(sample.length<2)return null;
- const counts=keys.map(([key,label])=>({label,count:sample.filter(missing=>missing.has(key)).length}));
+ const counts=keys.map(([key,label])=>({label,count:sample.filter(record=>record.unchecked.has(key)).length}));
  const max=Math.max(...counts.map(({count})=>count));
  const panel=node('details',null,'saved-watchlist-compare');
  panel.setAttribute('data-saved-review-summary','');
@@ -825,7 +848,10 @@ function savedReviewSummary(items){
  panel.append(node('summary','Review checklist patterns'),
   node('p','Based on your newest '+sample.length+' complete saved checklists with a date.'),
   node('p',max?'Most often unchecked: '+counts.filter(x=>x.count===max).map(x=>x.label).join('; ')+'.':'No steps were unchecked in this sample.'),
-  list,node('p','This is a self-assessment of your trading process, not a performance rating.'));
+  list);
+ const now=Date.now();
+ appendSavedReviewComparison(panel,valid.filter(record=>record.date>0&&record.date<=now&&!duplicates.has(record.id)),keys);
+ panel.append(node('p','This is a self-assessment of your trading process, not a performance rating.'));
  return panel;
 }
 async function loadSaved(revision=membershipRevision){
