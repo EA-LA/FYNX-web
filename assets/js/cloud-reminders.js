@@ -52,7 +52,11 @@ save.onclick=async()=>{
   if(loading)return;loading=true;save.disabled=true;
   const uid=auth.currentUser?.uid;
   try{const value=id=>document.getElementById(id).value;
-    const eventAt=new Date(`${value('eventDate')}T${value('eventTime')}`).getTime();
+    // Use the planner's existing local-time resolver for both delivery modes.
+    const resolved=window.resolveLocalEvent?.(value('eventDate'),value('eventTime'));
+    if(resolved?.error)throw new Error(resolved.error);
+    if(!Number.isFinite(resolved?.instant))throw new Error('Could not validate the event time. Reload and try again.');
+    const eventAt=resolved.instant;
     await cloudCall('webReminders',{action:'create',id:crypto.randomUUID(),name:value('eventName'),note:value('eventNote'),eventAt,reminderAt:eventAt-Number(value('reminderOffset'))*60000,emailConsent:container.querySelector('#cloudReminderConsent').checked});
     if(auth.currentUser?.uid!==uid)return;
     try{
