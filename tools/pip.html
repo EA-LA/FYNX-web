@@ -881,14 +881,29 @@
       try{
         await navigator.clipboard.writeText(text);
         showToast("Copied");
+        return true;
       } catch {
+        const previousFocus = document.activeElement;
         const ta = document.createElement("textarea");
         ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-        showToast("Copied");
+        ta.readOnly = true;
+        ta.tabIndex = -1;
+        ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;";
+        let copied = false;
+        try {
+          document.body.appendChild(ta);
+          ta.focus({preventScroll: true});
+          ta.select();
+          copied = document.execCommand("copy") === true;
+        } catch (_) {
+          // Legacy copying may be blocked or unavailable as well.
+        } finally {
+          const restoreFocus = document.activeElement === ta;
+          ta.remove();
+          if (restoreFocus) previousFocus?.focus({preventScroll: true});
+        }
+        showToast(copied ? "Copied" : "Copy failed");
+        return copied;
       }
     }
 
@@ -899,8 +914,7 @@
           await navigator.share({ title: "FYNX Pip Calculator", text });
         } catch {}
       } else {
-        await copyResult();
-        showToast("Share not supported — copied");
+        if (await copyResult()) showToast("Share not supported — copied");
       }
     }
 
