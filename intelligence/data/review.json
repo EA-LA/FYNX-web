@@ -1,6 +1,39 @@
 {
- "generatedAt": "2026-12-09T21:16:01.330Z",
+ "generatedAt": "2026-12-10T10:29:31.911Z",
  "items": [
+  {
+   "reason": "sensitive subject",
+   "title": "Megaspeed denies links to man accused of diverting Nvidia chips to China",
+   "sources": [
+    "BBC",
+    "The Washington Post"
+   ],
+   "at": "2026-12-10T10:29:31.911Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "This $137 desktop bitcoin miner offers a one-in-25,400 annual shot at $150,000",
+   "sources": [
+    "CoinDesk"
+   ],
+   "at": "2026-12-10T10:29:31.911Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "5 arrested in nearly $1M international retail theft ring involving hacked Amazon accounts",
+   "sources": [
+    "6abc Philadelphia"
+   ],
+   "at": "2026-12-10T10:29:31.911Z"
+  },
+  {
+   "reason": "sensitive subject",
+   "title": "EXCLUSIVE: North Korea Accused of Massive Cryptocurrency Theft by FBI",
+   "sources": [
+    "AOL.com"
+   ],
+   "at": "2026-12-10T10:29:31.911Z"
+  },
   {
    "reason": "sensitive subject",
    "title": "Police seize S$11 million in cash and crypto money-laundering case; RWS casino staff among 4 arrested",
@@ -238,33 +271,6 @@
     "bfsi.economictimes.indiatimes.com"
    ],
    "at": "2026-12-07T15:36:05.039Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Bank of America's former India CEO Kaku Nakhate dies",
-   "sources": [
-    "The Economic Times",
-    "Firstpost",
-    "bfsi.economictimes.indiatimes.com"
-   ],
-   "at": "2026-12-07T03:34:29.212Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Trump demands ’giant’ Fed rate cut, blames central bank for ’dead’ housing market",
-   "sources": [
-    "Investing.com",
-    "News Mobile"
-   ],
-   "at": "2026-12-07T03:34:29.212Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Weekly Market News: Buffett's Death, AI Funding Risks and Economic Growth Concerns - NVIDIA (NASDAQ:NVDA)",
-   "sources": [
-    "Benzinga"
-   ],
-   "at": "2026-12-07T03:34:29.212Z"
   }
  ]
 }
