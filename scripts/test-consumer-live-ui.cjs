@@ -791,6 +791,49 @@ test('paid Portfolio Stress groups repeated symbols and ranks losses separately 
 });
 
 
+test('paid Portfolio Stress isolates a grouped symbol without running or saving again',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const h=await load({user:true,tier:'plus',query:'?tool=portfolio',handler:d=>d.action==='run'?{result:run(d.product,d.input)}:undefined});
+ try{
+  const $=id=>h.document.getElementById(id);
+  $('tool-balance').value='10000';$('tool-shock').value='-5';
+  $('tool-positions').value='AAPL, 8000\naapl, -2000\nSPY, -6000\nFLAT, 100\nflat, -100';
+  $('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+  const details=h.document.querySelector('.portfolio-drivers'),select=details.querySelector('select'),preview=details.querySelector('.portfolio-symbol-preview [role="status"]');
+  assert.ok(select);assert.deepEqual([...select.options].map(option=>option.value),['','AAPL','SPY']);
+  assert.equal(preview.textContent,'');const calls=h.calls.length;
+  for(const [symbol,output] of [['AAPL',/AAPL only.*5%.*P\/L: -300.*equity: 9,700/],['SPY',/SPY only.*P\/L: \+300.*equity: 10,300/]]){
+   select.value=symbol;select.dispatchEvent(new h.document.defaultView.Event('change'));
+   assert.match(preview.textContent,output);
+   assert.match(preview.textContent,/All symbols: P\/L: 0.*equity: 10,000/);
+  }
+  select.value='';select.dispatchEvent(new h.document.defaultView.Event('change'));assert.equal(preview.textContent,'');
+  assert.equal(h.calls.length,calls);
+  $('tool-shock').value='0';$('tool-shock').dispatchEvent(new h.document.defaultView.Event('input'));
+  assert.equal(h.document.querySelector('.portfolio-symbol-preview'),null);
+  $('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+  assert.equal(h.document.querySelector('.portfolio-symbol-preview'),null);
+ }finally{h.close();}
+});
+
+test('saved Pro symbol previews use their own matching shock and equity, not form defaults',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const input={balance:600,shock:25,positions:[{symbol:'SHORT',value:-3000}]};
+ const result=run('portfolio',input);
+ for(const [tier,fixtureInput,show] of [['pro',input,true],['starter',input,false],['pro',{...input,shock:10},false],['pro',{positions:input.positions},false]]){
+  const item={id:'fixture-shock',product:'portfolio',name:'Stored shock',input:fixtureInput,result};
+  const h=await load({user:true,tier,handler:d=>d.action==='list'?{items:[item],limit:25}:undefined});
+  try{
+   h.document.querySelector('#savedItems article button').click();
+   const section=h.document.querySelector('.portfolio-symbol-preview');
+   if(!show){assert.equal(section,null);continue;}
+   const select=section.querySelector('select');select.value='SHORT';select.dispatchEvent(new h.document.defaultView.Event('change'));
+   assert.match(section.textContent,/Saved result.*not a liquidation threshold.*SHORT only.*25%.*P\/L: -750.*equity: -150/);
+   assert.equal(h.calls.some(c=>c.action==='run'||c.action==='save'),false);
+  }finally{h.close();}
+ }
+});
+
 test('paid Portfolio Stress preserves genuine small symbol drivers and removes false fractional residuals',async()=>{
  const {run}=require('../backend/consumer-core.cjs');
  const h=await load({user:true,tier:'plus',query:'?tool=portfolio',handler:d=>d.action==='run'?{result:run(d.product,d.input)}:undefined});
@@ -843,7 +886,7 @@ test('Professional compares fresh runs against a page-only baseline and can repl
   edit('riskPct',2);assert.equal(panel(),null);
   await submit();
   const rows=[...panel().querySelectorAll('tbody tr')].map(tr=>[...tr.children].map(td=>td.textContent));
-  assert.equal(rows.length,6);
+  assert.equal(rows.length,7);
   assert.equal(panel().querySelector('.table-wrap').tabIndex,0);
   assert.match(rows[0][0],/Median ending equity/);
   assert.match(rows[0][3],/^\+5,201/);
@@ -1316,7 +1359,7 @@ test('paid simulation comparison preserves small signed changes instead of displ
   doc.querySelector('.simulation-compare button').click();
   result={endingEquityMedian:2*tiny,drawdownP90:tiny,lossFrequency:0};
   await submit();
-  const changes=[...doc.querySelectorAll('.simulation-compare tbody tr')].map(row=>row.cells[3].textContent);
+  const changes=[...doc.querySelectorAll('.simulation-compare tbody tr')].slice(0,3).map(row=>row.cells[3].textContent);
   assert.deepEqual(changes,['+0.000122','-0.000122 pp','0 pp']);
  }finally{h.close();}
 });
@@ -1510,8 +1553,8 @@ test('Professional save keeps the current simulation comparison and its submitte
   assert.ok(panel(),'saving must not remove the simulation comparison');
   assert.match(panel().textContent,/1% risk\/trade/);
   assert.match(panel().textContent,/2% risk\/trade/);
-  assert.equal(panel().querySelectorAll('tbody tr').length,6);
-  assert.match(panel().querySelector('tbody tr:last-child').textContent,/Reached 10% drawdown/);
+  assert.equal(panel().querySelectorAll('tbody tr').length,7);
+  assert.ok([...panel().querySelectorAll('tbody tr')].some(row=>row.textContent.includes('Reached 10% drawdown')));
   assert.match($('status').textContent,/Workspace saved/);
   assert.equal(h.calls.filter(d=>d.action==='run').length,1);
   assert.equal(h.calls.filter(d=>d.action==='save').length,1);
@@ -2370,7 +2413,7 @@ test('Professional simulation compares lower and upper ending balances without i
   const inputsBefore=h.calls.length;
   await submit();
   const rows=[...doc.querySelectorAll('.simulation-compare tbody tr')].map(row=>[...row.cells].map(cell=>cell.textContent));
-  assert.deepEqual(rows.slice(3),[
+  assert.deepEqual(rows.filter(([label])=>/^(Lower|Upper) ending equity/.test(label)),[
    ['Lower ending equity (P10, account currency)','0','3,500','+3,500'],
    ['Upper ending equity (P90, account currency)','—','24,000','—']
   ]);
@@ -2736,5 +2779,98 @@ test('the editing-state baseline label disappears if current Pro access is lost'
   assert.equal(doc.querySelector('.simulation-baseline-pending'),null);
   assert.doesNotMatch(doc.getElementById('result').textContent,/Saved simulation/);
   assert.equal(h.calls.filter(d=>['run','save'].includes(d.action)).length,0);
+ }finally{h.close();}
+});
+
+const windowDate=day=>Date.UTC(2026,0,day);
+const reviewWindows=()=>[
+ savedReview('r1',windowDate(1),['risk','execution']),
+ savedReview('r2',windowDate(2),['risk','event','execution']),
+ savedReview('r3',windowDate(3),['event']),
+ savedReview('r4',windowDate(4),['risk']),
+ savedReview('r5',windowDate(5),['event']),
+ savedReview('r6',windowDate(6))
+];
+
+test('paid review compares two dated groups of three without exposing notes or adding a call',async()=>{
+ const items=[
+  ...reviewWindows().reverse(),savedReview('extra',windowDate(7),['execution'],{locked:true}),
+  savedReview('future',Date.now()+86400000,['event']),
+  savedReview('other',windowDate(12),['execution'],{product:'watchlist'}),
+  savedReview('duplicate',windowDate(10)),savedReview('duplicate',windowDate(11)),
+  savedReview('malformed',windowDate(9),[],{result:{completed:[],missing:[]}})
+ ];
+ const h=await load({user:true,statusTier:n=>n===1?'starter':null,
+  handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const selector='[data-saved-review-comparison]',doc=h.document;
+  const panel=doc.querySelector('[data-saved-review-summary]');
+  assert.equal(panel.open,false);panel.open=true;
+  const compare=doc.querySelector(selector);
+  assert.ok(compare);
+  assert.match(compare.textContent,/Latest 3 saves/);
+  assert.deepEqual([...compare.querySelectorAll('time')].map(t=>t.dateTime),[1,3,4,6].map(day=>new Date(windowDate(day)).toISOString()));
+  assert.match(compare.textContent,/Risk budget checked: 2 of 3 unchecked before; 1 of 3 unchecked/);
+  assert.match(compare.textContent,/Scheduled events checked: 2 of 3 unchecked before; 1 of 3 unchecked/);
+  assert.match(compare.textContent,/Execution followed the plan: 2 of 3 unchecked before; 0 of 3 unchecked/);
+  assert.match(compare.textContent,/Outcome and lesson recorded: 0 of 3 unchecked before; 0 of 3 unchecked/);
+  assert.doesNotMatch(compare.textContent,/Sensitive|Private/);
+  assert.deepEqual(h.calls.map(c=>c.action),['status','list']);
+  await doc.getElementById('loadSaved').onclick();
+  assert.equal(doc.querySelector(selector),null);
+  assert.deepEqual(h.calls.map(c=>c.action),['status','list','status']);
+ }finally{h.close();}
+});
+
+test('paid review windows require six unique comparable saves and reject ties across either boundary',async()=>{
+ const items=reviewWindows(), extra=savedReview('extra',windowDate(1));
+ const cases=[
+  ['fewer than six',items.slice(0,5),false],
+  ['duplicate id',[...items,{...items[5]}],false],
+  ['tie between groups',items.map((item,i)=>i===3?{...item,createdAt:windowDate(3)}:item),false],
+  ['tie at cutoff',[...items,extra],false],
+  ['tie within a group',items.map((item,i)=>i===5?{...item,createdAt:windowDate(5)}:item),true],
+  ['no paid access',items,false,null]
+ ];
+ for(const [label,saved,expected,tier='starter'] of cases){
+  const h=await load({user:true,tier,handler:d=>d.action==='list'?{items:saved,limit:25}:undefined});
+  try{
+   assert.equal(!!h.document.querySelector('[data-saved-review-comparison]'),expected,label);
+   if(tier)assert.ok(h.document.querySelector('[data-saved-review-summary]'),label+' keeps the existing summary');
+  }finally{h.close();}
+ }
+});
+
+test('Professional Simulator compares median returns relative to each starting balance',async()=>{
+ let median=11000;
+ const h=await load({user:true,tier:'pro',query:'?tool=simulation',handler:d=>d.action==='run'
+  ?{result:{endingEquityMedian:median,drawdownP90:10,lossFrequency:12}}:undefined});
+ try{
+  const doc=h.document;
+  const submit=async()=>{doc.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(resolve=>setImmediate(resolve));};
+  const field=(key,value)=>{
+   const el=doc.getElementById('tool-'+key);el.value=String(value);
+   el.dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));
+  };
+  const row=()=>[...doc.querySelectorAll('.simulation-compare tr')]
+   .find(el=>el.cells[0]?.textContent==='Median return from starting equity');
+  const values=()=>[...(row()?.cells||[])].slice(1).map(el=>el.textContent);
+  field('balance',10000);field('trades',100);
+  await submit();
+  doc.querySelector('.simulation-compare button').click();
+  field('balance',20000);median=22000;
+  await submit();
+  assert.deepEqual(values(),['+10.00% over 100 trades','+10.00% over 100 trades','0.00 pp']);
+  assert.equal(row().cells[0].scope,'row');
+  median=21600;await submit();
+  assert.deepEqual(values(),['+10.00% over 100 trades','+8.00% over 100 trades','-2.00 pp']);
+  median=21999.999999;await submit();
+  assert.equal(values()[2],'0.00 pp','tiny negative delta must not print a negative zero');
+  field('trades',120);await submit();
+  assert.deepEqual(values(),['+10.00% over 100 trades','+10.00% over 120 trades','—']);
+  assert.match(doc.querySelector('.simulation-compare').textContent,/Median return difference is shown only when both simulations use the same number of trades/);
+  median=0;await submit();
+  assert.equal(values()[1],'-100.00% over 120 trades','a valid zero balance is a complete loss, not missing data');
+  assert.deepEqual(h.calls.map(c=>c.action),['status','list','run','run','run','run','run','run']);
  }finally{h.close();}
 });

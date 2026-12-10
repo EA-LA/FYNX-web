@@ -18,7 +18,9 @@ const quotes=Object.fromEntries(['EURUSD=X','GBPUSD=X','AUDUSD=X','NZDUSD=X','JP
 let browser;
 before(async()=>{browser=await chromium.launch({executablePath:process.env.FYNX_CHROMIUM_PATH});});
 after(async()=>{await browser?.close();});
-async function boot(width,dashboard=false) {
+async function boot(width,dashboard=false,historyLength=null) {
+ const fixtureQuotes=historyLength===null ? quotes : Object.fromEntries(Object.entries(quotes)
+  .map(([symbol,q])=>[symbol,{...q,history:q.history.slice(-historyLength)}]));
  const phone=width<500, ctx=await browser.newContext({viewport:{width,height:950},isMobile:phone,hasTouch:phone,serviceWorkers:'block'});
  const page=await ctx.newPage(), errors=[], calls=[];
  page.on('pageerror',e=>errors.push(String(e)));
@@ -27,7 +29,7 @@ async function boot(width,dashboard=false) {
   await page.clock.install({time:new Date(now)});
   await ctx.route('**/*',route=>{
    const u=new URL(route.request().url()), send=(body,contentType)=>route.fulfill({body,contentType});
-   if(u.pathname.endsWith('/terminal-data/markets.json')){calls.push(u.href);return send(JSON.stringify({version:1,generatedAt:asOf,quotes,source:'Synthetic'}),'application/json');}
+   if(u.pathname.endsWith('/terminal-data/markets.json')){calls.push(u.href);return send(JSON.stringify({version:1,generatedAt:asOf,quotes:fixtureQuotes,source:'Synthetic'}),'application/json');}
    if(u.origin!==origin)return route.fulfill({status:404,body:''});
    if(u.pathname==='/terminal.html')return send(html,'text/html');
    if(u.pathname.startsWith('/fn/'))return route.fulfill({status:404,body:''});
@@ -67,6 +69,40 @@ for(const [width,tile] of [[1365,false],[2560,true],[390,false],[320,false]])tes
   await page.clock.runFor(100);
   assert.equal(await euro.getAttribute('aria-pressed'),'true');
   assert.equal(await line.count(),1);
+  assert.deepEqual(calls,before);
+  assert.deepEqual(errors,[]);
+ }finally{await ctx.close();}
+});
+
+for(const [width,tile,historyLength] of [[1365,false,8],[390,false,8],[320,false,8],[2560,true,8],[1365,false,141]])test(`STR history coverage at ${width}px, ${historyLength} closes`,async()=>{
+ const {ctx,page,errors,calls}=await boot(width,tile,historyLength);
+ try{
+  const section=page.locator(tile?'#tp-str':'.fx-str-page');
+  const chart=section.locator('.fx-str-chart svg');
+  await chart.waitFor({timeout:7500});
+  const before=[...calls], label=await chart.getAttribute('aria-label');
+  if(historyLength===8){
+   assert.match(label,/partial history from 2026-11-30 to 2026-12-07/i);
+   assert.match(await section.locator('.fx-str-coverage').innerText(),/Partial history: 2026-11-30 to 2026-12-07 · 8 of 22 daily closes/);
+   if(!tile){
+    const note=section.locator('.fx-str-coverage');
+    if(width===320)await page.addStyleTag({content:'html{font-size:150%}'});
+    assert.equal(await note.evaluate(e=>e.clientWidth>0&&e.scrollWidth<=e.clientWidth+1),true);
+    assert.deepEqual(await section.locator('th').allTextContents(),['CURRENCY','TD','1W','1M (partial)','3M (partial)','6M (partial)','RANK 1M (partial)']);
+    const week=page.getByRole('button',{name:'1W',exact:true});
+    if(width<500)await week.tap();else await week.press('Enter');
+    await page.clock.runFor(100);
+    await chart.waitFor({timeout:7500});
+    assert.match(await chart.getAttribute('aria-label'),/over the past week/);
+    assert.equal(await section.locator('.fx-str-coverage').count(),0);
+    assert.equal(await section.locator('th').last().textContent(),'RANK 1W');
+   }
+  }else{
+   assert.match(label,/over the past month/);
+   assert.doesNotMatch(label,/partial/i);
+   assert.equal(await section.locator('.fx-str-coverage').count(),0);
+   assert.equal(await section.locator('th').last().textContent(),'RANK 1M');
+  }
   assert.deepEqual(calls,before);
   assert.deepEqual(errors,[]);
  }finally{await ctx.close();}

@@ -78,7 +78,7 @@ test('every public source has stable, unique indexable metadata and an available
   for(const file of files) {
     const original=fs.readFileSync(path.join(root,file),'utf8'),result=transformPage(file,original),m=result.metadata,data=inspect(result.html);
     assert.equal(transformPage(file,result.html).html,result.html,file+': stable repeated builds');
-    assert.ok(data.title.startsWith('FYNX Finance World | '),file);
+    assert.ok(data.title.startsWith('FYNX Finance World | ') || / \| FYNX$/.test(data.title),file);
     assert.equal(data.meta['og:url'],data.canonical,file);
     assert.equal(data.meta['twitter:url'],data.canonical,file);
     assert.equal(data.meta['og:title'],data.title,file);
@@ -109,6 +109,7 @@ test('built pages and sitemap expose the final metadata, not a client-only updat
     assert.equal((data.head.match(/rel="canonical"/g)||[]).length,1,file);
     assert.equal((data.head.match(/name="description"/g)||[]).length,1,file);
     if (/^learn\/(?:topic|[a-z]+-(?:howto|quizzes|glossary))\.html$/.test(file)) {
+      assert.ok(!html.includes("'https://www.fynxfinanceworld.com/' + linkFor"),file+': runtime canonical has one leading slash');
       assert.ok(html.includes('/* site-metadata:learning */'),file+': runtime metadata stays aligned');
       assert.ok(!html.includes('document.title = `${labels[safeTopic]} — ${sectionLabels[safeSection]} | FYNX Finance World`'),file);
     }
@@ -129,14 +130,14 @@ test('research direct links and client navigation keep branded, clean sharing me
     const api=dom.window.routeTest,doc=dom.window.document;
     assert.equal(api.currentRoute().url,'/tools/company-financials','legacy deep link selects the intended research panel');
     api.updatePageIdentity(api.currentRoute());
-    assert.equal(doc.title,'FYNX Finance World | Company Financial Statements & SEC Research');
+    assert.equal(doc.title,'Company Financial Statements & SEC Research | FYNX');
     assert.equal(doc.querySelector('link[rel=canonical]').href,SITE+'/tools/company-financials');
     assert.equal(doc.querySelector('meta[name="twitter:title"]').content,doc.title);
     assert.equal(doc.querySelector('meta[property="og:url"]').content,SITE+'/tools/company-financials');
     api.enableRouteNavigation(()=>api.updatePageIdentity(api.currentRoute()));
     doc.querySelector('#desk-nav a').dispatchEvent(new dom.window.MouseEvent('click',{bubbles:true,cancelable:true,button:0}));
     assert.equal(dom.window.location.pathname,'/tools/research-desk');
-    assert.equal(doc.title,'FYNX Finance World | Research');
+    assert.equal(doc.title,'Research Desk | FYNX');
     assert.equal(doc.querySelector('meta[name="twitter:url"]').content,SITE+'/tools/research-desk');
     assert.equal(doc.querySelector('#research-tool-guide'),null);
   } finally {dom.window.close();}

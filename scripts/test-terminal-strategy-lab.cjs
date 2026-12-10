@@ -159,6 +159,21 @@ ok(T.DESK_DEFS.strategy?.slots.length === 4 && T.RENDER.btest && T.RENDER.optim 
   }
 }
 
+// Closed trade side is independent of the held-out entry cutoff and the return sign.
+{
+  const trade = (side, entryI, exitI, why, ret, extra) => ({side, entryI, exitI, why, ret, ...extra});
+  const sample = [
+    trade(1, 4, 8, 'stop', -.03), trade(-1, 4, 8, 'time', .02),
+    trade(1, 5, 7, 'target', .05), trade(-1, 5, 5, 'stop', -.015),
+    trade(-1, 6, 8, 'target', .04, {open: true}), trade(1, 7, 8, 'signal', 0),
+    trade(-1, 8, 7, 'target', .04)
+  ];
+  const brief = rows => JSON.stringify(rows.map(({label, count, wins, flat, mean}) => [label, count, wins, flat, mean]));
+  ok(brief(S.tradeExitBreakdown(sample, 5, 1)) === JSON.stringify([['Rule signal', 1, 0, 1, 0], ['Profit target', 1, 1, 0, .05]]), 'BTEST isolates long exits at or after the split');
+  ok(brief(S.tradeExitBreakdown(sample, 5, -1)) === JSON.stringify([['Stop', 1, 0, 0, -.015]]), 'BTEST isolates short exits, excluding open and invalid trades');
+  ok(S.tradeExitBreakdown(sample, 7, -1).length === 0, 'BTEST returns no rows for an empty direction and sample');
+}
+
 // Monthly comparison: same post-split starting value for both series.
 {
   const days = ['2025-01-01', '2025-01-29', '2025-01-31', '2025-02-03', '2025-02-28', '2025-04-01'];

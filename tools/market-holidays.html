@@ -167,6 +167,7 @@
     /* Wrapped filters must not cover timeline controls on small screens. */
     @media (max-width:540px){.bar{position:static}}
     .controls{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end}
+    @media (pointer:coarse){.controls :is(select,button){min-height:44px}}
     .group{display:flex;flex-direction:column;gap:.45rem}
     .group label{color:rgba(255, 255, 255, .45);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
     body:not(.dark-mode) .group label{color:rgba(0, 0, 0, .50)}
@@ -425,22 +426,20 @@
   <script src="/assets/js/journal-theme.js?v=20260922-routing" defer></script>
   <link rel="stylesheet" href="/assets/site-design.css?v=20261206-clean-urls-1">
 
-<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261206-clean-urls-1" defer></script><!-- discovery-assets:end -->
+<!-- discovery-assets:start --><link rel="stylesheet" href="/assets/discovery.css?v=20261012"><script src="/assets/js/discovery.js?v=20261208-discovery-index-1" defer></script><!-- discovery-assets:end -->
 <!-- discovery-schema:start --><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.fynxfinanceworld.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://www.fynxfinanceworld.com/explore?category=Tools"},{"@type":"ListItem","position":3,"name":"Market Holiday Planning Reference","item":"https://www.fynxfinanceworld.com/tools/market-holidays"}]}</script><!-- discovery-schema:end -->
-<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/market-holidays#webpage","url":"https://www.fynxfinanceworld.com/tools/market-holidays","name":"FYNX Finance World | Market Holiday Planning Reference","description":"Review a partial market holiday planning reference for 2025–2028. Confirm closures and early closing times with the relevant exchange.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/market-holidays#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/market-holidays#tool","url":"https://www.fynxfinanceworld.com/tools/market-holidays","name":"Market Holiday Planning Reference","description":"Review a partial market holiday planning reference for 2025–2028. Confirm closures and early closing times with the relevant exchange.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}}]}</script><!-- search-identity:end -->
-<!-- FYNX ADSENSE VERIFICATION START -->
-<script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
-     crossorigin="anonymous"></script>
-<!-- FYNX ADSENSE VERIFICATION END -->
+<!-- search-identity:start --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.fynxfinanceworld.com/#organization","name":"FYNX","alternateName":"FYNX Finance World","url":"https://www.fynxfinanceworld.com/","founder":{"@id":"https://ea-la.github.io/#person"},"sameAs":["https://www.fynxfunded.com/","https://site.fynxfinanceworld.com/","https://blog.fynxfinanceworld.com/","https://roadmap.fynxfinanceworld.com/"]},{"@type":"Person","@id":"https://ea-la.github.io/#person","name":"Elham Amini","url":"https://ea-la.github.io/","jobTitle":"Founder of FYNX","sameAs":["https://www.linkedin.com/in/elham-amini-745560302/","https://www.instagram.com/___elham_amini___/"],"worksFor":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebSite","@id":"https://www.fynxfinanceworld.com/#website","url":"https://www.fynxfinanceworld.com/","name":"FYNX Finance World","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"}},{"@type":"WebPage","@id":"https://www.fynxfinanceworld.com/tools/market-holidays#webpage","url":"https://www.fynxfinanceworld.com/tools/market-holidays","name":"Stock Market Holiday and Early Close Calendar | FYNX","description":"Review exchange-specific market holidays and early closes with date, timezone and source context.","inLanguage":"en","isPartOf":{"@id":"https://www.fynxfinanceworld.com/#website"},"publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"mainEntity":{"@id":"https://www.fynxfinanceworld.com/tools/market-holidays#tool"}},{"@type":"WebApplication","@id":"https://www.fynxfinanceworld.com/tools/market-holidays#tool","url":"https://www.fynxfinanceworld.com/tools/market-holidays","name":"Stock Market Holiday and Early Close Calendar","description":"Review exchange-specific market holidays and early closes with date, timezone and source context.","applicationCategory":"FinanceApplication","operatingSystem":"Web browser","publisher":{"@id":"https://www.fynxfinanceworld.com/#organization"},"isAccessibleForFree":true}]}</script><!-- search-identity:end -->
 <!-- terminal-design:start -->
 <link rel="stylesheet" href="/assets/css/terminal-shell.css?v=20261028">
 <link rel="stylesheet" href="/assets/css/terminal-workspace.css?v=20261028">
 <!-- terminal-design:end -->
-<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261206-clean-urls-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+<!-- company-products:assets:start --><link rel="stylesheet" href="/assets/css/company-products.css?v=20261127-visuals-1"><script src="/assets/js/company-products-data.js?v=20261210-product-seo-1" defer></script><script src="/assets/js/company-products.js?v=20261206-clean-urls-1" defer></script><!-- company-products:assets:end -->
+
+<link rel="stylesheet" href="/assets/css/product-seo.css?v=20261210-product-seo-1">
+
 <!-- site-metadata:start -->
-<title>FYNX Finance World | Market Holiday Planning Reference</title>
-<meta name="description" content="Review a partial market holiday planning reference for 2025–2028. Confirm closures and early closing times with the relevant exchange.">
+<title>Stock Market Holiday and Early Close Calendar | FYNX</title>
+<meta name="description" content="Review exchange-specific market holidays and early closes with date, timezone and source context.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://www.fynxfinanceworld.com/tools/market-holidays">
 <meta name="application-name" content="FYNX Finance World">
@@ -451,22 +450,27 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FYNX Finance World">
 <meta property="og:locale" content="en_US">
-<meta property="og:title" content="FYNX Finance World | Market Holiday Planning Reference">
-<meta property="og:description" content="Review a partial market holiday planning reference for 2025–2028. Confirm closures and early closing times with the relevant exchange.">
+<meta property="og:title" content="Stock Market Holiday and Early Close Calendar | FYNX">
+<meta property="og:description" content="Review exchange-specific market holidays and early closes with date, timezone and source context.">
 <meta property="og:url" content="https://www.fynxfinanceworld.com/tools/market-holidays">
-<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-calendar.png">
-<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/fynx-calendar.png">
+<meta property="og:image" content="https://www.fynxfinanceworld.com/assets/social/products/tools-market-holidays.png">
+<meta property="og:image:secure_url" content="https://www.fynxfinanceworld.com/assets/social/products/tools-market-holidays.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="FYNX Finance World — Market Holiday Planning Reference">
+<meta property="og:image:alt" content="FYNX Finance World — Stock Market Holiday and Early Close Calendar">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="FYNX Finance World | Market Holiday Planning Reference">
-<meta name="twitter:description" content="Review a partial market holiday planning reference for 2025–2028. Confirm closures and early closing times with the relevant exchange.">
+<meta name="twitter:title" content="Stock Market Holiday and Early Close Calendar | FYNX">
+<meta name="twitter:description" content="Review exchange-specific market holidays and early closes with date, timezone and source context.">
 <meta name="twitter:url" content="https://www.fynxfinanceworld.com/tools/market-holidays">
-<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/fynx-calendar.png">
-<meta name="twitter:image:alt" content="FYNX Finance World — Market Holiday Planning Reference">
+<meta name="twitter:image" content="https://www.fynxfinanceworld.com/assets/social/products/tools-market-holidays.png">
+<meta name="twitter:image:alt" content="FYNX Finance World — Stock Market Holiday and Early Close Calendar">
 <!-- site-metadata:end -->
+<!-- FYNX ADSENSE VERIFICATION START -->
+<script>(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1;</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8416444551809049"
+     crossorigin="anonymous"></script>
+<!-- FYNX ADSENSE VERIFICATION END -->
 </head>
 <body data-fynx-layout="standalone" data-fynx-section="TOOLS" data-fynx-terminal>
 <!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
@@ -489,7 +493,7 @@
   <main>
 <!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Tools">Tools</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
 <div class="hero">
-      <h1>Market Holidays</h1><p class="site-data-notice">Planning reference · Published exchange schedules and US holiday rules for 2025–2029 (partial). Coverage is partial; confirm closures and early closes with your exchange.</p>
+      <h1>Stock Market Holiday and Early Close Calendar</h1><p class="site-data-notice">Planning reference · Published exchange schedules and US holiday rules for 2025–2029 (partial). Coverage is partial; confirm closures and early closes with your exchange.</p>
       <div class="sub">2025–2029 (partial) · Market closures, early closes, and liquidity-impact days</div>
       <div class="note">
         Forex is generally open 24/5 and Crypto is 24/7. “Liquidity Warning” entries represent periods where participation
@@ -518,7 +522,7 @@
     <div class="bar">
       <div class="controls">
         <div class="group">
-          <label>Region</label>
+          <label for="regionSel">Region</label>
           <select id="regionSel" aria-label="Market region">
             <option value="all">All Regions</option>
             <option value="Americas">Americas</option>
@@ -528,8 +532,8 @@
         </div>
 
         <div class="group">
-          <label>Market Type</label>
-          <select id="marketSel" aria-label="Market">
+          <label for="marketSel">Market Type</label>
+          <select id="marketSel">
             <option value="all">All Markets</option>
             <option value="Stocks">Stocks</option>
             <option value="Options">Options</option>
@@ -549,7 +553,7 @@
         </div>
 
         <div class="group">
-          <label>Year</label>
+          <label for="yearSel">Year</label>
           <select id="yearSel" aria-label="Year">
             <option value="2025">2025</option>
             <option value="2026">2026</option>
@@ -698,6 +702,9 @@
 <a href="https://www.jpx.co.jp/english/corporate/about-jpx/calendar/" target="_blank" rel="noopener">JPX calendar ↗︎</a>
 </div></section><!-- tool-guide:start --><section class="tool-explainer" aria-labelledby="tool-guide-title"><div class="discovery-kicker">HOW TO USE THIS TOOL</div><h2 id="tool-guide-title">Check exchange-specific holiday exceptions</h2><div class="tool-explainer-grid"><div><h3>Start with your inputs</h3><p>Select the relevant exchange and read the date, local time and source. Recheck the official calendar before placing time-sensitive orders.</p><h3>The calculation or concept</h3><p>A holiday applies to a particular venue and calendar year; an early close is different from a full closure.</p></div><div class="tool-example"><h3>Worked example</h3><p>A stock exchange can close while a currency market remains active. That does not imply normal liquidity in the affected instruments.</p><small>Hypothetical example, not a current quote.</small></div></div><details><summary>Assumptions and limitations</summary><p>Extraordinary closures and product-specific schedules may differ from the general calendar.</p></details></section><!-- tool-guide:end -->
 <!-- discovery-related:start --><section class="resource-related" aria-label="Related resources"><div><span class="discovery-kicker">CONTINUE YOUR RESEARCH</span><h2>Useful next steps.</h2></div><div class="resource-related-links"><a href="/tools/market-hours"><strong>Forex Trading Sessions &amp; Market Hours</strong><span>Review market session timing and trading hours to plan when to research and monitor financial markets.</span></a><a href="/tools/economic-calendar"><strong>Economic Calendar: Releases &amp; Central Bank Events</strong><span>Review scheduled economic releases, inflation data and central bank events with the embedded economic calendar.</span></a><a href="/tools/calendar-alerts"><strong>Economic Event Reminder Planner</strong><span>Plan reminders for economic events such as inflation releases, employment reports and central bank decisions.</span></a><a href="/explore"><strong>Explore the full library →</strong><span>Find tools, guides and market research by topic.</span></a></div></section><!-- discovery-related:end -->
+<!-- product-seo:start -->
+<section class="product-seo-content" data-product-seo="tools-market-holidays" aria-label="Product guide"><h2>Using Stock Market Holiday and Early Close Calendar</h2><p>People planning around a particular exchange’s annual schedule.</p><section><h3>When to use this tool</h3><p>Identify the exchange first, then distinguish a full closure from a shortened session. Currency activity or another exchange staying open does not imply normal liquidity in the affected market.</p></section><section><h2>Frequently asked questions</h2><details><summary>Is a public holiday always a stock market holiday?</summary><p>No. Holiday observance differs by exchange and jurisdiction. Use the exchange’s own calendar for the instrument you need.</p></details><details><summary>Can I treat an early close as a normal trading day?</summary><p>No. A shorter session changes deadlines and may affect liquidity. Check the local closing time and any product-specific exceptions.</p></details></section><nav aria-label="Related FYNX products"><h2>Related tools and resources</h2><ul><li><a href="/tools/market-hours">Stock Market Hours and Forex Trading Sessions</a></li><li><a href="/tools/economic-calendar">Economic Calendar for Releases and Central Bank Events</a></li><li><a href="/tools/calendar-alerts">Economic Event Reminder Planner</a></li></ul></nav><p class="product-seo-access">Free public tool. <a href="/risk-disclosure">Financial risk disclosure</a> · <a href="/data-sources">Data sources and limitations</a></p></section>
+<!-- product-seo:end -->
 </main>
 
   <script src="/assets/js/exchange-holidays.js?v=20260928-audit"></script>

@@ -76,6 +76,30 @@
     };
   }
 
+  // On a coupon date there is no partial first period. Zero-coupon bonds pay only at maturity.
+  function paymentSchedule(input) {
+    if (validate(input)) return [];
+    const periods = periodsFor(input.years, input.freq);
+    const coupon = (input.face * input.couponPct) / 100 / input.freq;
+    const rate = Math.log1p(input.yieldPct / 100 / input.freq);
+    const rows = [];
+    for (let period = coupon === 0 ? periods : 1; period <= periods; period++) {
+      const principal = period === periods ? input.face : 0;
+      const total = coupon + principal;
+      rows.push({ period, coupon, principal, total, presentValue: total * Math.exp(-period * rate) });
+    }
+    return rows;
+  }
+
+  function paymentScheduleCsv(input) {
+    const rows = paymentSchedule(input);
+    if (!rows.length) return null;
+    const header = 'payment_period,periods_per_year,annual_market_yield_pct,coupon_usd,principal_usd,total_payment_usd,present_value_usd';
+    const lines = rows.map(({ period, coupon, principal, total, presentValue }) =>
+      [period, input.freq, input.yieldPct, coupon, principal, total, presentValue].map(n => Number(n.toPrecision(15))).join(','));
+    return [header, ...lines].join('\r\n') + '\r\n';
+  }
+
   // Validate grouping before removing commas; unit marks belong at the edges.
   function parseNumber(text, unit = 'any') {
     let value = String(text == null ? '' : text).trim();
@@ -99,6 +123,37 @@
     if (!box) return;
     const f = (id) => doc.getElementById(id);
     const status = f('bondStatus'), out = f('bondResult'), body = f('bondBody'), note = f('bondNote');
+    let scheduleInput = null;
+    const exportControls = doc.createElement('div');
+    exportControls.className = 'lesson-tool-presets';
+    const download = doc.createElement('button');
+    download.type = 'button';
+    download.textContent = 'Download payment schedule (CSV)';
+    download.style.minHeight = '44px';
+    const exportStatus = doc.createElement('small');
+    exportStatus.setAttribute('role', 'status');
+    exportControls.appendChild(download);
+    exportControls.appendChild(exportStatus);
+    out.appendChild(exportControls);
+    download.addEventListener('click', () => {
+      const csv = scheduleInput && paymentScheduleCsv(scheduleInput);
+      if (!csv) return;
+      let link, url;
+      try {
+        url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        link = doc.createElement('a');
+        link.href = url;
+        link.download = 'fynx-bond-payment-schedule.csv';
+        doc.body.appendChild(link);
+        link.click();
+        exportStatus.textContent = 'CSV download requested.';
+      } catch {
+        exportStatus.textContent = 'The browser could not start the CSV download.';
+      } finally {
+        link?.remove();
+        if (url) setTimeout(() => URL.revokeObjectURL(url), 15000);
+      }
+    });
     function render() {
       const input = {
         face: parseNumber(f('bondFace').value, 'currency'),
@@ -108,6 +163,9 @@
         yieldPct: parseNumber(f('bondYield').value, 'percent'),
       };
       const res = analyse(input);
+      scheduleInput = res.error ? null : input;
+      download.disabled = !scheduleInput;
+      exportStatus.textContent = '';
       body.textContent = '';
       if (res.error) {
         status.textContent = res.error;
@@ -168,5 +226,5 @@
     else mount(document);
   }
 
-  return { SHIFTS, price, validate, analyse, parseNumber, periodsFor };
+  return { SHIFTS, price, validate, analyse, parseNumber, periodsFor, paymentSchedule, paymentScheduleCsv };
 });

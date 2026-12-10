@@ -206,6 +206,27 @@ assert.equal(emptySaved.count, 0, 'empty saved filter does not expose unrelated 
     }
     assert.ok(searchCalculators(base + '/' + quote).includes(link), 'slash spelling still works');
   }
+  // Common market names lead to their specific free USD-quoted research page.
+  const marketNames = [
+    ['gold', '/edge-radar/xauusd/'], ['silver', '/edge-radar/xagusd/'],
+    ['bitcoin', '/edge-radar/btcusd/'], ['ethereum', '/edge-radar/ethusd/']
+  ];
+  for (const freeOnly of [true, false]) {
+    if (checkbox.checked !== freeOnly) checkbox.click();
+    for (const [name, url] of marketNames) {
+      for (const query of [name, '  ' + name.toUpperCase() + '  ', 'radar ' + name, name + ' usd']) {
+        const found = searchCalculators(query);
+        assert.ok(found.includes(url), query + ' should find ' + url);
+        assert.ok(!freeOnly || found.every(link => freeLinks.includes(link)), 'market-name search respects free-only');
+        for (const [other, otherUrl] of marketNames) {
+          if (other !== name) assert.ok(!found.includes(otherUrl), 'market-name search does not match unrelated radar');
+        }
+      }
+      assert.deepEqual(searchCalculators(name + ' zzqxjv'), [], 'every term must match');
+      assert.ok(!searchCalculators(name + 'zzqxjv').includes(url), 'market name is an exact token');
+    }
+  }
+  checkbox.click(); // Restore free-only for the remaining assertions.
   assert.deepEqual(searchCalculators('eurusd zzqxjv'), [], 'every term must match');
   assert.deepEqual(searchCalculators('eurusd-'), [], 'compact alias is not a substring match');
   assert.deepEqual(searchCalculators('  '), freeLinks, 'whitespace-only search shows the current filter');

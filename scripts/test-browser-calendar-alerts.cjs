@@ -9,12 +9,14 @@ assert.ok(match, 'Calendar browser-alert source is present');
 const source = match[1];
 function mount(alerts, nowISO, Notification, download = {}) {
   const nodes = new Map(), listeners = {};
+  let interval;
   const exported = [];
   const saved = { fynx_calendar_alerts: JSON.stringify(alerts) };
   const classes = { add() {}, remove() {}, contains() { return false; } };
   const get = id => {
     if (!nodes.has(id)) nodes.set(id, {
       value: '', textContent: '', innerHTML: '', className: '',
+      querySelectorAll() { return []; },
       addEventListener(type, cb) { listeners[id + ':' + type] = cb; },
       classList: classes
     });
@@ -36,14 +38,14 @@ function mount(alerts, nowISO, Notification, download = {}) {
       setItem(key, value) { saved[key] = value; }
     },
     crypto: { randomUUID() { return 'new-test-alert'; } },
-    Date: FixedDate, TextEncoder, setInterval() {}, console
+    Date: FixedDate, TextEncoder, setInterval(callback) { interval = callback; }, console
   };
   if (Notification) {
     context.Notification = Notification;
     context.window.Notification = Notification;
   }
   vm.runInNewContext(source, context, { timeout: 1500 });
-  return { get, listeners, saved, context, exported };
+  return { get, listeners, saved, context, exported, tick(iso) { nowISO = iso; interval(); } };
 }
 const malicious = {
   id: 'a" onmouseover="alert(1)',
@@ -289,3 +291,19 @@ assert.deepEqual(emptyBulk.exported,[]);
   assert.match(invalid.get('statusDesc').textContent, /saved event time is unavailable/);
 }
 console.log('Calendar alerts: stale export guard, failure status, retry, and URL cleanup passed.');
+
+const countdown = mount([{
+  id:'countdown', name:'Synthetic release', date:'2026-12-10', time:'12:00',
+  eventAt:Date.parse('2026-12-10T20:00:00Z'), impact:'high', category:'TEST',
+  reminderOffset:5, notified:false
+}], '2026-12-10T19:54:00Z');
+assert.equal(countdown.get('nextAlertValue').textContent, 'Synthetic release');
+assert.equal(countdown.get('nearestEventValue').textContent, 'Synthetic release');
+const beforeTick = countdown.saved.fynx_calendar_alerts;
+countdown.tick('2026-12-10T19:56:00Z');
+assert.equal(countdown.get('nextAlertValue').textContent, 'Passed', 'summary follows the clock even when no notification is delivered');
+assert.equal(countdown.get('nearestEventValue').textContent, 'Synthetic release');
+countdown.tick('2026-12-10T20:00:00Z');
+assert.equal(countdown.get('nearestEventValue').textContent, 'Passed', 'an event expires at its scheduled instant');
+assert.equal(countdown.get('exportUpcomingBtn').disabled, true);
+assert.equal(countdown.saved.fynx_calendar_alerts, beforeTick, 'display updates do not write saved alerts');
