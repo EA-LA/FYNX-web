@@ -222,6 +222,9 @@
     }
     .panel .forex-tool-link:hover{text-decoration:underline}
     .panel .forex-tool-link:focus-visible{outline:2px solid var(--fynx-accent);outline-offset:3px}
+    .forex-skip:focus{position:fixed;max-width:calc(100% - 40px)}
+    #forex-calculators{scroll-margin-top:8rem}
+    #forex-calculators:focus-visible{outline:2px solid var(--fynx-accent);outline-offset:3px}
     .hint{
       margin-top:1.2rem;
       color:var(--text-soft);
@@ -274,6 +277,7 @@
 <!-- site-metadata:end -->
 </head>
 <body data-fynx-layout="standalone" data-fynx-section="TOOLS">
+<a class="discovery-skip forex-skip" href="#forex-calculators">Skip to forex calculators</a>
 <!-- company-products:launch:start --><div id="fynx-products-launch" class="fp-launch"><a class="fp-trigger" data-company-products-open href="/products" aria-label="FYNX: Company & Products"><span class="fp-trigger-full">FYNX Products</span><span class="fp-trigger-short">Products</span><span aria-hidden="true">⌄</span></a></div><!-- company-products:launch:end -->
 <div class="animated-bg">
     <div class="grid-overlay"></div>
@@ -293,8 +297,8 @@
 
   <main>
 <!-- discovery-crumb:start --><div class="resource-wayfinding"><nav aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/explore?category=Tools">Tools</a></nav><div><a href="/explore">Find a resource</a><button type="button" data-save-resource>Save resource</button></div></div><!-- discovery-crumb:end -->
-<section class="hero">
-      <h1>Forex Calculator</h1>
+<section class="hero" id="forex-calculators" tabindex="-1" aria-labelledby="forex-calculators-title">
+      <h1 id="forex-calculators-title">Forex Calculator</h1>
       <p>Plan your forex trade with the position size and pip calculators.</p>
 
       <div class="panel-grid">
