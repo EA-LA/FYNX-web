@@ -1,0 +1,99 @@
+/* fn/search.js: person/company search parsers. Real upstream formats, trimmed to the fields used. */
+'use strict';
+const {test} = require('node:test'), assert = require('node:assert/strict');
+const S = require('../fn/search.js');
+
+test('queries: names in any script are accepted; links, markup and junk are refused', () => {
+  assert.equal(S.cleanQuery('  Elon   Musk '), 'Elon Musk');
+  assert.equal(S.cleanQuery('Christine Lagarde'), 'Christine Lagarde');
+  assert.equal(S.cleanQuery('孫正義'), '孫正義');
+  assert.equal(S.cleanQuery("O'Leary"), "O'Leary");
+  assert.equal(S.cleanQuery('AT&T'), 'AT&T');
+  for (const bad of ['', 'a', 'x'.repeat(81), 'https://evil.test', '<script>', 'a{b}', null, 42]) assert.equal(S.cleanQuery(bad), null, String(bad));
+});
+
+const wiki = {query: {pages: [{pageid: 1, index: 1, title: 'Elon Musk', description: 'Businessman (born 1971)',
+  extract: 'Elon Reeve Musk (born June 28, 1971) is a businessman known for his leadership of Tesla, SpaceX, X, and xAI. He is the wealthiest person.',
+  thumbnail: {source: 'https://upload.wikimedia.org/wikipedia/commons/thumb/x/Elon.jpg/480px-Elon.jpg'}, pageprops: {wikibase_item: 'Q317521'}}]}};
+
+test('Wikipedia profile: title, description, short extract without the birth parenthetical, photo and Wikidata id', () => {
+  const p = S.parseWikiSearch(wiki);
+  assert.equal(p.title, 'Elon Musk');
+  assert.equal(p.description, 'Businessman (born 1971)');
+  assert.match(p.extract, /^Elon Reeve Musk is a businessman known for his leadership of Tesla/);
+  assert.equal(p.image, 'https://upload.wikimedia.org/wikipedia/commons/thumb/x/Elon.jpg/480px-Elon.jpg');
+  assert.equal(p.url, 'https://en.wikipedia.org/wiki/Elon_Musk');
+  assert.equal(p.wikidata, 'Q317521');
+});
+
+test('Wikipedia profile: disambiguation pages, no result and unrelated titles are not shown', () => {
+  assert.equal(S.parseWikiSearch({query: {pages: [{title: 'Mercury', pageprops: {disambiguation: ''}}]}}), null);
+  assert.equal(S.parseWikiSearch({}), null);
+  assert.ok(S.profileMatches(S.parseWikiSearch(wiki), 'elon musk'));
+  assert.ok(S.profileMatches(S.parseWikiSearch(wiki), 'Musk'));
+  assert.equal(S.profileMatches(S.parseWikiSearch(wiki), 'Jeff Bezos'), false);
+});
+
+const claim = (id, extra = {}) => ({rank: 'normal', mainsnak: {datavalue: {value: {id}}}, ...extra});
+test('Wikidata: a person, the companies they own or work for now (past jobs left out)', () => {
+  const e = S.parseEntity({entities: {Q317521: {claims: {
+    P31: [claim('Q5')],
+    P1830: [claim('Q478214'), claim('Q193701')],
+    P108: [claim('Q478214'), claim('Q483959', {qualifiers: {P582: [{}]}}), claim('Q116758847')]
+  }}}}, 'Q317521');
+  assert.equal(e.kind, 'person');
+  assert.deepEqual(e.companies, ['Q478214', 'Q193701', 'Q116758847']);
+});
+
+test('Wikidata: company names and tickers; dissolved organisations and non-businesses are dropped', () => {
+  const list = S.parseCompanies({entities: {
+    Q478214: {labels: {en: {value: 'Tesla, Inc.'}}, claims: {P31: [claim('Q891723')], P414: [{rank: 'normal', mainsnak: {datavalue: {value: {id: 'Q82059'}}}, qualifiers: {P249: [{datavalue: {value: 'TSLA'}}]}}]}},
+    Q193701: {labels: {en: {value: 'SpaceX'}}, claims: {P31: [claim('Q5621421')], P856: [{mainsnak: {datavalue: {value: 'https://www.spacex.com'}}}]}},
+    Q116758847: {labels: {en: {value: 'xAI'}}, claims: {P31: [claim('Q4830453')]}},
+    Q1: {labels: {en: {value: 'Old Co'}}, claims: {P31: [claim('Q4830453')], P576: [{}]}},
+    Q2: {labels: {en: {value: 'A mansion'}}, claims: {P31: [claim('Q3947')]}}
+  }}, ['Q478214', 'Q193701', 'Q116758847', 'Q1', 'Q2']);
+  assert.deepEqual(list.map(c => [c.name, c.ticker, c.exchange]), [['Tesla, Inc.', 'TSLA', 'NASDAQ'], ['SpaceX', null, null], ['xAI', null, null]]);
+  assert.equal(list[1].website, 'https://www.spacex.com/');
+});
+
+test('Google News: titles lose the publisher suffix; old, future, duplicate and unsafe items are skipped', () => {
+  const now = Date.parse('2026-12-10T12:00:00Z');
+  const item = (title, src, date, link = 'https://news.google.com/rss/articles/abc') => `<item><title>${title}</title><link>${link}</link><pubDate>${date}</pubDate><source url="https://www.reuters.com">${src}</source></item>`;
+  const xml = '<rss><channel>' + [
+    item('Musk&#39;s xAI raises new funding - Reuters', 'Reuters', 'Wed, 10 Dec 2026 09:00:00 GMT'),
+    item('Tesla shares climb after Musk comments - CNBC', 'CNBC', 'Wed, 10 Dec 2026 11:00:00 GMT'),
+    item('Tesla shares climb after Musk comments - CNBC', 'CNBC', 'Wed, 10 Dec 2026 10:00:00 GMT'),
+    item('Old story - AP', 'AP', 'Mon, 01 Dec 2025 10:00:00 GMT'),
+    item('From the future - AP', 'AP', 'Fri, 12 Dec 2026 10:00:00 GMT'),
+    item('Bad link - AP', 'AP', 'Wed, 10 Dec 2026 10:00:00 GMT', 'javascript:alert(1)')
+  ].join('') + '</channel></rss>';
+  const n = S.parseNews(xml, now);
+  assert.deepEqual(n.map(x => [x.title, x.source]), [['Tesla shares climb after Musk comments', 'CNBC'], ["Musk's xAI raises new funding", 'Reuters']]);
+  assert.equal(n[1].sourceUrl, 'https://www.reuters.com/');
+});
+
+test('YouTube search: videos with channel, age and length; Shorts, upcoming premieres and duplicates are skipped', () => {
+  const v = (id, title, extra = {}) => ({videoRenderer: {videoId: id, title: {runs: [{text: title}]}, ownerText: {runs: [{text: 'CNBC Television'}]}, publishedTimeText: {simpleText: '2 days ago'}, lengthText: {simpleText: '12:04'}, shortViewCountText: {simpleText: '1.2M views'}, ...extra}});
+  const data = {contents: {twoColumnSearchResultsRenderer: {primaryContents: {sectionListRenderer: {contents: [{itemSectionRenderer: {contents: [
+    v('AbCdEfGhIj0', 'Elon Musk on AI'),
+    v('AbCdEfGhIj0', 'Duplicate'),
+    v('AbCdEfGhIj1', 'Musk #shorts'),
+    v('AbCdEfGhIj2', 'Premiere', {lengthText: undefined}),
+    v('AbCdEfGhIj3', 'Live now', {lengthText: undefined, badges: [{metadataBadgeRenderer: {style: 'BADGE_STYLE_TYPE_LIVE_NOW'}}]}),
+    {reelShelfRenderer: {items: [v('AbCdEfGhIj4', 'Short in shelf')]}},
+    v('bad', 'Bad id')
+  ]}}]}}}}};
+  const html = '<html><script>var ytInitialData = ' + JSON.stringify(data) + ';</script></html>';
+  const out = S.parseYouTubeSearch(html);
+  assert.deepEqual(out.map(x => [x.id, x.title, x.live]), [['AbCdEfGhIj0', 'Elon Musk on AI', false], ['AbCdEfGhIj3', 'Live now', true]]);
+  assert.deepEqual({channel: out[0].channel, published: out[0].published, duration: out[0].duration, views: out[0].views, url: out[0].url, thumbnail: out[0].thumbnail},
+    {channel: 'CNBC Television', published: '2 days ago', duration: '12:04', views: '1.2M views', url: 'https://www.youtube.com/watch?v=AbCdEfGhIj0', thumbnail: 'https://i.ytimg.com/vi/AbCdEfGhIj0/hqdefault.jpg'});
+  assert.throws(() => S.parseYouTubeSearch('<html>consent page</html>'));
+});
+
+test('endpoint refuses a bad query without calling any source', async () => {
+  let code, body; const res = {setHeader() {}, status(c) { code = c; return this; }, json(b) { body = b; return this; }, end() { return this; }};
+  await S({method: 'GET', query: {q: 'https://x.test'}}, res);
+  assert.equal(code, 400); assert.match(body.error, /2 to 80/);
+});

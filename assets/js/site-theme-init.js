@@ -34,6 +34,8 @@
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startAssistant, {once: true}); else startAssistant();
   }
+  // One language choice translates every page (assets/js/site-translate.js; same picker and saved key as FYNX Funded).
+  if (typeof document.createElement === 'function' && !window.FynxTranslate && !document.querySelector('script[data-site-translate]')) { const t = document.createElement('script'); t.src = '/assets/js/site-translate.js?v=20261210-translate-1'; t.dataset.siteTranslate = '1'; (document.head || document.documentElement).appendChild(t); }
   // "Continue your research" blocks become a clear set of next steps (assets/js/related-next.js) once the page is ready.
   if (typeof document.addEventListener === 'function') {
     const nextSteps = () => { if (!document.querySelector('.resource-related') || document.querySelector('script[data-related-next]')) return; const s = document.createElement('script'); s.src = '/assets/js/related-next.js?v=20261210-next-1'; s.defer = true; s.dataset.relatedNext = '1'; document.head.appendChild(s); };
