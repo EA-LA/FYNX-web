@@ -343,7 +343,24 @@ function renderSimulationComparison(area,result,input,saved=null){
     node('td',returnValue(latestReturn,latest.assumptions.trades)),
     node('td',sameHorizon?signedReturn(latestReturn-initialReturn,' pp'):'—'));
    body.append(returnRow);
+   const tailReturn=(run,key)=>{
+    const end=run.metrics[key],median=run.metrics.endingEquityMedian;
+    if(!Number.isFinite(end)||(key==='endingEquityP10'?end>median:end<median))return null;
+    return 100*(end/run.assumptions.balance-1);
+   };
+   let hasReturns=false;
+   for(const [key,label] of [['endingEquityP10','Lower ending return (P10)'],['endingEquityP90','Upper ending return (P90)']]){
+    const before=tailReturn(baseline,key),after=tailReturn(latest,key);
+    if(before===null&&after===null)continue;
+    hasReturns=true;
+    const row=node('tr'),heading=node('th',label);heading.scope='row';
+    row.append(heading,node('td',returnValue(before,baseline.assumptions.trades)),
+     node('td',returnValue(after,latest.assumptions.trades)),
+     node('td',sameHorizon&&before!==null&&after!==null?signedReturn(after-before,' pp'):'—'));
+    body.append(row);
+   }
    table.append(body);wrap.append(table);panel.append(wrap);
+   if(hasReturns)panel.append(node('p','P10 and P90 returns compare the lower and upper simulated ending balances with each run’s own starting equity. Their changes require equal trade counts and a usable value on both sides.'));
    if(!sameHorizon)panel.append(node('p','Median return difference is shown only when both simulations use the same number of trades.'));
    if(first||last){
     panel.append(node('p','This share is out of all simulated paths. A path counts as recovered once it regains the peak before the first 10% crossing, even if it falls again later.'));
