@@ -20,6 +20,10 @@ async function browserResult(f){
  if(html.includes('/assets/js/calculator-decimal-input.js'))w.eval(fs.readFileSync(path.join(root,'assets/js/calculator-decimal-input.js'),'utf8'));
  const script=[...w.document.querySelectorAll('script:not([src])')].map(x=>x.textContent).find(s=>s.includes(f.marker));if(!script)throw new Error('Calculator script missing: '+f.file);
  w.eval(script+'\nwindow.__proof=async()=>{'+f.invoke+';};');
+ // Let the page's initial asynchronous price/calculation attempt settle before
+ // the fixture simulates a user's inputs. Otherwise its busy guard can discard
+ // the fixture click, reading a cleared output instead of a calculation.
+ await new Promise(resolve=>setTimeout(resolve,0));
  for(const [id,value]of Object.entries(f.fields)){const el=w.document.getElementById(id);if(!el)throw new Error('Missing field '+id);el.value=value;}
  await w.__proof();const node=w.document.getElementById(f.output),value=f.mode==='pilot'?await w.fynxRiskPilot():f.mode==='visible_error'?node.style.display==='block':f.mode==='alert'?!!w.__alert:f.mode==='status_match'?(node.textContent.includes(f.match)&&w.document.getElementById('be').textContent.trim()==='—'):f.mode==='error_text'?!!node.textContent.trim():numeric(f.innerText?node.innerText:node.textContent);w.close();return value;
 }

@@ -89,10 +89,16 @@
     };
   }
 
-  function parseNumber(text) {
-    const cleaned = String(text == null ? '' : text).replace(/[,$%x×\s]/gi, '');
-    if (cleaned === '' || !/^\d*\.?\d+$/.test(cleaned)) return NaN;
-    return Number(cleaned);
+  // Accept conventional grouping only; e.g. "1,5%" must not silently become 15%.
+  function parseNumber(text, unit = 'any') {
+    let value = String(text == null ? '' : text).trim();
+    if (value.startsWith('$') && (unit === 'currency' || unit === 'any')) value = value.slice(1).trim();
+    else if (value.endsWith('%') && (unit === 'percent' || unit === 'any')) value = value.slice(0, -1).trim();
+    const pattern = unit === 'count' ? /^(?:\d+|[1-9]\d{0,2}(?:,\d{3})+)$/
+      : /^(?:\d*\.?\d+|[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?)$/;
+    if (!pattern.test(value)) return NaN;
+    const number = Number(value.replace(/,/g, ''));
+    return Number.isFinite(number) ? number : NaN;
   }
 
   function money(v) {
@@ -116,24 +122,30 @@
     if (!box) return;
     const f = (id) => doc.getElementById(id);
     const status = f('fmStatus'), out = f('fmResult'), body = f('fmBody'), note = f('fmNote');
-    function read() {
-      return {
-        price: parseNumber(f('fmPrice').value),
-        multiplier: parseNumber(f('fmMult').value),
-        contracts: parseNumber(f('fmQty').value),
-        side: f('fmSide').value,
-        initial: parseNumber(f('fmInit').value),
-        maintenance: parseNumber(f('fmMaint').value),
-        equity: parseNumber(f('fmEquity').value),
-        movePct: parseNumber(f('fmMove').value),
-      };
-    }
     function render() {
-      const input = read();
+      let formatError = false;
+      const numeric = (id, unit) => {
+        const field = f(id), value = parseNumber(field.value, unit);
+        if (field.value.trim() && Number.isNaN(value)) {
+          field.setAttribute('aria-invalid', 'true');
+          formatError = true;
+        } else field.removeAttribute('aria-invalid');
+        return value;
+      };
+      const input = {
+        price: numeric('fmPrice', 'points'),
+        multiplier: numeric('fmMult', 'currency'),
+        contracts: numeric('fmQty', 'count'),
+        side: f('fmSide').value,
+        initial: numeric('fmInit', 'currency'),
+        maintenance: numeric('fmMaint', 'currency'),
+        equity: numeric('fmEquity', 'currency'),
+        movePct: numeric('fmMove', 'percent'),
+      };
       const res = analyse(input);
       body.textContent = '';
       if (res.error) {
-        status.textContent = res.error;
+        status.textContent = res.error + (formatError ? ' Use a decimal point for fractions (1.5) and commas only for groups of three digits (10,000).' : '');
         status.hidden = false;
         out.hidden = true;
         return;

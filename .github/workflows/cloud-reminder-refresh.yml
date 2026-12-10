@@ -4,7 +4,12 @@ on:
   pull_request:
     paths:
       - 'assets/js/cloud-reminders.js'
+      - 'tools/calendar-alerts.html'
       - 'scripts/test-cloud-reminder-refresh.cjs'
+      - 'scripts/test-reminder-release.cjs'
+      - 'scripts/release-asset-overrides/reminder-local-time.json'
+      - 'scripts/release-asset-overrides.cjs'
+      - 'scripts/build-release-assets.cjs'
       - '.github/workflows/cloud-reminder-refresh.yml'
   workflow_dispatch:
 
@@ -21,5 +26,5 @@ jobs:
           node-version: '22'
       - name: Check browser script syntax
         run: node --check assets/js/cloud-reminders.js
-      - name: Test out-of-order refresh, account changes, and scheduling feedback
-        run: node --test scripts/test-cloud-reminder-refresh.cjs
+      - name: Test reminder validation, refresh feedback, account changes and release cache
+        run: node --test scripts/test-cloud-reminder-refresh.cjs scripts/test-reminder-release.cjs

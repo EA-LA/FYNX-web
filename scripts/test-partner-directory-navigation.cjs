@@ -22,15 +22,17 @@ function node(id = '') {
     focus(options) { this.focused = true; this.focusOptions = options; },
     hasAttribute(name) { return Object.prototype.hasOwnProperty.call(attributes, name); },
     querySelector(selector) { return selector === 'h2' ? (this.heading || null) : null; },
-    querySelectorAll() { return []; }
+    querySelectorAll() { return []; },
+    closest() { return this.resultContainer || null; },
+    contains(other) { return other === this || other?.resultContainer === this; }
   };
   return element;
 }
 function setup({ reducedMotion = false, hash = '' } = {}) {
   const sections = ['funded', 'brokers', 'trading-tools'].map(id => node(id));
-  sections.forEach(section => { section.heading = node(); });
+  sections.forEach(section => { section.heading = node(); section.heading.resultContainer = section; });
   const cards = sections.map((section, i) => {
-    const card = node();
+    const card = node(); card.resultContainer = section;
     const values = [
       ['FTMO', 'Funded Platform', 'Evaluation and funded account pathways.'],
       ['IC Markets', 'Broker', 'Forex, indices, and CFD market access.'],
@@ -51,6 +53,8 @@ function setup({ reducedMotion = false, hash = '' } = {}) {
   for (const section of sections) elements[section.id] = section;
   elements.all.heading = sections[0].heading;
   elements.partnerEmpty.heading = node();
+  elements.partnerEmpty.heading.resultContainer = elements.partnerEmpty;
+  elements.resetPartnerFilters.resultContainer = elements.partnerEmpty;
   const location = { hash, pathname: '/partners.html', search: '' };
   const history = {
     paths: [],
@@ -58,11 +62,15 @@ function setup({ reducedMotion = false, hash = '' } = {}) {
     replaceState(state, title, next) { this.paths.push(next); location.hash = '#' + next.split('#')[1]; }
   };
   const events = {};
+  const frames = [];
   const window = {
+    requestAnimationFrame(fn) { frames.push(fn); },
     matchMedia: () => ({ matches: reducedMotion }),
     addEventListener(type, fn) { (events[type] ||= []).push(fn); }
   };
+  const body = node('body');
   const document = {
+    body, activeElement: body,
     getElementById(id) { return elements[id] || null; },
     querySelectorAll(selector) {
       if (selector === '.partner-section') return sections;
@@ -70,10 +78,13 @@ function setup({ reducedMotion = false, hash = '' } = {}) {
       return [];
     }
   };
+  elements.partnerSearch.focus = () => { document.activeElement = elements.partnerSearch; };
   vm.runInNewContext(source, { document, window, history, location }, { filename: 'partners-directory.js' });
   function click(category, detail = 1, modifiers = {}) { return links.find(link => link.dataset.partnerCategory === category).dispatch('click', { detail, ...modifiers }); }
   function totalScrolls() { return [...sections, elements.all, elements.partnerEmpty].reduce((n, el) => n + el.scrolls.length, 0); }
-  return { sections, cards, links, elements, location, history, window, events, click, totalScrolls };
+  function navigate(hash, type = 'popstate') { location.hash = hash; for (const fn of events[type]) fn(); }
+  function flushFrames() { for (const fn of frames.splice(0)) fn(); }
+  return { sections, cards, links, elements, location, history, window, events, click, totalScrolls, document, navigate, flushFrames };
 }
 
 test('selecting a platform category reveals its cards and preserves the shareable hash', () => {
@@ -244,4 +255,60 @@ test('reselecting a category with no matches still reveals and focuses recovery'
   assert.deepEqual(app.history.paths, []);
   assert.equal(app.elements.partnerEmpty.scrolls.length, 1);
   assert.equal(app.elements.partnerEmpty.heading.focused, true);
+});
+
+test('history recovers focus after a heading or card is hidden by the new category', () => {
+  for (const type of ['popstate', 'hashchange']) {
+    for (const target of ['heading', 'card']) {
+      const app = setup({ hash: '#funded' });
+      app.document.activeElement = target === 'heading' ? app.sections[0].heading : app.cards[0];
+      app.navigate('#brokers', type);
+      assert.equal(app.sections[0].hidden, true);
+      // Simulate native fragment navigation resetting focus to the body.
+      app.document.activeElement = app.document.body;
+      app.flushFrames();
+      assert.equal(app.document.activeElement, app.elements.partnerSearch);
+      assert.equal(app.totalScrolls(), 0);
+    }
+  }
+});
+
+test('history recovers focus from a disappearing empty-results control', () => {
+  const app = setup({ hash: '#funded' });
+  app.elements.partnerSearch.value = 'IC Markets';
+  app.elements.partnerSearch.dispatch('input');
+  assert.equal(app.elements.partnerEmpty.hidden, false);
+  app.document.activeElement = app.elements.resetPartnerFilters;
+  app.navigate('#brokers');
+  app.flushFrames();
+  assert.equal(app.elements.partnerEmpty.hidden, true);
+  assert.equal(app.document.activeElement, app.elements.partnerSearch);
+});
+
+test('history preserves focus on visible results and unrelated controls', () => {
+  for (const target of ['card', 'category', 'search']) {
+    const app = setup();
+    const active = target === 'card' ? app.cards[1] : target === 'category' ? app.links[0] : app.elements.partnerSearch;
+    app.document.activeElement = active;
+    app.navigate('#brokers');
+    app.flushFrames();
+    assert.equal(app.document.activeElement, active);
+  }
+});
+
+test('deferred focus recovery never overrides a newly focused control or a restored result', () => {
+  const app = setup({ hash: '#funded' });
+  app.document.activeElement = app.cards[0];
+  app.navigate('#brokers');
+  app.document.activeElement = app.links[2];
+  app.flushFrames();
+  assert.equal(app.document.activeElement, app.links[2]);
+  app.navigate('#funded');
+  app.document.activeElement = app.cards[0];
+  app.navigate('#brokers');
+  app.document.activeElement = app.document.body;
+  app.navigate('#funded');
+  app.flushFrames();
+  assert.equal(app.sections[0].hidden, false);
+  assert.equal(app.document.activeElement, app.document.body);
 });

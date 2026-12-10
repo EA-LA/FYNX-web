@@ -464,3 +464,43 @@ test('price distance clears invalid or incomplete output and does not keep stale
   assert.equal(f.get('pipDistanceStart').value,'');
   assert.equal(f.get('pipDistanceEnd').value,'');
 });
+
+test('Copy and Share fallback report actual clipboard success and clean up after failure', async t => {
+  const dom = open(); t.after(() => dom.window.close());
+  const {window:w} = dom, doc = w.document;
+  doc.getElementById('calcBtn').click();
+  const initialTextareas = doc.querySelectorAll('textarea').length;
+  Object.defineProperty(w.navigator, 'share', {configurable: true, value: undefined});
+  for (const mode of ['modern', 'legacy-success', 'legacy-false', 'legacy-throw', 'unavailable']) {
+    for (const action of ['copyBtn', 'shareBtn']) {
+      const calls = [];
+      Object.defineProperty(w.navigator, 'clipboard', {configurable: true, value:
+        mode === 'unavailable' ? undefined : {writeText: async text => {
+          calls.push(['modern', text]);
+          if (mode !== 'modern') throw Error('Clipboard permission denied');
+        }}
+      });
+      doc.execCommand = mode === 'unavailable' ? undefined : command => {
+        assert.equal(command, 'copy');
+        calls.push(['legacy', doc.activeElement.value]);
+        if (mode === 'legacy-throw') throw Error('Legacy clipboard blocked');
+        return mode === 'legacy-success';
+      };
+      const button = doc.getElementById(action);
+      button.focus();
+      button.click();
+      await new Promise(setImmediate);
+      const succeeded = mode === 'modern' || mode === 'legacy-success';
+      const expected = succeeded ? (action === 'shareBtn' ? 'Share not supported — copied' : 'Copied') : 'Copy failed';
+      assert.equal(doc.getElementById('toast').textContent, expected, mode + ':' + action);
+      assert.equal(doc.activeElement, button);
+      assert.equal(doc.querySelectorAll('textarea').length, initialTextareas);
+      assert.deepEqual(calls.map(call => call[0]), mode === 'modern' ? ['modern'] : mode === 'unavailable' ? [] : ['modern', 'legacy']);
+      for (const [, text] of calls) {
+        assert.match(text, /FYNX • Pip Calculator/);
+        assert.match(text, /Pip value \(your lots\)/);
+        assert.equal(text, calls[0][1]);
+      }
+    }
+  }
+});

@@ -1,5 +1,5 @@
 /* Public FYNX ecosystem. Availability describes the destination, not a launch claim.
- * Verified public routes: 2026-11-03. Keep names/URLs shared by menu and directory. */
+ * Public route and availability copy reviewed: 2026-12-10. Keep names/URLs shared by menu and directory. */
 'use strict';
 const item = (name, href, description, status) => ({name, href, description, ...(status ? {status} : {})});
 module.exports = [
@@ -10,13 +10,13 @@ module.exports = [
     item('Contact & support','/contact.html','Get in touch with the FYNX team.'),
   ]},
   {id:'products',title:'FYNX products',items:[
-    {...item('FYNX Terminal','/terminal.html','Every market, headline and tool on one live screen. Pick your desk: Stocks, Forex, Bonds, Crypto, Funds, Futures, Indices, Economy, Options or Commodities.','New · Flagship'),featured:true,desks:['Stocks','Forex','Bonds','Crypto','Funds','Futures','Indices','Economy','Options','Commodities']},
+    {...item('FYNX Terminal','/terminal.html','Charts, headlines, research and tools across ten market desks. Check each source and timestamp; account features and usage limits vary.','Flagship workspace'),featured:true,desks:['Stocks','Forex','Bonds','Crypto','Funds','Futures','Indices','Economy','Options','Commodities']},
     item('My workspace','/workspace.html','Your account’s saved stories, watchlists, notes and portfolios across devices.'),
     item('Finance World','/home.html','Your workspace for finance, markets and trading research.'),
-    item('FYNX Mobile','https://site.fynxfinanceworld.com/','Explore FYNX on iPhone and discover the app.'),
+    item('FYNX Mobile','https://site.fynxfinanceworld.com/','Explore FYNX on iPhone. Free to download, with some tools and analytics requiring an in-app subscription.','iOS'),
     item('FYNX Funded','https://www.fynxfunded.com/','Simulated trading evaluations and account tools. New purchases are paused.','Purchases paused'),
     item('FYNX Wallet','https://ea-la.github.io/FYNX-Wallet/','Follow wallet development and join the public waitlist.','Waitlist'),
-    item('Fynx Money','https://ea-la.github.io/fynx-finance-world/','Explore the early money-management preview. Real bank connections are not available.','Early access'),
+    item('Fynx Money','https://ea-la.github.io/fynx-finance-world/','Follow money-management development for traders. Real bank connections are not available.','Early-access waitlist'),
     item('FYNX Pro','/pro.html','Explore advanced tools, membership features and plans.'),
     item('My accounts','/profile/accounts/','Trading account analytics and statement imports. Connections await the account service.','Connections pending'),
   ]},
@@ -24,7 +24,7 @@ module.exports = [
     item('Edge Radar','/edge-radar/','Market regimes, positioning and strategy fits across 17 markets, with dated source evidence.','Daily research'),
     item('Quant Analyst','/quant-analyst.html','Backtest strategies on recorded market history, compare portfolios and run Monte Carlo simulations.','Historical research'),
     item('Research Desk','/tools/research-desk.html','Open the collection of market research tools.'),
-    item('Market heatmap','/tools/research-heatmap.html','Compare attributed market performance.'),
+    item('Market heatmap','/tools/research-heatmap.html','Compare attributed market changes in equal-size tiles, with quote dates and provider limits.'),
     item('Economic calendar','/tools/economic-calendar.html','Review upcoming releases and economic events.'),
     item('Market hours & holidays','/tools/market-hours.html','Check trading sessions and exchange schedules.'),
     item('Symbol news','/tools/symbol-news.html','Find reporting related to a market symbol.'),
@@ -32,7 +32,7 @@ module.exports = [
   ]},
   {id:'tools',title:'Trading & finance tools',items:[
     item('All calculators & tools','/calculator.html','Browse the full collection of calculators and trading tools.'),
-    item('Trading Journal','/journal.html','Record trades, add notes and review your process.'),
+    item('Trading Journal','/journal.html','Record trades, realized results and review notes. A free account saves and syncs supported journal records.','Free account'),
     item('Position size','/tools/position-size.html','Calculate a position from your risk budget.'),
     item('Margin & leverage','/tools/margin.html','Estimate margin from your own contract inputs.'),
     item('Pip value','/tools/pip.html','Understand the value of a price movement.'),
@@ -42,7 +42,7 @@ module.exports = [
     item('Stock position size','/tools/stock.html','Plan share quantity and capital at risk.'),
     item('Options payoff','/tools/options.html','Explore option payoff assumptions.'),
     item('Compound growth','/tools/compound.html','Calculate growth over time using your assumptions.'),
-    item('Currency conversion','/tools/currency.html','Convert currency values and inspect the rate source.'),
+    item('Currency conversion','/tools/currency.html','Check conversion arithmetic with a rate you enter. Fixed examples are not current executable quotes.'),
     item('Fibonacci levels','/tools/fibonacci.html','Calculate retracement and extension levels.'),
     item('Break-even price','/tools/breakeven.html','Estimate the price needed to cover costs.'),
     item('Debt payoff','/tools/debt-payoff.html','Compare repayment plans from your inputs.'),
@@ -57,12 +57,12 @@ module.exports = [
     item('Trading psychology','/trading-psychology.html','Explore the habits behind trading decisions.'),
   ]},
   {id:'business',title:'Developers & business',items:[
-    item('FYNX API','/api/','Explore APIs for risk, indicators, market hours, portfolios and prop-firm rules.','Developer preview'),
-    item('Risk API','/api/risk.html','Position sizing and risk calculation endpoints.','Developer preview'),
-    item('Indicators & Screening API','/api/indicators.html','Technical indicators and screening endpoints.','Developer preview'),
-    item('Market Hours & Holidays API','/api/markets.html','Trading sessions and market schedules.','Developer preview'),
-    item('Portfolio Analytics API','/api/portfolio.html','Portfolio calculations and analytics endpoints.','Developer preview'),
-    item('Prop Firm Rules API','/api/prop-firm.html','Rules and evaluation calculation endpoints.','Developer preview'),
+    item('FYNX API','/api/','Explore five core API families with test access and additional families documented in preview.','Test access & previews'),
+    item('Risk API','/api/risk.html','Forex position sizing and risk calculations using caller-supplied contract metadata.','Developer beta'),
+    item('Indicators & Screening API','/api/indicators.html','Technical indicators and screens calculated from the price series you supply.','Developer beta'),
+    item('Market Hours & Holidays API','/api/markets.html','Supported exchange schedules, holiday coverage and indicative forex sessions.','Developer beta'),
+    item('Portfolio Analytics API','/api/portfolio.html','Performance, drawdown and exposure from your supplied trades, equity and positions.','Developer beta'),
+    item('Prop Firm Rules API','/api/prop-firm.html','Versioned rule evaluation from submitted account events; not payout approval.','Developer beta'),
     item('API documentation','/api/docs.html','Read endpoint documentation and integration guidance.'),
     item('FYNX Docs','https://ea-la.github.io/fynx-docs/','Product documentation and help across FYNX.'),
     item('Advertising & partnerships','/contact.html?topic=partnerships','Contact FYNX about business, sponsorship and advertising inquiries.'),

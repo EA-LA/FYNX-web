@@ -7,6 +7,8 @@ const path = require('node:path');
 const {createHash} = require('node:crypto');
 const articleId = value => createHash('sha256').update(String(value)).digest('hex');
 const { JSDOM } = require('jsdom');
+const {fragmentForRoute} = require('./news-heading.cjs');
+const {canonicalPath, cleanText, routeManifest} = require('./url-routing.cjs');
 
 const root = path.join(__dirname, '..');
 const fragment = fs.readFileSync(path.join(root, 'content/news-intelligence.fragment'), 'utf8');
@@ -182,18 +184,31 @@ test('a category switch clears the previous category while its new response is p
   pending.resolve(result([story('stocks', 'Stock briefing')])); await tick(); assert.match(h.query('[data-news-stories]').textContent, /Stock briefing/);
 });
 
-test('cached coverage stays available on refresh failure with an honest cached label', async t => {
+test('cached coverage stays available on refresh failure with its retrieval date and failure notice', async t => {
   const cached = result([story('saved', 'Saved coverage story')], { status: 'cached', message: 'The latest refresh is unavailable.' });
   const h = harness(t, { cached: { all: cached }, headlines: () => Promise.reject(new Error('offline')) });
-  assert.equal(h.all('.fn-story').length, 1); await tick();
-  assert.match(h.query('[data-news-status]').textContent, /Saved coverage/); assert.match(h.query('[data-news-status]').textContent, /latest refresh is unavailable/);
+  assert.equal(h.all('.fn-story').length, 1);
+  const cachedStatus = h.query('[data-news-status]').textContent;
+  await tick();
+  assert.equal(h.query('[data-news-status]').textContent, cachedStatus, 'A failed refresh must not invent a new retrieval time');
+  assert.match(cachedStatus, /^Latest coverage · retrieved /); assert.match(cachedStatus, /latest refresh is unavailable/);
+  assert.doesNotMatch(cachedStatus, /^Updated\b|Updates automatically/);
   assert.equal(h.query('[data-news-intelligence]').dataset.feedReady, 'cached');
+  assert.equal(h.query('.fn-story time').dateTime, publishedAt);
+  assert.equal(h.query('[data-news-refresh]').disabled, false);
   h.click('[data-news-refresh]'); await tick(); assert.equal(h.calls.headlines.at(-1).force, true);
 });
 
 test('feed failures settle independently and preserve the public source libraries', async t => {
   const h = harness(t, { headlines: () => Promise.reject(new Error('offline')), releases: () => Promise.reject(new Error('offline')) }); await tick();
-  assert.match(h.query('[data-news-status]').textContent, /Refresh unavailable/); assert.match(h.query('[data-release-status]').textContent, /Refresh unavailable/);
+  assert.match(h.query('[data-news-status]').textContent, /^Updating\. Open the publisher libraries below or try again\./);
+  assert.match(h.query('[data-release-status]').textContent, /^Updating\. Official source websites remain available below\./);
+  for (const selector of ['[data-news-status]', '[data-release-status]']) {
+    assert.doesNotMatch(h.query(selector).textContent, /retrieved|^Updated\b|Updates automatically/);
+  }
+  assert.equal(h.query('[data-news-intelligence]').dataset.feedReady, 'unavailable');
+  assert.equal(h.query('[data-news-intelligence]').dataset.releasesReady, 'unavailable');
+  assert.equal(h.query('[data-news-stories]').getAttribute('aria-busy'), 'false');
   assert.equal(h.query('[data-news-refresh]').disabled, false); assert.equal(h.query('[data-release-refresh]').disabled, false);
   assert.equal(h.all('.fn-media-card').length, 2); assert.equal(h.all('.fn-institution').length, 6);
 });
@@ -269,10 +284,12 @@ test('missing data script provides a retry explanation instead of leaving a load
 });
 
 test('both published News entry points contain the same generated experience and required assets', () => {
+  const routes = routeManifest(root);
   for (const entry of ['news.html', 'news/news.html']) {
     const html = fs.readFileSync(path.join(root, entry), 'utf8');
     const generated = html.match(/<!-- news-intelligence:start -->\s*([\s\S]*?)\s*<!-- news-intelligence:end -->/);
-    assert(generated, `${entry}: generated markers missing`); assert.equal(generated[1].trim(), fragment.trim());
+    assert(generated, `${entry}: generated markers missing`);
+    assert.equal(generated[1].trim(), cleanText(fragmentForRoute(fragment, entry), entry, routes).trim());
     for (const asset of ['market-intelligence-data.js', 'news-membership.js', 'news-intelligence.js', 'news-intelligence.css', 'news-membership.css']) {
       assert.equal(html.split(`/assets/${asset.endsWith('.js') ? 'js' : 'css'}/${asset}`).length - 1, 1, `${entry}: ${asset}`);
     }
@@ -288,14 +305,14 @@ test('both published News entry points contain the same generated experience and
     for (const [mode, expected] of Object.entries(preservedModules)) {
       const panel = dom.window.document.querySelector(`[data-news-panel="${mode}"]`);
       assert(panel, `Preserved ${mode} panel missing`);
-      assert.deepEqual([...panel.querySelectorAll('iframe[data-src]')].map(frame => frame.dataset.src), expected);
-      for (const frame of panel.querySelectorAll('iframe[data-src]')) {
-        assert(fs.existsSync(path.join(root, frame.dataset.src)), `Preserved module missing: ${frame.dataset.src}`);
+      assert.deepEqual([...panel.querySelectorAll('iframe[data-src]')].map(frame => frame.dataset.src), expected.map(file => canonicalPath(file).slice(1)));
+      for (const [index, frame] of [...panel.querySelectorAll('iframe[data-src]')].entries()) {
+        assert(fs.existsSync(path.join(root, expected[index])), `Preserved module missing: ${expected[index]}`);
         assert.equal(frame.hasAttribute('src'), false, 'Non-selected modules must stay lazy');
       }
     }
     for (const route of ['/news/heatmap.html', '/news/sentiment.html', '/news/challenges.html']) {
-      assert(dom.window.document.querySelector(`.fn-jump-tools a[href="${route}"]`)); assert(fs.existsSync(path.join(root, route.slice(1))));
+      assert(dom.window.document.querySelector(`.fn-jump-tools a[href="${canonicalPath(route)}"]`)); assert(fs.existsSync(path.join(root, route.slice(1))));
     }
   } finally { dom.window.close(); }
 });
@@ -317,7 +334,7 @@ test('native News Feed clears the prior module URL and browser Back restores the
   const analysis = activePanel(); assert.equal(analysis.dataset.newsPanel, 'analysis');
   const patternButton = [...analysis.querySelectorAll('.module-toolbar button')].find(button => button.textContent === 'Patterns');
   assert(patternButton); patternButton.click();
-  assert.equal(new URL(win.location.href).searchParams.get('tool'), '/markets/patterns.html');
+  assert.equal(new URL(win.location.href).searchParams.get('tool'), '/markets/patterns');
   doc.querySelector('[data-news-tab="feed"]').click(); await tick();
   assert.equal(activePanel().dataset.newsPanel, 'feed');
   assert.equal(new URL(win.location.href).searchParams.get('section'), 'feed');
@@ -330,7 +347,7 @@ test('native News Feed clears the prior module URL and browser Back restores the
   });
   await tick();
   assert.equal(activePanel().dataset.newsPanel, 'analysis');
-  assert.equal(new URL(win.location.href).searchParams.get('tool'), '/markets/patterns.html');
+  assert.equal(new URL(win.location.href).searchParams.get('tool'), '/markets/patterns');
   assert.equal(analysis.querySelector('.module-toolbar button[aria-pressed="true"]').textContent, 'Patterns');
   assert.equal(doc.querySelector('[data-news-tab="analysis"]').getAttribute('aria-selected'), 'true');
   assert.equal(doc.querySelector('[data-news-tab="analysis"]').tabIndex, 0);
@@ -432,7 +449,10 @@ test('open pages prune expired 24-hour headlines and analysis, plus thirty-day o
   ])),releases:()=>Promise.resolve(result([{...story('release','Expiring official release'),sourceId:'fed',kind:'official-release',publishedAt:hours(720),url:'https://www.federalreserve.gov/policy'}]))});await tick();
   Object.defineProperty(h.doc,'visibilityState',{value:'visible',configurable:true});
   assert.equal(h.all('.fn-story').length,3);assert.equal(h.all('.fn-release').length,1);
-  h.setNow(now+60000);h.calls.intervals.find(timer=>timer.ms===60000).callback();
+  h.setNow(now+60000);
+  // TV refresh and publication pruning both run every minute. Advance all due
+  // interval callbacks, rather than relying on their registration order.
+  for (const timer of h.calls.intervals.filter(timer=>timer.ms===60000)) timer.callback();
   assert.equal(h.all('.fn-story').length,1);assert.match(h.query('.fn-story').textContent,/Fresh story/);assert.equal(h.all('.fn-release').length,0);
   assert.equal(h.calls.headlines.length,1);assert.equal(h.calls.releases.length,1);
 });

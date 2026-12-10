@@ -19,9 +19,9 @@ function card(entry) {
 function build(root=path.resolve(__dirname,'..')) {
   const indexFile=path.join(root,'assets/resource-index.json');
   const originalEntries=JSON.parse(fs.readFileSync(indexFile,'utf8'));
-  const expired=value=>{const route=clean(value);return /^\/intelligence\/[^/]+\/$/.test(route)&&!fs.existsSync(path.join(root,route,'index.html'));};
-  // The publisher retires old snapshots. Stop advertising those missing pages;
-  // existing bookmarks receive the site's truthful 404 recovery page.
+  const expired=value=>{const route=clean(value);return route==='/news/news'||(/^\/intelligence\/[^/]+\/$/.test(route)&&!fs.existsSync(path.join(root,route,'index.html')));};
+  // Preserve published archives, but stop advertising genuinely missing pages
+  // and the standalone News wrapper whose canonical destination is /news.
   const entries=originalEntries.filter(entry=>!expired(entry.url));
   if(entries.length!==originalEntries.length)fs.writeFileSync(indexFile,JSON.stringify(entries,null,2)+'\n');
   let added=0,retiredCards=0,replaced=0;
@@ -48,6 +48,7 @@ function build(root=path.resolve(__dirname,'..')) {
       edits.push({start:countLocation.startTag.endOffset,end:countLocation.endTag.startOffset,text:`${cards.length+missing.length} resources`});
       added+=missing.length;
     } else {
+      for(const link of doc.querySelectorAll('main li > a[href]'))if(expired(link.getAttribute('href'))){const loc=dom.nodeLocation(link.parentElement);edits.push({start:loc.startOffset,end:loc.endOffset,text:''});}
       const known=new Set([...doc.querySelectorAll('main a[href]')].map(node=>clean(node.getAttribute('href'))));
       // The independent article publisher keeps the hub fresh; the light directory
       // must never pin rolling article snapshots.

@@ -7,6 +7,9 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../assets/js/cloud-reminders.js'), 'utf8')
   .replace(/^import .*;\r?\n/gm, '');
+const planner = fs.readFileSync(path.join(__dirname, '../tools/calendar-alerts.html'), 'utf8');
+const resolver = planner.match(/function resolveLocalEvent\(date, time\)\{[\s\S]*?\n    \}/)?.[0];
+assert(resolver, 'The actual planner local-time resolver must be present');
 
 function deferred() {
   let resolve, reject;
@@ -14,7 +17,7 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-function harness() {
+function harness(options = {}) {
   const calls = [];
   const status = { textContent: '' };
   const list = {
@@ -25,7 +28,7 @@ function harness() {
   };
   const save = { disabled: false, onclick: null };
   const refreshButton = { onclick: null };
-  const consent = { checked: true };
+  const consent = { checked: options.emailConsent ?? true };
   const nodes = {
     '#cloudReminderStatus': status,
     '#cloudReminderList': list,
@@ -39,7 +42,7 @@ function harness() {
   };
   const inputs = {
     eventDate: '2026-11-12', eventTime: '08:30', eventName: 'CPI',
-    eventNote: 'Check DXY', reminderOffset: '15'
+    eventNote: 'Check DXY', reminderOffset: '15', ...options.inputs
   };
   const document = {
     createElement(tag) {
@@ -61,14 +64,17 @@ function harness() {
     calls.push(request);
     return request.promise;
   };
-  vm.runInNewContext(source, {
+  const context = vm.createContext({
     document, auth, cloudCall, Date, console,
     crypto: { randomUUID: () => 'test-id' },
     onAuthStateChanged(_auth, callback) {
       authChanged = callback;
       callback(auth.currentUser);
     }
-  }, { filename: 'cloud-reminders.js' });
+  });
+  context.window = context;
+  if (!options.missingResolver) vm.runInContext(resolver, context, { filename: 'calendar-alerts-local-time.js' });
+  vm.runInContext(source, context, { filename: 'cloud-reminders.js' });
   return {
     calls, status, list, save, refreshButton,
     changeUser(user) { auth.currentUser = user; authChanged(user); }
@@ -187,4 +193,52 @@ test('failed cancellation retains retry access and reports the actual error', as
   await promise;
   assert.equal(cancel.disabled, false);
   assert.equal(h.status.textContent, 'Could not cancel on server');
+});
+
+for (const [zone, date, time, problem, iso] of [
+  ['America/Boise', '2027-03-14', '02:30', 'does not exist'],
+  ['America/Boise', '2027-11-07', '01:30', 'occurs twice'],
+  ['Australia/Lord_Howe', '2027-10-03', '02:15', 'does not exist'],
+  ['Australia/Lord_Howe', '2027-04-04', '01:45', 'occurs twice'],
+  ['America/Boise', '2026-12-09', '12:00', null, '2026-12-09T19:00:00Z'],
+  ['Asia/Kathmandu', '2027-03-14', '02:30', null, '2027-03-13T20:45:00Z']
+]) test(`email scheduling uses the planner resolver in ${zone} at ${date} ${time}`, async t => {
+  const previous = process.env.TZ;
+  process.env.TZ = zone;
+  t.after(() => { if (previous === undefined) delete process.env.TZ; else process.env.TZ = previous; });
+  const h = harness({ inputs: { eventDate: date, eventTime: time } });
+  h.calls[0].resolve({ reminders: [] }); await settle();
+  const pending = h.save.onclick();
+  if (problem) {
+    await pending;
+    assert.equal(h.calls.length, 1, 'Invalid local time must not reach create');
+    assert.match(h.status.textContent, new RegExp(problem));
+    assert.equal(h.save.disabled, false, 'The form remains usable after validation fails');
+  } else {
+    assert.deepEqual(JSON.parse(JSON.stringify(h.calls[1].data)), {
+      action: 'create', id: 'test-id', name: 'CPI', note: 'Check DXY',
+      eventAt: Date.parse(iso), reminderAt: Date.parse(iso) - 15 * 60000, emailConsent: true
+    });
+    h.calls[1].resolve({ ok: true }); await settle();
+    h.calls[2].resolve({ reminders: [] }); await pending;
+    assert.match(h.status.textContent, /Email reminder scheduled/);
+  }
+});
+
+test('a missing planner resolver fails closed without scheduling or changing consent', async () => {
+  const h = harness({ missingResolver: true });
+  h.calls[0].resolve({ reminders: [] }); await settle();
+  await h.save.onclick();
+  assert.equal(h.calls.length, 1);
+  assert.match(h.status.textContent, /Could not validate the event time/);
+  assert.equal(h.save.disabled, false);
+});
+
+test('unchecked email consent remains false for server validation', async () => {
+  const h = harness({ emailConsent: false });
+  h.calls[0].resolve({ reminders: [] }); await settle();
+  const pending = h.save.onclick();
+  assert.equal(h.calls[1].data.emailConsent, false, 'Scheduling must not silently opt in');
+  h.calls[1].reject(new Error('Email consent required')); await pending;
+  assert.equal(h.status.textContent, 'Email consent required');
 });

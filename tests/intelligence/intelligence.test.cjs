@@ -70,7 +70,7 @@ test('published pages are crawlable, unique and credit their sources', {skip: !f
   for (const slug of Object.values(map)) assert.ok(fs.existsSync(path.join(OUT, slug, 'index.html')));
 });
 
-test('HTML-escaped publisher punctuation is still credited and never linked externally', () => {
+test('HTML-escaped publisher punctuation and source URL remain safe in visible attribution', () => {
   const R = require('../../scripts/intelligence/render.cjs');
   const publisher = "Barron's & Co.";
   const sourceUrl = 'https://news.example/story?a=1&b=2';
@@ -89,19 +89,17 @@ test('HTML-escaped publisher punctuation is still credited and never linked exte
   const html = R.articlePage(article, {assets: '', bySlug: new Map(), metadata});
   assert.ok(html.includes('Original reporting by ' + R.esc(publisher)));
   assert.ok(html.includes('data-story-photo="' + R.esc(sourceUrl) + '"'));
-  assert.ok(!html.includes('href="' + R.esc(sourceUrl) + '"'));
+  assert.ok(html.includes('href="' + R.esc(sourceUrl) + '" target="_blank" rel="noopener noreferrer"'));
 });
 
-test('article pages credit sources by name and never send readers to another site', {skip: !fs.existsSync(path.join(OUT, 'data/articles.json'))}, () => {
+test('article pages credit sources and let readers verify original reporting', {skip: !fs.existsSync(path.join(OUT, 'data/articles.json'))}, () => {
   const R = require('../../scripts/intelligence/render.cjs');
   const {articles} = JSON.parse(fs.readFileSync(path.join(OUT, 'data/articles.json'), 'utf8'));
   const list = articles.slice(0, 12), ctx = {assets: '', bySlug: new Map(list.map(r => [r.slug, r])), metadata: R.seoMetadata(list), generatedAt: new Date().toISOString()};
   for (const a of list) {
     const html = R.articlePage(a, ctx);
     assert.doesNotMatch(html, /Read original source/);
-    for (const s of a.sources) { assert.ok(html.includes('Original reporting by ' + R.esc(s.publisher)), 'credited ' + s.publisher); assert.ok(!html.includes('href="' + R.esc(s.url) + '"'), 'no link to ' + s.url); }
-    const out = [...html.matchAll(/<a\b[^>]*href="(https?:[^"]+)"/g)].map(m => m[1]).filter(u => !u.startsWith('https://www.fynxfinanceworld.com/'));
-    assert.deepEqual(out, [], 'no outbound links in ' + a.slug);
+    for (const s of a.sources) { assert.ok(html.includes('Original reporting by ' + R.esc(s.publisher)), 'credited ' + s.publisher); assert.ok(html.includes('href="' + R.esc(require('../../scripts/intelligence/publication.cjs').safeSource(s.url)) + '" target="_blank" rel="noopener noreferrer"'), 'safe original source link ' + s.url); }
     assert.match(html, /href="#sources"/);
   }
 });

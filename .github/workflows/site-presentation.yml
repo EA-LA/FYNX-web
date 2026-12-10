@@ -7,7 +7,7 @@ permissions:
 jobs:
   site-quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,8 +27,11 @@ jobs:
           trap 'kill "$PREVIEW_PID"' EXIT
           export FYNX_CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
           node scripts/test-site-browser.cjs
+          node scripts/test-product-seo-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: site-browser-evidence
-          path: output/playwright/site-quality
+          path: |
+            output/playwright/site-quality
+            output/playwright/product-seo

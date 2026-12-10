@@ -39,7 +39,7 @@ const routes = ['/', '/terminal', '/news', '/intelligence/', '/journal', '/calen
           await page.waitForFunction(() => !document.documentElement.classList.contains('ftg-checking'), null, {timeout: 20000});
           assert(await page.locator('#fx-main').isVisible(), 'Terminal guest workspace is visible');
         }
-        assert.match(await page.title(), /^FYNX Finance World \| /, route);
+        assert.match(await page.title(), /^(?:FYNX Finance World \| .+|.+ \| FYNX)$/, route);
         assert.equal(await page.locator('head > title').count(), 1, route);
         assert.equal(await page.locator('meta[property="og:image"]').count(), 1, route);
         assert(await page.locator('body').isVisible(), route);
