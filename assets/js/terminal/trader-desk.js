@@ -307,7 +307,13 @@
     host.append(card('CHECKS', list, note('How the score works: for each check with data, the share of days or trades without the issue; the score is their average × 100. Choosing not to trade never lowers it. Position-size changes after losses and moved stops need fields your journal does not record yet, so they are not scored rather than guessed.', 'mu')));
   }
 
-  for (const [name, title, fn] of [['trader', 'Trading Overview', overview], ['tplan', 'Daily Trading Plan', dailyPlan], ['tvalid', 'Trade Validator', validator], ['trisk', 'Risk Management', risk], ['tprob', 'Probability Engine', probability], ['tstats', 'Performance Analytics', analytics], ['tdisc', 'Trading Discipline', discipline]]) PG.add(name, title, fn);
+  // Every TRADER page starts with the section tabs, so sections stay one tap apart on phones too.
+  const withTabs = (name, fn) => (host, arg, alive) => {
+    const tabs = el('nav', 'tr-tabs'); tabs.setAttribute('aria-label', 'Trader sections');
+    for (const [page, label, title] of SECTIONS.filter(x => !['scan', 'btest'].includes(x[0]))) { const b = btn(label, 'tr-tab', () => { if (page !== name) T.openPage(page); }, title); if (page === name) b.setAttribute('aria-current', 'page'); tabs.append(b); }
+    host.append(tabs); return fn(host, arg, alive);
+  };
+  for (const [name, title, fn] of [['trader', 'Trading Overview', overview], ['tplan', 'Daily Trading Plan', dailyPlan], ['tvalid', 'Trade Validator', validator], ['trisk', 'Risk Management', risk], ['tprob', 'Probability Engine', probability], ['tstats', 'Performance Analytics', analytics], ['tdisc', 'Trading Discipline', discipline]]) PG.add(name, title, withTabs(name, fn));
   T.PAGE_NAMES.push('TRADER', 'TPLAN', 'TVALID', 'TRISK', 'TPROB', 'TSTATS', 'TDISC');
   T.Trader = {math: M, plan, openOverview: () => T.openPage('trader')};
 });

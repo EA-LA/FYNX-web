@@ -65,10 +65,18 @@
 .tr-table td{padding:6px 8px;border-bottom:1px solid var(--ln,#1f2825);color:var(--tx,#e7ece9)}
 .tr-table td:not(:first-child),.tr-table th:not(:first-child){text-align:right}
 .tr-grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:0 12px}
+/* Section tabs at the top of every TRADER page (the bar above is hidden on phones while a page is open). */
+.tr-tabs{display:flex;gap:2px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--ln,#1f2825)}
+.tr-tabs::-webkit-scrollbar{display:none}
+.tr-tab{flex:none;min-height:32px;padding:0 12px;background:transparent;border:0;border-bottom:2px solid transparent;color:var(--mu,#8e9b94);font:700 11px 'IBM Plex Mono',monospace;letter-spacing:.4px;cursor:pointer;white-space:nowrap}
+.tr-tab:hover{color:var(--tx,#e7ece9)}
+.tr-tab[aria-current=page]{color:var(--am,#ffb000);border-bottom-color:var(--am,#ffb000)}
 @media (max-width:760px){
-  .tr-nav{flex-wrap:wrap;padding:4px 8px;gap:4px 8px}
-  .tr-nav-list{order:3;flex-basis:100%}
-  .tr-nav-btn,.tr-nav-toggle{height:40px}
+  .tr-nav{flex-wrap:nowrap;padding:2px 8px;gap:6px;min-height:40px}
+  body.fx-paging .tr-nav{display:none}
+  .tr-nav-status{display:none}
+  .tr-tab{min-height:44px}
+  .tr-nav-btn,.tr-nav-toggle{height:36px}
   .tr-nav-status{font-size:10.5px}
   .tr-rule{grid-template-columns:22px 1fr}.tr-rule span{grid-column:2}
   .tr-in{min-height:44px;font-size:16px}.tr-btn{min-height:44px}
