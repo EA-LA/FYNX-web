@@ -763,6 +763,37 @@ test('FOCUS: typing a ticker turns every box to it; ✕ returns to ALL with the 
   await ctx.close();
 });
 
+
+for (const width of [1365, 390]) {
+  test('clearing a market chip returns keyboard focus at ' + width + 'px', async () => {
+    const {ctx, page, errors} = await boot({width, height: 900, phone: width === 390, blockSockets: true});
+    try {
+      const find = page.locator('#fx-find-btn');
+      const commandInput = page.locator('#fx-command');
+      const before = await boxes(page);
+      const focus = () => page.evaluate(() => document.activeElement.id);
+      for (const [query, name] of [['AAPL', /^Close AAPL/], ['AAPL NVDA', /^Clear the selection/]]) {
+        await command(page, query);
+        await page.clock.runFor(1600);
+        const close = page.locator('#fx-symchip').getByRole('button', {name});
+        await close.press('Enter');
+        assert.equal(await focus(), 'fx-find-btn');
+        await page.clock.runFor(900);
+        assert.equal(await focus(), 'fx-find-btn');
+        assert.equal(await mode(page), 'ALL* FOCUS COMPARE');
+        assert.deepEqual(await boxes(page), before);
+        assert.ok(await find.isVisible());
+      }
+      await command(page, 'AAPL');
+      await page.clock.runFor(1600);
+      await commandInput.focus();
+      await page.locator('#fx-symchip').getByRole('button', {name: /^Close AAPL/}).evaluate(button => button.click());
+      assert.equal(await focus(), 'fx-command', 'no focus move when a different control held focus');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+}
+
 test('the quote ticker changes the whole FOCUS workspace without changing ALL or COMPARE semantics', async () => {
   for (const width of [1365, 390]) {
     const phone = width === 390;
