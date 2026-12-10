@@ -358,13 +358,13 @@
     });
     return details;
   }
-  function tradeExitBreakdown(trades, from = 0) {
+  function tradeExitBreakdown(trades, from = 0, side = 0) {
     const groups = new Map([
       ['signal', 'Rule signal'], ['stop', 'Stop'], ['target', 'Profit target'], ['time', 'Max hold'], ['other', 'Other']
     ].map(([key, label]) => [key, {label, count: 0, wins: 0, flat: 0, mean: 0}]));
     for (const t of trades) {
       if (!t || t.open || !finite(t.ret) || !Number.isInteger(t.entryI) || !Number.isInteger(t.exitI) ||
-          t.entryI < from || t.exitI < t.entryI) continue;
+          t.entryI < from || t.exitI < t.entryI || (side !== 0 && t.side !== side)) continue;
       const row = groups.get(t.why) || groups.get('other');
       row.count++;
       if (t.ret > 0) row.wins++;
@@ -382,7 +382,13 @@
     for (const [value, title] of [['all', 'All closed trades'], ['later', 'Entered on or after the split']]) {
       const option = el('option', '', title); option.value = value; select.append(option);
     }
-    label.append(select); controls.append(label);
+    label.append(select);
+    const directionLabel = el('label', '', 'Trade direction '), direction = el('select');
+    direction.style.minHeight = '44px';
+    for (const [value, text] of [['0', 'Both directions'], ['1', 'Long only'], ['-1', 'Short only']]) {
+      const option = el('option', '', text); option.value = value; direction.append(option);
+    }
+    directionLabel.append(direction); controls.append(label, directionLabel);
     const status = note(''); status.setAttribute('role', 'status');
     const scroll = el('div');
     scroll.style.overflowX = 'auto';
@@ -393,7 +399,8 @@
     }
     head.append(header); table.append(head, body); scroll.append(table);
     const render = () => {
-      const later = select.value === 'later', rows = tradeExitBreakdown(r.res.trades, later ? r.cut : 0);
+      const later = select.value === 'later', side = Number(direction.value);
+      const rows = tradeExitBreakdown(r.res.trades, later ? r.cut : 0, side);
       body.replaceChildren();
       for (const row of rows) {
         const tr = el('tr'), th = el('th', '', row.label); th.scope = 'row';
@@ -403,11 +410,13 @@
       }
       scroll.hidden = !rows.length;
       const count = rows.reduce((sum, row) => sum + row.count, 0);
-      status.textContent = count ? count + (count === 1 ? ' closed trade' : ' closed trades') +
+      const sideText = side === 1 ? ' long' : side === -1 ? ' short' : '';
+      status.textContent = count ? count + ' closed' + sideText + (count === 1 ? ' trade' : ' trades') +
         (later ? ' entered on or after the split.' : ' in this run.') :
-        (later ? 'No closed trades entered on or after the split.' : 'No usable closed trades in this run.');
+        'No usable closed' + sideText + ' trades' + (later ? ' entered on or after the split.' : ' in this run.');
     };
     select.addEventListener('change', render);
+    direction.addEventListener('change', render);
     details.append(summary, note('Open trades are excluded. Average return is per simulated trade after the selected costs, not a portfolio return.'), controls, status, scroll);
     render();
     return card('TRADE EXIT BREAKDOWN', details);
