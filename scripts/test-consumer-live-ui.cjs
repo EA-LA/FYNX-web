@@ -2738,3 +2738,62 @@ test('the editing-state baseline label disappears if current Pro access is lost'
   assert.equal(h.calls.filter(d=>['run','save'].includes(d.action)).length,0);
  }finally{h.close();}
 });
+
+const windowDate=day=>Date.UTC(2026,0,day);
+const reviewWindows=()=>[
+ savedReview('r1',windowDate(1),['risk','execution']),
+ savedReview('r2',windowDate(2),['risk','event','execution']),
+ savedReview('r3',windowDate(3),['event']),
+ savedReview('r4',windowDate(4),['risk']),
+ savedReview('r5',windowDate(5),['event']),
+ savedReview('r6',windowDate(6))
+];
+
+test('paid review compares two dated groups of three without exposing notes or adding a call',async()=>{
+ const items=[
+  ...reviewWindows().reverse(),savedReview('extra',windowDate(7),['execution'],{locked:true}),
+  savedReview('future',Date.now()+86400000,['event']),
+  savedReview('other',windowDate(12),['execution'],{product:'watchlist'}),
+  savedReview('duplicate',windowDate(10)),savedReview('duplicate',windowDate(11)),
+  savedReview('malformed',windowDate(9),[],{result:{completed:[],missing:[]}})
+ ];
+ const h=await load({user:true,statusTier:n=>n===1?'starter':null,
+  handler:d=>d.action==='list'?{items,limit:25}:undefined});
+ try{
+  const selector='[data-saved-review-comparison]',doc=h.document;
+  const panel=doc.querySelector('[data-saved-review-summary]');
+  assert.equal(panel.open,false);panel.open=true;
+  const compare=doc.querySelector(selector);
+  assert.ok(compare);
+  assert.match(compare.textContent,/Latest 3 saves/);
+  assert.deepEqual([...compare.querySelectorAll('time')].map(t=>t.dateTime),[1,3,4,6].map(day=>new Date(windowDate(day)).toISOString()));
+  assert.match(compare.textContent,/Risk budget checked: 2 of 3 unchecked before; 1 of 3 unchecked/);
+  assert.match(compare.textContent,/Scheduled events checked: 2 of 3 unchecked before; 1 of 3 unchecked/);
+  assert.match(compare.textContent,/Execution followed the plan: 2 of 3 unchecked before; 0 of 3 unchecked/);
+  assert.match(compare.textContent,/Outcome and lesson recorded: 0 of 3 unchecked before; 0 of 3 unchecked/);
+  assert.doesNotMatch(compare.textContent,/Sensitive|Private/);
+  assert.deepEqual(h.calls.map(c=>c.action),['status','list']);
+  await doc.getElementById('loadSaved').onclick();
+  assert.equal(doc.querySelector(selector),null);
+  assert.deepEqual(h.calls.map(c=>c.action),['status','list','status']);
+ }finally{h.close();}
+});
+
+test('paid review windows require six unique comparable saves and reject ties across either boundary',async()=>{
+ const items=reviewWindows(), extra=savedReview('extra',windowDate(1));
+ const cases=[
+  ['fewer than six',items.slice(0,5),false],
+  ['duplicate id',[...items,{...items[5]}],false],
+  ['tie between groups',items.map((item,i)=>i===3?{...item,createdAt:windowDate(3)}:item),false],
+  ['tie at cutoff',[...items,extra],false],
+  ['tie within a group',items.map((item,i)=>i===5?{...item,createdAt:windowDate(5)}:item),true],
+  ['no paid access',items,false,null]
+ ];
+ for(const [label,saved,expected,tier='starter'] of cases){
+  const h=await load({user:true,tier,handler:d=>d.action==='list'?{items:saved,limit:25}:undefined});
+  try{
+   assert.equal(!!h.document.querySelector('[data-saved-review-comparison]'),expected,label);
+   if(tier)assert.ok(h.document.querySelector('[data-saved-review-summary]'),label+' keeps the existing summary');
+  }finally{h.close();}
+ }
+});
