@@ -79,7 +79,7 @@ body.dark-mode .switch{background:rgba(255,255,255,.04);border-color:rgba(255,25
 <p id="loginAlertsStatus" role="status" aria-live="polite" style="font-size:12px;color:#888;margin:4px 0 12px">Checking login alert settings…</p>
 <div id="mfaSettings" style="padding:16px 0"><h3>Two-factor authentication</h3><p role="status" style="margin:12px 0">Checking authenticator protection…</p><button class="btn" type="button" disabled>Set up authenticator</button></div>
 </div>
-<div class="card"><h3 style="font-size:14px;margin-bottom:8px">Active Sessions</h3><div id="sessionList" style="font-size:12px;color:#777" role="region" aria-label="Active sessions" aria-live="polite">Loading sessions...</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" id="logoutCurrentBtn" type="button">Log out current session</button><button class="btn danger" id="logoutAllBtn" type="button">Log out all devices</button></div></div>
+<div class="card"><h3 style="font-size:14px;margin-bottom:8px">Active Sessions</h3><div id="sessionList" style="font-size:12px;color:#777" role="region" aria-label="Active sessions" aria-live="polite">Loading sessions...</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" id="logoutCurrentBtn" type="button">Log out current session</button><button class="btn danger" id="logoutAllBtn" type="button" aria-describedby="sessionActionStatus" disabled>Log out all devices</button></div><p id="sessionActionStatus" role="status" aria-live="polite" style="font-size:12px;margin:8px 0 0"></p></div>
 </div></main></div>
 <script type="module" src="assets/js/session-bootstrap.js?v=20261206-clean-urls-1"></script>
 <script type="module">
@@ -102,10 +102,32 @@ passwordForm.addEventListener('submit', async(e)=>{e.preventDefault(); const but
 resendBtn.onclick = async()=>{ try { await resendVerificationEmail(); verifyStatus.textContent='Verification email sent'; } catch(err){ verifyStatus.textContent='Could not send email'; } };
 // The controller commits the visible switch state only after Firestore confirms the write.
 logoutCurrentBtn.onclick = async()=>{ await logoutCurrentSession('auth/login'); window.location.href='auth/login'; };
-logoutAllBtn.onclick = async()=>{ if(!auth.currentUser) return; await revokeAllSessions(auth.currentUser.uid, sessionId); await logoutCurrentSession('auth/login?reason=all-sessions-revoked'); window.location.href='auth/login?reason=all-sessions-revoked'; };
+logoutAllBtn.onclick = async () => {
+  const uid = auth.currentUser?.uid;
+  if (!uid || logoutAllBtn.disabled) return;
+  const revision = authRevision;
+  logoutAllBtn.disabled = true;
+  sessionActionStatus.textContent = 'Logging out devices…';
+  try {
+    await revokeAllSessions(uid, sessionId);
+    if (revision !== authRevision || auth.currentUser?.uid !== uid) return;
+    await logoutCurrentSession('auth/login?reason=all-sessions-revoked');
+    if (!auth.currentUser || auth.currentUser.uid === uid) {
+      window.location.href = 'auth/login?reason=all-sessions-revoked';
+    }
+  } catch (_) {
+    if (revision !== authRevision || auth.currentUser?.uid !== uid) return;
+    sessionActionStatus.textContent = 'Could not log out all devices. Try again.';
+    logoutAllBtn.disabled = false;
+  }
+};
 
 onAuthStateChanged(auth, async (user) => {
   const revision = ++authRevision;
+  sessionId = null;
+  sessionList.textContent = user ? 'Loading sessions...' : 'Sign in to view active sessions.';
+  sessionActionStatus.textContent = '';
+  logoutAllBtn.disabled = true;
   loginAlertController.setAccount(user?.uid || null, undefined);
   passwordForm.querySelector('button[type=submit]').disabled = !user;
   if (!user) return;
@@ -125,6 +147,7 @@ onAuthStateChanged(auth, async (user) => {
     if (revision !== authRevision || auth.currentUser?.uid !== user.uid) return;
     renderSessionMetadata(sessionList, sessions);
     sessionId = sessions[0]?.sessionId || null;
+    logoutAllBtn.disabled = false;
   } catch (error) {
     if (revision !== authRevision || auth.currentUser?.uid !== user.uid) return;
     sessionList.textContent = 'Could not load active sessions. Reload to try again.';
