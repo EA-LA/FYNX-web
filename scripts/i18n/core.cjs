@@ -65,10 +65,19 @@ function walk(doc, visit) {
   rec(doc, false, false);
 }
 
+function pageSegments(html) {
+  const entries = new Map(), title = new Set(), description = new Set();
+  walk(parse5.parse(html), s => {
+    const k = key(s.text);
+    if (!entries.has(k)) entries.set(k, norm(s.text));
+    if (s.kind === 'title') title.add(k);
+    if (s.kind === 'meta' && s.id === 'description') description.add(k);
+  });
+  return {entries, title, description};
+}
+
 function segments(html) {
-  const out = new Map();
-  walk(parse5.parse(html), s => { const k = key(s.text); if (!out.has(k)) out.set(k, norm(s.text)); });
-  return out;
+  return pageSegments(html).entries;
 }
 
 /* ---- validation: nothing factual may change in translation ---- */
@@ -223,4 +232,4 @@ function localize(html, {code, route, available = [], routes = new Set(), dict =
   return {html: '<!DOCTYPE html>' + out.replace(/^<!DOCTYPE html>/i, ''), coverage: total ? done / total : 0, chars: total, done, missing: [...missing], core};
 }
 
-module.exports = {ROOT, CONFIG, norm, key, translatable, segments, validate, loadSegments, saveSegments, addTranslations, localize, hreflangLinks, localUrl, enUrl, lang};
+module.exports = {ROOT, CONFIG, norm, key, translatable, segments, pageSegments, validate, loadSegments, saveSegments, addTranslations, localize, hreflangLinks, localUrl, enUrl, lang};
