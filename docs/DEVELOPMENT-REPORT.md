@@ -37,6 +37,17 @@ Last updated 2026-12-11. This report covers the two programme briefs ("Proprieta
 - **Workflow safety:** runs of the research job on any branch other than `main` no longer publish; they upload what they built.
 - **Tests:** `scripts/test-market-memory.cjs` (14 tests) in `npm test`; page checked in a browser on desktop and phone with the real decision list.
 
+### FYNX Human Performance Intelligence (B3–B11), branch `fynx/human-performance-1210`
+- Terminal product (command `HPI`, button "Performance" on the TRADER bar, shortcut in Account settings): Overview, Readiness, Health, Nutrition, Psychology, Loss Intelligence, Protection, Coach.
+- **Readiness check** (`assets/js/hpi-core.js`): 12 questions plus an optional substances question → GREEN / YELLOW / RED with every reason and next step; incomplete answers give no status. Educational, not clinical.
+- **Health Centre** (22 topics) and **Nutrition** (9 cards): each covers what it is, body, concentration, trading, warning signs, alternatives, when to seek help, and sources (NIH NHLBI/NIAAA/NIMH/NCCIH, CDC, WHO, FDA, AAO, NCPG, SAMHSA, 988). Marked as awaiting review by a qualified health professional.
+- **Psychology Centre**: 17 behaviours with example, signs, exercise, strategies; links to the existing `/trading-psychology` guide (not duplicated).
+- **Loss Intelligence**: patterns from the trader's own journal (over-trade days, trades after two losses, missing stops, planned R below the plan minimum, markets outside the approved list, notes mentioning emotions, readiness days, weakest session and weekday). Shown only with ≥5 trades per group; "early" under 15; worded as associations. Daily–yearly reports. States what the journal does not record (lot size, time, mood tag).
+- **Protection rules**: daily loss, trade count, losing trades, session length, break reminders, cooldown, rest days. Alerts only; FYNX never blocks orders.
+- **Coach**: `fn/assistant.js` gains a `mode: 'coach'` prompt (no profit guarantees, no trading to recover losses, no diagnosis or substances, crisis and gambling resources). Statistics are shared only when the trader ticks the box for that question. If AI is off or fails, a built-in coach answers from the Psychology Centre and the journal. Crisis language shows 988 / emergency contacts first, before any AI call.
+- **Privacy:** readiness answers are stored only on the device, only after consent, under a key the account sync never reads; "Delete my readiness data" removes them. Not used for advertising.
+- **Tests:** `scripts/test-hpi-core.cjs` (11 tests, in `npm test`); Terminal e2e 136/136; browser checks of every section on desktop and phone with a seeded journal.
+
 ### Earlier in this programme (merged)
 - PR #1060 account sync, workspace, profile, multi-market vote, Terminal TRADER system, Edge Radar fallback, regime map.
 - PR #1068 site-wide translation, news search, newsroom SEO.
@@ -44,7 +55,7 @@ Last updated 2026-12-11. This report covers the two programme briefs ("Proprieta
 
 ## 3. Planned next (not built)
 
-1. **Human Performance Intelligence (B3–B11)** in the Terminal: health centre and nutrition education with NIH/CDC/WHO/FDA sources; optional daily readiness check (Green/Yellow/Red, educational, not clinical); loss intelligence from the journal using `trader-math.js`; protection rules extending the Daily Plan; personal dashboard. Health answers stored only on the device unless the user opts in to account sync.
+1. **Human Performance v2:** journal fields for lot size, entry time and a mood tag so size-after-loss and time-of-day patterns can be measured; optional encrypted account sync of readiness history; professional review of the health content.
 2. **Newsroom reading tools (B2):** read aloud (browser speech), text size, beginner/advanced reading, "How this affects you" on briefs (only where the brief's own facts support it).
 3. **Market Memory v2:** ECB and Bank of England decisions; CPI and payrolls with consensus surprise once the archive has enough rows; intraday windows when an intraday archive with a release-time feed is available.
 4. **Indices (A7):** only with a written methodology, back-history computed from archived inputs, and validation, starting with a Market Stress index from VIX, cross-asset volatility and COT extremes already archived.
