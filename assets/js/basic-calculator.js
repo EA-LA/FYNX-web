@@ -138,6 +138,52 @@
         }
       });
     }
+    const historyPanel = host.querySelector('[data-calc-history]');
+    const historyList = historyPanel?.querySelector('[data-calc-history-list]');
+    const historyEntries = [];
+    function recordCalculation(source, result) {
+      if (!historyList || !source) return;
+      const prior = historyEntries.findIndex(item => item.source === source && item.result === result);
+      if (prior !== -1) historyEntries.splice(prior, 1);
+      historyEntries.unshift({source, result});
+      historyEntries.length = Math.min(historyEntries.length, 5);
+      renderHistory();
+    }
+    function renderHistory() {
+      if (!historyList) return;
+      const empty = historyPanel.querySelector('[data-calc-history-empty]');
+      const clear = historyPanel.querySelector('[data-calc-history-clear]');
+      const status = historyPanel.querySelector('[data-calc-history-status]');
+      empty.hidden = historyEntries.length > 0;
+      clear.disabled = historyEntries.length === 0;
+      status.textContent = '';
+      historyList.replaceChildren(...historyEntries.map(({source, result}) => {
+        const item = root.document.createElement('li'), entry = root.document.createElement('p');
+        const action = root.document.createElement('button');
+        entry.textContent = source + ' = ' + result;
+        action.type = 'button'; action.className = 'calc-btn'; action.textContent = 'Use ' + result;
+        action.setAttribute('aria-label', 'Use result ' + result + ' from ' + source);
+        action.addEventListener('click', () => {
+          revision++;
+          expression = result; completed = true;
+          display.textContent = result;
+          updateCopyState();
+          pasteStatus.textContent = pasteHelp;
+          host.focus();
+        });
+        item.append(entry, action);
+        return item;
+      }));
+    }
+    if (historyList) {
+      historyPanel.hidden = false;
+      historyPanel.querySelector('[data-calc-history-clear]').addEventListener('click', () => {
+        historyEntries.length = 0;
+        renderHistory();
+        historyPanel.querySelector('summary').focus();
+        historyPanel.querySelector('[data-calc-history-status]').textContent = 'Calculation history cleared.';
+      });
+    }
     const keys = ['C', '⌫', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '-', '1', '2', '3', '+', '(', ')', '0', '.', '='];
     const pasteHelp = 'Paste an expression while focused here to replace the current entry.';
     const pasteStatus = root.document.createElement('p');
@@ -171,7 +217,11 @@
       if (key === 'C') { expression = ''; completed = false; }
       else if (key === '⌫') { expression = expression.slice(0, -1); completed = false; }
       else if (key === '=') {
-        try { expression = evaluateExact(expression || '0'); completed = true; }
+        try {
+          const source = completed ? '' : expression;
+          expression = evaluateExact(expression || '0'); completed = true;
+          recordCalculation(source, expression);
+        }
         catch (error) { display.textContent = error.message; expression = ''; completed = false; updateCopyState(); return; }
       } else {
         if (completed && /^[\d.(]$/.test(key)) expression = '';
@@ -193,7 +243,7 @@
     host.addEventListener('keydown', event => {
       // Do not consume browser shortcuts, composition events or editable descendants.
       if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
-          event.target.closest('input, textarea, select, [contenteditable]')) return;
+          event.target.closest('input, textarea, select, [contenteditable], [data-calc-history]')) return;
       if (event.target.matches('button') && ['Enter', ' '].includes(event.key)) return;
       const key = ({Enter:'=', Escape:'C', Backspace:'⌫', '*':'×', '/':'÷'})[event.key] || event.key;
       if (keys.includes(key)) { event.preventDefault(); press(key); }
