@@ -5,12 +5,18 @@ on:
     paths:
       - 'api/status.html'
       - 'scripts/test-api-status-display.cjs'
+      - 'scripts/test-api-status-freshness.cjs'
+      - '.github/scripts/api-status.cjs'
+      - '.github/workflows/api-status-backstop.yml'
       - '.github/workflows/api-status-display.yml'
   push:
     branches: [main]
     paths:
       - 'api/status.html'
       - 'scripts/test-api-status-display.cjs'
+      - 'scripts/test-api-status-freshness.cjs'
+      - '.github/scripts/api-status.cjs'
+      - '.github/workflows/api-status-backstop.yml'
       - '.github/workflows/api-status-display.yml'
   workflow_dispatch:
 
@@ -30,3 +36,5 @@ jobs:
           node-version: '22'
       - name: Exercise production API status renderer
         run: node --test scripts/test-api-status-display.cjs
+      - name: Monitor gap recording and stale-data backstop (#84)
+        run: node --test scripts/test-api-status-freshness.cjs

@@ -1,0 +1,46 @@
+name: FYNX API status backstop
+
+# Issue #84: GitHub drops or delays many runs of the hourly API status schedule (2-5 probes a day observed),
+# so the public status data goes stale. main receives many pushes a day; on each one, this job reads the
+# published probe time and, only when it is over 70 minutes old, dispatches the regular monitor's lightweight
+# probe. It never calls the API, uses no secrets beyond the repository token, and does not touch deep checks.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: api-status-backstop
+  cancel-in-progress: true
+
+jobs:
+  dispatch-if-stale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Dispatch a probe when status data is stale
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAX_AGE_MINUTES: '70'
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          updated="$(gh api "repos/$repo/contents/api-status.json?ref=status-data" -H 'Accept: application/vnd.github.raw' 2>/dev/null | jq -r '.updated_at // empty' || true)"
+          if [ -n "$updated" ]; then
+            age=$(( ( $(date -u +%s) - $(date -u -d "$updated" +%s) ) / 60 ))
+            echo "Last published probe: $updated ($age min ago)"
+            if [ "$age" -lt "$MAX_AGE_MINUTES" ]; then echo "Status data is fresh; nothing to do."; exit 0; fi
+          else
+            echo "No published probe found; dispatching one."
+          fi
+          # Do not stack probes: skip if the monitor is already queued or running.
+          for status in queued in_progress; do
+            active="$(gh api "repos/$repo/actions/workflows/api-status.yml/runs?status=$status&per_page=1" --jq '.total_count')"
+            if [ "$active" != "0" ]; then echo "API status monitor already $status; not dispatching."; exit 0; fi
+          done
+          gh workflow run api-status.yml --repo "$repo" --ref "${{ github.event.repository.default_branch }}" -f mode=probe
+          echo "Dispatched a lightweight probe."
