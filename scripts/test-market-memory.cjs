@@ -113,3 +113,19 @@ test('invalid bars are dropped, duplicates collapsed', () => {
   const s = M.series([{time: '2024-01-02', open: 1, high: 2, low: 0.5, close: 1.5}, {time: '2024-01-02T00:00:00Z', open: 1, high: 2, low: 0.5, close: 1.6}, {time: '2024-01-03', open: -1, high: 2, low: 0.5, close: 1}, {time: '2024-01-04', open: 1, high: 0.9, low: 0.5, close: 1}]);
   assert.equal(s.length, 1);
 });
+
+test('average path: offset 0 is the event day, the base is the prior close, ordinary days excluded', () => {
+  const closes = Array.from({length: 120}, (_, i) => 100 + i * 0); const b = bars(closes);
+  b[60].close = 103; b[60].high = 104; for (let i = 61; i < 120; i++) { b[i].close = 103; b[i].open = 103; b[i].high = 104; b[i].low = 102; }
+  const p = M.path(b, [b[60].time.slice(0, 10)], {before: 2, after: 5});
+  assert.equal(p.events, 1);
+  assert.deepEqual(p.event.map(r => r.k), [-2, -1, 0, 1, 2, 3, 4, 5]);
+  near(p.event.find(r => r.k === -1).mean, 0); near(p.event.find(r => r.k === 0).mean, 3);
+});
+
+test('release values and surprises are parsed in their own units', () => {
+  assert.equal(M.parseValue('215K'), 215000); assert.equal(M.parseValue('-1.2M'), -1200000); assert.equal(M.parseValue('0.4%'), 0.4); assert.equal(M.parseValue('<0.1%'), 0.1);
+  assert.equal(M.parseValue('n/a'), null); assert.equal(M.parseValue(null), null);
+  assert.equal(M.surprise({actual: '0.4%', forecast: '0.3%'}), 'above'); assert.equal(M.surprise({actual: '200K', forecast: '210K'}), 'below');
+  assert.equal(M.surprise({actual: '0.3%', forecast: '0.3%'}), 'inline'); assert.equal(M.surprise({actual: '0.3%'}), null);
+});

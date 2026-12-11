@@ -52,6 +52,17 @@ jobs:
         if: ${{ failure() && steps.market.outputs.mode == 'calendar-only' }}
         id: calendar
         run: node scripts/refresh-public-research.cjs --calendar-only "$RUNNER_TEMP/public-research/assets/data/research"
+      - name: Summarize Market Memory events (branch check runs)
+        if: ${{ always() && github.ref != 'refs/heads/main' }}
+        run: |
+          node -e '
+            const e = require(process.argv[1]);
+            const f = e.fomc.events, by = {};
+            for (const d of f) (by[d.date.slice(0, 4)] ||= []).push(d.date.slice(5) + ":" + d.decision + (d.changeBp ? "(" + d.changeBp + ")" : ""));
+            console.log("FOMC", e.fomc.status, e.fomc.outcomeStatus, f.length);
+            for (const [y, list] of Object.entries(by)) console.log(y, list.length, list.join(" "));
+            console.log("claims", e.claims.count, e.claims.from, e.claims.to, "releases", e.releases.count, e.notes.join(" "));
+          ' "$RUNNER_TEMP/public-research/assets/data/research/events.json"
       - name: Keep branch check runs private
         # A run started on another branch (to check a change before merge) never publishes; it uploads what it built.
         if: ${{ always() && github.ref != 'refs/heads/main' }}

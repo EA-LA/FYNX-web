@@ -149,5 +149,41 @@
     return txt;
   }
 
-  return {HORIZONS, MIN_SAMPLE, series, measure, study, describe, wilson, welch, tTwoSided, sentence, _internal: {firstOnOrAfter, lastOnOrBefore, atrBefore, ibeta}};
+
+  /** Average path around events, in trading days: offset 0 is the event day, the base is the close before it.
+   *  Returns [{k, mean, lo, hi, n}] with a 95% band (mean ± 1.96 standard errors) and the same path for ordinary days. */
+  function path(bars, events, {before = 5, after = 22} = {}) {
+    const s = series(bars), want = new Set((events || []).map(e => typeof e === 'string' ? e : e?.date).filter(Boolean));
+    const collect = idxs => {
+      const out = [];
+      for (let k = -before; k <= after; k++) {
+        const v = [];
+        for (const i of idxs) { const j = i + k, base = s[i - 1]; if (base && j >= 0 && j < s.length && i + after < s.length) v.push((s[j].c / base.c - 1) * 100); }
+        if (v.length) { const m = mean(v), se = v.length > 1 ? sd(v) / Math.sqrt(v.length) : 0; out.push({k, mean: m, lo: m - 1.96 * se, hi: m + 1.96 * se, n: v.length}); }
+      }
+      return out;
+    };
+    const ev = [], base = [];
+    for (const e of [...want]) { const i = firstOnOrAfter(s, e); if (i > before && s[i].d <= dayOf(Date.parse(e) + 4 * DAY)) ev.push(i); }
+    const evSet = new Set(ev);
+    for (let i = before + 1; i < s.length - after; i++) if (!evSet.has(i)) base.push(i);
+    return {event: collect(ev), baseline: collect(base), events: ev.length};
+  }
+
+  /** "0.4%", "215K", "-1.2M", "<0.1%" → number in the release's own unit (K/M/B/T scaled). null when not numeric. */
+  function parseValue(v) {
+    if (v == null) return null;
+    const m = String(v).trim().replace(/,/g, '').match(/^[<>]?\s*(-?\d+(?:\.\d+)?)\s*([KMBT%]?)$/i);
+    if (!m) return null;
+    const scale = {K: 1e3, M: 1e6, B: 1e9, T: 1e12}[m[2].toUpperCase()] || 1;
+    return Number(m[1]) * scale;
+  }
+  /** Above, below or in line with the published forecast. */
+  function surprise(row) {
+    const a = parseValue(row.actual), f = parseValue(row.forecast);
+    if (a == null || f == null) return null;
+    return a > f ? 'above' : a < f ? 'below' : 'inline';
+  }
+
+  return {HORIZONS, MIN_SAMPLE, series, measure, study, path, parseValue, surprise, describe, wilson, welch, tTwoSided, sentence, _internal: {firstOnOrAfter, lastOnOrBefore, atrBefore, ibeta}};
 });
