@@ -87,7 +87,7 @@ const TERMINAL_QUEUE_PLUGINS = [
 const TERMINAL_MANIFEST_OVERRIDES = new Set(['alerts','builder','heatmaps','kronos','portfolio','quantlab-strategy']
  .map(name=>'assets/js/terminal/'+name+'.js'));
 
-test('Terminal backlog refresh pins only selected build-managed assets and preserves the boot URLs',()=>{
+test('Terminal backlog refresh pins only selected build-managed assets and only rewrites the two targeted boot URLs',()=>{
  const page=fs.readFileSync(path.join(__dirname,'../terminal.html'),'utf8');
  const managed=new Set(ASSETS);
  const overrides=Object.keys(ASSET_VERSIONS).filter(asset=>ASSET_VERSIONS[asset]===TERMINAL_QUEUE_PIN).sort();
@@ -99,7 +99,20 @@ test('Terminal backlog refresh pins only selected build-managed assets and prese
   const asset=src.split('?')[0];
   assert.equal(loaded.filter(url=>url.split('?')[0]===asset).length,1,asset);
  }
- assert.equal(rewriteReferences(page,'terminal.html',managed),page,'Packaging preserves every checked-in boot URL');
+ const pinnedBoot = [
+  ['/assets/js/terminal/earnings.js?v=20261208-terminal-queue-1',
+   '/assets/js/terminal/earnings.js?v=20261210-earnings-csv-1'],
+  ['/assets/js/terminal/strength.js?v=20261208-strength-controls-1',
+   '/assets/js/terminal/strength.js?v=20261210-strength-partial-1']
+ ];
+ let published=page;
+ for(const [oldUrl,newUrl] of pinnedBoot){
+  assert.equal(loaded.filter(url=>url===oldUrl).length,1,oldUrl);
+  published=published.replace(`src="${oldUrl}"`,`src="${newUrl}"`);
+ }
+ const result=rewriteReferences(page,'terminal.html',managed);
+ assert.equal(result,published,'Packaging only refreshes Earnings and Currency Strength boot URLs');
+ assert.equal(rewriteReferences(result,'terminal.html',managed),result,'Packaging is idempotent');
 });
 
 test('clean URL cache migration refreshes dependency importers while keeping scoped Terminal overrides',()=>{
