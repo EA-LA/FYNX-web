@@ -116,17 +116,33 @@
     await Promise.all(cos.map(async (c, i) => {
       const box = el.companies.children[i]?.querySelector('.ns-co-list'); if (!box) return;
       try {
-        const items = fromFeed(await fynxFeed(feedName(c.name))).slice(0, 4);
+        const body = await fynxFeed(feedName(c.name));
         if (my !== seq) return;
+        const items = fromFeed(body).slice(0, 4);
         box.innerHTML = items.length ? items.map(n => `<a href="${esc(n.brief || n.url)}"${n.brief ? '' : ' target="_blank" rel="noopener"'}><b>${esc(n.title)}</b><span>${esc(n.source)} · ${esc(ago(n.publishedAt))}</span></a>`).join('') + `<a class="ns-co-all" href="?q=${encodeURIComponent(feedName(c.name))}">All ${esc(c.name)} coverage →</a>`
           : `<p class="ns-empty">No reporting on ${esc(c.name)} in the past week. <a href="?q=${encodeURIComponent(feedName(c.name))}">Search ${esc(c.name)} →</a></p>`;
       } catch { if (my === seq) box.innerHTML = `<p class="ns-empty">Coverage could not be checked right now. <a href="?q=${encodeURIComponent(feedName(c.name))}">Search ${esc(c.name)} →</a></p>`; }
     }));
   }
 
+  const initialTitle = document.title;
+  const normalizeQuery = q => String(q || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   let currentQ = '';
+  function resetSearch() {
+    ++seq; currentQ = ''; allNews = []; shown = 0;
+    closePlayer();
+    el.input.value = ''; el.results.hidden = true; el.intro.hidden = false;
+    root.classList.remove('ns-has-results');
+    el.results.setAttribute('aria-busy', 'false');
+    el.status.textContent = ''; document.title = initialTitle;
+    el.profile.hidden = true; el.profile.innerHTML = '';
+    el.news.innerHTML = ''; el.newsMeta.textContent = ''; el.more.hidden = true;
+    el.videos.innerHTML = ''; el.videoMeta.textContent = '';
+    el.companySection.hidden = true; el.companies.innerHTML = '';
+    el.input.focus({preventScroll: true});
+  }
   async function run(q, {push = true} = {}) {
-    q = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    q = normalizeQuery(q);
     if (q.length < 2) { el.input.focus(); return; }
     const my = ++seq; currentQ = q; el.input.value = q; remember(q); paintChips(); closePlayer();
     if (push) { const u = new URL(location.href); u.searchParams.set('q', q); history.pushState({q}, '', u); }
@@ -171,7 +187,10 @@
     if (e.key === 'Escape') closePlayer();
     if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) { e.preventDefault(); el.input.focus(); }
   });
-  addEventListener('popstate', () => { const q = new URLSearchParams(location.search).get('q'); if (q) run(q, {push: false}); else { el.results.hidden = true; el.intro.hidden = false; root.classList.remove('ns-has-results'); el.input.value = ''; } });
+  addEventListener('popstate', () => {
+    const q = normalizeQuery(new URLSearchParams(location.search).get('q'));
+    if (q.length >= 2) run(q, {push: false}); else resetSearch();
+  });
   paintChips();
   const initial = new URLSearchParams(location.search).get('q');
   if (initial) run(initial, {push: false}); else el.input.focus({preventScroll: true});
