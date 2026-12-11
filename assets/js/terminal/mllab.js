@@ -713,6 +713,24 @@
       return formationMatch && (later === 'all' || pairValidationStatus(pair.pTest) === later) ? i : -1;
     }).filter(i => i >= 0);
   }
+  function pairValidationCsv(r, formation, later) {
+    const indices = pairValidationIndices(r, formation, later);
+    if (!indices.length) return null;
+    // Keep signed numbers numeric; treat labels like symbols as spreadsheet text.
+    const cell = value => {
+      if (typeof value === 'number') return finite(value) ? String(value) : '';
+      let text = String(value ?? '');
+      if (/^\s*[=+\-@]|^[\t\r\n]/.test(text)) text = "'" + text;
+      return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    };
+    const header = 'formation_end_date,symbol_a,symbol_b,formation_p_value,bh_fdr_10_percent_pass,formation_half_life_days,later_p_value,later_test_status,simulated_trades,simulated_return_fraction';
+    const rows = indices.map(i => {
+      const x = r.sig[i], result = pairValidationStatus(x.pTest);
+      return [r.cutDay, x.a, x.b, x.p, x.bh === true ? 'yes' : x.bh === false ? 'no' : '',
+        x.half, result === 'unavailable' ? '' : x.pTest, result, x.trades, x.ret].map(cell).join(',');
+    });
+    return [header, ...rows, ''].join('\r\n');
+  }
   function pairValidationCard(r, spread) {
     const title = 'Significant pairs: formation vs later history', controls = el('div', 'fx-ql-row'), status = note(''), out = el('div');
     status.setAttribute('role', 'status'); out.style.minWidth = '0';
@@ -725,10 +743,30 @@
       ['not-confirmed', 'Did not pass later test'], ['unavailable', 'Later result unavailable']
     ], mode => { later = mode; update(); });
     for (const control of [formationFilter, filter]) control.querySelector('select').style.cssText = 'min-height:44px;max-width:100%';
-    controls.append(formationFilter, filter);
+    const download = btn('Download shown pairs (CSV)', 'fx-ql-btn');
+    download.type = 'button'; download.style.cssText = 'min-height:44px;max-width:100%;white-space:normal';
+    const downloadStatus = el('span'); downloadStatus.setAttribute('role', 'status');
+    download.onclick = () => {
+      if (!download.isConnected || download.disabled) return;
+      const csv = pairValidationCsv(r, formation, later);
+      if (!csv) return;
+      let url, link;
+      try {
+        url = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
+        link = el('a'); link.href = url; link.download = 'fynx-pairs-validation.csv'; link.hidden = true;
+        document.body.append(link); link.click();
+        downloadStatus.textContent = 'CSV download requested.';
+      } catch {
+        downloadStatus.textContent = 'The browser could not start the CSV download.';
+      } finally {
+        link?.remove(); if (url) setTimeout(() => URL.revokeObjectURL(url), 5000);
+      }
+    };
+    controls.append(formationFilter, filter, download, downloadStatus);
     function update() {
       const indices = pairValidationIndices(r, formation, later);
       status.textContent = `Showing ${indices.length} of ${r.sig.length} formation survivors.`;
+      download.disabled = !indices.length; downloadStatus.textContent = '';
       spread.setPairs(indices);
       if (!indices.length) { out.replaceChildren(note('No pairs match these filters.')); return; }
       const display = table(['Pair', 'p (formation)', 'Half-life', 'p (later)', 'Trades', 'Return'],
@@ -742,7 +780,7 @@
       out.replaceChildren(display);
     }
     update();
-    return card(title, controls, status, out, note('Both filters narrow the table and spread picker without rerunning the test. Benjamini–Hochberg (BH) controls the false-discovery rate (FDR) across the formation tests. This table starts with pairs that passed the initial 5% screen. The later test uses a separate, unadjusted 5% cutoff and does not predict future behavior.'));
+    return card(title, controls, status, out, note('Both filters narrow the table and spread picker without rerunning the test. The CSV contains those same rows with unrounded p-values; unavailable numbers stay blank. A simulated return fraction of 0.01 means 1%. Benjamini–Hochberg (BH) controls the false-discovery rate (FDR) across the formation tests. This table starts with pairs that passed the initial 5% screen. The later test uses a separate, unadjusted 5% cutoff and does not predict future behavior.'));
   }
   async function renderPairs(host) {
     const {ic, out, rerun} = shell(host, 'PAIRS', 'Pairs trading and the multiple-testing trap', 'Engle–Granger on every pair, how many “cointegrated” pairs chance alone produces, and whether the survivors still work later');
@@ -945,5 +983,5 @@
       grid: {cols: '1fr 1fr 1fr', areas: ['s1 s2 s3', 's4 s5 s6']}};
     const si = T.DESK_ORDER.indexOf('strategy'), qi = T.DESK_ORDER.indexOf('quant'), at = si >= 0 ? si + 1 : qi >= 0 ? qi + 1 : 1; T.DESK_ORDER.splice(at, 0, 'ailab');
   }
-  T.MLLab = {pairSpreadSeries, pairValidationStatus, pairLaterP, pairValidationIndices, regimeForwardStats, regimeHoldout, regimeTransitions, probabilityCalibration, probabilityError, directionCallCounts, dirFeatures, mlpredRun, gbmHeldoutBias, volatilityForecastSides, volmlRun, regimeRun, pcaRun, pcaSectorShares, pairsRun, anomalyRun, anomalyOutcomeStats, rlRun};
+  T.MLLab = {pairSpreadSeries, pairValidationStatus, pairLaterP, pairValidationIndices, pairValidationCsv, regimeForwardStats, regimeHoldout, regimeTransitions, probabilityCalibration, probabilityError, directionCallCounts, dirFeatures, mlpredRun, gbmHeldoutBias, volatilityForecastSides, volmlRun, regimeRun, pcaRun, pcaSectorShares, pairsRun, anomalyRun, anomalyOutcomeStats, rlRun};
 });

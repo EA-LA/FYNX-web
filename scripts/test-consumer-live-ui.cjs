@@ -2948,3 +2948,43 @@ test('Professional Simulator compares lower and upper ending returns without rer
   assert.deepEqual(h.calls.map(d=>d.action),['status','list','run','run','run','run']);
  }finally{h.close();}
 });
+
+test('saved Pro Journal comparison shows maximum drawdown only in verified recorded units',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const resultFor=(currency,values)=>run('analytics',{},values.map(pl=>({pl,currency})));
+ const usd=resultFor('USD',[100,-40,5]), recovered=resultFor('USD',[50,-10,15]);
+ const saved={id:'drawdown-snapshot',name:'Drawdown snapshot',product:'analytics',input:{},result:usd};
+ const legacy={...saved,id:'legacy',name:'Legacy snapshot',result:{...usd,journalCurrency:undefined}};
+ let current=recovered;
+ const h=await load({user:true,tier:'starter',query:'?tool=analytics',handler:d=>{
+  if(d.action==='list')return {items:[saved,legacy],limit:25};
+  if(d.action==='run')return {result:current};
+ }});
+ try{
+  const doc=h.document,area=doc.getElementById('result');
+  const open=[...doc.querySelectorAll('#savedItems article button')].filter(b=>b.textContent==='Open');
+  const compare=async()=>{await area.querySelector('[aria-labelledby="journal-snapshot-title"] button').onclick();
+   const row=[...area.querySelectorAll('section table tbody tr')].find(row=>row.cells[0].textContent==='Maximum realized drawdown');
+   assert.ok(row,'comparison should include the already-computed drawdown');
+   return [...row.cells].map(c=>c.textContent);
+  };
+  open[0].click();
+  const calls=h.calls.filter(c=>c.action==='run').length;
+  assert.deepEqual((await compare()).slice(1),['40 USD','10 USD','-30 USD']);
+  assert.match(area.textContent,/peak-to-trough drop in cumulative realized P\/L/);
+  assert.equal(h.calls.filter(c=>c.action==='run').length,calls+1);
+  current=resultFor('USD',[10,5,0]);
+  assert.deepEqual((await compare()).slice(1),['40 USD','0 USD','-40 USD']);
+  current=resultFor('JPY',[200,-50]);
+  assert.deepEqual((await compare()).slice(1),['40 USD','50 JPY','—']);
+  current=resultFor('USD',[]);
+  assert.deepEqual((await compare()).slice(1),['40 USD','—','—']);
+  current={...recovered,maxDrawdown:-5};
+  assert.deepEqual((await compare()).slice(1),['40 USD','—','—']);
+  current=recovered;
+  open[1].click();
+  assert.deepEqual((await compare()).slice(1),['—','10 USD','—']);
+  assert.equal(saved.result.maxDrawdown,40);
+  assert.equal(h.calls.some(d=>['save','delete'].includes(d.action)),false);
+ }finally{h.close();}
+});

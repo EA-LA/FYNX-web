@@ -393,6 +393,22 @@
       .level-card{padding:.7rem .8rem}
       .hero{padding:1.4rem}
     }
+    /* Keep pivot prices readable in narrow result panels and with enlarged text. */
+    .result-box{container-type:inline-size}
+    .pivot-main,.level-label,.level-value{overflow-wrap:anywhere}
+    .levels{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .level-card{min-width:0}
+    .level-value{white-space:normal}
+    @media(max-width:430px){
+      .levels.levels-long{grid-template-columns:minmax(0,1fr)}
+    }
+    @container (max-width:10rem){
+      .levels.levels-paired{
+        grid-auto-flow:row;
+        grid-template-rows:none!important;
+        grid-template-columns:minmax(0,1fr);
+      }
+    }
   </style>
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
   <link rel="stylesheet" href="/assets/funded-system.css?v=20260915-global">

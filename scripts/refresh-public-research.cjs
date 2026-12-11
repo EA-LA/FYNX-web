@@ -7,6 +7,7 @@ const { DukascopyProvider, eventType } = require('../backend/quant/providers.cjs
 const { CFTCProvider } = require('../backend/edge/providers.cjs');
 const { buildSnapshot, COT_MARKETS } = require('../backend/edge/engine.cjs');
 const { parseVix } = require('../backend/vix-data.cjs');
+const { buildEvents } = require('../backend/market-memory/events.cjs');
 
 const DAY = 86400000;
 const iso = ms => new Date(ms).toISOString();
@@ -285,6 +286,12 @@ async function refresh(dir, {markets = symbols(), provider = new ResilientProvid
   await write(dir, 'factors.json', factors);
   await write(dir, 'edge.json', snapshot);
   await write(dir, 'manifest.json', {version:1, generatedAt:factors.asOf, markets:markets.map(m => summarize(datasets.get(m.id)))});
+  // FYNX Market Memory event history. Optional: a failure here never blocks the market data above.
+  try {
+    const events = await buildEvents({previous: await read(dir, 'events.json'), calendar, releaseDays: factors.releaseDays});
+    await write(dir, 'events.json', events);
+    console.log(`Market Memory: ${events.fomc.events.length} FOMC decisions (${events.fomc.status}), ${events.claims.count} claims releases, ${events.releases.count} archived releases.${events.notes.length ? ' ' + events.notes.join(' ') : ''}`);
+  } catch (error) { console.warn(`Market Memory events not refreshed: ${error.message}`); }
   console.log(`Published ${snapshot.markets.length} markets with ${factors.cot.length} CFTC reports, ${factors.vix.length} VIX closes and ${factors.events.length} upcoming announcements.`);
 }
 async function refreshCalendarOnly(dir, {

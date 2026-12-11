@@ -481,9 +481,9 @@
 
         <div class="panel">
           <h2>Stock Result</h2>
-          <div class="results-empty" id="emptyState">Enter values and tap Calculate to see risk amount, share size, capital needed, and trade details.</div>
+          <div class="results-empty" id="emptyState" role="status" aria-live="polite" aria-atomic="true">Enter values and tap Calculate to see risk amount, share size, capital needed, and trade details.</div>
 
-          <div class="result-list" id="resultList" style="display:none;">
+          <div class="result-list" id="resultList" role="status" aria-live="polite" aria-atomic="true" style="display:none;">
             <div class="result-item">
               <div class="result-label">Risk Amount</div>
               <div class="result-value" id="riskAmountValue">$0.00</div>
@@ -655,6 +655,9 @@
       }).format(value);
     }
 
+    let lastCalculationInputs = null;
+    const stockValues = () => [accountSizeInput, riskPercentInput, entryPriceInput, stopLossInput].map(input => input.value);
+
     function resetResults() {
       emptyState.style.display = "block";
       resultList.style.display = "none";
@@ -667,11 +670,18 @@
       if (window.FynxStockPlan) window.FynxStockPlan.clear();
     }
 
+    // Convert entered decimal values to scaled integers before flooring shares.
+    // Binary subtraction (for example 100.2 - 100) can cross an exact share boundary.
+    function decimalParts(value) {
+      const [mantissa, exponent = "0"] = value.toLowerCase().split("e");
+      const [whole, fraction = ""] = mantissa.replace(/^\+/, "").split(".");
+      return { units: BigInt(whole + fraction), scale: Number(exponent) - fraction.length };
+    }
+
     function calculateStock() {
-      const accountSize = parseFloat(accountSizeInput.value);
-      const riskPercent = parseFloat(riskPercentInput.value);
-      const entryPrice = parseFloat(entryPriceInput.value);
-      const stopLoss = parseFloat(stopLossInput.value);
+      const raw = stockValues();
+      lastCalculationInputs = raw;
+      const [accountSize, riskPercent, entryPrice, stopLoss] = raw.map(Number);
 
       if (
         !isFinite(accountSize) || !isFinite(riskPercent) ||
@@ -684,39 +694,56 @@
         return;
       }
 
-      const riskPerShare = Math.abs(entryPrice - stopLoss);
-
-      if (riskPerShare === 0) {
-        emptyState.style.display = "block";
-        resultList.style.display = "none";
+      if (entryPrice === stopLoss) {
+        resetResults();
         emptyState.textContent = "Entry price and stop loss cannot be the same.";
         return;
       }
 
-      const riskAmount = accountSize * (riskPercent / 100);
-      const shares = Math.floor(riskAmount / riskPerShare);
+      if (raw.some(value => value.length > 100)) {
+        resetResults();
+        emptyState.textContent = "Enter shorter numbers to calculate at supported precision.";
+        return;
+      }
+      const [account, percent, entry, stop] = raw.map(decimalParts);
+      const priceScale = Math.min(entry.scale, stop.scale);
+      const difference = entry.units * 10n ** BigInt(entry.scale - priceScale)
+        - stop.units * 10n ** BigInt(stop.scale - priceScale);
+      const perShareUnits = difference < 0n ? -difference : difference;
+      const budgetUnits = account.units * percent.units;
+      const budgetScale = account.scale + percent.scale - 2;
+      const shift = budgetScale - priceScale;
+      const sharesExact = shift >= 0
+        ? budgetUnits * 10n ** BigInt(shift) / perShareUnits
+        : budgetUnits / (perShareUnits * 10n ** BigInt(-shift));
+
+      const shares = Number(sharesExact);
+      const riskAmount = Number(budgetUnits + "e" + budgetScale);
+      const riskPerShare = Number(perShareUnits + "e" + priceScale);
       const capitalNeeded = shares * entryPrice;
-      const maxLoss = shares * riskPerShare;
+      const maxLoss = Number((sharesExact * perShareUnits) + "e" + priceScale);
+      if (!Number.isSafeInteger(shares) || ![riskAmount, capitalNeeded, maxLoss].every(Number.isFinite)) {
+        resetResults();
+        emptyState.textContent = "The calculated position or amounts are too large to display reliably.";
+        return;
+      }
 
       let notes = [];
-      if (entryPrice > stopLoss) {
-        notes.push("Long setup detected");
-      } else {
-        notes.push("Short-style price structure detected");
-      }
+      if (entryPrice > stopLoss) notes.push("Long setup detected");
+      else notes.push("Short-style price structure detected");
 
-      if (shares < 1) {
-        notes.push("Risk is too small for even 1 share");
-      }
+      if (shares < 1) notes.push("Risk is too small for even 1 share");
 
-      if (capitalNeeded > accountSize) {
-        notes.push("Capital needed is higher than account size");
-      } else {
-        notes.push("Capital fits within account size");
-      }
+      if (capitalNeeded > accountSize) notes.push("Capital needed is higher than account size");
+      else notes.push("Capital fits within account size");
 
       riskAmountValue.textContent = formatCurrency(riskAmount);
-      riskPerShareValue.textContent = formatCurrency(riskPerShare);
+      // Sub-cent stop distances still carry risk and affect the share count.
+      riskPerShareValue.textContent = riskPerShare < 0.00000001 ? "< $0.00000001"
+        : riskPerShare < 0.01 ? riskPerShare.toLocaleString("en-US", {
+            style: "currency", currency: "USD", maximumFractionDigits: 8
+          })
+        : formatCurrency(riskPerShare);
       sharesValue.textContent = `${shares} ${shares === 1 ? "share" : "shares"}`;
       capitalNeededValue.textContent = formatCurrency(capitalNeeded);
       maxLossValue.textContent = formatCurrency(maxLoss);
@@ -728,6 +755,7 @@
     }
 
     function clearStock() {
+      lastCalculationInputs = null;
       accountSizeInput.value = "";
       riskPercentInput.value = "";
       entryPriceInput.value = "";
@@ -736,10 +764,20 @@
       resetResults();
     }
 
+    function invalidateResults() {
+      // Never present a previous stock-risk estimate against edited assumptions.
+      // Native number fields may commit a change event after Enter calculated these same inputs.
+      if (!lastCalculationInputs || stockValues().every((value, i) => value === lastCalculationInputs[i])) return;
+      resetResults();
+      emptyState.textContent = "Inputs changed. Select Calculate to refresh your stock risk estimate.";
+    }
+
     calculateBtn.addEventListener("click", calculateStock);
     clearBtn.addEventListener("click", clearStock);
 
     [accountSizeInput, riskPercentInput, entryPriceInput, stopLossInput].forEach(input => {
+      input.addEventListener("input", invalidateResults);
+      input.addEventListener("change", invalidateResults);
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter") calculateStock();
       });

@@ -40,6 +40,25 @@ for (const f of window.FynxTerminalPlugins) f(T, PG);
 let fail = 0; const ok = (c, m) => { if (!c || process.env.VERBOSE) console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++; };
 (async () => {
   const L = T.MLLab;
+  const fixture = {cutDay:'2026-01-02',sig:[
+    {a:'KO',b:'PEP',p:0.0001,bh:true,half:3.2,pTest:0.04999,trades:3,ret:0.0125},
+    {a:'GLD',b:'SLV',p:0.02,bh:false,half:Infinity,pTest:0.05,trades:0,ret:0},
+    {a:'=danger,"text"',b:'SPY',p:0,bh:true,half:0,pTest:null,trades:0,ret:-0.025},
+  ]};
+  const pairsCsv = L.pairValidationCsv;
+  ok(typeof pairsCsv==='function', 'PAIRS: filtered validation can be exported');
+  if (typeof pairsCsv==='function') {
+    const rows = pairsCsv(fixture,'bh-pass','confirmed').trimEnd().split('\r\n');
+    ok(rows.length===2 && rows[0].includes('formation_p_value,bh_fdr_10_percent_pass') &&
+      rows[1]==='2026-01-02,KO,PEP,0.0001,yes,3.2,0.04999,confirmed,3,0.0125',
+      'PAIRS CSV: exports the intersection and keeps unrounded held-out p values');
+    ok(pairsCsv(fixture,'bh-miss','confirmed')===null, 'PAIRS CSV: suppresses empty exports');
+    ok(pairsCsv(fixture,'bh-miss','not-confirmed').includes('GLD,SLV,0.02,no,,0.05,not-confirmed,0,0'),
+      'PAIRS CSV: distinguishes unbounded half-life, valid zero and the strict p cutoff');
+    ok(pairsCsv(fixture,'bh-pass','unavailable').includes("\"'=danger,\"\"text\"\"\",SPY,0,yes,0,,unavailable,0,-0.025"),
+      'PAIRS CSV: blanks missing later results, preserves numeric signs, and neutralizes formula-like text');
+  }
+
   ok(['mlpred', 'volml', 'regime', 'pca', 'pairs', 'anomaly', 'rltrade'].every(k => T.RENDER[k] && pages[k] && premium[k]) && T.DESK_DEFS.ailab && T.DESK_ORDER.includes('ailab'), 'seven tools registered as premium pages, panels and the AI LAB desk');
   const p = await L.mlpredRun('SPY', 252);
   ok(p.res.length === 3 && p.res.every(m => m.acc > 0.4 && m.acc < 0.62 && m.p >= 0 && m.p <= 1) && p.now.every(v => v > 0 && v < 1), 'MLPRED: walk-forward accuracies ' + p.res.map(m => m.acc.toFixed(3)).join(', ') + ' vs always-up ' + Math.max(p.base, 1 - p.base).toFixed(3));
