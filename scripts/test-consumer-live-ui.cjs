@@ -886,7 +886,7 @@ test('Professional compares fresh runs against a page-only baseline and can repl
   edit('riskPct',2);assert.equal(panel(),null);
   await submit();
   const rows=[...panel().querySelectorAll('tbody tr')].map(tr=>[...tr.children].map(td=>td.textContent));
-  assert.equal(rows.length,7);
+  assert.equal(rows.length,9);
   assert.equal(panel().querySelector('.table-wrap').tabIndex,0);
   assert.match(rows[0][0],/Median ending equity/);
   assert.match(rows[0][3],/^\+5,201/);
@@ -1553,7 +1553,7 @@ test('Professional save keeps the current simulation comparison and its submitte
   assert.ok(panel(),'saving must not remove the simulation comparison');
   assert.match(panel().textContent,/1% risk\/trade/);
   assert.match(panel().textContent,/2% risk\/trade/);
-  assert.equal(panel().querySelectorAll('tbody tr').length,7);
+  assert.equal(panel().querySelectorAll('tbody tr').length,9);
   assert.ok([...panel().querySelectorAll('tbody tr')].some(row=>row.textContent.includes('Reached 10% drawdown')));
   assert.match($('status').textContent,/Workspace saved/);
   assert.equal(h.calls.filter(d=>d.action==='run').length,1);
@@ -2920,5 +2920,31 @@ test('Professional Simulator compares median returns relative to each starting b
   median=0;await submit();
   assert.equal(values()[1],'-100.00% over 120 trades','a valid zero balance is a complete loss, not missing data');
   assert.deepEqual(h.calls.map(c=>c.action),['status','list','run','run','run','run','run','run']);
+ }finally{h.close();}
+});
+
+test('Professional Simulator compares lower and upper ending returns without rerunning a saved baseline',async()=>{
+ const input={balance:10000,riskPct:1,winRate:45,rewardRisk:2,trades:100};
+ const base={endingEquityP10:8000,endingEquityMedian:10000,endingEquityP90:12000,drawdownP90:10,lossFrequency:40};
+ const item={id:'saved-fixture',product:'simulation',name:'Offline baseline',input,result:base};
+ let current={...base,endingEquityP10:16000,endingEquityMedian:20000,endingEquityP90:24000};
+ const h=await load({user:true,tier:'pro',query:'?tool=simulation',handler:d=>d.action==='run'?{result:current}:d.action==='list'?{items:[item],limit:500}:undefined});
+ try{
+  const doc=h.document,field=(k,v)=>{const el=doc.getElementById('tool-'+k);el.value=String(v);el.dispatchEvent(new doc.defaultView.Event('input'));};
+  const run=async()=>{doc.getElementById('toolForm').onsubmit({preventDefault(){}});await new Promise(resolve=>setImmediate(resolve));};
+  const read=name=>[...doc.querySelectorAll('.simulation-compare tbody tr')].find(r=>r.cells[0].textContent===name);
+  const tails=()=>['Lower ending return (P10)','Upper ending return (P90)'].map(key=>{const row=read(key);assert.equal(row?.cells[0].scope,'row');return [...row.cells].slice(1).map(cell=>cell.textContent);});
+  doc.querySelector('#savedItems article button').click();
+  doc.querySelector('.simulation-compare button').click();
+  assert.deepEqual(h.calls.map(d=>d.action),['status','list']);
+  field('balance',20000);await run();
+  assert.deepEqual(tails(),[['-20.00% over 100 trades','-20.00% over 100 trades','0.00 pp'],['+20.00% over 100 trades','+20.00% over 100 trades','0.00 pp']]);
+  current={...current,endingEquityP10:0,endingEquityP90:23000};await run();
+  assert.deepEqual(tails().map(r=>r.slice(1)),[['-100.00% over 100 trades','-80.00 pp'],['+15.00% over 100 trades','-5.00 pp']]);
+  field('trades',120);await run();
+  assert.deepEqual(tails().map(r=>r[2]),['—','—']);
+  current={...current,endingEquityP10:21000,endingEquityP90:undefined};await run();
+  assert.deepEqual(tails().map(r=>r.slice(1)),[['—','—'],['—','—']]);
+  assert.deepEqual(h.calls.map(d=>d.action),['status','list','run','run','run','run']);
  }finally{h.close();}
 });
