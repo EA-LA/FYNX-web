@@ -64,7 +64,7 @@ function svg(card) {
 <path d="M756 0v630M0 550h1200" stroke="${brand.line}"/>
 <path d="M786 176h384M786 490h384M786 176v314M1170 176v314" stroke="#1c2420"/>
 <path d="M940 176v314M1018 176v314M786 254h384M786 412h384" stroke="#17201b"/>
-<image x="61" y="45" width="78" height="78" xlink:href="data:image/png;base64,${logo}"/>
+<clipPath id="fynx-logo-clip"><rect x="61" y="45" width="78" height="78" rx="18"/></clipPath><image x="61" y="45" width="78" height="78" clip-path="url(#fynx-logo-clip)" xlink:href="data:image/png;base64,${logo}"/>
 <g font-family="Inter" fill="${brand.text}"><text x="156" y="83" font-size="26" font-weight="600" letter-spacing="-.6">Finance World</text><text x="157" y="106" font-size="12" fill="${brand.muted}" letter-spacing="2.4">FYNX</text>
 <text x="64" y="188" font-size="13" font-weight="600" letter-spacing="2.7" fill="${brand.green}">${esc(label)}</text>
 ${lines.map((l,i)=>`<text x="60" y="${283+i*79}" font-size="68" font-weight="600" letter-spacing="-3.0" fill="${i?brand.green:brand.text}">${esc(l)}</text>`).join('')}
