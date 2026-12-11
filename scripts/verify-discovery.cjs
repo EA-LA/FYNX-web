@@ -118,7 +118,9 @@ for(const [file,targets] of [
  const route=doc.querySelector('.lesson-article .lesson-toc a[href="#check-release-time"]');
  const section=doc.getElementById('check-release-time');
  assert(route&&section,'The forex lesson should expose its release-time practice');
- assert.equal(section.previousElementSibling.id,'example');
+ // The Event Cost calculator (#ecBox) may sit between the worked example and this practice.
+ let before=section.previousElementSibling; if(before?.classList.contains('lesson-tool'))before=before.previousElementSibling;
+ assert.equal(before.id,'example');
  assert.equal(section.nextElementSibling.id,'practice');
  const [link]=section.querySelectorAll('a[href]');
  assert.equal(section.querySelectorAll('a[href]').length,1);
