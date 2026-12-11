@@ -1,0 +1,52 @@
+name: Translate multilingual pages
+# Fills i18n/segments/<lang>.json for the language versions of FYNX pages and recent FYNX Intelligence stories.
+# Engine: Google Gemini API free tier. Add the repository secret GEMINI_API_KEY (from a Google AI Studio project
+# WITHOUT billing, so it cannot be charged). Without the secret the run only refreshes i18n/status.json.
+on:
+  schedule:
+    - cron: '51 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      max_requests:
+        description: 'Maximum Gemini requests this run'
+        required: false
+        default: '18'
+permissions:
+  contents: write
+concurrency:
+  group: translate-i18n
+  cancel-in-progress: false
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Build the English site to read its text
+        run: npm run -s build:site && node scripts/package-static.cjs
+      - name: Translate new text
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          I18N_MAX_REQUESTS: ${{ github.event.inputs.max_requests || '18' }}
+        run: node scripts/i18n/translate.cjs dist
+      - name: Publish translations
+        if: ${{ github.ref == 'refs/heads/main' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Only the translation cache and its status are committed; the site build above is discarded.
+          git stash push --include-untracked -- i18n >/dev/null
+          git reset --hard -q && git clean -fdq
+          git stash pop -q
+          git add -- i18n/segments i18n/status.json
+          if git diff --cached --quiet; then echo 'No new translations.'; exit 0; fi
+          git config user.name 'FYNX translation publisher'
+          git config user.email 'actions@users.noreply.github.com'
+          git commit -q -m "Update translations $(date -u +%F' '%H:%M) UTC"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          exit 1

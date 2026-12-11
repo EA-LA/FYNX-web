@@ -7,7 +7,7 @@
  *   changes as the account refreshes (focus, reconnect, timer), and tell the page which keys changed.
  * Guests keep everything on the device, as before. Another account signing in on the same browser never
  * inherits or uploads the previous person's settings. */
-import './saved-settings-core.js?v=20261127-sync-1';
+import './saved-settings-core.js?v=20261211-i18n-1';
 import {sync, subscribe, connected, stableID} from './account-sync.js?v=20261210-sync-quota-1';
 
 const C = globalThis.FynxSavedSettingsCore;

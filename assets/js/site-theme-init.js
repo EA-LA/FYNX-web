@@ -35,7 +35,7 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startAssistant, {once: true}); else startAssistant();
   }
   // One language choice translates every page (assets/js/site-translate.js; same picker and saved key as FYNX Funded).
-  if (typeof document.createElement === 'function' && !window.FynxTranslate && !document.querySelector('script[data-site-translate]')) { const t = document.createElement('script'); t.src = '/assets/js/site-translate.js?v=20261210-translate-1'; t.dataset.siteTranslate = '1'; (document.head || document.documentElement).appendChild(t); }
+  if (typeof document.createElement === 'function' && !window.FynxTranslate && !document.querySelector('script[data-site-translate]')) { const t = document.createElement('script'); t.src = '/assets/js/site-translate.js?v=20261211-i18n-1'; t.dataset.siteTranslate = '1'; (document.head || document.documentElement).appendChild(t); }
   // Reading tools on news stories: listen, text size, simple/full view, "How this affects you" (assets/js/reading-tools.js).
   if (typeof document.addEventListener === 'function') {
     const readingTools = () => { if (!document.querySelector('article.fx-article[data-intel-id], [data-news-reader]') || document.querySelector('script[data-reading-tools]')) return; const s = document.createElement('script'); s.src = '/assets/js/reading-tools.js?v=20261211-reading-1'; s.defer = true; s.dataset.readingTools = '1'; document.head.appendChild(s); };
@@ -77,7 +77,7 @@
   } catch {}
   // Keep this device's settings and the account in step (signed-in users; guests stay device-only).
   if (signedInHint && !document.querySelector('script[type="module"][src*="saved-settings"]')) {
-    const load = () => { const s = document.createElement('script'); s.type = 'module'; s.src = '/assets/js/saved-settings.js?v=20261206-clean-urls-1'; document.head.appendChild(s); };
+    const load = () => { const s = document.createElement('script'); s.type = 'module'; s.src = '/assets/js/saved-settings.js?v=20261211-i18n-1'; document.head.appendChild(s); };
     if (document.readyState === 'complete') setTimeout(load, 0); else window.addEventListener('load', () => (window.requestIdleCallback || setTimeout)(load), {once: true});
   }
   // Charts, maps and other drawn visuals are pictures, not text: pressing and dragging on them (crosshair, drawing

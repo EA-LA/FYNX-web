@@ -146,9 +146,9 @@ function setActiveTopic(topic) {
   document.body.classList.add('learn-detail-open');
   learnDetailSubnav.setAttribute('aria-hidden', 'false');
   learnDetailCaption.innerHTML = '<i class="fas fa-layer-group"></i> ' + (topicLabel[topic] || 'Topic');
-  learnHowTo.href = 'learn/' + encodeURIComponent(topic) + '-howto';
-  learnQuizzes.href = 'learn/' + encodeURIComponent(topic) + '-quizzes';
-  learnGlossary.href = 'learn/' + encodeURIComponent(topic) + '-glossary';
+  learnHowTo.href = '/learn/' + encodeURIComponent(topic) + '-howto';
+  learnQuizzes.href = '/learn/' + encodeURIComponent(topic) + '-quizzes';
+  learnGlossary.href = '/learn/' + encodeURIComponent(topic) + '-glossary';
 }
 learnTopicButtons.forEach(btn => {
   btn.addEventListener('click', () => {
