@@ -173,7 +173,7 @@ function renderPortfolioSymbolPreview(details,result,input,historical,symbols){
  if(!impacts.size)return;
  const preview=node('div',undefined,'portfolio-symbol-preview');
  preview.append(node('h4','What if only one symbol moves?'));
- const help=node('p',(historical?'Saved result. ':'')+'Applies the same percentage move only to your selected symbol. All other positions stay unchanged. Amounts are in account currency. This is a model, not a liquidation threshold or forecast.');
+ const help=node('p',(historical?'Saved result. ':'')+'Applies the same percentage move only to your selected symbol. It can also show what happens if the selected symbol stays flat and only the others move. No position is removed. Amounts are in account currency. This is a model, not a liquidation threshold or forecast.');
  help.id='portfolio-symbol-preview-help';preview.append(help);
  const label=node('label','Symbol to isolate'),select=node('select');
  select.id='portfolio-symbol-to-isolate';label.htmlFor=select.id;select.setAttribute('aria-describedby',help.id);
@@ -191,6 +191,25 @@ function renderPortfolioSymbolPreview(details,result,input,historical,symbols){
   const isolated=node('span',select.value+' only ('+signed(shock)+'%): P/L: '+signed(pl)+'; modeled equity: '+fmt(balance+pl)+'.');
   const parallel=node('span','All symbols: P/L: '+signed(result.scenarioPL)+'; modeled equity: '+fmt(result.scenarioEquity)+'.');
   summary.append(isolated,node('br'),parallel);
+  // In the complementary preview, the selected position stays in the portfolio
+  // but its price is unchanged. Sum signed exposures before applying the shock,
+  // rather than subtracting rounded P/L from a possibly much larger total.
+  if(impacts.size<2)return;
+  const modeledPL=excluded=>{
+   let sum=0,correction=0;
+   for(const row of result.rows){
+    if(row.symbol.trim().toUpperCase()===excluded)continue;
+    const value=row.value,next=sum+value;
+    correction+=Math.abs(sum)>=Math.abs(value)?(sum-next)+value:(value-next)+sum;
+    sum=next;
+   }
+   const net=sum+correction;
+   return net===0?0:net*shock/100;
+  };
+  if(modeledPL(null)!==result.scenarioPL)return;
+  const other=modeledPL(select.value);
+  if(!Number.isFinite(other)||!Number.isFinite(balance+other))return;
+  summary.append(node('br'),node('span','All except '+select.value+' move ('+signed(shock)+'%): P/L: '+signed(other)+'; modeled equity: '+fmt(balance+other)+'.'));
  });
 }
 // Invert the existing linear shock model without re-running or saving it.
