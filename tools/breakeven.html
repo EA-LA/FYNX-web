@@ -101,6 +101,9 @@
       border-radius:10px;
       border:1px solid var(--panel-border);
     }
+    /* Keep large result values inside their cards at narrow widths and enlarged text. */
+    .metric{overflow-wrap:anywhere}
+    .metric > strong{font-variant-numeric:tabular-nums}
     .be-cost-detail{margin-top:.5rem;font-size:.9rem;line-height:1.5}
     .be-cost-detail div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.15rem .75rem}
     .be-cost-detail dd{margin:0;overflow-wrap:anywhere;min-width:0;font-variant-numeric:tabular-nums}
