@@ -1,6 +1,14 @@
 {
- "generatedAt": "2026-12-11T05:56:59.908Z",
+ "generatedAt": "2026-12-11T23:41:35.126Z",
  "items": [
+  {
+   "reason": "sensitive subject",
+   "title": "European Natural Gas Winter Tracker: The Wind Dies Down, but So Does the Risk Premium",
+   "sources": [
+    "The Dark Side Of The Boom"
+   ],
+   "at": "2026-12-11T23:41:35.126Z"
+  },
   {
    "reason": "sensitive subject",
    "title": "Megaspeed denies links to man accused of diverting Nvidia chips to China",
@@ -222,30 +230,6 @@
     "Magzter"
    ],
    "at": "2026-12-09T04:51:35.729Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Chinese CEO charged with conspiracy to divert Nvidia tech to China",
-   "sources": [
-    "CNBC"
-   ],
-   "at": "2026-12-08T18:41:53.813Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "GOLD FRAUD WEB! Bicco Forex Boss Mohammed Abdi, Alwein International, Lucky Oceans, Nile Shipping & Al Yunus General Trading Named In Multibillion Scam",
-   "sources": [
-    "Red Pepper"
-   ],
-   "at": "2026-12-08T18:41:53.813Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "New Brexit reset deal a £9bn ‘shot in the arm’ for UK economy, MPs told | The Independent - newspaper",
-   "sources": [
-    "Magzter"
-   ],
-   "at": "2026-12-08T18:41:53.813Z"
   }
  ]
 }
