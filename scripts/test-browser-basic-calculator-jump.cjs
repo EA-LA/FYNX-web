@@ -58,8 +58,34 @@ const allowed = new Map([
         await page.locator(host).focus();
         await page.keyboard.press('Tab');
         assert.equal(await page.locator(':focus').getAttribute('aria-label'), 'Clear');
+        const history = page.locator('[data-calc-history]'), summary = history.locator('summary');
+        const openHistory = async () => { if (touch) await summary.tap(); else await summary.press('Enter'); };
+        await openHistory();
+        assert.equal(await history.evaluate(el => el.open), true);
+        assert.match(await history.locator('li p').innerText(), /200×5% = 10/);
+        const use = history.getByRole('button', {name:'Use result 10 from 200×5%'});
+        if (touch) await use.tap(); else await use.press('Enter');
+        assert.equal(await page.locator(host).evaluate(el => el === document.activeElement), true);
+        if (touch) {
+          for (const label of ['Multiply','3','Equals']) await page.locator(host).getByRole('button',{ name: label, exact: true }).tap();
+        } else {
+          await page.keyboard.type('*3');
+          await page.keyboard.press('Enter');
+        }
+        assert.equal(await page.locator('[data-calc-display]').textContent(),'30');
+        assert.equal(await history.locator('li p').first().innerText(),'10×3 = 30');
+        assert.equal(await history.evaluate(el => el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1),true);
+        await history.getByRole('button',{name:'Clear history'}).click();
+        assert.equal(await history.locator('li').count(),0);
+        assert.equal(await page.locator('[data-calc-display]').textContent(),'30');
+        assert.equal(await summary.evaluate(el => el === document.activeElement),true);
+        await page.reload();
+        await openHistory();
+        assert.equal(await history.locator('li').count(),0,'history does not survive a reload');
+
       } else {
         assert.equal(await page.locator(host + ' noscript p').isVisible(), true);
+        assert.equal(await page.locator('[data-calc-history]').isVisible(),false);
         assert.equal(await page.getByText('Worked example', { exact: true }).isVisible(), true);
       }
       await page.goto('about:blank');
