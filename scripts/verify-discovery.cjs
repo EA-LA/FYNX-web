@@ -10,7 +10,35 @@ for(const url of sitemap){const pathname=new URL(url).pathname;assert(!pathname.
 const library=new JSDOM(fs.readFileSync(path.join(root,'explore.html'),'utf8'),{url:base+'/explore'});
 const directory=new JSDOM(fs.readFileSync(path.join(root,'directory.html'),'utf8'),{url:base+'/directory'});
 assert.equal(new Set(inventory.map(e=>e.url)).size,inventory.length,'Duplicate resource URL');
-assert.equal(directory.window.document.querySelectorAll('script').length,0,'Light directory must not require scripts');
+// JSDOM neither executes scripts nor loads subresources here. All navigation,
+// headings and resource-inventory assertions below must pass before translation initializes.
+{
+ const doc=directory.window.document;
+ const scripts=[...doc.querySelectorAll('script')];
+ assert(scripts.length<=1,'Light directory permits only optional site translation');
+ for(const script of scripts){
+  const src=new URL(script.getAttribute('src')||'',base+'/directory');
+  assert.equal(src.origin,base,'Optional translation must load from this site');
+  assert.equal(src.pathname,'/assets/js/site-translate.js','No other runtime or provider dependency is allowed');
+  assert(src.searchParams.get('v'),'Optional translation must use its release version');
+  assert.deepEqual([...src.searchParams.keys()],['v']);
+  assert.equal(src.hash,'');
+  assert.equal(script.getAttribute('data-site-translate'),'1');
+  assert(script.defer,'Optional translation must not block native directory rendering');
+  assert.equal(script.textContent.trim(),'','No inline directory initialization');
+  assert(fs.existsSync(path.join(root,src.pathname.slice(1))),'Missing optional translation asset');
+ }
+ assert.equal(directory.window.FynxTranslate,undefined,'Directory checks must not rely on translation initialization');
+ assert.equal(doc.querySelectorAll('iframe,embed,object,link[rel="stylesheet"],link[rel="modulepreload"],link[rel="preload"][as="script"]').length,0,'Native directory needs no widget, font or runtime dependency');
+ assert.equal(doc.querySelectorAll('main [hidden],main [inert]').length,0,'Directory content must be available before initialization');
+ for(const node of doc.querySelectorAll('*'))assert(![...node.attributes].some(a=>/^on/i.test(a.name)),'Directory must not require inline event handlers');
+ for(const link of doc.querySelectorAll('a[href]')){
+  assert.equal(link.origin,base,'Directory navigation must use native same-site links');
+  assert(!link.hasAttribute('target'),'Directory navigation must use the same tab');
+ }
+ assert.match(doc.querySelector('header p').textContent,/works without JavaScript/);
+}
+
 // Native category jumps must work without scripts and target focusable headings.
 {
  const doc=directory.window.document;
@@ -118,7 +146,11 @@ for(const [file,targets] of [
  const route=doc.querySelector('.lesson-article .lesson-toc a[href="#check-release-time"]');
  const section=doc.getElementById('check-release-time');
  assert(route&&section,'The forex lesson should expose its release-time practice');
- assert.equal(section.previousElementSibling.id,'example');
+ const eventCost=doc.getElementById('ecBox');
+ assert(eventCost?.matches('form.lesson-tool'),'Preserve the release-cost calculator');
+ assert.equal(eventCost.previousElementSibling.id,'example');
+ assert.equal(section.previousElementSibling,eventCost);
+ assert(doc.querySelector('.lesson-article .lesson-toc a[href="#ecBox"]'),'The calculator must remain reachable from the lesson contents');
  assert.equal(section.nextElementSibling.id,'practice');
  const [link]=section.querySelectorAll('a[href]');
  assert.equal(section.querySelectorAll('a[href]').length,1);

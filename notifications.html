@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head>
-  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script><script src="/assets/js/auth-gate.js?v=20261206-clean-urls-1"></script><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <script src="/assets/js/site-theme-init.js?v=20261210-account-home-trader-1"></script><script src="/assets/js/auth-gate.js?v=20261206-clean-urls-1"></script><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <link rel="stylesheet" href="assets/css/mobile-fixes.css">
 <style>
 .feed-item{padding:10px;border:1px solid rgba(0,0,0,.08);border-radius:10px;margin-bottom:8px;cursor:pointer;background:#fff} body.dark-mode .feed-item{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.03)} .feed-item.unread{border-left:3px solid #000} body.dark-mode .feed-item.unread{border-left-color:#fff}
@@ -22,18 +22,18 @@ small.dim{font-size:11px;color:#777} .filters{display:flex;gap:8px;flex-wrap:wra
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="assets/css/app-shell.css" />
-<link rel="stylesheet" href="/assets/css/settings.css?v=20261210-settings-3" />
+<link rel="stylesheet" href="/assets/css/settings.css?v=20261210-account-home-trader-1" />
 <!-- terminal-design:start -->
 <link rel="stylesheet" href="/assets/css/terminal-shell.css?v=20261028">
 <link rel="stylesheet" href="/assets/css/terminal-workspace.css?v=20261028">
 <script src="/assets/js/news-reader-links.js?v=20261206-clean-urls-1" defer></script>
 <script src="/assets/js/newsroom-editions.js?v=20261206-clean-urls-1" defer></script>
-<script src="/assets/js/news-preferences.js?v=20261206-clean-urls-1" defer></script>
-<script src="/assets/js/newsroom-media.js?v=20261206-clean-urls-1" defer></script>
-<link rel="stylesheet" href="/assets/css/terminal-header.css?v=20261120-site-qa-110">
+<script src="/assets/js/news-preferences.js?v=20261210-account-home-trader-1" defer></script>
+<script src="/assets/js/newsroom-media.js?v=20261210-account-home-trader-1" defer></script>
+<link rel="stylesheet" href="/assets/css/terminal-header.css?v=20261210-brand-mark-1">
 <script src="/assets/js/market-intelligence-data.js?v=20261206-clean-urls-1" defer></script>
 <script src="/assets/js/terminal-market-data.js?v=20261206-clean-urls-1" defer></script>
-<script src="/assets/js/terminal-header.js?v=20261206-clean-urls-1" defer></script>
+<script src="/assets/js/terminal-header.js?v=20261211-account-imports-1" defer></script>
 <script src="/assets/js/terminal-market-ui.js?v=20261206-clean-urls-1" defer></script>
 <link rel="stylesheet" href="/assets/css/terminal-pages.css?v=20261030-r1">
 <script src="/assets/js/terminal-pages.js?v=20261206-clean-urls-1" defer></script>
@@ -101,8 +101,8 @@ small.dim{font-size:11px;color:#777} .filters{display:flex;gap:8px;flex-wrap:wra
 <script type="module">
 import { safeNotificationUrl } from './assets/js/safe-content.js?v=20261206-clean-urls-1';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
-import { auth, bootstrapAccount, saveNotificationPreferences, listenNotifications, markNotificationRead, markAllNotificationsRead, dismissNotification, requestBrowserNotificationPermission, showBrowserNotification, ingestNewsNotifications, countUnread } from './assets/js/account-system.js?v=20261206-clean-urls-1';
-import { mountNotificationBell } from './assets/js/account-ui.js?v=20261206-clean-urls-1';
+import { auth, bootstrapAccount, saveNotificationPreferences, listenNotifications, markNotificationRead, markAllNotificationsRead, dismissNotification, requestBrowserNotificationPermission, showBrowserNotification, ingestNewsNotifications, countUnread } from './assets/js/account-system.js?v=20261210-account-home-trader-1';
+import { mountNotificationBell } from './assets/js/account-ui.js?v=20261210-account-home-trader-1';
 import { createNotificationPreferenceController } from './assets/js/notifications/preference-save.mjs?v=20261118-1';
 
 const prefs = {};
@@ -293,8 +293,8 @@ onAuthStateChanged(auth, async (user)=>{
 guardActions();
 mountNotificationBell();
 </script>
-<script src="fynx-nav.js?v=20261206-clean-urls-1"></script>
+<script src="fynx-nav.js?v=20261210-account-home-trader-1"></script>
 <script src="/assets/js/settings-shell.js?v=20261206-clean-urls-1" defer></script>
-<script type="module" src="/assets/js/intelligence-editorial-preferences.js?v=20261206-clean-urls-1"></script>
+<script type="module" src="/assets/js/intelligence-editorial-preferences.js?v=20261210-account-home-trader-1"></script>
 <script type="module" src="/assets/js/account-sync.js?v=20261210-sync-quota-1"></script>
 </body></html>

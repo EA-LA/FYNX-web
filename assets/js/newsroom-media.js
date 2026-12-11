@@ -339,10 +339,10 @@
     box.textContent = monogram(item && item.source);
     let done = false; const settle = img => {
       if (done) return; done = true; box.classList.remove('fx-thumb-wait');
-      const pic = img || contextImage(item, {onFail: () => { box.classList.remove('fx-thumb-photo'); box.textContent = monogram(item && item.source); }});
+      const pic = img || (!canonical(item) && contextImage(item, {onFail: () => { box.classList.remove('fx-thumb-photo'); box.textContent = monogram(item && item.source); }}));
       if (pic) { box.classList.add('fx-thumb-photo'); box.replaceChildren(pic); box.dataset.storyImage = img ? 'publisher' : 'context'; }
     };
-    if (canonical(item)) { box.dataset.imageContract = 'shared-v2'; loadCanonical(item, img => img ? settle(img) : publisherOr(item, settle, 80, 50)); return box; }
+    if (canonical(item)) { box.dataset.imageContract = 'shared-v2'; loadCanonical(item, settle); return box; }
     if (!url || typeof root.fetch !== 'function') { settle(null); return box; }
     setTimeout(() => settle(null), 5000);
     lookup(url).then(p => {
@@ -447,12 +447,15 @@
     let done = false; const settle = img => {
       if (done) return; done = true; fig.classList.remove('fx-cardimg-wait');
       if (img) { tile.remove(); fig.append(img); fig.dataset.storyImage = 'publisher'; return; }
+      // A shared selection that is null, invalid or unavailable stays absent.
+      // Independent publisher/context fallbacks belong only to legacy stories.
+      if (canonical(item)) return;
       // The topic tile stays underneath until the photo has really loaded, then it is removed so it can never
       // show through; if the photo fails the tile remains as the honest fallback.
       const ctx = contextImage(item, {credit: true, eager: true, onLoad: () => { tile.remove(); fig.dataset.photoLoaded = '1'; }, onFail: () => { fig.querySelectorAll('[data-context-photo],.fx-context-credit').forEach(n => n.remove()); delete fig.dataset.storyImage; }});
       if (ctx) { fig.append(ctx); fig.dataset.storyImage = 'context'; }
     };
-    if (canonical(item)) { fig.dataset.imageContract = 'shared-v2'; loadCanonical(item, img => img ? settle(img) : publisherOr(item, settle, 240, 120)); return fig; }
+    if (canonical(item)) { fig.dataset.imageContract = 'shared-v2'; loadCanonical(item, settle); return fig; }
     const url = safe(item.url || item.link);
     if (!url || typeof root.fetch !== 'function') { settle(null); return fig; }
     setTimeout(() => settle(null), 4500);

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/assets/js/site-theme-init.js?v=20261206-clean-urls-1"></script><script src="/assets/js/auth-gate.js?v=20261206-clean-urls-1"></script>
+  <script src="/assets/js/site-theme-init.js?v=20261210-account-home-trader-1"></script><script src="/assets/js/auth-gate.js?v=20261206-clean-urls-1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
@@ -55,18 +55,18 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="assets/css/app-shell.css" />
-<link rel="stylesheet" href="/assets/css/settings.css?v=20261210-settings-3" />
+<link rel="stylesheet" href="/assets/css/settings.css?v=20261210-account-home-trader-1" />
 <!-- terminal-design:start -->
 <link rel="stylesheet" href="/assets/css/terminal-shell.css?v=20261028">
 <link rel="stylesheet" href="/assets/css/terminal-workspace.css?v=20261028">
 <script src="/assets/js/news-reader-links.js?v=20261206-clean-urls-1" defer></script>
 <script src="/assets/js/newsroom-editions.js?v=20261206-clean-urls-1" defer></script>
-<script src="/assets/js/news-preferences.js?v=20261206-clean-urls-1" defer></script>
-<script src="/assets/js/newsroom-media.js?v=20261206-clean-urls-1" defer></script>
-<link rel="stylesheet" href="/assets/css/terminal-header.css?v=20261120-site-qa-110">
+<script src="/assets/js/news-preferences.js?v=20261210-account-home-trader-1" defer></script>
+<script src="/assets/js/newsroom-media.js?v=20261210-account-home-trader-1" defer></script>
+<link rel="stylesheet" href="/assets/css/terminal-header.css?v=20261210-brand-mark-1">
 <script src="/assets/js/market-intelligence-data.js?v=20261206-clean-urls-1" defer></script>
 <script src="/assets/js/terminal-market-data.js?v=20261206-clean-urls-1" defer></script>
-<script src="/assets/js/terminal-header.js?v=20261206-clean-urls-1" defer></script>
+<script src="/assets/js/terminal-header.js?v=20261211-account-imports-1" defer></script>
 <script src="/assets/js/terminal-market-ui.js?v=20261206-clean-urls-1" defer></script>
 <link rel="stylesheet" href="/assets/css/terminal-pages.css?v=20261030-r1">
 <script src="/assets/js/terminal-pages.js?v=20261206-clean-urls-1" defer></script>
@@ -164,9 +164,9 @@
   <script type="module" src="assets/js/session-bootstrap.js?v=20261206-clean-urls-1"></script>
 <script type="module">
     import {subscribe,accountData,sync} from './assets/js/account-sync.js?v=20261210-sync-quota-1';
-    import { auth, bootstrapAccount, saveUserProfile, uploadProfilePhoto, updateAuthProfile } from './assets/js/account-system.js?v=20261206-clean-urls-1';
+    import { auth, bootstrapAccount, saveUserProfile, uploadProfilePhoto, updateAuthProfile } from './assets/js/account-system.js?v=20261210-account-home-trader-1';
     import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
-    import { mountNotificationBell } from './assets/js/account-ui.js?v=20261206-clean-urls-1';
+    import { mountNotificationBell } from './assets/js/account-ui.js?v=20261210-account-home-trader-1';
     let profileDirty=false,profileOwner=null,profileEpoch=0,profileRevision=0;
     const markets = ['forex','crypto','stocks','indices','commodities','futures'];
     const marketPills = document.getElementById('marketPills');
@@ -255,7 +255,7 @@
     mountNotificationBell();
   </script>
 
-<script src="fynx-nav.js?v=20261206-clean-urls-1"></script>
+<script src="fynx-nav.js?v=20261210-account-home-trader-1"></script>
 <script src="/assets/js/settings-shell.js?v=20261206-clean-urls-1" defer></script>
 <script src="/assets/js/research-service.js?v=20261113-shared-account-2"></script><script src="/assets/js/edge/profile.js?v=20261210-settings-1" defer></script>
 <script type="module" src="/assets/js/account-sync.js?v=20261210-sync-quota-1"></script>

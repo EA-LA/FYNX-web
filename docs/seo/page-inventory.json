@@ -1,8 +1,8 @@
 {
   "catalogEntries": 59,
   "publicProductsOptimized": 131,
-  "publicHtmlFiles": 863,
-  "indexablePages": 808,
+  "publicHtmlFiles": 893,
+  "indexablePages": 838,
   "nonindexablePages": 55,
   "catalogStrategies": [
     {
@@ -1542,10 +1542,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "AboutPage"
+        "AboutPage",
+        "Organization"
       ],
       "productId": "about"
     },
@@ -1559,7 +1563,10 @@
         "A simpler way to browse."
       ],
       "schemaTypes": [
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -1589,7 +1596,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -1607,10 +1617,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "api-access"
     },
@@ -1625,10 +1639,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "api-data-security"
     },
@@ -1643,10 +1661,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "api-docs"
     },
@@ -1661,10 +1683,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "api-finance"
     },
@@ -1679,10 +1705,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "api"
     },
@@ -1697,10 +1727,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "api-indicators"
     },
@@ -1715,10 +1749,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "api-journal"
     },
@@ -1733,10 +1771,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "api-markets"
     },
@@ -1751,10 +1793,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "api-options"
     },
@@ -1769,10 +1815,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "api-portfolio"
     },
@@ -1787,10 +1837,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "api-pre-trade"
     },
@@ -1805,10 +1859,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "api-pricing"
     },
@@ -1823,10 +1881,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "api-prop-firm"
     },
@@ -1841,10 +1903,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "api-risk"
     },
@@ -1859,10 +1925,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "api-status"
     },
@@ -1877,10 +1947,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "api-strategy-lab"
     },
@@ -1979,10 +2053,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
+        "Organization",
         "SoftwareApplication"
       ],
       "productId": "calculator"
@@ -1998,10 +2076,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "calendar"
     },
@@ -2016,10 +2098,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "ContactPage"
+        "ContactPage",
+        "Organization"
       ],
       "productId": "contact"
     },
@@ -2034,7 +2120,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2065,7 +2154,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2095,7 +2187,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2113,7 +2208,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2131,7 +2229,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2149,7 +2250,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2167,7 +2271,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2185,7 +2292,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2203,7 +2313,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2221,7 +2334,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2239,10 +2355,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "edge-radar"
     },
@@ -2257,7 +2377,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2275,7 +2398,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2293,7 +2419,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2311,7 +2440,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2329,7 +2461,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2347,7 +2482,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2365,7 +2503,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2383,7 +2524,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2401,7 +2545,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2418,10 +2565,14 @@
         "A question.A place to start."
       ],
       "schemaTypes": [
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
+        "Organization",
         "BreadcrumbList"
       ],
       "productId": "explore"
@@ -2436,9 +2587,14 @@
         "Multi-Asset Market Research Terminal"
       ],
       "schemaTypes": [
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
+        "Person",
         "WebSite",
         "WebPage",
+        "Organization",
         "BreadcrumbList"
       ],
       "productId": "financial-terminal"
@@ -2454,10 +2610,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "ProfilePage",
+        "Organization",
         "WebPage"
       ],
       "productId": "founder"
@@ -2473,7 +2633,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -2505,9 +2668,13 @@
       ],
       "schemaTypes": [
         "WebSite",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "index"
     },
@@ -2638,6 +2805,20 @@
       "productId": null
     },
     {
+      "file": "intelligence/ai-sell-off-sends-asian-stocks-tumbling-as-bonds-26e508/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/ai-sell-off-sends-asian-stocks-tumbling-as-bonds-26e508/",
+      "indexable": true,
+      "title": "FYNX Finance World | AI sell-off sends Asian stocks tumbling as bonds jump",
+      "description": "The Business Times reported this story on Dec 11, 2026, 3:25 AM UTC, and 3 other outlets (Audacy, Yahoo Finance, News-Press NOW) covered the same…",
+      "h1": [
+        "AI sell-off sends Asian stocks tumbling as bonds jump"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
       "file": "intelligence/ai-stock-selloff-erases-wall-street-weekly-a3abc1/index.html",
       "url": "https://www.fynxfinanceworld.com/intelligence/ai-stock-selloff-erases-wall-street-weekly-a3abc1/",
       "indexable": true,
@@ -2659,6 +2840,20 @@
       "description": "CNBC reported this story on Dec 4, 2026, 7:49 PM UTC. Market context as of Dec 4, 2026, 9:00 PM UTC: Salesforce was at 180.23, -1.45% on the…",
       "h1": [
         "AI stocks slide on OpenAI growth jitters. Plus, the latest on Salesforce"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
+      "file": "intelligence/alert-sp-500-drops-2-and-the-dow-tumbles-more-than-1200-points-7f8649/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/alert-sp-500-drops-2-and-the-dow-tumbles-more-than-1200-points-7f8649/",
+      "indexable": true,
+      "title": "FYNX Finance World | Alert: S&P 500 drops 2%, and the Dow tumbles more than 1,200 points following the latest reminder that inflation remains high",
+      "description": "Norwalk Hour reported this story on Dec 10, 2026, 3:48 PM UTC, and 1 other outlet (KWKT - FOX 44) covered the same development. Market context as of Dec…",
+      "h1": [
+        "Alert: S&P 500 drops 2%, and the Dow tumbles more than 1,200 points following the latest reminder that inflation remains high"
       ],
       "schemaTypes": [
         "NewsArticle"
@@ -3020,9 +3215,23 @@
       "url": "https://www.fynxfinanceworld.com/intelligence/asian-stocks-rise-currencies-dip-on-hawkish-fed-226d8e/",
       "indexable": true,
       "title": "FYNX Finance World | Asian stocks rise, currencies dip on hawkish Fed outlook",
-      "description": "marketscreener.com reported this story on Dec 10, 2026, 5:32 AM UTC, and 3 other outlets (The Edge Malaysia, Wisevoter, Traders Union) covered the same…",
+      "description": "Traders Union reported this story on Dec 10, 2026, 8:57 AM UTC, and 1 other outlet (Malaya Business Insight) covered the same development. Market context…",
       "h1": [
         "Asian stocks rise, currencies dip on hawkish Fed outlook"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
+      "file": "intelligence/asian-stocks-tumble-as-us-inflation-data-ai-concerns-trigger-4f56d2/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/asian-stocks-tumble-as-us-inflation-data-ai-concerns-trigger-4f56d2/",
+      "indexable": true,
+      "title": "FYNX Finance World | Asian stocks tumble as US inflation data, AI concerns trigger selloff",
+      "description": "Business Standard reported this story on Dec 11, 2026, 5:36 AM UTC, and 4 other outlets (TipRanks, Hindustan Times, kaohoon international) covered the…",
+      "h1": [
+        "Asian stocks tumble as US inflation data, AI concerns trigger selloff"
       ],
       "schemaTypes": [
         "NewsArticle"
@@ -4178,6 +4387,20 @@
       "productId": null
     },
     {
+      "file": "intelligence/can-brazils-panda-bonds-in-china-undercut-the-us-22f8a1/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/can-brazils-panda-bonds-in-china-undercut-the-us-22f8a1/",
+      "indexable": true,
+      "title": "FYNX Finance World | Can Brazil’s ‘panda bonds’ in China undercut the US dollar?",
+      "description": "Al Jazeera reported this story on Dec 10, 2026, 11:14 PM UTC, and 2 other outlets (Demócrata, Forex Factory) covered the same development. Market context…",
+      "h1": [
+        "Can Brazil’s ‘panda bonds’ in China undercut the US dollar?"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
       "file": "intelligence/canadian-dollar-trims-losses-with-markets-awaiting-central-bank-a40731/index.html",
       "url": "https://www.fynxfinanceworld.com/intelligence/canadian-dollar-trims-losses-with-markets-awaiting-central-bank-a40731/",
       "indexable": true,
@@ -5158,6 +5381,20 @@
       "productId": null
     },
     {
+      "file": "intelligence/eu-parliament-and-council-seal-landmark-digital-euro-576548/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/eu-parliament-and-council-seal-landmark-digital-euro-576548/",
+      "indexable": true,
+      "title": "FYNX Finance World | EU Parliament and Council Seal Landmark Digital Euro Deal",
+      "description": "Bitcoin News reported this story on Dec 10, 2026, 5:30 PM UTC, and 1 other outlet (CryptoPotato) covered the same development. Market context as of Dec…",
+      "h1": [
+        "EU Parliament and Council Seal Landmark Digital Euro Deal"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
       "file": "intelligence/eu-policy-makers-propose-ban-on-crypto-exchange-kucoin-in-latest-russia-a46a82/index.html",
       "url": "https://www.fynxfinanceworld.com/intelligence/eu-policy-makers-propose-ban-on-crypto-exchange-kucoin-in-latest-russia-a46a82/",
       "indexable": true,
@@ -5249,6 +5486,20 @@
       "description": "www.tmgm.com reported this story on Nov 27, 2026, 4:09 AM UTC, and 1 other outlet (Luxembourg Times) covered the same development. Market context as of…",
       "h1": [
         "Euro Heads for Biggest Annual Fall Against the Yuan in Two Decades, Yet Europe’s Trade Deficit with China Keeps Widening"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
+      "file": "intelligence/euro-sinks-toward-10800-as-wall-street-sell-off-fuels-us-dollar-bf54a2/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/euro-sinks-toward-10800-as-wall-street-sell-off-fuels-us-dollar-bf54a2/",
+      "indexable": true,
+      "title": "FYNX Finance World | Euro sinks toward 1.0800 as Wall Street sell-off fuels US Dollar demand",
+      "description": "FXStreet reported this story on Dec 10, 2026, 5:06 PM UTC, and 2 other outlets (www.tmgm.com, Toledo Blade) covered the same development. Market context…",
+      "h1": [
+        "Euro sinks toward 1.0800 as Wall Street sell-off fuels US Dollar demand"
       ],
       "schemaTypes": [
         "NewsArticle"
@@ -5375,6 +5626,20 @@
       "description": "www.tokenpost.com reported this story on Dec 7, 2026, 12:39 PM UTC, and 1 other outlet (NewzTodays) covered the same development. Market context as of Dec…",
       "h1": [
         "European Gas Prices Fall Below €80 as U.S. LNG Favors Europe"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
+      "file": "intelligence/european-lawmakers-reach-key-breakthrough-on-the-digital-0f612f/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/european-lawmakers-reach-key-breakthrough-on-the-digital-0f612f/",
+      "indexable": true,
+      "title": "FYNX Finance World | European Lawmakers Reach Key Breakthrough on the Digital Euro",
+      "description": "Yahoo Finance reported this story on Dec 10, 2026, 6:18 AM UTC, and 2 other outlets (Eunews, DW.com) covered the same development. Market context as of…",
+      "h1": [
+        "European Lawmakers Reach Key Breakthrough on the Digital Euro"
       ],
       "schemaTypes": [
         "NewsArticle"
@@ -5522,10 +5787,24 @@
       "productId": null
     },
     {
+      "file": "intelligence/eurusd-forecast-euro-stays-vulnerable-as-dollar-holds-firm-forex-02d8a0/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/eurusd-forecast-euro-stays-vulnerable-as-dollar-holds-firm-forex-02d8a0/",
+      "indexable": true,
+      "title": "FYNX Finance World | EUR/USD forecast: euro stays vulnerable as dollar holds firm | FOREX Friday — StoneX",
+      "description": "StoneX reported this story on Dec 10, 2026, 6:42 AM UTC, and 1 other outlet (www.tmgm.com) covered the same development. Market context as of Dec 11,…",
+      "h1": [
+        "EUR/USD forecast: euro stays vulnerable as dollar holds firm | FOREX Friday"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
       "file": "intelligence/eurusd-forecast-euro-stays-vulnerable-as-dollar-holds-firm-forex-204af9/index.html",
       "url": "https://www.fynxfinanceworld.com/intelligence/eurusd-forecast-euro-stays-vulnerable-as-dollar-holds-firm-forex-204af9/",
       "indexable": true,
-      "title": "FYNX Finance World | EUR/USD forecast: euro stays vulnerable as dollar holds firm | FOREX Friday",
+      "title": "FYNX Finance World | EUR/USD forecast: euro stays vulnerable as dollar holds firm | FOREX Friday — FXEmpire",
       "description": "FXEmpire reported this story on Dec 8, 2026, 10:50 PM UTC, and 1 other outlet (FOREX.com) covered the same development. Market context as of Dec 8, 2026,…",
       "h1": [
         "EUR/USD forecast: euro stays vulnerable as dollar holds firm | FOREX Friday"
@@ -5585,6 +5864,20 @@
       "description": "Reuters reported this story on Dec 3, 2026, 2:58 PM UTC, and 1 other outlet (The Globe and Mail) covered the same development. Market context as of Dec 3,…",
       "h1": [
         "EXCLUSIVE: Struggling Trump-linked crypto venture files share consolidation plans under threat of delisting"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
+      "file": "intelligence/explainer-how-japan-could-use-a-fed-facility-to-fund-its-next-yen-a8afd6/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/explainer-how-japan-could-use-a-fed-facility-to-fund-its-next-yen-a8afd6/",
+      "indexable": true,
+      "title": "FYNX Finance World | Explainer: how Japan could use a Fed facility to fund its next yen intervention",
+      "description": "investingLive reported this story on Dec 11, 2026, 2:08 AM UTC, and 1 other outlet (Wisevoter) covered the same development. Market context as of Dec 11,…",
+      "h1": [
+        "Explainer: how Japan could use a Fed facility to fund its next yen intervention"
       ],
       "schemaTypes": [
         "NewsArticle"
@@ -5914,6 +6207,20 @@
       "productId": null
     },
     {
+      "file": "intelligence/french-bank-societe-generale-inks-bitcoin-custody-deal-with-61b1e3/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/french-bank-societe-generale-inks-bitcoin-custody-deal-with-61b1e3/",
+      "indexable": true,
+      "title": "FYNX Finance World | French Bank Societe Generale Inks Bitcoin Custody Deal With 21shares",
+      "description": "Bitcoin News reported this story on Dec 10, 2026, 7:30 PM UTC, and 1 other outlet (BigGo Finance) covered the same development. Market context as of Dec…",
+      "h1": [
+        "French Bank Societe Generale Inks Bitcoin Custody Deal With 21shares"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
       "file": "intelligence/french-lawmakers-propose-five-year-jail-terms-for-using-privacy-coins-00d303/index.html",
       "url": "https://www.fynxfinanceworld.com/intelligence/french-lawmakers-propose-five-year-jail-terms-for-using-privacy-coins-00d303/",
       "indexable": true,
@@ -6187,6 +6494,20 @@
       "description": "Business Insider reported this story on Dec 8, 2026, 3:05 PM UTC, and 1 other outlet (Beinsure) covered the same development. Market context as of Dec 8,…",
       "h1": [
         "Here are the 2027 stock market predictions from all of Wall Street's top banks"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
+      "file": "intelligence/heres-what-wall-street-is-saying-about-the-stock-ac6d12/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/heres-what-wall-street-is-saying-about-the-stock-ac6d12/",
+      "indexable": true,
+      "title": "FYNX Finance World | Here’s What Wall Street Is Saying About the Stock Selloff",
+      "description": "Bloomberg.com reported this story on Dec 10, 2026, 9:32 PM UTC, and 3 other outlets (Investing.com India, IBTimes India, Yahoo Finance) covered the same…",
+      "h1": [
+        "Here’s What Wall Street Is Saying About the Stock Selloff"
       ],
       "schemaTypes": [
         "NewsArticle"
@@ -6757,6 +7078,20 @@
       "productId": null
     },
     {
+      "file": "intelligence/japan-producer-inflation-reaches-77-in-c0dc4b/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/japan-producer-inflation-reaches-77-in-c0dc4b/",
+      "indexable": true,
+      "title": "FYNX Finance World | Japan producer inflation reaches 7.7% in November",
+      "description": "CEO Magazyn reported this story on Dec 10, 2026, 8:46 AM UTC, and 1 other outlet (www.equiti.com) covered the same development. Market context as of Dec…",
+      "h1": [
+        "Japan producer inflation reaches 7.7% in November"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
       "file": "intelligence/japan-south-korea-stocks-open-higher-as-kospi-rises-over-2-nikkei-225-2814f9/index.html",
       "url": "https://www.fynxfinanceworld.com/intelligence/japan-south-korea-stocks-open-higher-as-kospi-rises-over-2-nikkei-225-2814f9/",
       "indexable": true,
@@ -6855,6 +7190,20 @@
       "productId": null
     },
     {
+      "file": "intelligence/japans-remixpoint-plans-additional-bitcoin-purchase-worth-up-to-500-271ca2/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/japans-remixpoint-plans-additional-bitcoin-purchase-worth-up-to-500-271ca2/",
+      "indexable": true,
+      "title": "FYNX Finance World | Japan's Remixpoint Plans Additional Bitcoin Purchase Worth Up to 500 Million Yen",
+      "description": "bloomingbit reported this story on Dec 10, 2026, 7:39 AM UTC, and 1 other outlet (디지털투데이) covered the same development. Market context as of Dec 11, 2026,…",
+      "h1": [
+        "Japan's Remixpoint Plans Additional Bitcoin Purchase Worth Up to 500 Million Yen"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
       "file": "intelligence/jensen-huangs-congressional-testimony-deepens-the-nvidia-quandary-this-3cd01f/index.html",
       "url": "https://www.fynxfinanceworld.com/intelligence/jensen-huangs-congressional-testimony-deepens-the-nvidia-quandary-this-3cd01f/",
       "indexable": true,
@@ -6918,6 +7267,20 @@
       "description": "Yahoo Finance reported this story on Dec 4, 2026, 6:03 PM UTC, and 1 other outlet (24/7 Wall St.) covered the same development. Market context as of Dec…",
       "h1": [
         "JPMorgan Just Warned Wall Street Not to Confuse a Stock Market Bounce With a Recovery. 100 Years of History Suggests It Has a Point."
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
+      "file": "intelligence/jpmorgan-leaves-bitcoin-out-of-its-2027-outlook-weeks-after-tipping-it-cec31e/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/jpmorgan-leaves-bitcoin-out-of-its-2027-outlook-weeks-after-tipping-it-cec31e/",
+      "indexable": true,
+      "title": "FYNX Finance World | JPMorgan Leaves Bitcoin Out of Its 2027 Outlook, Weeks After Tipping It to Beat Gold",
+      "description": "BeInCrypto reported this story on Dec 11, 2026, 1:03 AM UTC, and 1 other outlet (KuCoin) covered the same development. Market context as of Dec 10, 2026,…",
+      "h1": [
+        "JPMorgan Leaves Bitcoin Out of Its 2027 Outlook, Weeks After Tipping It to Beat Gold"
       ],
       "schemaTypes": [
         "NewsArticle"
@@ -7693,6 +8056,34 @@
       "productId": null
     },
     {
+      "file": "intelligence/nvidias-huang-faces-classified-us-congress-interview-over-china-ai-chip-3919f6/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/nvidias-huang-faces-classified-us-congress-interview-over-china-ai-chip-3919f6/",
+      "indexable": true,
+      "title": "FYNX Finance World | Nvidia’s Huang faces classified US Congress interview over China AI chip sales",
+      "description": "South China Morning Post reported this story on Dec 10, 2026, 4:42 PM UTC, and 2 other outlets (Mathrubhumi English, TRT World) covered the same…",
+      "h1": [
+        "Nvidia’s Huang faces classified US Congress interview over China AI chip sales"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
+      "file": "intelligence/nvidias-huang-pledges-new-safeguards-to-prevent-chip-smuggling-to-731a7f/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/nvidias-huang-pledges-new-safeguards-to-prevent-chip-smuggling-to-731a7f/",
+      "indexable": true,
+      "title": "FYNX Finance World | Nvidia's Huang pledges new safeguards to prevent chip smuggling to China",
+      "description": "France 24 reported this story on Dec 11, 2026, 1:14 AM UTC, and 1 other outlet (Al Jazeera) covered the same development. Market context as of Dec 10,…",
+      "h1": [
+        "Nvidia's Huang pledges new safeguards to prevent chip smuggling to China"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
       "file": "intelligence/oecd-bank-of-england-will-keep-interest-rates-higher-for-2e01a1/index.html",
       "url": "https://www.fynxfinanceworld.com/intelligence/oecd-bank-of-england-will-keep-interest-rates-higher-for-2e01a1/",
       "indexable": true,
@@ -8173,7 +8564,7 @@
       "url": "https://www.fynxfinanceworld.com/intelligence/revolut-x-partners-with-one-trading-to-launch-247-crypto-futures-in-58d9fb/",
       "indexable": true,
       "title": "FYNX Finance World | Revolut X Partners with One Trading to Launch 24/7 Crypto Futures in Europe",
-      "description": "TradingView reported this story on Dec 9, 2026, 12:32 PM UTC, and 4 other outlets (Crypto News, Invezz, The Cryptonomist) covered the same development.…",
+      "description": "Serrari Group reported this story on Dec 10, 2026, 7:55 AM UTC, and 3 other outlets (FinanceFeeds, The Paypers, CryptoNinjas) covered the same…",
       "h1": [
         "Revolut X Partners with One Trading to Launch 24/7 Crypto Futures in Europe"
       ],
@@ -8211,6 +8602,20 @@
       "productId": null
     },
     {
+      "file": "intelligence/ringgit-leads-asian-currency-losses-as-us-dollar-nears-21-month-cb9217/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/ringgit-leads-asian-currency-losses-as-us-dollar-nears-21-month-cb9217/",
+      "indexable": true,
+      "title": "FYNX Finance World | Ringgit leads Asian currency losses as US dollar nears 21-month high",
+      "description": "The Star reported this story on Dec 11, 2026, 2:47 AM UTC, and 2 other outlets (KLSE Screener, Wisevoter) covered the same development. Market context as…",
+      "h1": [
+        "Ringgit leads Asian currency losses as US dollar nears 21-month high"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
       "file": "intelligence/ringgit-opens-higher-against-major-currencies-lower-vs-52e9f3/index.html",
       "url": "https://www.fynxfinanceworld.com/intelligence/ringgit-opens-higher-against-major-currencies-lower-vs-52e9f3/",
       "indexable": true,
@@ -8232,6 +8637,20 @@
       "description": "The Star reported this story on Nov 30, 2026, 12:29 AM UTC, and 2 other outlets (BusinessToday Malaysia, TradingView) covered the same development. Market…",
       "h1": [
         "Ringgit opens higher vs major currencies, flat against US$"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
+      "file": "intelligence/ringgit-opens-higher-vs-major-currencies-lower-against-us-cbedc3/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/ringgit-opens-higher-vs-major-currencies-lower-against-us-cbedc3/",
+      "indexable": true,
+      "title": "FYNX Finance World | Ringgit opens higher vs major currencies, lower against US dollar",
+      "description": "Free Malaysia Today reported this story on Dec 11, 2026, 12:25 AM UTC, and 1 other outlet (The Star) covered the same development. Market context as of…",
+      "h1": [
+        "Ringgit opens higher vs major currencies, lower against US dollar"
       ],
       "schemaTypes": [
         "NewsArticle"
@@ -8495,7 +8914,7 @@
       "url": "https://www.fynxfinanceworld.com/intelligence/south-korea-puts-crypto-theft-post-quantum-deployment-in-cyber-450aa5/",
       "indexable": true,
       "title": "FYNX Finance World | South Korea Puts Crypto Theft, Post-Quantum Deployment in Cyber Strategy",
-      "description": "www.tokenpost.com reported this story on Dec 10, 2026, 6:59 AM UTC, and 2 other outlets (Crypto News, BigGo Finance) covered the same development. Market…",
+      "description": "Crypto News reported this story on Dec 10, 2026, 7:01 AM UTC, and 2 other outlets (Coin Edition, Cryptonews.net) covered the same development. Market…",
       "h1": [
         "South Korea Puts Crypto Theft, Post-Quantum Deployment in Cyber Strategy"
       ],
@@ -8853,6 +9272,20 @@
       "productId": null
     },
     {
+      "file": "intelligence/swiss-national-bank-holds-rate-at-zero-despite-inflation-59059c/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/swiss-national-bank-holds-rate-at-zero-despite-inflation-59059c/",
+      "indexable": true,
+      "title": "FYNX Finance World | Swiss National Bank Holds Rate at Zero Despite Inflation Pressure",
+      "description": "www.tokenpost.com reported this story on Dec 10, 2026, 10:25 PM UTC, and 1 other outlet (Le News) covered the same development. Market context as of Dec…",
+      "h1": [
+        "Swiss National Bank Holds Rate at Zero Despite Inflation Pressure"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
       "file": "intelligence/taiwans-2026-gdp-growth-forecast-raised-to-1328-highest-since-47d381/index.html",
       "url": "https://www.fynxfinanceworld.com/intelligence/taiwans-2026-gdp-growth-forecast-raised-to-1328-highest-since-47d381/",
       "indexable": true,
@@ -9028,6 +9461,20 @@
       "description": "CNBC reported this story on Nov 27, 2026, 1:21 PM UTC. Market context as of Nov 27, 2026, 9:00 PM UTC: S&P 500 was at 7,297.49, +1.60% on the…",
       "h1": [
         "The S&P 500 is in a correction. Bear markets and recessions don't always follow"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
+      "file": "intelligence/the-sp-500-sinks-25-and-the-dow-drops-1300-in-a-wipeout-on-wall-street-617eaf/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/the-sp-500-sinks-25-and-the-dow-drops-1300-in-a-wipeout-on-wall-street-617eaf/",
+      "indexable": true,
+      "title": "FYNX Finance World | The S&P 500 sinks 2.5%, and the Dow drops 1,300 in a wipeout on Wall Street as inflation stays high",
+      "description": "seMissourian reported this story on Dec 10, 2026, 8:15 PM UTC, and 3 other outlets (San Diego Union-Tribune, MySA, Boston Herald) covered the same…",
+      "h1": [
+        "The S&P 500 sinks 2.5%, and the Dow drops 1,300 in a wipeout on Wall Street as inflation stays high"
       ],
       "schemaTypes": [
         "NewsArticle"
@@ -9224,6 +9671,34 @@
       "description": "CNBC reported this story on Nov 30, 2026, 3:26 PM UTC, and 1 other outlet (CoinDesk) covered the same development. Market context as of Nov 30, 2026,…",
       "h1": [
         "Trump-backed World Liberty had a $105 million crypto pool that now leaves lenders with almost nothing"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
+      "file": "intelligence/trump-blames-fed-board-for-painful-stock-market-losses-ec3536/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/trump-blames-fed-board-for-painful-stock-market-losses-ec3536/",
+      "indexable": true,
+      "title": "FYNX Finance World | Trump blames Fed board for painful stock market losses: ‘INSANE!’",
+      "description": "Yahoo Finance reported this story on Dec 10, 2026, 7:54 PM UTC, and 1 other outlet (The Hill) covered the same development. Market context as of Dec 10,…",
+      "h1": [
+        "Trump blames Fed board for painful stock market losses: ‘INSANE!’"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
+      "file": "intelligence/trump-blames-fed-for-steep-stock-market-sell-off-calls-fed-interest-de5af0/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/trump-blames-fed-for-steep-stock-market-sell-off-calls-fed-interest-de5af0/",
+      "indexable": true,
+      "title": "FYNX Finance World | Trump blames Fed for steep stock market sell-off, calls Fed interest rate policy 'insane'",
+      "description": "Yahoo Finance reported this story on Dec 10, 2026, 10:12 PM UTC, and 2 other outlets (Anadolu Ajansı, Newsmax) covered the same development. Market…",
+      "h1": [
+        "Trump blames Fed for steep stock market sell-off, calls Fed interest rate policy 'insane'"
       ],
       "schemaTypes": [
         "NewsArticle"
@@ -9543,7 +10018,7 @@
       "url": "https://www.fynxfinanceworld.com/intelligence/uk-announces-550-mn-in-indian-investment-amid-scotch-whisky-cc014b/",
       "indexable": true,
       "title": "FYNX Finance World | UK announces £550 mn in Indian investment amid Scotch whisky dispute",
-      "description": "Business Standard reported this story on Dec 10, 2026, 6:53 AM UTC, and 1 other outlet (THE WEEK) covered the same development. Market context as of Dec…",
+      "description": "Business Standard reported this story on Dec 10, 2026, 6:53 AM UTC, and 1 other outlet (The Week) covered the same development. Market context as of Dec…",
       "h1": [
         "UK announces £550 mn in Indian investment amid Scotch whisky dispute"
       ],
@@ -9665,6 +10140,20 @@
       "productId": null
     },
     {
+      "file": "intelligence/uk-seeks-to-freeze-235-million-in-crypto-allegedly-used-to-evade-russia-55f937/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/uk-seeks-to-freeze-235-million-in-crypto-allegedly-used-to-evade-russia-55f937/",
+      "indexable": true,
+      "title": "FYNX Finance World | UK Seeks to Freeze £2.35 Million in Crypto Allegedly Used to Evade Russia Sanctions",
+      "description": "Wisevoter reported this story on Dec 10, 2026, 9:02 PM UTC, and 1 other outlet (www.tokenpost.com) covered the same development. Market context as of Dec…",
+      "h1": [
+        "UK Seeks to Freeze £2.35 Million in Crypto Allegedly Used to Evade Russia Sanctions"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
       "file": "intelligence/uk-stock-market-today-ftse-100-futures-nudge-higher-as-traders-eye-us-6d8c53/index.html",
       "url": "https://www.fynxfinanceworld.com/intelligence/uk-stock-market-today-ftse-100-futures-nudge-higher-as-traders-eye-us-6d8c53/",
       "indexable": true,
@@ -9686,6 +10175,20 @@
       "description": "Reuters reported this story on Nov 30, 2026, 11:19 AM UTC, and 1 other outlet (TradingView) covered the same development. Market context as of Nov 30,…",
       "h1": [
         "UK's FTSE 100 rises as commodities boost energy, mining stocks"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
+      "file": "intelligence/uniswap-ranks-second-in-global-spot-crypto-volume-in-2026-hayden-adams-4bd1f9/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/uniswap-ranks-second-in-global-spot-crypto-volume-in-2026-hayden-adams-4bd1f9/",
+      "indexable": true,
+      "title": "FYNX Finance World | Uniswap ranks second in global spot crypto volume in 2026, Hayden Adams says",
+      "description": "Crypto Briefing reported this story on Dec 10, 2026, 8:56 PM UTC, and 1 other outlet (Wisevoter) covered the same development. Market context as of Dec…",
+      "h1": [
+        "Uniswap ranks second in global spot crypto volume in 2026, Hayden Adams says"
       ],
       "schemaTypes": [
         "NewsArticle"
@@ -10225,6 +10728,20 @@
       "productId": null
     },
     {
+      "file": "intelligence/wall-street-bloodbath-as-stock-markets-hit-by-fed-rates-and-23c4dc/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/wall-street-bloodbath-as-stock-markets-hit-by-fed-rates-and-23c4dc/",
+      "indexable": true,
+      "title": "FYNX Finance World | Wall Street bloodbath as stock markets hit by Fed rates and inflation",
+      "description": "Daily Mail reported this story on Dec 10, 2026, 7:58 PM UTC, and 2 other outlets (The Times of India, Times Now) covered the same development. Market…",
+      "h1": [
+        "Wall Street bloodbath as stock markets hit by Fed rates and inflation"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
       "file": "intelligence/wall-street-closes-higher-after-holiday-shortened-session-as-tech-621fec/index.html",
       "url": "https://www.fynxfinanceworld.com/intelligence/wall-street-closes-higher-after-holiday-shortened-session-as-tech-621fec/",
       "indexable": true,
@@ -10288,6 +10805,20 @@
       "description": "Forbes Middle East reported this story on Dec 4, 2026, 9:25 PM UTC, and 1 other outlet (The Brussels Times) covered the same development. Market context…",
       "h1": [
         "Wall Street Ends Week Flat As Nasdaq Sinks 2.4% On Nvidia, Oracle Slide"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
+      "file": "intelligence/wall-street-falls-as-inflation-fuels-rate-hike-27110b/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/wall-street-falls-as-inflation-fuels-rate-hike-27110b/",
+      "indexable": true,
+      "title": "FYNX Finance World | Wall Street Falls as Inflation Fuels Rate Hike Fears",
+      "description": "www.suaralandak.co.id reported this story on Dec 10, 2026, 7:05 PM UTC, and 2 other outlets (China Labour Bulletin, TechJuice) covered the same…",
+      "h1": [
+        "Wall Street Falls as Inflation Fuels Rate Hike Fears"
       ],
       "schemaTypes": [
         "NewsArticle"
@@ -10645,6 +11176,20 @@
       "productId": null
     },
     {
+      "file": "intelligence/watch-stocks-plunge-as-ai-financing-fears-rattle-wall-d53200/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/watch-stocks-plunge-as-ai-financing-fears-rattle-wall-d53200/",
+      "indexable": true,
+      "title": "FYNX Finance World | Watch Stocks Plunge as AI Financing Fears Rattle Wall Street",
+      "description": "Bloomberg.com reported this story on Dec 10, 2026, 11:31 PM UTC, and 2 other outlets (Peradaban.id, Kotak Neo) covered the same development. Market…",
+      "h1": [
+        "Watch Stocks Plunge as AI Financing Fears Rattle Wall Street"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
       "file": "intelligence/we-need-a-giant-cut-trump-steps-up-pressure-on-federal-reserve-over-821ad0/index.html",
       "url": "https://www.fynxfinanceworld.com/intelligence/we-need-a-giant-cut-trump-steps-up-pressure-on-federal-reserve-over-821ad0/",
       "indexable": true,
@@ -10813,6 +11358,20 @@
       "productId": null
     },
     {
+      "file": "intelligence/why-wont-the-bank-of-england-give-back-4bn-of-venezuelan-8c9039/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/why-wont-the-bank-of-england-give-back-4bn-of-venezuelan-8c9039/",
+      "indexable": true,
+      "title": "FYNX Finance World | Why won’t the Bank of England give back $4bn of Venezuelan gold?",
+      "description": "Al Jazeera reported this story on Dec 10, 2026, 8:14 AM UTC, and 2 other outlets (Livemint, CryptoRank) covered the same development. Market context as of…",
+      "h1": [
+        "Why won’t the Bank of England give back $4bn of Venezuelan gold?"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
       "file": "intelligence/will-the-bank-of-england-keep-raising-interest-rates-next-895e16/index.html",
       "url": "https://www.fynxfinanceworld.com/intelligence/will-the-bank-of-england-keep-raising-interest-rates-next-895e16/",
       "indexable": true,
@@ -10841,6 +11400,20 @@
       "productId": null
     },
     {
+      "file": "intelligence/word-on-wall-street-resilient-economy-and-favorable-earnings-outlook-1ef012/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/word-on-wall-street-resilient-economy-and-favorable-earnings-outlook-1ef012/",
+      "indexable": true,
+      "title": "FYNX Finance World | Word on Wall Street: Resilient Economy and Favorable Earnings Outlook Are Important Supports for Stocks | Wyncote Wealth Management Group",
+      "description": "MoreThanTheCurve reported this story on Dec 10, 2026, 8:40 PM UTC, and 1 other outlet (Around Ambler) covered the same development. Market context as of…",
+      "h1": [
+        "Word on Wall Street: Resilient Economy and Favorable Earnings Outlook Are Important Supports for Stocks | Wyncote Wealth Management Group"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
       "file": "intelligence/world-economic-forum-board-votes-to-offer-chair-role-to-christine-882889/index.html",
       "url": "https://www.fynxfinanceworld.com/intelligence/world-economic-forum-board-votes-to-offer-chair-role-to-christine-882889/",
       "indexable": true,
@@ -10862,6 +11435,20 @@
       "description": "CNBC Africa reported this story on Dec 3, 2026, 11:39 AM UTC, and 2 other outlets (Devdiscourse, Yahoo Finance UK) covered the same development. Market…",
       "h1": [
         "World Economic Forum unveils Future of Jobs Report 2027"
+      ],
+      "schemaTypes": [
+        "NewsArticle"
+      ],
+      "productId": null
+    },
+    {
+      "file": "intelligence/world-gold-council-limited-downside-for-gold-in-2027-prices-could-664890/index.html",
+      "url": "https://www.fynxfinanceworld.com/intelligence/world-gold-council-limited-downside-for-gold-in-2027-prices-could-664890/",
+      "indexable": true,
+      "title": "FYNX Finance World | World Gold Council: Limited Downside for Gold in 2027, Prices Could Rebound 10% to 20% if Economy Worsens",
+      "description": "BigGo Finance reported this story on Dec 10, 2026, 8:25 PM UTC, and 1 other outlet (Gulf News) covered the same development. Market context as of Dec 11,…",
+      "h1": [
+        "World Gold Council: Limited Downside for Gold in 2027, Prices Could Rebound 10% to 20% if Economy Worsens"
       ],
       "schemaTypes": [
         "NewsArticle"
@@ -10990,7 +11577,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11008,10 +11598,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-bonds-howto"
     },
@@ -11026,7 +11620,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11044,7 +11641,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11062,10 +11662,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-crypto-howto"
     },
@@ -11080,7 +11684,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11098,7 +11705,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11116,10 +11726,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-economy-howto"
     },
@@ -11134,7 +11748,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11152,7 +11769,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11170,10 +11790,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-forex-howto"
     },
@@ -11188,7 +11812,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11206,7 +11833,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11224,10 +11854,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-funds-howto"
     },
@@ -11242,7 +11876,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11260,7 +11897,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11278,10 +11918,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-futures-howto"
     },
@@ -11296,7 +11940,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11314,7 +11961,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11332,10 +11982,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-indices-howto"
     },
@@ -11350,7 +12004,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11369,10 +12026,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-bonds-bond-prices-and-yields-explained"
     },
@@ -11388,10 +12049,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-bonds-duration-for-traders"
     },
@@ -11407,7 +12072,10 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11426,7 +12094,10 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11445,10 +12116,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-bonds-yield-curve-signals"
     },
@@ -11464,10 +12139,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-crypto-crypto-market-structure-in-24-7-markets"
     },
@@ -11483,7 +12162,10 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11502,7 +12184,10 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11521,10 +12206,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-crypto-risk-during-high-volatility-regimes"
     },
@@ -11540,10 +12229,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-crypto-spot-vs-perpetual-futures"
     },
@@ -11559,10 +12252,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-economy-how-markets-react-to-data-surprises"
     },
@@ -11578,7 +12275,10 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11597,7 +12297,10 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11616,7 +12319,10 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11635,7 +12341,10 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11654,10 +12363,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-forex-correlation-and-basket-exposure"
     },
@@ -11673,10 +12386,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-forex-london-and-new-york-session-playbook"
     },
@@ -11692,10 +12409,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-forex-news-event-risk-control"
     },
@@ -11711,7 +12432,10 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11730,7 +12454,10 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11749,10 +12476,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-funds-building-a-core-satellite-plan"
     },
@@ -11768,10 +12499,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-funds-etf-basics-for-new-traders"
     },
@@ -11787,7 +12522,10 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11806,7 +12544,10 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11825,10 +12566,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-funds-volatility-etfs-risks-and-uses"
     },
@@ -11844,10 +12589,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-futures-contract-specs-every-trader-must-know"
     },
@@ -11863,7 +12612,10 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11882,10 +12634,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-futures-futures-margin-and-leverage-101"
     },
@@ -11901,10 +12657,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-futures-opening-drive-vs-balance-day"
     },
@@ -11920,10 +12680,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-futures-stop-management-in-fast-markets"
     },
@@ -11939,10 +12703,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-indices-breadth-confirmation-checklist"
     },
@@ -11958,7 +12726,10 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -11977,10 +12748,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-indices-index-trading-fundamentals"
     },
@@ -11996,10 +12771,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-indices-opening-range-strategy"
     },
@@ -12015,10 +12794,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-indices-volatility-regime-playbook"
     },
@@ -12034,10 +12817,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-options-defined-risk-strategies"
     },
@@ -12053,10 +12840,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-options-iv-regimes-and-strategy-selection"
     },
@@ -12072,10 +12863,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-options-options-contract-basics"
     },
@@ -12091,10 +12886,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-options-portfolio-level-options-risk"
     },
@@ -12110,10 +12909,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-options-reading-the-greeks-in-real-time"
     },
@@ -12129,7 +12932,10 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12148,10 +12954,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-stocks-earnings-trading-gap-fade-or-continuation"
     },
@@ -12167,7 +12977,10 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12186,10 +12999,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-stocks-position-sizing-without-guesswork"
     },
@@ -12205,10 +13022,14 @@
       "schemaTypes": [
         "LearningResource",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-lessons-stocks-sector-rotation-playbook"
     },
@@ -12223,7 +13044,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12241,10 +13065,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-options-howto"
     },
@@ -12259,7 +13087,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12289,7 +13120,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12307,10 +13141,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn-stocks-howto"
     },
@@ -12325,7 +13163,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12367,10 +13208,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "learn"
     },
@@ -12385,10 +13230,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "macro-desk"
     },
@@ -12403,10 +13252,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "market-analysis"
     },
@@ -12420,7 +13273,10 @@
         "How did markets react?"
       ],
       "schemaTypes": [
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12438,10 +13294,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "markets-correlation"
     },
@@ -12456,10 +13316,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "markets-cot"
     },
@@ -12474,10 +13338,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "markets-crypto"
     },
@@ -12492,10 +13360,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "markets-currencies"
     },
@@ -12510,10 +13382,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "markets-historical-data"
     },
@@ -12528,10 +13404,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "markets"
     },
@@ -12546,10 +13426,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "markets-indicators"
     },
@@ -12564,10 +13448,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "markets-liquidity"
     },
@@ -12582,10 +13470,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "markets-patterns"
     },
@@ -12600,10 +13492,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "markets-volatility"
     },
@@ -12630,7 +13526,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12649,7 +13548,10 @@
       "schemaTypes": [
         "CollectionPage",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12668,7 +13570,10 @@
       "schemaTypes": [
         "CollectionPage",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12687,7 +13592,10 @@
       "schemaTypes": [
         "CollectionPage",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12705,7 +13613,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12724,7 +13635,10 @@
       "schemaTypes": [
         "CollectionPage",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12743,7 +13657,10 @@
       "schemaTypes": [
         "CollectionPage",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12778,9 +13695,14 @@
         "Personalized Financial News and Reading History"
       ],
       "schemaTypes": [
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
+        "Person",
         "WebSite",
         "WebPage",
+        "Organization",
         "BreadcrumbList"
       ],
       "productId": "news-personalized-financial-news"
@@ -12797,7 +13719,10 @@
       "schemaTypes": [
         "CollectionPage",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12814,11 +13739,14 @@
         "Search the news."
       ],
       "schemaTypes": [
-        "Organization",
-        "Person",
-        "WebSite",
         "WebPage",
-        "BreadcrumbList"
+        "BreadcrumbList",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
+        "Person",
+        "WebSite"
       ],
       "productId": null
     },
@@ -12833,7 +13761,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12852,7 +13783,10 @@
       "schemaTypes": [
         "CollectionPage",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12871,7 +13805,10 @@
       "schemaTypes": [
         "CollectionPage",
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12907,10 +13844,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "news"
     },
@@ -12959,7 +13900,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -12976,9 +13920,14 @@
         "Financial Tools Advertising and Partnership Inquiries"
       ],
       "schemaTypes": [
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
+        "Person",
         "WebSite",
         "WebPage",
+        "Organization",
         "BreadcrumbList"
       ],
       "productId": "partnerships"
@@ -13006,7 +13955,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -13024,10 +13976,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "pro"
     },
@@ -13042,7 +13998,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -13276,10 +14235,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "quant-analyst"
     },
@@ -13330,7 +14293,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -13348,10 +14314,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "risk-management"
     },
@@ -13390,7 +14360,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -13408,7 +14381,10 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage"
@@ -13426,11 +14402,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-atr-stop"
     },
@@ -13445,11 +14425,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-basic-calculator"
     },
@@ -13464,11 +14448,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-breakeven"
     },
@@ -13483,11 +14471,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-calendar-alerts"
     },
@@ -13502,11 +14494,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-company-financials"
     },
@@ -13521,11 +14517,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-company-screener"
     },
@@ -13540,11 +14540,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-compound"
     },
@@ -13559,11 +14563,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-correlation"
     },
@@ -13578,11 +14586,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-crypto"
     },
@@ -13597,11 +14609,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-currency"
     },
@@ -13616,11 +14632,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-debt-payoff"
     },
@@ -13635,11 +14655,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-drawdown-simulator"
     },
@@ -13654,11 +14678,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-economic-calendar"
     },
@@ -13673,11 +14701,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-economic-indicators-heatmap"
     },
@@ -13692,11 +14724,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-fibonacci"
     },
@@ -13711,11 +14747,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-financial-research-assistant"
     },
@@ -13730,11 +14770,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-forex"
     },
@@ -13761,11 +14805,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-interest-rates"
     },
@@ -13780,11 +14828,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-journal-analytics"
     },
@@ -13799,11 +14851,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-journal-export"
     },
@@ -13818,11 +14874,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-liquidation-guard"
     },
@@ -13837,11 +14897,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-margin"
     },
@@ -13856,11 +14920,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-market-holidays"
     },
@@ -13875,11 +14943,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-market-hours"
     },
@@ -13906,11 +14978,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-options"
     },
@@ -13925,11 +15001,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-pip"
     },
@@ -13944,11 +15024,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-pivot"
     },
@@ -13963,11 +15047,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-portfolio-stress-test"
     },
@@ -13982,11 +15070,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-portfolio-tracker"
     },
@@ -14001,11 +15093,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-position-risk-planner"
     },
@@ -14020,11 +15116,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-position-size"
     },
@@ -14039,11 +15139,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-price-alerts"
     },
@@ -14070,11 +15174,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-recent-topics-discussed"
     },
@@ -14089,11 +15197,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-research-desk"
     },
@@ -14108,11 +15220,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-research-heatmap"
     },
@@ -14127,11 +15243,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-research-watchlists"
     },
@@ -14146,11 +15266,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-risk-reward"
     },
@@ -14164,9 +15288,15 @@
         "Saved Trading Research Workspace"
       ],
       "schemaTypes": [
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
+        "Person",
         "WebSite",
         "WebPage",
+        "WebApplication",
+        "Organization",
         "BreadcrumbList"
       ],
       "productId": "tools-saved-research-workspace"
@@ -14182,11 +15312,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-scenario-comparison"
     },
@@ -14201,11 +15335,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-stock"
     },
@@ -14220,11 +15358,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-strategy-backtester"
     },
@@ -14239,11 +15381,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-symbol-news"
     },
@@ -14257,9 +15403,15 @@
         "Trading Account Analytics and Statement Import"
       ],
       "schemaTypes": [
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
+        "Person",
         "WebSite",
         "WebPage",
+        "WebApplication",
+        "Organization",
         "BreadcrumbList"
       ],
       "productId": "tools-trading-account-analytics"
@@ -14275,11 +15427,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-trading-journal"
     },
@@ -14294,11 +15450,15 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
         "WebPage",
-        "WebApplication"
+        "WebApplication",
+        "Organization"
       ],
       "productId": "tools-trading-process-review"
     },
@@ -14326,10 +15486,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "trading-glossary"
     },
@@ -14344,10 +15508,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "trading-psychology"
     },
@@ -14362,10 +15530,14 @@
       ],
       "schemaTypes": [
         "BreadcrumbList",
-        "Organization",
+        [
+          "Organization",
+          "NewsMediaOrganization"
+        ],
         "Person",
         "WebSite",
-        "WebPage"
+        "WebPage",
+        "Organization"
       ],
       "productId": "trading-quizzes"
     },

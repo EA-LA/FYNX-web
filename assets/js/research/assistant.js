@@ -1,5 +1,5 @@
 import {C,$,escape,time,toast} from './shared.js?v=20261206-clean-urls-1';
-import {currentReport,currentCompany} from './financials.js?v=20261206-clean-urls-1';
+import {currentReport,currentCompany} from './financials.js?v=20261210-account-home-trader-1';
 let topic='summary',model=null,modelAbort=null,requestAbort=null,aiGeneration=0;
 const aiOptions={expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]};
 const explain={

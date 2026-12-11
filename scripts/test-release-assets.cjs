@@ -91,10 +91,10 @@ test('Terminal backlog refresh pins only selected build-managed assets and rewri
  const page=fs.readFileSync(path.join(__dirname,'../terminal.html'),'utf8');
  const managed=new Set(ASSETS);
  const overrides=Object.keys(ASSET_VERSIONS).filter(asset=>ASSET_VERSIONS[asset]===TERMINAL_QUEUE_PIN).sort();
- assert.deepEqual(overrides,[...TERMINAL_MANIFEST_OVERRIDES].sort());
+ assert.deepEqual(overrides,[...TERMINAL_MANIFEST_OVERRIDES].filter(asset=>!SCOPED_ASSET_VERSIONS[asset]).sort());
  const scripts=html=>[...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(match=>match[1]);
  const loaded=scripts(page);
- const expected=TERMINAL_QUEUE_PLUGINS.map(name=>'/assets/js/terminal/'+name+'.js?v='+TERMINAL_QUEUE_PIN).sort();
+ const expected=TERMINAL_QUEUE_PLUGINS.map(name=>'/assets/js/terminal/'+name+'.js?v='+(SCOPED_ASSET_VERSIONS['assets/js/terminal/'+name+'.js'] || TERMINAL_QUEUE_PIN)).sort();
  const pinnedBoot = [
   ['/assets/js/terminal/earnings.js?v=20261208-terminal-queue-1',
    '/assets/js/terminal/earnings.js?v=20261210-earnings-csv-1'],
@@ -117,7 +117,7 @@ test('Terminal backlog refresh pins only selected build-managed assets and rewri
   published=published.replace(`src="${oldUrl}"`,`src="${newUrl}"`);
  }
  const sourceScripts=scripts(source);
- assert.deepEqual(sourceScripts.filter(src=>src.endsWith('?v='+TERMINAL_QUEUE_PIN)).sort(),expected);
+ assert.deepEqual(scripts(published).filter(src=>expected.includes(src)).sort(),expected);
  for(const src of expected){
   const asset=src.split('?')[0];
   assert.equal(sourceScripts.filter(url=>url.split('?')[0]===asset).length,1,asset);

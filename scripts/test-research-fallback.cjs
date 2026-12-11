@@ -1,37 +1,161 @@
 'use strict';
-const test = require('node:test'), assert = require('node:assert/strict');
-const {YahooDailyProvider, ResilientProvider} = require('./refresh-public-research.cjs');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const { loadBars, summarize, MARKET_PROVENANCE } = require('./refresh-public-research.cjs');
+
 const DAY = 86400000;
-const day = s => s + 'T00:00:00.000Z';
-// Yahoo FX timestamps are the session date at 00:00 London-ish; indices carry the exchange open. Both map to the date.
-function yahooChart(rows, gmtoffset = 0) {
-  return {chart: {result: [{meta: {gmtoffset}, timestamp: rows.map(r => r.t), indicators: {quote: [{open: rows.map(r => r.o), high: rows.map(r => r.h), low: rows.map(r => r.l), close: rows.map(r => r.c)}]}}]}};
+const day = i => new Date(Date.UTC(2025, 0, 1) + i * DAY).toISOString();
+const market = { id: 'XAUUSD', dukascopy: 'xauusd' };
+const dates = { from: day(0), to: day(401) };
+const sourceURL = 'https://www.dukascopy.com/swiss/english/marketwatch/historical/';
+const observedBars = () => Array.from({ length: 400 }, (_, i) => ({
+  time: day(i), open: 100 + i, high: 102 + i, low: 99 + i, close: 101 + i, volume: null,
+}));
+function archive() {
+  const bars = observedBars();
+  return { symbol: market.id, timeframe: 'D1', source: 'Dukascopy', sourceURL,
+    requestedFrom: dates.from, requestedTo: day(400), from: bars[0].time, to: bars.at(-1).time,
+    updatedAt: day(400), status: 'historical', priceSide: 'bid', completeBarsOnly: true, bars };
 }
-const sec = s => Date.parse(day(s)) / 1000;
-test('fallback bars are scaled to the archive on overlapping sessions and incomplete days are dropped', async () => {
-  const ref = [{time: day('2026-12-01'), close: 100}, {time: day('2026-12-02'), close: 101}, {time: day('2026-12-03'), close: 102}];
-  const rows = [['2026-12-01', 102], ['2026-12-02', 103.02], ['2026-12-03', 104.04], ['2026-12-04', 105.06], ['2026-12-05', 106.08]].map(([d, c]) => ({t: sec(d) + 14.5 * 3600, o: c, h: c * 1.01, l: c * 0.99, c}));
-  rows.push({t: sec('2026-12-05') + 3600, o: null, h: null, l: null, c: null});
-  const p = new YahooDailyProvider({fetcher: async () => yahooChart(rows, -18000), now: () => Date.parse(day('2026-12-05')) + 3600000});
-  const bars = await p.history({symbol: {id: 'SPX500'}, from: day('2026-12-01'), to: day('2026-12-06'), reference: ref});
-  assert.deepEqual(bars.map(b => b.time.slice(0, 10)), ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04']);
-  assert.ok(Math.abs(bars.fallbackScale - 1 / 1.02) < 1e-9);
-  assert.ok(Math.abs(bars[0].close - 100) < 1e-6 && Math.abs(bars[3].close - 103) < 1e-6);
-  assert.ok(bars.every(b => b.high >= Math.max(b.open, b.close) && b.low <= Math.min(b.open, b.close)));
+async function fixture(t, previous = archive()) {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'fynx-research-contract-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'bars', `${market.id}-D1.json`);
+  await fs.mkdir(path.dirname(file));
+  const bytes = previous ? JSON.stringify(previous) + '\n' : null;
+  if (bytes) await fs.writeFile(file, bytes);
+  return { dir, previous, unchanged: async () => {
+    if (bytes) assert.equal(await fs.readFile(file, 'utf8'), bytes, 'loadBars never mutates the published archive');
+    else await assert.rejects(fs.readFile(file), { code: 'ENOENT' });
+  } };
+}
+function mixedArchive() {
+  const data = archive();
+  data.source = 'Dukascopy + Yahoo';
+  data.recentSource = 'Yahoo Finance (scaled to Dukascopy)';
+  data.recentSourceURL = 'https://finance.yahoo.com/';
+  data.recentFrom = day(350);
+  // Outside the usual fourteen-day correction overlap: this used to survive
+  // primary recovery while all indication of its different source disappeared.
+  data.bars[360] = { time: day(360), open: 777, high: 777, low: 777, close: 777, volume: null };
+  return data;
+}
+
+for (const providerFailure of ['access-denied', 'connection', 'rate-limited']) {
+  test(`${providerFailure} preserves genuine observations and retrieval dates without replacing the quote basis`, async t => {
+    const saved = await fixture(t);
+    let calls = 0;
+    const result = await loadBars(saved.dir, market, dates, { history: async () => {
+      calls++;
+      throw Object.assign(new Error('private-upstream-detail'), { providerFailure });
+    } });
+    assert.equal(calls, 1);
+    assert.equal(result.status, 'stale');
+    assert.equal(result.updatedAt, saved.previous.updatedAt);
+    assert.equal(result.to, saved.previous.to);
+    assert.equal(result.requestedTo, saved.previous.requestedTo);
+    assert.equal(result.source, 'Dukascopy');
+    assert.equal(result.priceSide, 'bid');
+    assert.deepEqual(result.bars, saved.previous.bars);
+    assert.doesNotMatch(JSON.stringify(result), /private-upstream-detail|Yahoo/);
+    assert.deepEqual(summarize(result), { ...summarize(saved.previous), status: 'stale' });
+    await saved.unchanged();
+  });
+}
+
+for (const [label, mark] of [
+  ['scaled futures fallback', rows => Object.assign(rows, { fallback: true, fallbackTicker: 'GC=F', fallbackScale: 0.98 })],
+  ['fallback scale without the transient flag', rows => Object.assign(rows, { fallbackScale: 1 })],
+  ['unadjusted Yahoo quote', rows => Object.assign(rows, { source: 'Yahoo Finance', priceSide: 'last' })],
+  ['non-bid quote', rows => Object.assign(rows, { priceSide: 'ask' })],
+  ['row-level fallback attribution', rows => { rows[0].source = 'Yahoo Finance'; return rows; }],
+]) {
+  test(`loadBars refuses a ${label} without losing genuine saved observations`, async t => {
+    const saved = await fixture(t);
+    const result = await loadBars(saved.dir, market, dates, { history: async ({ from }) => mark(observedBars().filter(b => b.time >= from)) });
+    assert.equal(result.status, 'stale');
+    assert.deepEqual(result.bars, saved.previous.bars);
+    assert.equal(result.updatedAt, saved.previous.updatedAt);
+    assert.equal(result.source, 'Dukascopy');
+    await saved.unchanged();
+  });
+}
+
+test('an unverified fallback cannot create a new public archive', async t => {
+  const saved = await fixture(t, null);
+  await assert.rejects(loadBars(saved.dir, market, dates, { history: async () => Object.assign(observedBars(), {
+    fallback: true, fallbackTicker: 'GC=F', fallbackScale: 1,
+  }) }), /instrument or price basis is unverified; no previous observations available/);
+  await saved.unchanged();
 });
-test('fallback refuses to splice without enough overlap or with a mismatched series', async () => {
-  const rows = [['2026-12-01', 100], ['2026-12-02', 100]].map(([d, c]) => ({t: sec(d), o: c, h: c, l: c, c}));
-  const p = new YahooDailyProvider({fetcher: async () => yahooChart(rows), now: () => Date.parse(day('2026-12-09'))});
-  await assert.rejects(p.history({symbol: {id: 'EURUSD'}, from: day('2026-12-01'), to: day('2026-12-08'), reference: [{time: day('2026-12-01'), close: 100}]}), {providerFailure: 'alignment'});
-  const off = [['2026-12-01', 2], ['2026-12-02', 2], ['2026-12-03', 2]].map(([d, c]) => ({t: sec(d), o: c, h: c, l: c, c}));
-  const q = new YahooDailyProvider({fetcher: async () => yahooChart(off), now: () => Date.parse(day('2026-12-09'))});
-  await assert.rejects(q.history({symbol: {id: 'EURUSD'}, from: day('2026-12-01'), to: day('2026-12-08'), reference: ['01', '02', '03'].map(d => ({time: day('2026-12-' + d), close: 1}))}), {providerFailure: 'alignment'});
+
+test('normal primary corrections remain incremental and retain the unadjusted bid contract', async t => {
+  const saved = await fixture(t);
+  const result = await loadBars(saved.dir, market, dates, { history: async args => {
+    assert.equal(args.from, day(385));
+    assert.equal(args.to, dates.to);
+    assert.equal(args.symbol, market);
+    assert.equal(args.timeframe, 'D1');
+    const rows = observedBars().filter(b => b.time >= args.from);
+    rows[0].close += 0.5;
+    return rows;
+  } });
+  assert.equal(result.status, 'historical');
+  assert.equal(result.source, 'Dukascopy');
+  assert.equal(result.priceSide, 'bid');
+  assert.deepEqual(result.bars.slice(0, 385), saved.previous.bars.slice(0, 385));
+  assert.equal(result.bars[385].close, saved.previous.bars[385].close + 0.5);
+  await saved.unchanged();
 });
-test('resilient provider uses the fallback only for access, connection and rate failures', async () => {
-  const deny = {history: async () => { throw Object.assign(new Error('x'), {providerFailure: 'access-denied'}); }};
-  const bad = {history: async () => { throw Object.assign(new Error('x'), {providerFailure: undefined}); }};
-  const fb = {history: async () => [{time: day('2026-12-01')}]};
-  const r = await new ResilientProvider({primary: deny, fallback: fb}).history({});
-  assert.equal(r.fallback, true);
-  await assert.rejects(new ResilientProvider({primary: bad, fallback: fb}).history({}));
+
+test('primary recovery replaces all mixed-source history before restoring Dukascopy attribution', async t => {
+  const saved = await fixture(t, mixedArchive());
+  const result = await loadBars(saved.dir, market, dates, { history: async args => {
+    assert.equal(args.from, dates.from, 'do not preserve old fallback rows outside the recent overlap');
+    assert.equal(args.reference, undefined, 'no synthetic prices are supplied for alignment');
+    return observedBars();
+  } });
+  assert.deepEqual(result.bars, observedBars());
+  assert.notEqual(result.bars[360].close, 777);
+  assert.equal(result.source, 'Dukascopy');
+  assert.equal(result.priceSide, 'bid');
+  assert.equal(result.recentSource, undefined);
+  assert.equal(result.recentFrom, undefined);
+  assert.equal(summarize(result).source, 'Dukascopy');
+  await saved.unchanged();
+});
+
+for (const [label, history] of [
+  ['primary outage', async () => { throw Object.assign(new Error('private-upstream-detail'), { providerFailure: 'access-denied' }); }],
+  ['only a recent overlap', async () => observedBars().slice(385)],
+  ['truncated history with more than 252 rows', async () => observedBars().slice(100)],
+  ['another marked fallback', async () => Object.assign(observedBars(), { fallback: true })],
+]) {
+  test(`mixed-source recovery fails closed on ${label} and never relabels old proxy prices`, async t => {
+    const saved = await fixture(t, mixedArchive());
+    await assert.rejects(loadBars(saved.dir, market, dates, { history }), error => {
+      assert.equal(error.code, MARKET_PROVENANCE);
+      assert.match(error.message, /previous observations contain an unverified instrument or price basis/);
+      assert.match(error.message, /complete primary-provider refresh is required/);
+      assert.doesNotMatch(error.message, /private-upstream-detail/);
+      return true;
+    });
+    await saved.unchanged();
+  });
+}
+
+test('persisted row-level foreign provenance also requires full primary recovery', async t => {
+  const previous = archive();
+  previous.bars[360].source = 'Yahoo Finance';
+  const saved = await fixture(t, previous);
+  const result = await loadBars(saved.dir, market, dates, { history: async args => {
+    assert.equal(args.from, dates.from);
+    return observedBars();
+  } });
+  assert.equal(result.bars[360].source, undefined);
+  assert.deepEqual(result.bars, observedBars());
+  await saved.unchanged();
 });

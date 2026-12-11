@@ -39,3 +39,36 @@ test('keyword measurements disclose scope and never replace unavailable data wit
  const m=require('../content/seo-keyword-measurements.json');assert.equal(m.market.locationCode,2840);assert(m.provider);assert.match(m.scope,/not organic difficulty/);assert.match(m.scope,/unavailable/);
  for(const row of m.keywords){assert(row.keyword);assert(row.search_volume===null||Number.isFinite(row.search_volume));assert(row.keyword_difficulty===null||(row.keyword_difficulty>=0&&row.keyword_difficulty<=100));}
 });
+
+test('fixed learning topic headings match curated runtime titles without changing translation or app identities',()=>{
+ const topics=products.filter(p=>/^learn\/[a-z]+-howto\.html$/.test(p.file));
+ assert.equal(topics.length,9);
+ for(const p of topics){
+  const source=fs.readFileSync(path.join(root,p.file),'utf8');
+  // Reproduce a fresh learning-generator output before the final presentation pass.
+  const legacy=source.replace(/(<h1\b[^>]*id="pageTitle"[^>]*>)[\s\S]*?(<\/h1>)/,'$1Generic topic heading$2');
+  const result=transform(legacy,p),before=new JSDOM(source),dom=new JSDOM(result,{url:SITE+canonicalPath(p.file),runScripts:'outside-only'});
+  const doc=dom.window.document;
+  assert.equal(doc.querySelector('h1').id,'pageTitle',p.file);
+  assert.equal(doc.querySelector('h1').textContent,p.h1,p.file+': initial HTML uses the curated title');
+  assert.equal(before.window.document.querySelector('h1').textContent,p.h1,p.file+': published HTML is already finalized');
+  const translation=d=>[...d.querySelectorAll('script[src*="/assets/js/site-translate.js"]')].map(s=>s.outerHTML);
+  assert.deepEqual(translation(doc),translation(before.window.document),p.file+': preserve optional translation');
+  const runtime=d=>[...d.querySelectorAll('script:not([src])')].filter(s=>!s.type).map(s=>s.textContent);
+  assert.deepEqual(runtime(doc),runtime(before.window.document),p.file+': preserve learning and translation initialization');
+  const canonical=doc.querySelector('link[rel="canonical"]').href;
+  dom.window.FynxPreferences={getItem:()=> 'light',setItem:()=>{}};
+  for(const code of runtime(doc))dom.window.eval(code);
+  assert.equal(doc.querySelector('h1').textContent,p.h1,p.file+': initialization keeps the same heading');
+  assert.equal(doc.querySelector('link[rel="canonical"]').href,canonical,p.file);
+  assert.equal(doc.title,p.title,p.file);
+  before.window.close();dom.window.close();
+ }
+ const p=topics[0];
+ for(const body of ['<h1 id="fx-page-title">Dynamic application title</h1>','<h1 id="pageTitle">Unrelated dynamic title</h1>']){
+  const source='<html><head><title>Fixture</title></head><body><main>'+body+'</main></body></html>';
+  const dom=new JSDOM(transform(source,p));
+  assert.equal(dom.window.document.querySelector('h1').outerHTML,body,'Unmatched dynamic headings remain untouched');
+  dom.window.close();
+ }
+});

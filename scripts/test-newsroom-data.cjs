@@ -47,7 +47,12 @@ test('headline pending requests and browser caches are isolated by edition and c
   assert.equal(h.D.getCachedHeadlines('all',{edition:'uk'}).items[0].edition,'uk');
   assert.equal(h.D.getCachedHeadlines('all',{edition:'us'}).items[0].edition,'us');
   assert.equal(h.D.getCachedHeadlines('stocks',{edition:'us'}),null);
-  for(const call of h.calls){assert.equal(call.options.credentials,'omit');assert.equal(call.url.pathname,'/webMarketFeed');}
+  for(const call of h.calls){
+    assert.equal(call.options.credentials,'omit');
+    assert.equal(call.url.origin,'https://fynxfinanceworld.vercel.app');
+    assert.equal(call.url.pathname,'/fn/feed.js');
+    assert.equal(call.url.searchParams.get('kind'),'news');
+  }
 });
 
 test('wrong-edition envelopes, missing non-US edition, and wrong-category replies never fill a selected feed',async t=>{
