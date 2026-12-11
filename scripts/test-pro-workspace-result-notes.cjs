@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const { JSDOM } = require('jsdom');
 const { PLANS, run } = require('../backend/consumer-core.cjs');
 
-async function withPaidResult(tool, exercise, tier = 'starter') {
+async function withPaidResult(tool, exercise, tier = 'starter', fixture = {}) {
   const dom = new JSDOM(fs.readFileSync('pro.html', 'utf8'), {
     url: 'https://www.fynxfinanceworld.com/pro.html?tool=' + tool
   });
@@ -17,6 +17,7 @@ async function withPaidResult(tool, exercise, tier = 'starter') {
     style.textContent = fs.readFileSync('assets/css/pro-workspace.css', 'utf8');
     document.head.append(style);
     let ready, ran;
+    const requests = [];
     const modules = {
       '../../auth/firebase.js': { app: {}, auth: {currentUser: {uid: 'synthetic-pro'}}, authPersistenceReady: Promise.resolve() },
       'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js': {
@@ -25,10 +26,12 @@ async function withPaidResult(tool, exercise, tier = 'starter') {
       'https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js': {
         getFunctions: () => ({}),
         httpsCallable: () => async req => {
+          requests.push(req);
           if (req.action === 'status') return { data: { tier, plans: PLANS } };
           if (req.action === 'list') return { data: { items: [], limit: 25 } };
           ran = req;
-          return { data: { result: run(req.product, req.input, [{ pl: 120, currency: 'USD' }, { pl: -40, currency: 'USD' }]) } };
+          const result = run(req.product, req.input, fixture.trades ?? [{ pl: 120, currency: 'USD' }, { pl: -40, currency: 'USD' }]);
+          return { data: { result: fixture.result ? fixture.result(result) : result } };
         }
       }
     };
@@ -42,7 +45,7 @@ async function withPaidResult(tool, exercise, tier = 'starter') {
     await vm.runInContext('(async () => {' + app + '})()', ctx);
     await ready;
     assert.match(document.getElementById('accessMessage').textContent, /Included/);
-    await exercise({window, document, lastRequest: () => ran});
+    await exercise({window, document, lastRequest: () => ran, requests});
   } finally {
     window.close();
   }
@@ -199,4 +202,40 @@ test('paid Portfolio Stress driver symbols wrap without hiding or changing contr
     assert.deepEqual(cells.map(cell => cell.textContent), ['Loss', '-300', '100.0%']);
     for (const cell of cells) assert.notEqual(window.getComputedStyle(cell).overflowWrap, 'anywhere');
   }, 'plus');
+});
+
+const fortyJournalTrades=Array.from({length:40},(_,i)=>({
+ date:new Date(Date.UTC(2025,0,i+1)).toISOString().slice(0,10),currency:'USD',pl:i<20?-2:i<30?3:0
+}));
+test('paid Journal shows equal-sized realized outcomes with one analysis request',async()=>{
+ await withPaidResult('analytics',async({document,requests})=>{
+  document.getElementById('runTool').click();
+  await new Promise(resolve=>setImmediate(resolve));
+  const title=document.getElementById('journal-trade-windows');
+  assert.equal(title?.textContent,'Latest 20 trades vs. prior 20');
+  const region=title.parentElement;
+  assert.deepEqual([...region.querySelectorAll('time')].map(el=>el.dateTime),['2025-01-21','2025-02-09','2025-01-01','2025-01-20']);
+  assert.match(region.textContent,/10 wins · 0 losses · 10 break-even/);
+  assert.match(region.textContent,/Net realized P\/L: 30 USD/);
+  assert.match(region.textContent,/Net realized P\/L: -40 USD/);
+  assert.deepEqual(requests.map(req=>req.action),['status','list','run']);
+ },'starter',{trades:fortyJournalTrades});
+});
+test('paid Journal only compares counts when money is not comparable',async()=>{
+ await withPaidResult('analytics',async({document})=>{
+  document.getElementById('runTool').click();
+  await new Promise(resolve=>setImmediate(resolve));
+  const region=document.getElementById('journal-trade-windows').parentElement;
+  assert.match(region.textContent,/10 wins · 0 losses · 10 break-even/);
+  assert.match(region.textContent,/Net P\/L is unavailable/);
+  assert.doesNotMatch(region.textContent,/Net realized P\/L:/);
+ },'starter',{trades:fortyJournalTrades.map((trade,i)=>i===20?{...trade,currency:'EUR'}:trade)});
+});
+test('paid Journal stays compatible with older live results',async()=>{
+ await withPaidResult('analytics',async({document})=>{
+  document.getElementById('runTool').click();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(document.getElementById('journal-trade-windows'),null);
+  assert.ok(document.querySelector('#result .metric-grid'));
+ },'starter',{result:({journalTradeWindows,...result})=>result});
 });
