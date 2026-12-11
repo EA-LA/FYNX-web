@@ -7,9 +7,10 @@ const release = require('./build-release-assets.cjs');
 
 test('Terminal chip keyboard focus ships behind its own scoped cache identity', () => {
   const asset = 'assets/js/terminal/app.js';
-  const pin = '20261210-terminal-keyboard-focus-1';
-  assert.deepEqual(require('./release-asset-overrides/terminal-keyboard-focus.json'), {[asset]:pin});
-  assert.equal(release.SCOPED_ASSET_VERSIONS[asset], pin);
+  // The focus fix first shipped as 20261210-terminal-keyboard-focus-1; later app.js releases (calendar-window returns,
+  // 20261211-qa-returns-1) carry it forward, so require a scoped pin at least that new.
+  const pin = release.SCOPED_ASSET_VERSIONS[asset];
+  assert.ok(pin && pin >= '20261210-terminal-keyboard-focus-1', 'app.js must ship at or after the focus-fix release');
   assert.equal(release.ASSET_VERSIONS[asset], pin);
   assert(release.ASSETS.includes(asset));
   const source = '<script src="/' + asset + '?v=stale"></script>';

@@ -267,7 +267,8 @@
   function etfReturn(etf, period) {
     const q = quoteFor(etf); if (period === '1D') return q?.changePercent ?? null;
     const h = S.mk?.quotes?.[etf]?.history || [], last = q?.price ?? h.at(-1)?.[1], n = {'1W': 5, '1M': 21, '3M': 63, '1Y': 251}[period];
-    const base = period === 'YTD' ? [...h].reverse().find(r => r[0] < `${new Date().getUTCFullYear()}-01-01`)?.[1] : h.at(-1 - n)?.[1];
+    const bi = period === 'YTD' || !T.baseIndex ? -1 : T.baseIndex(h.map(r => r[0]), n);
+    const base = period === 'YTD' ? [...h].reverse().find(r => r[0] < `${new Date().getUTCFullYear()}-01-01`)?.[1] : T.baseIndex ? h[bi]?.[1] : h.at(-1 - n)?.[1];
     return finite(base) && finite(last) ? (last / base - 1) * 100 : null;
   }
   R.dsect = async () => {
