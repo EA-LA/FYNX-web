@@ -1,8 +1,8 @@
 {
   "catalogEntries": 59,
   "publicProductsOptimized": 131,
-  "publicHtmlFiles": 862,
-  "indexablePages": 807,
+  "publicHtmlFiles": 863,
+  "indexablePages": 808,
   "nonindexablePages": 55,
   "catalogStrategies": [
     {
@@ -12409,6 +12409,23 @@
         "WebPage"
       ],
       "productId": "market-analysis"
+    },
+    {
+      "file": "market-memory.html",
+      "url": "https://www.fynxfinanceworld.com/market-memory",
+      "indexable": true,
+      "title": "FYNX Finance World | Market Memory: How Markets Reacted to Fed Decisions and Economic Releases",
+      "description": "See how gold, the S&P 500, the Nasdaq, currencies and crypto moved after every Federal Reserve decision and major economic release since 2016, compared with ordinary days. Source-linked, with sample sizes.",
+      "h1": [
+        "How did markets react?"
+      ],
+      "schemaTypes": [
+        "Organization",
+        "Person",
+        "WebSite",
+        "WebPage"
+      ],
+      "productId": null
     },
     {
       "file": "markets/correlation.html",

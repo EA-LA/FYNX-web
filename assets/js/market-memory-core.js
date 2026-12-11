@@ -141,7 +141,7 @@
     if (!h || h.status === 'needs-intraday') return `${h?.label || 'This window'}: needs intraday prices at the release time, which the public archive does not hold.`;
     const e = h.event;
     if (!e || !e.n) return `No ${eventName} in the ${market} history could be measured over ${h.label}.`;
-    const pct = v => (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+    const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + '%';
     let txt = `Across ${e.n} ${eventName}${e.n === 1 ? '' : 's'}, ${market} rose over ${h.label} ${e.up} time${e.up === 1 ? '' : 's'} (${Math.round(e.upShare * 100)}%), with a median move of ${pct(e.median)}.`;
     if (h.sizeRatio != null) txt += ` The typical move size was ${h.sizeRatio.toFixed(2)}× an ordinary ${h.label === '24 hours' ? 'day' : h.label + ' window'}.`;
     if (h.status === 'small-sample') txt += ` With fewer than ${MIN_SAMPLE} events this is too small a sample to read much into.`;

@@ -44,7 +44,7 @@
     if (f.length) {
       const n = k => f.filter(e => e.decision === k).length;
       sets.push({id: 'fomc', group: 'Federal Reserve', label: `Fed rate decisions (all, ${f.length})`, noun: 'Fed decision', events: f});
-      for (const [k, l] of [['hike', 'Fed rate hikes'], ['cut', 'Fed rate cuts'], ['hold', 'Fed holds (no change)']]) if (n(k)) sets.push({id: 'fomc-' + k, group: 'Federal Reserve', label: `${l} (${n(k)})`, noun: l.replace(/^Fed rate /, 'Fed ').replace(/s(?= \(|$)/, '').toLowerCase(), events: f.filter(e => e.decision === k)});
+      for (const [k, l, noun] of [['hike', 'Fed rate hikes', 'Fed rate hike'], ['cut', 'Fed rate cuts', 'Fed rate cut'], ['hold', 'Fed holds (no change)', 'Fed hold']]) if (n(k)) sets.push({id: 'fomc-' + k, group: 'Federal Reserve', label: `${l} (${n(k)})`, noun, events: f.filter(e => e.decision === k)});
     }
     const c = ev?.claims?.events || [];
     if (c.length) sets.push({id: 'claims', group: 'US labour market', label: `US weekly jobless claims releases (${c.length})`, noun: 'jobless claims release', events: c});
@@ -61,8 +61,8 @@
   }
 
   /* ---- charts (SVG, no library) ---- */
-  function pathChart(p, eventNoun) {
-    const W = 720, H = 260, L = 46, R = 12, T = 14, B = 30;
+  function pathChart(p, eventNoun, width = 720) {
+    const W = width, H = Math.round(Math.max(220, Math.min(300, width * 0.36))), L = 46, R = 12, T = 14, B = 30;
     const all = [...p.event, ...p.baseline];
     if (!p.event.length) return '<p class="mm-empty">No events could be placed on the price history.</p>';
     const ks = all.map(r => r.k), lo = Math.min(...all.map(r => r.lo), 0), hi = Math.max(...all.map(r => r.hi), 0), pad = (hi - lo) * 0.08 || 0.5;
@@ -80,9 +80,9 @@
       <path d="${band(p.event)}" class="mm-band-e"/><path d="${line(p.event)}" class="mm-line-e"/>
     </svg><p class="mm-legend"><span class="mm-key mm-key-e"></span>Average after ${esc(eventNoun)}s (n = ${p.events}) <span class="mm-key mm-key-b"></span>Average from ordinary days · shaded: 95% interval of the average</p>`;
   }
-  function distChart(h) {
+  function distChart(h, width = 720) {
     const ev = (h.rows || []).map(r => r.pct); if (!ev.length) return '';
-    const W = 720, H = 150, L = 12, R = 12, B = 26;
+    const W = width, H = 150, L = 12, R = 12, B = 26;
     const all = [...ev]; const bmin = h.baseline?.min, bmax = h.baseline?.max;
     let lo = Math.min(...ev), hi = Math.max(...ev);
     if (Number.isFinite(bmin)) { lo = Math.min(lo, Math.max(bmin, -Math.abs(h.baseline.sd) * 4)); hi = Math.max(hi, Math.min(bmax, Math.abs(h.baseline.sd) * 4)); }
@@ -96,11 +96,14 @@
       <p class="mm-legend">Each dot is one event's move over ${esc(h.label)}. Shaded: one standard deviation of ordinary ${h.id === '1d' ? 'days' : esc(h.label) + ' windows'} (${pct(h.baseline?.sd)}).</p>`;
   }
 
-  function mount(root, {variant = 'site', market = 'XAUUSD', set = 'fomc'} = {}) {
+  function mount(root, {variant = 'site', market, set} = {}) {
     if (!root) return;
     root.classList.add('mm', 'mm-' + variant);
-    const state = {market, set, horizon: '1d', events: null, sets: []};
-    try { const saved = JSON.parse(localStorage.getItem('fynx.marketMemory.v1') || 'null'); if (saved && MARKETS.some(m => m[0] === saved.market)) Object.assign(state, {market: saved.market, set: saved.set || set, horizon: saved.horizon || '1d'}); } catch {}
+    const state = {market: 'XAUUSD', set: 'fomc', horizon: '1d', events: null, sets: []};
+    try { const saved = JSON.parse(localStorage.getItem('fynx.marketMemory.v1') || 'null'); if (saved && MARKETS.some(m => m[0] === saved.market)) Object.assign(state, {market: saved.market, set: saved.set || state.set, horizon: saved.horizon || '1d'}); } catch {}
+    // An explicit market or event (the Terminal's market in focus) wins over the last saved view.
+    if (MARKETS.some(m => m[0] === market)) state.market = market;
+    if (set) state.set = set;
     const q = new URLSearchParams(location.search);
     if (variant === 'site' && MARKETS.some(m => m[0] === q.get('market'))) state.market = q.get('market');
     if (variant === 'site' && q.get('event')) state.set = q.get('event');
@@ -117,6 +120,9 @@
         <details class="mm-method"><summary>Method, sources and limits</summary><div data-mm-method></div></details>
       </div>`;
     const $ = s => root.querySelector(s);
+    // Charts are drawn at the on-screen width so their labels keep a steady size on phones and wide screens.
+    const chartWidth = () => Math.max(300, Math.min(1200, Math.round(root.clientWidth || 720)));
+    let lastW = 0; addEventListener('resize', () => { const w = chartWidth(); if (Math.abs(w - lastW) > 40 && !$('[data-mm-body]').hidden) { lastW = w; render(); } });
     const mSel = $('[data-mm-market]'), sSel = $('[data-mm-set]'); mSel.value = state.market;
     const save = () => { try { localStorage.setItem('fynx.marketMemory.v1', JSON.stringify({market: state.market, set: state.set, horizon: state.horizon})); } catch {} if (variant === 'site') { const u = new URL(location.href); u.searchParams.set('market', state.market); u.searchParams.set('event', state.set); history.replaceState(null, '', u); } };
     let seq = 0;
@@ -141,6 +147,7 @@
       sSel.value = state.set;
       const set = state.sets.find(s => s.id === state.set);
       if (!set) { $('[data-mm-status]').textContent = 'No event history has been published yet.'; return; }
+      lastW = chartWidth();
       const r = C.study(bars.bars, set.events);
       if (r.status !== 'ok') { $('[data-mm-status]').textContent = 'Not enough price history for this market.'; return; }
       $('[data-mm-status]').hidden = true; $('[data-mm-body]').hidden = false;
@@ -149,15 +156,14 @@
       $('[data-mm-sentence]').textContent = C.sentence(cur, name(state.market), set.noun);
       $('[data-mm-range]').textContent = `${name(state.market)} · ${fmtDate(r.from)} to ${fmtDate(r.to)} · ${r.eventsInRange} of ${r.events} events inside the price history`;
       $('[data-mm-table]').innerHTML = `<thead><tr><th scope="col">Window</th><th scope="col">Events</th><th scope="col">Rose</th><th scope="col">Median move</th><th scope="col">Average move</th><th scope="col" title="Typical absolute move on event windows divided by ordinary windows">Size vs ordinary</th><th scope="col" title="Welch t-test of the average move against ordinary windows">p-value</th></tr></thead><tbody>` +
-        hz.map(h => h.status === 'needs-intraday'
-          ? `<tr class="mm-na"><th scope="row">${esc(h.label)}</th><td colspan="6">Needs intraday prices at the release time (not in the public daily archive)</td></tr>`
-          : `<tr class="${h.id === cur.id ? 'mm-cur' : ''}"><th scope="row"><button type="button" data-mm-h="${h.id}">${esc(h.label)}</button></th><td>${h.event.n}${h.status === 'small-sample' ? ' <small>small</small>' : ''}</td>
+        (hz.some(h => h.status === 'needs-intraday') ? `<tr class="mm-na"><th scope="row">1 min – 4 hours</th><td colspan="6">Need intraday prices at the release time. The public archive holds daily prices, so these windows are not estimated.</td></tr>` : '') +
+        hz.filter(h => h.status !== 'needs-intraday').map(h => `<tr class="${h.id === cur.id ? 'mm-cur' : ''}"><th scope="row"><button type="button" data-mm-h="${h.id}">${esc(h.label)}</button></th><td>${h.event.n}${h.status === 'small-sample' ? ' <small>small</small>' : ''}</td>
              <td>${h.event.n ? Math.round(h.event.upShare * 100) + '% <small>(' + Math.round(h.event.upLo * 100) + '–' + Math.round(h.event.upHi * 100) + '%)</small>' : '—'}</td>
              <td class="${tone(h.event.median)}">${pct(h.event.median)}</td><td class="${tone(h.event.mean)}">${pct(h.event.mean)}</td>
              <td>${h.sizeRatio != null ? num(h.sizeRatio) + '×' : '—'}</td><td>${h.test?.p != null ? (h.test.p < 0.001 ? '<0.001' : h.test.p.toFixed(3)) : '—'}</td></tr>`).join('') + '</tbody>';
-      $('[data-mm-path]').innerHTML = pathChart(C.path(bars.bars, set.events, {before: 5, after: 22}), set.noun);
+      $('[data-mm-path]').innerHTML = pathChart(C.path(bars.bars, set.events, {before: 5, after: 22}), set.noun, chartWidth());
       $('[data-mm-tabs]').innerHTML = hz.filter(h => h.status !== 'needs-intraday').map(h => `<button type="button" role="tab" aria-selected="${h.id === cur.id}" data-mm-h="${h.id}">${esc(h.label)}</button>`).join('');
-      $('[data-mm-dist]').innerHTML = distChart(cur);
+      $('[data-mm-dist]').innerHTML = distChart(cur, chartWidth());
       const fomc = set.id.startsWith('fomc'), rel = set.id.startsWith('rel');
       const byDate = id => new Map((hz.find(h => h.id === id)?.rows || []).map(x => [x.date, x]));
       const d1 = byDate('1d'), d7 = byDate('7d'), d30 = byDate('30d');
