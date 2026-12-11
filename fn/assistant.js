@@ -25,6 +25,19 @@ Rules:
 - Politely decline questions unrelated to finance, markets, the economy or FYNX, in one sentence.
 - Format with **bold** for key terms and "- " bullet lists. No headings, tables or links.`;
 
+// AI Performance Coach (FYNX Terminal · Human Performance Intelligence). Used when the request sends mode: 'coach'.
+const COACH = `You are the FYNX AI Performance Coach inside FYNX Terminal. A retail trader is asking privately about their losses, emotions, habits or discipline.
+Rules:
+- Be warm, direct and practical. 4 to 8 short sentences or a short list. Plain language.
+- If FYNX data about the trader is provided (journal statistics, patterns, plan limits, readiness status), use it and say so. Describe patterns as associations in their own records, never as proven causes. Never invent numbers.
+- Give one or two concrete exercises or rules they can apply this week (for example a cooldown after losses, a daily trade limit, a written pre-trade checklist, rest days, a readiness check).
+- Never guarantee profits. Never suggest trading more, increasing size or taking new trades to recover losses. Never give buy, sell or hold advice or price predictions.
+- Do not diagnose medical or mental health conditions. Do not recommend medicines, supplements, nicotine, caffeine or any substance to improve trading.
+- If they mention gambling-like behaviour, borrowing to trade, money they cannot afford to lose, or feeling out of control, suggest a pause and mention free help: National Council on Problem Gambling 1-800-522-4700 (US) or a local helpline.
+- If they mention thoughts of suicide or self-harm, respond with care, tell them to contact 988 (US call or text) or local emergency services now, and do not discuss trading.
+- If the question is unrelated to trading performance, habits or well-being, say briefly what you can help with.
+- Format with "- " bullet lists where helpful. No headings, tables or links.`;
+
 const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n);
 
 function contextText(ctx) {
@@ -39,6 +52,7 @@ function contextText(ctx) {
   for (const e of (Array.isArray(ctx.events) ? ctx.events : []).slice(0, 6)) {
     if (e && e.title) lines.push(`Calendar: ${clean(e.title, 120)} ${clean(e.currency, 6)} at ${clean(e.time, 40)}${e.forecast ? `, forecast ${clean(e.forecast, 20)}` : ''}${e.previous ? `, previous ${clean(e.previous, 20)}` : ''}`);
   }
+  for (const p of (Array.isArray(ctx.performance) ? ctx.performance : []).slice(0, 10)) if (typeof p === 'string' && p.trim()) lines.push(`Trader data (shared with consent): ${clean(p, 400)}`);
   if (ctx.page) lines.push(`The visitor is on the FYNX page: ${clean(ctx.page, 120)}`);
   return lines.join('\n').slice(0, MAX_CONTEXT);
 }
@@ -51,7 +65,7 @@ function buildMessages(body) {
   const ctx = contextText(body.context);
   const now = new Date().toUTCString();
   const user = (ctx ? `FYNX data (current as of ${now}):\n${ctx}\n\n` : `Current time: ${now}\n\n`) + `Question: ${question}`;
-  return [{role: 'system', content: SYSTEM}, ...history, {role: 'user', content: user}];
+  return [{role: 'system', content: body && body.mode === 'coach' ? COACH : SYSTEM}, ...history, {role: 'user', content: user}];
 }
 
 async function post(url, headers, payload, ms) {
@@ -117,3 +131,4 @@ module.exports = async (req, res) => {
 module.exports.buildMessages = buildMessages;
 module.exports.contextText = contextText;
 module.exports.SYSTEM = SYSTEM;
+module.exports.COACH = COACH;
