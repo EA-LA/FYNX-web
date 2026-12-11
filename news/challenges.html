@@ -1277,7 +1277,7 @@
     }
     const challengeSyncStatus=document.createElement('p');challengeSyncStatus.id='challengeSyncStatus';challengeSyncStatus.setAttribute('role','status');document.getElementById('challengeGrid').before(challengeSyncStatus);
     challengeSyncStatus.textContent = guestStatus();
-    import('/assets/js/account-sync.js?v=20261206-clean-urls-1').then(api=>{sharedChallenges=api;api.offerImport('challenges-local','Import earlier practice challenges',()=>{try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]').map(row=>({domain:'challenges',id:row.id,data:{...row,target:100}}));}catch{return [];}});api.subscribe(sync=>{challenges=loadState();renderChallenges();challengeSyncStatus.textContent=sync.uid?(sync.status==='synced'?'Practice progress shared with your iPhone.':sync.error||'Loading shared progress…'):guestStatus();});}).catch(()=>{});
+    import('/assets/js/account-sync.js?v=20261210-sync-quota-1').then(api=>{sharedChallenges=api;api.offerImport('challenges-local','Import earlier practice challenges',()=>{try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]').map(row=>({domain:'challenges',id:row.id,data:{...row,target:100}}));}catch{return [];}});api.subscribe(sync=>{challenges=loadState();renderChallenges();challengeSyncStatus.textContent=sync.uid?(sync.status==='synced'?'Practice progress shared with your iPhone.':sync.error||'Loading shared progress…'):guestStatus();});}).catch(()=>{});
 
 
     function getCategoryLabel(category) {
@@ -1497,6 +1497,6 @@
     renderChallenges();
   </script>
 
-<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261206-clean-urls-1"></script>
+<footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261210-sync-quota-1"></script>
 </body>
 </html>

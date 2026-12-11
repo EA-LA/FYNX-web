@@ -34,6 +34,11 @@
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startAssistant, {once: true}); else startAssistant();
   }
+  // "Continue your research" blocks become a clear set of next steps (assets/js/related-next.js) once the page is ready.
+  if (typeof document.addEventListener === 'function') {
+    const nextSteps = () => { if (!document.querySelector('.resource-related') || document.querySelector('script[data-related-next]')) return; const s = document.createElement('script'); s.src = '/assets/js/related-next.js?v=20261210-next-1'; s.defer = true; s.dataset.relatedNext = '1'; document.head.appendChild(s); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', nextSteps, {once: true}); else nextSteps();
+  }
   // Saved settings follow the FYNX account (saved-settings.js). Before this page reads any setting, apply the
   // account's copy cached on this device, so the first render already matches the user's other devices.
   // Rules: a value from the account is applied when it is newer than what this device last confirmed and this

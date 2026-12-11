@@ -150,7 +150,7 @@ function accountServer() {
   return server;
 }
 // The browser half of account sync with only Firebase swapped out: same Store, same cache scope, same refresh triggers.
-const FAKE_ACCOUNT_SYNC = `import './account-sync-core.js?v=20261115-intelligence-1';
+const FAKE_ACCOUNT_SYNC = `import './account-sync-core.js?v=20261210-sync-quota-1';
 const listeners = new Set();
 export async function stableID(value) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))].map(b => b.toString(16).padStart(2, '0')).join(''); }
 export const sync = new globalThis.FynxAccountSyncCore.Store({storage: localStorage, call: async payload => { const r = await window.__acctCall(payload); if (r.ok) return r.data; const e = new Error(r.error.message); e.code = r.error.code; e.details = r.error.details; throw e; }, changed: s => listeners.forEach(fn => { try { fn(s); } catch {} })});

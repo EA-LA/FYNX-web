@@ -17,6 +17,59 @@ const SOURCE = {
   vix: { name: 'Cboe VIX daily history', url: 'https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv' },
   calendar: { name: 'Forex Factory weekly calendar', url: 'https://nfs.faireconomy.media/ff_calendar_thisweek.json' },
 };
+/* Dukascopy started refusing GitHub-hosted runners (every market: "provider access denied" since 2026-11-23), which
+   froze Edge Radar. When the primary provider fails for access/connection/rate reasons, the newest daily bars come from
+   Yahoo Finance's public chart endpoint instead. Each fallback series is scaled to the Dukascopy bid series using the
+   median close ratio over the overlapping sessions (at least 3), so the archive never jumps at the splice (gold and
+   silver use COMEX futures, which trade at a small premium to spot). Every market that uses it is labelled. */
+const YAHOO_SYMBOL = {EURUSD:'EURUSD=X', GBPUSD:'GBPUSD=X', USDJPY:'USDJPY=X', AUDUSD:'AUDUSD=X', USDCAD:'USDCAD=X', USDCHF:'USDCHF=X', NZDUSD:'NZDUSD=X',
+  EURJPY:'EURJPY=X', GBPJPY:'GBPJPY=X', EURGBP:'EURGBP=X', XAUUSD:'GC=F', XAGUSD:'SI=F', US30:'^DJI', NAS100:'^NDX', SPX500:'^GSPC', BTCUSD:'BTC-USD', ETHUSD:'ETH-USD'};
+const FALLBACK_SOURCE = {name: 'Yahoo Finance (scaled to Dukascopy)', url: 'https://finance.yahoo.com/'};
+async function yahooJSON(url, {timeout = 20000} = {}) {
+  const response = await fetch(url, {signal: AbortSignal.timeout(timeout), redirect: 'follow', headers: {'User-Agent': 'Mozilla/5.0 (compatible; FYNXFinanceWorld/1.0; +https://www.fynxfinanceworld.com/edge-radar/)', Accept: 'application/json'}});
+  if (!response.ok) throw Object.assign(new Error('Yahoo Finance is unavailable.'), {providerFailure: response.status === 429 ? 'rate-limited' : 'connection'});
+  const text = await response.text(); if (text.length > 8e6) throw new Error('Yahoo Finance response is too large.');
+  return JSON.parse(text);
+}
+class YahooDailyProvider {
+  // Same request shape as the Macro Desk refresh, which Yahoo accepts from GitHub-hosted runners.
+  constructor({fetcher = yahooJSON, now = Date.now} = {}) { this.fetcher = fetcher; this.now = now; this.name = 'Yahoo Finance'; }
+  async history({symbol, from, to, reference = []}) {
+    const ticker = YAHOO_SYMBOL[symbol.id]; if (!ticker) throw Object.assign(new Error('No fallback symbol.'), {providerFailure: 'unsupported'});
+    const p1 = Math.floor(Date.parse(from) / 1000) - 3 * 86400, p2 = Math.floor(Math.min(Date.parse(to), this.now()) / 1000);
+    const data = await this.fetcher(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?period1=${p1}&period2=${p2}&interval=1d&includePrePost=false`, {provider: 'Yahoo Finance', timeout: 20000});
+    const r = data?.chart?.result?.[0], q = r?.indicators?.quote?.[0], ts = r?.timestamp, offset = Number(r?.meta?.gmtoffset) || 0;
+    if (!Array.isArray(ts) || !q) throw Object.assign(new Error('Fallback returned no history.'), {providerFailure: 'empty'});
+    const byDay = new Map();
+    ts.forEach((t, i) => {
+      const o = q.open[i], h = q.high[i], l = q.low[i], c = q.close[i];
+      if (![o, h, l, c].every(v => Number.isFinite(v) && v > 0)) return;
+      // Session date in the exchange's own time zone, stored as that day's UTC opening like the Dukascopy archive.
+      const day = new Date((t + offset) * 1000).toISOString().slice(0, 10) + 'T00:00:00.000Z';
+      byDay.set(day, {time: day, open: o, high: Math.max(h, o, c), low: Math.min(l, o, c), close: c, volume: null});
+    });
+    const fromMs = Date.parse(from), toMs = Math.min(Date.parse(to), this.now());
+    let bars = [...byDay.values()].filter(b => Date.parse(b.time) >= fromMs && Date.parse(b.time) + DAY <= toMs).sort((a, b) => a.time.localeCompare(b.time));
+    const ref = new Map(reference.map(b => [b.time, b.close])), ratios = bars.filter(b => ref.has(b.time)).map(b => ref.get(b.time) / b.close).sort((a, b) => a - b);
+    if (ratios.length < 3) throw Object.assign(new Error('Too few overlapping sessions to align the fallback.'), {providerFailure: 'alignment'});
+    const k = ratios[Math.floor(ratios.length / 2)];
+    if (!(k > 0.85 && k < 1.15)) throw Object.assign(new Error('Fallback prices do not match the archive.'), {providerFailure: 'alignment'});
+    const round = v => Number((v * k).toPrecision(8));
+    bars = bars.map(b => ({...b, open: round(b.open), high: round(b.high), low: round(b.low), close: round(b.close)}));
+    return Object.assign(bars, {fallbackScale: k, fallbackTicker: ticker});
+  }
+}
+class ResilientProvider {
+  constructor({primary = new DukascopyProvider(), fallback = new YahooDailyProvider()} = {}) { Object.assign(this, {primary, fallback}); this.name = primary.name; }
+  async history(args) {
+    try { const rows = await this.primary.history(args); this.lastSource = null; return rows; }
+    catch (error) {
+      if (!['access-denied', 'connection', 'rate-limited'].includes(error?.providerFailure) || !this.fallback) throw error;
+      const rows = await this.fallback.history(args);
+      this.lastSource = FALLBACK_SOURCE; rows.fallback = true; return rows;
+    }
+  }
+}
 async function read(dir, file) {
   try { return JSON.parse(await fs.readFile(path.join(dir, file), 'utf8')); }
   catch (error) { if (error.code === 'ENOENT') return null; throw error; }
@@ -56,7 +109,7 @@ async function loadBars(dir, market, dates, provider) {
   const start = canExtend ? iso(Math.max(Date.parse(dates.from), Date.parse(previous.to) - 14 * DAY)) : dates.from;
   let failureStage = 'provider request failed';
   try {
-    const fresh = await provider.history({ symbol: market, timeframe: 'D1', from: start, to: dates.to });
+    const fresh = await provider.history({ symbol: market, timeframe: 'D1', from: start, to: dates.to, reference: previous?.bars?.filter(b => b.time >= start) || [] });
     failureStage = 'provider returned empty or regressed history';
     if (!fresh.length || previous && fresh.at(-1).time < previous.to) throw new Error('The provider did not return the latest previously published session.');
     failureStage = 'daily history validation failed';
@@ -65,7 +118,9 @@ async function loadBars(dir, market, dates, provider) {
     const last = bars.at(-1).time;
     failureStage = 'latest daily observation is more than one week old';
     if (Date.parse(dates.to) - Date.parse(last) > DAY * 7) throw new Error('Provider daily history is more than one week old.');
-    return { symbol: market.id, timeframe: 'D1', requestedTimeframe: 'D1', execution: 'ohlc', bars, source: SOURCE.prices.name, sourceURL: SOURCE.prices.url,
+    const via = fresh.fallback ? FALLBACK_SOURCE : null;
+    if (via) console.log(`${market.id}: primary provider refused; ${fresh.length} recent sessions from ${fresh.fallbackTicker} scaled ×${fresh.fallbackScale.toFixed(5)}.`);
+    return { symbol: market.id, timeframe: 'D1', requestedTimeframe: 'D1', execution: 'ohlc', bars, source: via ? `${SOURCE.prices.name} + Yahoo` : SOURCE.prices.name, sourceURL: SOURCE.prices.url, ...(via ? {recentSource: via.name, recentSourceURL: via.url, recentFrom: fresh[0]?.time || null} : {}),
       requestedFrom: dates.from, requestedTo: dates.to, from: bars[0].time, to: last, updatedAt: iso(Date.now()), status: 'historical', priceSide: 'bid', completeBarsOnly: true,
       granularityNote: 'Completed daily bid candles. The candle timestamp is its UTC opening. Market history begins with the first available session.' };
   } catch (error) {
@@ -182,7 +237,7 @@ async function observedSources(previous, previousCalendar) {
   const providerStatus = {
     cot: {status: cotData && cotFresh ? 'available' : cot.length ? 'delayed' : 'unavailable', updatedAt: cotData?.fetchedAt || previous?.providerStatus?.cot?.updatedAt || null, reportDate: cotData?.latestReportDate || previous?.providerStatus?.cot?.reportDate || null, source: SOURCE.cot.name},
     vix: {status: vixData && vix.length && Date.now() - Date.parse(vix.at(-1).date) < 7 * DAY ? 'available' : vix.length ? 'delayed' : 'unavailable', updatedAt: vixData ? fetchedAt : previous?.providerStatus?.vix?.updatedAt || null, source: SOURCE.vix.name},
-    calendar: {status: calendarUsable ? 'available' : 'unavailable', historyAvailable: false, source: SOURCE.calendar.name, updatedAt: calendar?.updatedAt || null, reason: calendarUsable ? 'Current weekly schedule. Official archived claims dates support daily event-move estimates.' : 'The current weekly calendar does not cover the next 24 hours.'},
+    calendar: {status: calendarUsable ? 'available' : 'unavailable', historyAvailable: false, source: SOURCE.calendar.name, updatedAt: calendar?.updatedAt || null, coverageTo: calendarUsable ? calendar?.to || null : null, reason: calendarUsable ? 'Current weekly schedule. Official archived claims dates support daily event-move estimates.' : 'The current weekly calendar does not cover the next 24 hours.'},
     quotes: {status: 'historical', configured: false, reason: 'Published prices are completed daily bid closes.'},
   };
   const asOf = iso(Date.now());
@@ -193,7 +248,7 @@ async function observedSources(previous, previousCalendar) {
 }
 const MARKET_STALE = 'PUBLIC_RESEARCH_ALL_MARKETS_STALE';
 const MARKET_STALE_EXIT = 78; // The workflow may attempt only a calendar recovery on this exit.
-async function refresh(dir, {markets = symbols(), provider = new DukascopyProvider()} = {}) {
+async function refresh(dir, {markets = symbols(), provider = new ResilientProvider()} = {}) {
   const dates = coverage(Date.now());
   const queue = markets.slice(), datasets = new Map();
   async function collect() {
@@ -223,7 +278,7 @@ async function refresh(dir, {markets = symbols(), provider = new DukascopyProvid
     market.priceSourceURL = data.sourceURL;
   }
   Object.assign(snapshot, {publicResearch:true, guest:true, generatedAt:factors.asOf, localDate:factors.asOf.slice(0,10), status:'partial', providerStatus:factors.providerStatus,
-    providerIssues:[...datasets.values()].filter(d => d.status === 'stale').map(d => `${d.symbol}: ${d.warning}`), sources:Object.values(SOURCE).map(s => s.name),
+    providerIssues:[...datasets.values()].filter(d => d.status === 'stale').map(d => `${d.symbol}: ${d.warning}`), sources:[...Object.values(SOURCE).map(s => s.name), ...([...datasets.values()].some(d => d.recentSource) ? [FALLBACK_SOURCE.name] : [])],
     guard:{connected:false,status:'not-connected'}, notes:[...snapshot.notes,'Prices are completed daily bid closes. Calendar times are published schedules. Historical claims moves use confirmed DOL release dates and daily closes. Other release types need their own dated price evidence.']});
   for (const data of datasets.values()) await write(dir, `bars/${data.symbol}-D1.json`, data);
   await write(dir, 'calendar.json', calendar);
@@ -265,7 +320,7 @@ async function refreshCalendarOnly(dir, {
   console.log(`Prepared verified weekly calendar only through ${calendar.to} (exclusive). No market data changed.`);
   return calendar;
 }
-module.exports = { coverage, validateBars, summarize, parseCalendar, publicRows, parseClaimArchive, loadBars, refresh, refreshCalendarOnly, MARKET_STALE };
+module.exports = { YahooDailyProvider, ResilientProvider, YAHOO_SYMBOL, coverage, validateBars, summarize, parseCalendar, publicRows, parseClaimArchive, loadBars, refresh, refreshCalendarOnly, MARKET_STALE };
 if (require.main === module) {
   const calendarOnly = process.argv[2] === '--calendar-only';
   const dir = path.resolve(process.argv[calendarOnly ? 3 : 2] || path.join(__dirname, '../assets/data/research'));

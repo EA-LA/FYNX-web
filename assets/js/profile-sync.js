@@ -10,7 +10,7 @@ function status(message) { const el = document.getElementById('profileSyncStatus
 onAuthStateChanged(auth, user => {
   const request = ++epoch;
   subscriptions.forEach(stop => stop()); subscriptions = [];
-  window.FynxProfileState = { uid: user?.uid || null, email: user?.email || '', profile: null, metrics: null };
+  window.FynxProfileState = { uid: user?.uid || null, email: user?.email || '', emailVerified: !!user?.emailVerified, profile: null, metrics: null };
   if (!user) { status('Sign in to load your account profile and journal statistics.'); render(); return; }
   const memberSince = user.metadata?.creationTime && Number.isFinite(Date.parse(user.metadata.creationTime)) ? new Date(user.metadata.creationTime).toLocaleDateString(undefined, {month:'short',year:'numeric'}) : '—';
   window.FynxProfileState.profile = {name:user.displayName || 'FYNX User',avatarDataUrl:user.photoURL || '',description:'',memberSince};
@@ -18,7 +18,8 @@ onAuthStateChanged(auth, user => {
   subscriptions.push(onSnapshot(doc(db,'users',user.uid,'account','profile'), snapshot => {
     if (request !== epoch) return;
     const p = snapshot.data() || {};
-    window.FynxProfileState.profile = {name:p.displayName || user.displayName || 'FYNX User',avatarDataUrl:p.photoURL || user.photoURL || '',description:p.bio || '',memberSince};
+    const raw={};for(const key of ['username','country','timezone','preferredCurrency','experienceLevel','riskProfile','preferredMarkets'])if(p[key]!=null)raw[key]=p[key];
+    window.FynxProfileState.profile = {name:p.displayName || user.displayName || 'FYNX User',avatarDataUrl:p.photoURL || user.photoURL || '',description:p.bio || '',memberSince,raw};
     render();
   }, () => { if (request === epoch) status('Profile sync unavailable. Check your connection and account access.'); }));
   subscriptions.push(onSnapshot(collection(db,'users',user.uid,'trades'), snapshot => {

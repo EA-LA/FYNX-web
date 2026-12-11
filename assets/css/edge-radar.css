@@ -84,3 +84,23 @@ html body.edge-page>.terminal-ticker-host{display:flex!important;min-height:36px
 
 /* [site-qa] run 118: brand link was 38px tall on phones; give it a 44px tap height without changing desktop */
 @media (pointer:coarse){html body.edge-page[data-fynx-terminal] .terminal-public-masthead > .terminal-brand{min-height:44px;justify-content:center}}
+/* 2026-12-10: regime map chart */
+.edge-rm{margin:16px 0 10px}
+.edge-rm svg{display:block;width:100%;height:auto;max-height:440px;font-family:"IBM Plex Mono",ui-monospace,monospace}
+.edge-rm-bg.hv{fill:#f6efe6}.edge-rm-bg.tv{fill:#fbeae6}.edge-rm-bg.lv{fill:#f2f4f2}.edge-rm-bg.tl{fill:#e9f3ed}
+.edge-rm-split{stroke:#b8c1bb;stroke-dasharray:4 4}
+.edge-rm-tick{stroke:#9aa59e}.edge-rm-ax{font-size:10px;fill:#6d7871}.edge-rm-axt{font:600 10.5px Inter,system-ui,sans-serif;fill:#5f6b64;letter-spacing:.02em}
+.edge-rm-q{font-size:9.5px;font-weight:700;letter-spacing:.12em;fill:#8a958e}
+.edge-rm-pt circle{stroke:#fff;stroke-width:2;transition:r .15s}
+.edge-rm-pt.up circle{fill:#1d8a52}.edge-rm-pt.down circle{fill:#c0392b}.edge-rm-pt.flat circle{fill:#7d8a83}
+.edge-rm-pt text{font-size:11px;font-weight:600;fill:#17191c;paint-order:stroke;stroke:rgba(255,255,255,.85);stroke-width:3px}
+.edge-rm-pt:hover circle,.edge-rm-pt:focus circle{r:8}
+.edge-rm-pt:focus{outline:none}.edge-rm-pt:focus-visible circle{stroke:#1f4d3a;stroke-width:3}
+.edge-rm-lead{stroke:#9aa59e;stroke-width:1}
+.edge-rm figcaption{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:12px;color:#5f6b64}
+.edge-rm figcaption i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.edge-rm figcaption i.up{background:#1d8a52}.edge-rm figcaption i.down{background:#c0392b}.edge-rm figcaption i.flat{background:#7d8a83}
+.edge-rm-read{max-width:760px;line-height:1.55}
+html[data-theme=dark] .edge-rm-bg.hv{fill:#2a2419}html[data-theme=dark] .edge-rm-bg.tv{fill:#2c1d1a}html[data-theme=dark] .edge-rm-bg.lv{fill:#1a1f1c}html[data-theme=dark] .edge-rm-bg.tl{fill:#16271e}
+html[data-theme=dark] .edge-rm-pt text{fill:#eef2ef;stroke:rgba(0,0,0,.7)}html[data-theme=dark] .edge-rm-pt circle{stroke:#0b0e0c}
+@media(max-width:639px){.edge-rm-pt text{font-size:13px}}

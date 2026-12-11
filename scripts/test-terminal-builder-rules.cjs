@@ -130,3 +130,16 @@ test('email/password accounts must verify their email before writing their data'
   const google = env.authenticatedContext('dave', {email: 'dave@fynx.test', firebase: {sign_in_provider: 'google.com'}}).firestore();
   await assertSucceeds(setDoc(doc(google, 'users/dave/builderProjects/' + id), {...project, authorUid: 'dave'}));
 });
+
+test('community votes for other markets are one owner-written vote per market per day', async () => {
+  const {serverTimestamp} = load('firebase/firestore');
+  const erin = env.authenticatedContext('erin', {email: 'erin@fynx.test', firebase: {sign_in_provider: 'google.com'}}).firestore();
+  const frank = env.authenticatedContext('frank', {email: 'frank@fynx.test', firebase: {sign_in_provider: 'google.com'}}).firestore();
+  await assertSucceeds(setDoc(doc(erin, 'communityVotes/2026-12-10/markets/btc/votes/erin'), {side: 'bull', at: serverTimestamp()}));
+  await assertSucceeds(setDoc(doc(erin, 'communityVotes/2026-12-10/markets/eurusd/votes/erin'), {side: 'bear', at: serverTimestamp()}));
+  await assertSucceeds(getDoc(doc(frank, 'communityVotes/2026-12-10/markets/btc/votes/erin')));
+  await assertFails(setDoc(doc(frank, 'communityVotes/2026-12-10/markets/btc/votes/erin'), {side: 'bear', at: serverTimestamp()}));
+  await assertFails(setDoc(doc(erin, 'communityVotes/2026-12-10/markets/BTC USD/votes/erin'), {side: 'bull', at: serverTimestamp()}));
+  await assertFails(setDoc(doc(erin, 'communityVotes/2026-12-10/markets/btc/votes/erin'), {side: 'sideways', at: serverTimestamp()}));
+  await assertFails(setDoc(doc(erin, 'communityVotes/2026-12-10/markets/btc/votes/erin'), {side: 'bull', at: serverTimestamp(), weight: 5}));
+});

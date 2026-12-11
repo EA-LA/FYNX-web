@@ -104,6 +104,49 @@ body.workspace-page.dark-mode,html[data-theme=dark] body.workspace-page{backgrou
 :is(body.dark-mode,html[data-theme=dark] body) .shared-workspace .workspace-tabs button{background:transparent;border-color:transparent}
 :is(body.dark-mode,html[data-theme=dark] body) .shared-workspace .workspace-tabs button[aria-current=true]{border-bottom-color:#7fd3a6}
 
+/* 2026-12-10: counts, toolbar, story cards and empty states */
+.workspace-tabs button{display:inline-flex;gap:8px}
+.shared-workspace .workspace-tabs .ws-tab[data-count]:not([data-count=""])::after{content:attr(data-count);display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:var(--ws-soft);color:var(--ws-muted);font:600 11px/20px "IBM Plex Mono",ui-monospace,monospace}
+.shared-workspace .workspace-tabs .ws-tab[aria-current=true][data-count]:not([data-count=""])::after{background:var(--ws-green);color:#fff}
+.ws-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
+.shared-workspace .ws-toolbar input[type=search]{flex:1 1 260px;width:auto;min-width:0}
+.shared-workspace .ws-toolbar select{flex:0 0 auto;width:auto;min-width:150px}
+.ws-seg{display:inline-flex;border:1px solid #b9c1bb}
+.shared-workspace .ws-seg button{border:0;border-right:1px solid #b9c1bb;min-height:42px;padding:0 14px;font-size:13px}
+.shared-workspace .ws-seg button:last-child{border-right:0}
+.shared-workspace .ws-seg button[aria-pressed=true]{background:var(--ws-ink);color:var(--ws-card)}
+.ws-story{border-top-width:3px}
+.ws-story.is-saved{border-top-color:var(--ws-green)}
+.ws-story h3 a{text-decoration:none}
+.ws-story h3 a:hover{text-decoration:underline;text-underline-offset:3px}
+.ws-story-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0}
+.ws-source{font:700 11px/1.4 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--ws-green)}
+.ws-host{font-size:12px;color:var(--ws-muted)}
+.ws-tag{padding:2px 8px;border-radius:10px;background:color-mix(in srgb,var(--ws-green) 12%,transparent);color:var(--ws-green);font:700 10.5px/1.5 Inter,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.shared-workspace .workspace-card .actions .ws-primary-link{background:var(--ws-green);border-color:var(--ws-green);color:#fff}
+.shared-workspace .workspace-card .actions .ws-primary-link:hover{background:#163a2b}
+.shared-workspace .workspace-card .ws-danger{color:#b4352a}
+.shared-workspace .workspace-card .ws-danger:hover{border-color:#b4352a;background:#fff5f3}
+.ws-link{font-size:13.5px;font-weight:600;color:var(--ws-green)!important;text-decoration:none}
+.ws-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ws-chips a{padding:4px 10px;border:1px solid var(--ws-line);font:600 12px/1.4 "IBM Plex Mono",ui-monospace,monospace;text-decoration:none}
+.ws-chips a:hover{border-color:var(--ws-ink)}
+.ws-rows{margin:0;padding-left:18px;font-size:14px}
+.ws-progress{height:6px;background:var(--ws-soft)}.ws-progress span{display:block;height:100%;background:var(--ws-green)}
+.ws-empty{grid-column:1/-1;display:grid;justify-items:center;gap:12px;padding:40px 24px;background:var(--ws-card);border:1px dashed #b9c1bb;text-align:center}
+.ws-empty p{margin:0;color:var(--ws-muted);max-width:520px}
+.ws-empty a{font-weight:700;color:var(--ws-green)!important;text-decoration:none}
+:is(body.dark-mode,html[data-theme=dark] body) .ws-source,:is(body.dark-mode,html[data-theme=dark] body) .ws-link,:is(body.dark-mode,html[data-theme=dark] body) .ws-empty a{color:#7fd3a6!important}
+:is(body.dark-mode,html[data-theme=dark] body) .shared-workspace .workspace-card .ws-danger{color:#f08a7f}
+@media (max-width:640px){.ws-toolbar{display:grid;grid-template-columns:1fr}.shared-workspace .ws-toolbar select{width:100%}.ws-seg{display:grid;grid-template-columns:repeat(3,1fr)}.shared-workspace .ws-seg button{padding:0 6px}}
+
+.ws-card-foot{display:flex;gap:16px;padding-top:10px;border-top:1px solid var(--ws-line)}
+.shared-workspace .ws-card-foot button{min-height:32px;padding:0;border:0;background:transparent;font-size:13px;color:var(--ws-muted)}
+.shared-workspace .ws-card-foot button:hover{color:var(--ws-ink);text-decoration:underline;background:transparent}
+.shared-workspace .ws-card-foot .ws-danger{color:#b4352a}
+.ws-story .actions{margin-top:auto}
+@media (pointer:coarse){.shared-workspace .ws-card-foot button{min-height:44px}}
+
 /* Phones */
 @media (max-width:900px){.ws-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.ws-shortcuts a{border-bottom:1px solid var(--ws-line)}.ws-shortcuts a:nth-child(2n){border-right:0}.ws-shortcuts a:last-child{grid-column:1/-1;border-bottom:0}}
 @media (max-width:640px){

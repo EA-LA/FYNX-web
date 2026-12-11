@@ -322,7 +322,7 @@
   window.addEventListener('pagehide',()=>{clearInterval(timer);timer=null;window.clearTimeout(imageExpiryTimer);imageExpiryTimer=null;});
   window.addEventListener('pageshow',()=>{if(/^[a-f0-9]{64}$/.test(options.id)){schedule();onReturn();}});
   start();
-  import('/assets/js/account-sync.js?v=20261206-clean-urls-1').then(api=>{
+  import('/assets/js/account-sync.js?v=20261210-sync-quota-1').then(api=>{
     shared=api;const saveButton=node('button','Save story');saveButton.type='button';$('[data-reader-share]').before(saveButton);
     let version=0;
     function sourceIdentity(value){

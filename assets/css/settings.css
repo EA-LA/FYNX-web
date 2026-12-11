@@ -87,3 +87,19 @@ html[data-theme=dark] body[data-fynx-settings] .card,body.dark-mode[data-fynx-se
   body[data-fynx-settings] .st-tabs a{min-height:40px;padding:8px 14px;font-size:13.5px;border:1px solid var(--st-line);border-radius:999px;margin:0;background:transparent}
   body[data-fynx-settings] .st-tabs a[aria-current=page]{background:var(--st-green);border-color:var(--st-green);color:#fff}
 }
+/* 2026-12-10: dark theme legibility for every settings page, and the Edge Radar section moved here from Profile. */
+:is(html[data-theme=dark] body[data-fynx-settings],body.dark-mode[data-fynx-settings]){--st-ink:#eef2ef;--st-muted:#a6b4ab;--st-line:#2b352f;--st-soft:#18201b;--st-green:#7fd3a6}
+:is(html[data-theme=dark] body[data-fynx-settings],body.dark-mode[data-fynx-settings]) .content-area :is(h2,h3,h4,.st-title){color:var(--st-ink)!important}
+:is(html[data-theme=dark] body[data-fynx-settings],body.dark-mode[data-fynx-settings]) .content-area :is(label,.field>label){color:#c9d3cd!important}
+:is(html[data-theme=dark] body[data-fynx-settings],body.dark-mode[data-fynx-settings]) .st-who{background:#111614;border-color:#2b352f}
+:is(html[data-theme=dark] body[data-fynx-settings],body.dark-mode[data-fynx-settings]) .st-who-meta strong{color:var(--st-ink)}
+body[data-fynx-settings] .edge-settings-host:empty{display:none}
+body[data-fynx-settings] .edge-settings-host{scroll-margin-top:90px}
+body[data-fynx-settings] #edge-settings.edge-profile{margin:0 0 16px;padding:22px 24px;border:1px solid var(--st-line);border-left:4px solid var(--st-green-2);border-radius:16px;background:#fff;color:var(--st-ink);scroll-margin-top:90px}
+body[data-fynx-settings] #edge-settings.edge-profile h2{margin:0 0 6px;font:800 20px/1.2 Manrope,Inter,Arial,sans-serif;color:var(--st-ink)!important}
+body[data-fynx-settings] #edge-settings.edge-profile p{color:var(--st-muted)}
+:is(html[data-theme=dark] body[data-fynx-settings],body.dark-mode[data-fynx-settings]) #edge-settings.edge-profile{background:#111614;border-color:#27302b;border-left-color:#3aa775}
+:is(html[data-theme=dark] body[data-fynx-settings],body.dark-mode[data-fynx-settings]) #edge-settings.edge-profile :is(input:not([type=checkbox]),.edge-steps,code){background:#0b0f0d;color:var(--st-ink);border-color:#33403a}
+:is(html[data-theme=dark] body[data-fynx-settings],body.dark-mode[data-fynx-settings]) .content-area :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){background:#0b0f0d!important;color:#eef2ef!important;border-color:#33403a!important}
+:is(html[data-theme=dark] body[data-fynx-settings],body.dark-mode[data-fynx-settings]) .content-area :is(.btn:not(.primary),.market-pill:not(.on)){background:#151b18!important;color:#eef2ef!important;border-color:#33403a!important}
+:is(html[data-theme=dark] body[data-fynx-settings],body.dark-mode[data-fynx-settings]) .content-area :is(.btn.primary,button[type=submit].primary,.market-pill.on){background:#2c6a4f!important;color:#fff!important;border-color:#2c6a4f!important}

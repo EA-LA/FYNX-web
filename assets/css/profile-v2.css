@@ -1,0 +1,131 @@
+/* Profile v2 (2026-12-10): identity, record, profile strength, trading profile and account tools.
+   Uses the shared terminal palette so it matches every other FYNX page in light and dark themes. */
+.fx-profile{--p-text:var(--terminal-text,#111815);--p-muted:var(--terminal-muted,#64716a);--p-line:var(--terminal-line,#d9dddb);--p-bg:var(--terminal-bg,#fff);--p-panel:var(--terminal-panel,#f4f6f5);--p-green:#1d7a52;--p-green-ink:#174c3b;
+  color:var(--p-text);font-family:Inter,system-ui,-apple-system,sans-serif}
+html[data-theme=dark] .fx-profile,body.dark-mode .fx-profile{--p-green:#57c08b;--p-green-ink:#a5d2ba}
+.fx-profile .fxp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Heading */
+.fx-profile .fxp-head{margin:0 0 22px!important}
+.fx-profile .fxp-eyebrow{margin:0 0 6px;font:700 11px/1.4 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--p-muted)}
+.fx-profile .fxp-head h2{margin:0!important;font-size:clamp(34px,4.4vw,52px)!important;font-weight:800!important;letter-spacing:-.03em;line-height:1.05;color:var(--p-text)!important}
+.fx-profile .fxp-head>p:not(.fxp-eyebrow){margin:8px 0 0;color:var(--p-muted);font-size:15px}
+
+/* Hero card */
+.fx-profile>.panel{padding:0!important;border:1px solid var(--p-line)!important;border-top:3px solid var(--p-text)!important;border-radius:0!important;background:var(--p-bg)!important;box-shadow:none!important;overflow:hidden}
+.fxp-hero{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:24px;align-items:start;padding:28px 28px 24px}
+.fxp-avatar{display:grid;place-items:center;width:96px;height:96px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#174c3b,#2c7a5a);color:#fff;font:800 38px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;box-shadow:0 0 0 4px var(--p-bg),0 0 0 5px var(--p-line)}
+.fxp-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.fxp-identity{min-width:0}
+.fxp-name-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.fx-profile #profileName{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--p-text);overflow-wrap:anywhere}
+.fxp-handle{font:600 14px/1.3 "IBM Plex Mono",ui-monospace,monospace;color:var(--p-muted)}
+.fxp-email{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;font-size:14px;color:var(--p-muted);overflow-wrap:anywhere}
+.fxp-verified{padding:2px 8px;border-radius:10px;background:color-mix(in srgb,var(--p-green) 14%,transparent);color:var(--p-green);font:700 10.5px/1.5 Inter,system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase}
+.fx-profile .profile-membership{margin:10px 0 0!important;font-size:13px!important;color:var(--p-muted)!important}
+.fx-profile .profile-membership b{color:var(--p-text)!important}
+.fx-profile .profile-membership.owner b{color:#000!important}
+.fxp-bio{margin:12px 0 0;max-width:640px;font-size:15px;line-height:1.55;color:var(--p-text)}
+.fxp-bio:empty{display:none}
+.fxp-meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:13px;color:var(--p-muted)}
+.fxp-meta:empty{display:none}
+.fxp-meta li{display:inline-flex;align-items:center;gap:8px}.fxp-meta li::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--p-green);opacity:.7}
+.fxp-actions{display:flex;flex-direction:column;gap:8px;min-width:170px}
+
+/* Buttons */
+.fx-profile .fxp-btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 18px;border:1px solid var(--p-line);border-radius:0;background:var(--p-bg);color:var(--p-text)!important;font:700 13.5px/1 Inter,system-ui,sans-serif;text-decoration:none!important;cursor:pointer;transition:border-color .15s,background .15s}
+.fx-profile .fxp-btn:hover{border-color:var(--p-text)}
+.fx-profile .fxp-btn-primary{background:var(--p-text);border-color:var(--p-text);color:var(--p-bg)!important}
+.fx-profile .fxp-btn-primary:hover{background:var(--p-green-ink);border-color:var(--p-green-ink);color:#fff!important}
+.fx-profile :is(a,button):focus-visible{outline:2px solid var(--p-green);outline-offset:2px}
+
+/* Stats strip */
+.fxp-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;border-top:1px solid var(--p-line);background:var(--p-panel)}
+.fxp-stats>div{padding:16px 20px;border-right:1px solid var(--p-line);min-width:0}
+.fxp-stats>div:last-child{border-right:0}
+.fxp-stats dt{font:700 10.5px/1.4 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--p-muted)}
+.fxp-stats dd{margin:6px 0 0;font:700 22px/1.2 "IBM Plex Mono",ui-monospace,monospace;color:var(--p-text);overflow-wrap:anywhere}
+.fxp-stats dd.is-up{color:#1d9e62}.fxp-stats dd.is-down{color:#ce2934}
+.fx-profile #statMembership{font-family:Inter,system-ui,sans-serif;font-size:17px}
+.fxp-sync{display:flex;align-items:center;gap:8px;margin:0;padding:10px 20px;border-top:1px solid var(--p-line);font-size:12.5px;color:var(--p-muted)}
+.fxp-dot{width:7px;height:7px;border-radius:50%;background:var(--p-green);flex:0 0 7px}
+
+/* Layout */
+.fxp-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:24px;margin-top:24px;align-items:start}
+.fxp-main,.fxp-aside{display:grid;gap:18px;min-width:0}
+.fxp-card{padding:20px 22px;border:1px solid var(--p-line);background:var(--p-bg)}
+.fxp-card h3{margin:0;font-size:15px;font-weight:800;letter-spacing:-.01em;color:var(--p-text)}
+.fxp-card p{margin:6px 0 0;font-size:13.5px;color:var(--p-muted);line-height:1.5}
+.fxp-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+.fxp-card-head b{font:700 18px/1 "IBM Plex Mono",ui-monospace,monospace;color:var(--p-green)}
+.fx-profile .fxp-link{font-size:13px;font-weight:700;color:var(--p-green)!important;text-decoration:none!important}
+.fxp-meter{height:6px;background:var(--p-panel);overflow:hidden}
+.fxp-meter span{display:block;height:100%;width:0;background:var(--p-green);transition:width .4s ease}
+.fxp-checklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 16px;margin:14px 0 0;padding:0;list-style:none}
+.fxp-checklist li{display:flex;align-items:center;gap:10px;min-height:36px;font-size:13.5px;color:var(--p-muted)}
+.fxp-checklist li>span[aria-hidden]{display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid var(--p-line);border-radius:50%;font-size:11px;flex:0 0 20px}
+.fxp-checklist li.is-done{color:var(--p-text)}
+.fxp-checklist li.is-done>span[aria-hidden]{background:var(--p-green);border-color:var(--p-green);color:#fff}
+.fxp-checklist a{color:inherit!important;text-decoration:none!important}
+.fxp-checklist li:not(.is-done) a:hover{color:var(--p-text)!important;text-decoration:underline!important}
+.fxp-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin:0;background:var(--p-line);border:1px solid var(--p-line)}
+.fxp-facts>div{padding:12px 14px;background:var(--p-bg);min-width:0}
+.fxp-facts dt{font:700 10px/1.4 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--p-muted)}
+.fxp-facts dd{margin:4px 0 0;font-size:14px;font-weight:700;color:var(--p-text);overflow-wrap:anywhere}
+.fxp-markets{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.fxp-chip{padding:5px 10px;border:1px solid color-mix(in srgb,var(--p-green) 45%,var(--p-line));background:color-mix(in srgb,var(--p-green) 8%,transparent);color:var(--p-green-ink);font:700 11px/1.2 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.06em}
+html[data-theme=dark] .fxp-chip,body.dark-mode .fxp-chip{color:var(--p-green)}
+.fxp-muted{font-size:13px;color:var(--p-muted)}
+
+/* Account & tools grid (keeps the .settings-list/.settings-item contract other scripts append to) */
+.fx-profile .settings-section-heading{margin:6px 0 -6px;font:700 11px/1.4 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--p-muted)}
+.fx-profile .settings-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px!important;margin:0!important;padding:0!important;border:1px solid var(--p-line)!important;background:var(--p-line)!important;border-radius:0!important;box-shadow:none!important}
+.fx-profile .settings-list>.settings-item{display:flex!important;align-items:center;gap:14px;min-height:72px;margin:0!important;padding:14px 18px!important;border:0!important;border-radius:0!important;background:var(--p-bg)!important;color:var(--p-text)!important;text-decoration:none!important;transition:background .15s}
+.fx-profile .settings-list>.settings-item:hover{background:var(--p-panel)!important}
+.fx-profile .settings-list>.settings-item::after{content:"→";margin-left:auto;color:var(--p-muted);transition:transform .15s,color .15s}
+.fx-profile .settings-list>.settings-item:hover::after{transform:translateX(3px);color:var(--p-green)}
+.fx-profile .settings-icon{width:20px!important;height:20px!important;flex:0 0 20px;stroke:var(--p-green);fill:none;stroke-width:2}
+.fx-profile .fxp-ic{display:inline-grid;place-items:center;width:20px;height:20px;flex:0 0 20px;color:var(--p-green);font-size:16px;line-height:1}
+.fx-profile #quantProfileEntry::before{content:"∑";display:inline-grid;place-items:center;width:20px;height:20px;flex:0 0 20px;color:var(--p-green);font-size:17px}
+.fx-profile .settings-label{font-size:14.5px!important;font-weight:700!important;color:var(--p-text)!important}
+.fx-profile .settings-value{margin-top:3px!important;font-size:12.5px!important;color:var(--p-muted)!important;line-height:1.4}
+
+/* Aside */
+.fxp-appearance .fxp-btn{margin-top:14px;width:100%}
+.fx-profile .fxp-pro{display:grid;gap:10px;padding:22px;background:#133b2b;color:#fff!important;text-decoration:none!important;transition:background .15s}
+.fx-profile .fxp-pro:hover{background:#174c3b}
+.fxp-pro span{font:700 10px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.14em;color:#a5d2ba}
+.fxp-pro strong{font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.fxp-pro small{font-size:13px;line-height:1.45;color:#cfe3d7}
+.fxp-help nav{display:grid;margin-top:8px}
+.fxp-help nav a{display:flex;align-items:center;min-height:40px;border-bottom:1px solid var(--p-line);font-size:13.5px;font-weight:600;color:var(--p-text)!important;text-decoration:none!important}
+.fxp-help nav a:last-child{border-bottom:0}
+.fxp-help nav a:hover{color:var(--p-green)!important}
+
+/* Responsive */
+@media (max-width:1100px){.fxp-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.fxp-stats>div:nth-child(3){border-right:0}.fxp-stats>div:nth-child(-n+3){border-bottom:1px solid var(--p-line)}.fxp-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.fxp-layout{grid-template-columns:minmax(0,1fr)}.fxp-hero{grid-template-columns:auto minmax(0,1fr)}.fxp-actions{grid-column:1/-1;flex-direction:row;min-width:0}.fxp-actions .fxp-btn{flex:1}}
+@media (max-width:640px){
+  .fxp-hero{grid-template-columns:minmax(0,1fr);justify-items:start;gap:16px;padding:22px 18px}
+  .fxp-avatar{width:76px;height:76px;font-size:30px}
+  .fx-profile #profileName{font-size:25px}
+  .fxp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fxp-stats>div{border-right:1px solid var(--p-line)!important;border-bottom:1px solid var(--p-line)}
+  .fxp-stats>div:nth-child(2n){border-right:0!important}
+  .fxp-stats>div:last-child{grid-column:1/-1;border-right:0!important;border-bottom:0}
+  .fxp-stats dd{font-size:19px}
+  .fx-profile .settings-list{grid-template-columns:minmax(0,1fr)}
+  .fxp-card{padding:18px 16px}
+  .fx-profile .fxp-btn{min-height:46px}
+  .fxp-checklist li,.fxp-help nav a{min-height:44px}
+}
+
+/* Beat the legacy compact-strip rules in terminal-pages.css for the ids profile scripts still write to. */
+html body[data-fynx-terminal] .fx-profile #editProfileBtn{min-height:42px;padding:0 18px;font-size:13.5px;grid-column:auto;grid-row:auto}
+html body[data-fynx-terminal] .fx-profile #profileEmail{font-size:14px;grid-column:auto;grid-row:auto}
+html body[data-fynx-terminal] .fx-profile #profileDesc{font-size:15px;grid-column:auto;grid-row:auto}
+html body[data-fynx-terminal] .fx-profile #profileName{font-size:30px;grid-column:auto;grid-row:auto}
+html body[data-fynx-terminal] .fx-profile #profileAvatarLarge{width:96px;height:96px;font-size:38px;grid-column:auto;grid-row:auto}
+.fx-profile .settings-list>.settings-item:last-child:nth-child(odd){grid-column:1/-1}
+.fx-profile .fxp-appearance .profile-appearance-control{display:inline-flex!important}
+@media (max-width:640px){html body[data-fynx-terminal] .fx-profile #profileName{font-size:25px}html body[data-fynx-terminal] .fx-profile #profileAvatarLarge{width:76px;height:76px;font-size:30px}.fx-profile .settings-list>.settings-item:last-child:nth-child(odd){grid-column:auto}}

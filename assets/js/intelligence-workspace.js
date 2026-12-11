@@ -1,6 +1,6 @@
 import {app,auth} from '../../auth/firebase.js?v=20261206-clean-urls-1';
 import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js';
-import {subscribe,sync} from './account-sync.js?v=20261206-clean-urls-1';
+import {subscribe,sync} from './account-sync.js?v=20261210-sync-quota-1';
 import {verifyMarketWorkspace} from './intelligence-app-check.js?v=20261206-clean-urls-1';
 const host=document.getElementById('intelligence-workspace');
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};

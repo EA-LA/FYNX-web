@@ -401,9 +401,13 @@
     const key = TOPIC_SECTION[topicOf(item && item.title).label] || 'markets', list = photosFor(key).length ? photosFor(key) : photosFor('markets');
     return list[hashOf((item && (item.url || item.link || item.title)) || '') % list.length] || null;
   }
-  function contextImage(item, {credit = false, onFail} = {}) {
+  function contextImage(item, {credit = false, onFail, onLoad, eager = false} = {}) {
     const doc = root.document, photo = contextPhoto(item); if (!doc || !photo) return null;
-    const img = doc.createElement('img'); img.src = photo.url; img.alt = photo.alt || ''; img.decoding = 'async'; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+    // Safari never starts a lazy image that sits absolutely positioned over a placeholder until something
+    // repaints it (hovering used to be the only trigger), so story cards load their fallback photo eagerly.
+    const img = doc.createElement('img'); img.alt = photo.alt || ''; img.decoding = 'async'; img.loading = eager ? 'eager' : 'lazy'; img.referrerPolicy = 'no-referrer';
+    if (onLoad) img.addEventListener('load', () => onLoad(img), {once: true});
+    img.src = photo.url;
     if (photo.width) img.width = photo.width; if (photo.height) img.height = photo.height;
     img.title = 'Context photo: ' + photo.subject + ' · ' + photo.credit + ' · ' + photo.license + ' (Wikimedia Commons)';
     img.dataset.contextPhoto = '1';
@@ -443,7 +447,9 @@
     let done = false; const settle = img => {
       if (done) return; done = true; fig.classList.remove('fx-cardimg-wait');
       if (img) { tile.remove(); fig.append(img); fig.dataset.storyImage = 'publisher'; return; }
-      const ctx = contextImage(item, {credit: true, onFail: () => { fig.querySelectorAll('[data-context-photo],.fx-context-credit').forEach(n => n.remove()); }});
+      // The topic tile stays underneath until the photo has really loaded, then it is removed so it can never
+      // show through; if the photo fails the tile remains as the honest fallback.
+      const ctx = contextImage(item, {credit: true, eager: true, onLoad: () => { tile.remove(); fig.dataset.photoLoaded = '1'; }, onFail: () => { fig.querySelectorAll('[data-context-photo],.fx-context-credit').forEach(n => n.remove()); delete fig.dataset.storyImage; }});
       if (ctx) { fig.append(ctx); fig.dataset.storyImage = 'context'; }
     };
     if (canonical(item)) { fig.dataset.imageContract = 'shared-v2'; loadCanonical(item, img => img ? settle(img) : publisherOr(item, settle, 240, 120)); return fig; }

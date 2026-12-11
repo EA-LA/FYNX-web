@@ -37,6 +37,8 @@ async function regression(source) {
       buttons:()=>flatten(host).filter(n=>n.attributes['aria-pressed']!==undefined),
       text:()=>flatten(host).map(n=>n.textContent).join(' '),
       click:()=>flatten(host).find(n=>n.textContent==='Higher ▲').handlers.click(),
+      tap:label=>flatten(host).find(n=>n.textContent===label).handlers.click(),
+      find:pred=>flatten(host).find(pred),
       resolveRead:(i,side)=>reads[i].resolve({exists:()=>!!side,data:()=>({side})})};
   }
   const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};
@@ -98,6 +100,25 @@ async function regression(source) {
     ['out-of-order account reads do not overwrite active account',async()=>{
       const f=fixture();f.signIn('A');f.signIn('B');f.resolveRead(1,'bear');await flush();f.resolveRead(0,'bull');await flush();
       assert(f.pressed()[0]==='Lower ▼','stale account read accepted');
+    }],
+    ['box shows S&P 500, BTC and XAU/USD and reads only the selected market',async()=>{
+      const f=await ready();const tabs=()=>f.buttons().length; void tabs;
+      assert(f.text().includes('S&P 500')&&f.text().includes('BTC')&&f.text().includes('XAU/USD'),'headline markets missing');
+      assert(f.reads.length===1&&!f.reads[0].ref.includes('markets'),'S&P must keep its original path');
+      const before=f.events.length;f.tap('BTC');assert(f.reads.length===2,'BTC not loaded');
+      assert(f.reads[1].ref.join('/')==='communityVotes/2026-12-04/markets/btc/votes/A','wrong BTC path '+f.reads[1].ref.join('/'));
+      assert(f.text().includes('Where will Bitcoin close today?'),'BTC question missing');
+      f.resolveRead(1,'bear');await flush();assert(f.pressed()[0]==='Lower ▼','BTC selection missing');
+      assert(f.events.length===before,'BTC vote must not feed the S&P Mood Index');
+      const save=f.click();assert(f.writes[0].ref.join('/')==='communityVotes/2026-12-04/markets/btc/votes/A','BTC write path');f.writes[0].resolve();await flush();f.resolveRead(2,'bull');await save;await flush();
+      assert(f.pressed()[0]==='Higher ▲','BTC changed vote missing');
+    }],
+    ['search finds another market and votes on it',async()=>{
+      const f=await ready();f.tap('＋ Market');const input=f.find(n=>n.tag==='input');assert(input,'search input missing');
+      input.value='eurusd';input.handlers.input();const hit=f.find(n=>n.attributes.role==='option'&&n.children[0]&&n.children[0].textContent==='EUR/USD');assert(hit,'EUR/USD not found');
+      hit.handlers.click();assert(f.reads.at(-1).ref.join('/').endsWith('markets/eurusd/votes/A'),'EUR/USD not loaded');
+      assert(f.text().includes('Where will EUR/USD close today?'),'EUR/USD question missing');
+      assert(f.text().includes('EUR/USD')&&f.text().includes('BTC'),'picked market chip missing');
     }],
     ['current-account failed save remains retryable',async()=>{
       const f=await ready();const save=f.click();f.writes[0].reject(Error('offline'));await save;
