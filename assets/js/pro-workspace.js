@@ -703,13 +703,23 @@ async function perform(fn,focusableSave){
 // plans is a plain object, each plan's products is an array of product-key strings (anything else counts as none),
 // and a paid tier whose plan is missing fails closed as "unavailable" (not "Free account", so a paying customer
 // isn't asked to buy again) while keeping the billing-management recovery route.
-function normalizeMembership(raw){
- const r=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{},plans={};
- if(r.plans&&typeof r.plans==='object'&&!Array.isArray(r.plans))for(const [key,plan] of Object.entries(r.plans)){
+function normalizeMembership(raw,knownBillingAccount=false){
+ const validReply=raw&&typeof raw==='object'&&!Array.isArray(raw);
+ const r=validReply?raw:{},plans=Object.create(null);
+ const validPlans=r.plans&&typeof r.plans==='object'&&!Array.isArray(r.plans);
+ if(validPlans)for(const [key,plan] of Object.entries(r.plans)){
   if(plan&&typeof plan==='object'&&!Array.isArray(plan))plans[key]={...plan,products:Array.isArray(plan.products)?plan.products.filter(x=>typeof x==='string'&&x):[]};
  }
  const out={...r,plans};
- if(out.tier!=null&&!Object.prototype.hasOwnProperty.call(plans,out.tier)){out.tier=null;out.billingUnavailable=true;}
+ const validTier=Object.hasOwn(r,'tier')&&(r.tier===null||['starter','plus','pro'].includes(r.tier));
+ const activePlan=validTier&&r.tier!==null&&validPlans&&Object.hasOwn(plans,r.tier)?r.plans[r.tier]:null;
+ const validActivePlan=activePlan&&Array.isArray(activePlan.products)&&activePlan.products.length>0&&activePlan.products.every(x=>typeof x==='string'&&x);
+ // The status API always supplies a tier (null for verified Free) and plan definitions.
+ // An ambiguous or contradictory reply must not look like a verified Free or paid account.
+ if(!validReply||!validPlans||!validTier||r.billingUnavailable===true||(r.tier!==null&&!validActivePlan)){
+  out.tier=null;out.billingUnavailable=true;
+  if(typeof r.hasBillingAccount!=='boolean'&&knownBillingAccount)out.hasBillingAccount=true;
+ }
  return out;
 }
 async function refresh(revision){
@@ -727,7 +737,7 @@ async function refresh(revision){
   next={tier:null,plans:state.plans,hasBillingAccount:state.hasBillingAccount===true,billingUnavailable:true};
  }
  if(revision!==membershipRevision)return false;
- next=normalizeMembership(next);
+ next=normalizeMembership(next,state.hasBillingAccount===true);
  if(!next.plans?.[next.tier]?.products?.includes('simulation'))simulationBaseline=null;
  if(!next.plans?.[next.tier]?.products?.includes('review'))$('savedItems').querySelector('[data-saved-review-summary]')?.remove();
  if(!next.plans?.[next.tier]?.products?.includes('watchlist'))$('savedItems').querySelector('[data-saved-watchlist-compare]')?.remove();
@@ -736,7 +746,7 @@ async function refresh(revision){
   clearExportUrl();hasCurrentResult=false;
   // A transport failure does not change submitted inputs or an uncertain save's retry key.
   if(!requestFailed)inputRevision++;
-  $('result').replaceChildren(node('p',requestFailed?'Membership verification is temporarily unavailable. Refresh membership and run this tool again.':'Membership access changed. Refresh your membership or choose an eligible plan to run this tool.'));
+  $('result').replaceChildren(node('p',next.billingUnavailable?'Membership verification is temporarily unavailable. Refresh membership and run this tool again.':'Membership access changed. Refresh your membership or choose an eligible plan to run this tool.'));
  }
  state=next;updateAccess();return true;
 }
