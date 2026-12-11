@@ -171,3 +171,38 @@ test('gateway and product checks retain their distinct valid freshness windows',
   assert.match(page.banner, /All systems operational/);
   assert.doesNotMatch(page.components, /Stale/);
 });
+
+test('missing gateway records cannot be masked by fresh product checks', async () => {
+  const s = gateway();
+  delete s.components.gateway;
+  const page = await render(s, products());
+  assert.match(page.banner, /gateway or product checks are missing/);
+  assert.match(page.className, /status-stale/);
+  assert.match(page.components, /Risk API/);
+  assert.doesNotMatch(page.banner, /All systems operational/);
+});
+test('malformed daily data clears partial success', async () => {
+  const s = gateway();
+  s.daily = {};
+  const page = await render(s, products());
+  assert.match(page.banner, /could not be loaded/);
+  assert.match(page.className, /status-stale/);
+  assert.match(page.components, /Component status unavailable/);
+  assert.match(page.incidents, /Incident history unavailable/);
+  assert.equal(page.p50, '–');
+  assert.equal(page.p95, '–');
+});
+test('malformed incident record clears partially rendered status', async () => {
+  const s = gateway();
+  s.incidents = [null];
+  const page = await render(s, products());
+  assert.match(page.banner, /could not be loaded/);
+  assert.match(page.className, /status-stale/);
+  assert.match(page.components, /Component status unavailable/);
+  assert.match(page.incidents, /Incident history unavailable/);
+});
+test('non-object gateway snapshot is unavailable, not current status', async () => {
+  const page = await render('invalid snapshot', products());
+  assert.match(page.banner, /could not be loaded/);
+  assert.match(page.components, /Component status unavailable/);
+});
