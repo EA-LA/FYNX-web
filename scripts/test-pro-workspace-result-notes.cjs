@@ -28,7 +28,7 @@ async function withPaidResult(tool, exercise, tier = 'starter', fixture = {}) {
         httpsCallable: () => async req => {
           requests.push(req);
           if (req.action === 'status') return { data: { tier, plans: PLANS } };
-          if (req.action === 'list') return { data: { items: [], limit: 25 } };
+          if (req.action === 'list') return { data: { items: fixture.list ? await fixture.list() : [], limit: 25 } };
           ran = req;
           const result = run(req.product, req.input, fixture.trades ?? [{ pl: 120, currency: 'USD' }, { pl: -40, currency: 'USD' }]);
           return { data: { result: fixture.result ? fixture.result(result) : result } };
@@ -238,4 +238,45 @@ test('paid Journal stays compatible with older live results',async()=>{
   assert.equal(document.getElementById('journal-trade-windows'),null);
   assert.ok(document.querySelector('#result .metric-grid'));
  },'starter',{result:({journalTradeWindows,...result})=>result});
+});
+
+const savedRow=(id,name)=>({id,name,product:'analytics',createdAt:Date.UTC(2025,0,2),input:{},result:{trades:1}});
+async function withDelayedSavedList(exercise){
+ let calls=0,reply;
+ const rows=[savedRow('saved-a','Weekly review'),savedRow('saved-b','Weekly review')];
+ await withPaidResult('analytics',async ctx=>{
+  const refresh=async()=>{
+   ctx.document.getElementById('loadSaved').click();
+   await new Promise(resolve=>setImmediate(resolve));
+   assert.equal(typeof reply,'function');
+  };
+  const finish=async value=>{reply(value);await new Promise(resolve=>setImmediate(resolve));};
+  await exercise({...ctx,rows,refresh,finish});
+ },'starter',{list:async()=>calls++===0?rows:new Promise(resolve=>{reply=resolve;})});
+}
+test('paid workspace refresh retains keyboard focus during a pending list request',async()=>{
+ await withDelayedSavedList(async({document,rows,refresh,finish,requests})=>{
+  const button=document.getElementById('loadSaved');
+  button.focus();
+  await refresh();
+  assert.equal(button.disabled,false);
+  assert.equal(button.getAttribute('aria-disabled'),'true');
+  assert.equal(document.activeElement,button);
+  button.click();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(requests.filter(request=>request.action==='list').length,2,'a second activation is blocked by the existing busy guard');
+  await finish([rows[1],rows[0]]);
+  assert.equal(button.hasAttribute('aria-disabled'),false);
+  assert.equal(document.activeElement,button);
+  assert.equal(document.querySelectorAll('#savedItems article').length,2);
+ });
+});
+test('paid workspace refresh does not steal focus when another control is active',async()=>{
+ await withDelayedSavedList(async({document,rows,refresh,finish})=>{
+  const search=document.getElementById('savedSearch');
+  search.focus();
+  await refresh();
+  assert.equal(document.getElementById('loadSaved').disabled,true);
+  await finish(rows);
+  assert.equal(document.activeElement,search);
+ });
 });

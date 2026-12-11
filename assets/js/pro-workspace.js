@@ -1175,7 +1175,15 @@ async function openBilling(action,tier){
  navigateStripe(d.url,action==='checkout'?tool:undefined);
 }
 document.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>perform(async()=>{if(!user){if(billingAuth?.currentUser)throw Error('Account changed. Please retry.');location.href=signInPath();return;}await openBilling('checkout',b.dataset.plan);}));
-$('manageBilling').onclick=()=>perform(()=>openBilling('portal'));$('loadSaved').textContent='Refresh membership and saved workspaces';$('loadSaved').onclick=()=>perform(async()=>{const revision=++membershipRevision;if(!await refresh(revision)||!await loadSaved(revision))return;showMembershipStatus('Membership and saved workspaces refreshed.');});
+$('manageBilling').onclick=()=>perform(()=>openBilling('portal'));
+const refreshWorkspaces=$('loadSaved');
+refreshWorkspaces.textContent='Refresh membership and saved workspaces';
+refreshWorkspaces.onclick=()=>perform(async()=>{
+ const revision=++membershipRevision;
+ if(!await refresh(revision)||!await loadSaved(revision))return;
+ showMembershipStatus('Membership and saved workspaces refreshed.');
+ // The existing operation lock blocks a second activation while focus stays on the button.
+},user&&state.tier&&!state.billingUnavailable&&document.activeElement===refreshWorkspaces?refreshWorkspaces:null);
 function showMembershipStatus(fallback){
  if(state.billingUnavailable){status(state.hasBillingAccount?'Membership verification is temporarily unavailable. You can still open Manage subscription. Refresh to try again.':'Membership verification is temporarily unavailable. Refresh to try again.');return;}
  if(checkoutOutcome()==='complete'){
