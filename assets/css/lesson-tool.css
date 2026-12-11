@@ -290,3 +290,10 @@ body.dark-mode .br-table tr.br-diverge td:last-child{color:#f97066}
 @media(max-width:600px){#soBox .so-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#soBox .so-fields label:last-child{grid-column:1/-1}}
 @media(max-width:440px){.so-table{font-size:13px}.lesson-tool-table.so-table th,.lesson-tool-table.so-table td{padding:8px 3px}#soBox .lesson-tool-fields label{font-size:12px}#soBox .lesson-tool-fields input,#soBox .lesson-tool-fields select{padding:10px 8px}}
 @media(max-width:360px){.so-table{font-size:12px}.so-table .so-sub{font-size:11px}}
+/* News-Event Risk Control release cost box (site-qa run 146) */
+.lesson-tool-table.ec-table thead th{white-space:normal;vertical-align:bottom}
+.lesson-tool-table.ec-table tbody th{white-space:normal;min-width:7em}
+.lesson-tool-table.ec-table td.ec-over{color:#b42318;font-weight:600;white-space:normal}
+body.dark-mode .lesson-tool-table.ec-table td.ec-over{color:#f97066}
+@media(max-width:400px){.lesson-tool-table.ec-table th:nth-child(4),.lesson-tool-table.ec-table td:nth-child(4){display:table-cell}}
+@media(max-width:360px){.lesson-tool-table.ec-table{font-size:12px}.lesson-tool-table.ec-table th,.lesson-tool-table.ec-table td{padding:8px 3px}.lesson-tool-table.ec-table tbody th{min-width:0}}
