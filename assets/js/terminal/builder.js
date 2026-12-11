@@ -6,7 +6,9 @@
   if (!Core) return;
   window.FynxBuilderKey = true;
 
-  const state = {uid: null, projects: [], installs: [], trash: [], draft: null, status: 'loading', error: '', ready: false};
+  // `session` changes on every auth transition (sign-in, sign-out, A→B, A→B→A), so a pending
+  // save/install/delete from an earlier session can tell it is obsolete even if the same uid is back.
+  const state = {uid: null, session: 0, projects: [], installs: [], trash: [], draft: null, status: 'loading', error: '', ready: false};
   const listeners = new Set();
   const frames = new Set();
   let dbApi = null;
@@ -88,6 +90,20 @@
     }
     const at = T.EXTRA_GROUPS.findIndex(group => group[0] === 'Built by you');
     if (at >= 0) T.EXTRA_GROUPS.splice(at, 1);
+  }
+
+  // Capture who an asynchronous Builder action belongs to when it starts, then re-check after every await
+  // before touching in-memory state, the device copy, installed widgets or success feedback.
+  function sessionToken() { return {uid: state.uid, session: state.session}; }
+  function sessionCurrent(token) {
+    if (!token || !token.uid || state.uid !== token.uid || state.session !== token.session) return false;
+    // Firebase updates currentUser before onAuthStateChanged runs; treat that gap as superseded too.
+    return !dbApi || !dbApi.auth || dbApi.auth.currentUser?.uid === token.uid;
+  }
+  function staleSession() {
+    const error = new Error('Your account changed before this finished. Nothing was changed in the new account.');
+    error.code = 'fxb-stale-session';
+    return error;
   }
 
   async function connect() {
@@ -189,6 +205,8 @@
       stopWatch = api.onAuthStateChanged(api.auth, user => {
         const nextUid = user ? user.uid : null;
         if (state.uid && state.uid !== nextUid) writeDevice(state.uid);
+        // Every pending action from the previous session is now obsolete.
+        state.session += 1;
         const switching = state.ready;
         stopAllFrames();
         clearInstalls(T);
@@ -219,11 +237,12 @@
           state.status = 'loading';
         }
         emit();
+        const loadSession = state.session;
         const db = api.firestore.getFirestore(api.app);
         const projects = api.firestore.collection(db, 'users', user.uid, 'builderProjects');
         const installs = api.firestore.doc(db, 'users', user.uid, 'builderInstalls', 'current');
         Promise.all([api.firestore.getDocs(projects), api.firestore.getDoc(installs)]).then(([projectSnap, installSnap]) => {
-          if (api.auth.currentUser?.uid !== user.uid) return;
+          if (api.auth.currentUser?.uid !== user.uid || state.session !== loadSession) return;
           const rows = projectSnap.docs.map(row => ({id: row.id, ...row.data()}));
           const widgets = installSnap.exists() ? installSnap.data().widgets : [];
           const view = Core.accountView(user.uid, rows, widgets);
@@ -245,7 +264,7 @@
           if (state.installs.length && !T.PG?.isOpen()) { try { T.buildGrid(); T.renderAll(); } catch (e) {} }
           emit();
         }).catch(error => {
-          if (api.auth.currentUser?.uid !== user.uid) return;
+          if (api.auth.currentUser?.uid !== user.uid || state.session !== loadSession) return;
           state.ready = true;
           const denied = error && error.code === 'permission-denied';
           state.error = denied
@@ -466,19 +485,19 @@
         setSaveLabel('Unsaved changes', 'warn');
       }
       function scheduleDraft() {
-        const uid = state.uid;
+        const uid = state.uid, session = state.session;
         clearTimeout(draftTimer);
         draftTimer = setTimeout(() => {
-          if (state.uid !== uid) return;
+          if (state.uid !== uid || state.session !== session) return;
           const preserved = writeDevice(uid);
           if (dirty) setSaveLabel(preserved ? 'Saved to this browser · syncing…' : 'Recovery save failed', 'warn');
         }, 750);
       }
       function scheduleCloudSync() {
         clearTimeout(cloudTimer);
-        const uid = state.uid;
+        const token = sessionToken();
         cloudTimer = setTimeout(() => {
-          if (!root.isConnected || state.uid !== uid || !uid) return;
+          if (!root.isConnected || !sessionCurrent(token)) return;
           // Invalid JS or secrets remain recoverable locally, never uploaded.
           if (!Core.validateProject(draft).ok) return;
           persist(true);
@@ -636,11 +655,13 @@
         });
       }
 
-      async function writeAccountInstalls(widgets) {
+      async function writeAccountInstalls(widgets, token) {
+        if (!token || !token.uid) throw new Error('Sign in before installing.');
         const api = await connect();
-        if (!state.uid) throw new Error('Sign in before installing.');
+        // Never write one account's install list using a user id that signed in while connecting.
+        if (!sessionCurrent(token)) throw staleSession();
         const clean = Core.sanitizeWidgets(widgets);
-        await api.firestore.setDoc(api.firestore.doc(api.firestore.getFirestore(api.app), 'users', state.uid, 'builderInstalls', 'current'), {widgets: clean});
+        await api.firestore.setDoc(api.firestore.doc(api.firestore.getFirestore(api.app), 'users', token.uid, 'builderInstalls', 'current'), {widgets: clean});
         return clean;
       }
 
@@ -654,7 +675,7 @@
         if (!/^p[a-z0-9]{8,24}$/.test(id)) { say('Project id is not valid. Nothing was stored.', 'error'); return; }
         if (!draft.id && state.projects.length >= Core.LIMITS.projects) { say('You can save up to ' + Core.LIMITS.projects + ' private projects.', 'error'); return; }
         clearTimeout(draftTimer);
-        const ownerUid = state.uid;
+        const token = sessionToken(), ownerUid = token.uid;
         const savingRevision = editRevision;
         const prior = byId(id);
         // Each changed source is versioned, including autosaves. Keep only
@@ -678,7 +699,7 @@
           updatedAt: next.updatedAt,
           versions: next.versions,
           stored: 'device',
-          authorUid: state.uid
+          authorUid: ownerUid
         };
         state.projects = [view, ...state.projects.filter(project => project.id !== id)].sort((a, b) => b.updatedAt - a.updatedAt);
         draft.id = id;
@@ -705,26 +726,27 @@
           let releaseSave;
           accountWriteQueue = new Promise(resolve => { releaseSave = resolve; });
           await previousSave;
-          if (state.uid !== ownerUid) { releaseSave(); return; }
+          if (!sessionCurrent(token)) { releaseSave(); return; }
           try {
-          await api.firestore.setDoc(api.firestore.doc(api.firestore.getFirestore(api.app), 'users', state.uid, 'builderProjects', id), {
+          await api.firestore.setDoc(api.firestore.doc(api.firestore.getFirestore(api.app), 'users', ownerUid, 'builderProjects', id), {
             name: next.name,
             description: next.description,
             category: next.category,
             visibility: 'private',
             version: next.version,
-            authorUid: state.uid,
+            authorUid: ownerUid,
             main: next.main,
             updatedAt: next.updatedAt,
             versions: next.versions
           });
           } finally { releaseSave(); }
-          if (state.uid !== ownerUid) return;
+          // A superseded session (sign-out, A→B, A→B→A) must not mark anything saved in the current one.
+          if (!sessionCurrent(token)) return;
           view.stored = 'account';
           // Do not roll back a newer local project while an older request resolves.
           state.projects = state.projects.map(project => project.id === id
             ? (project.updatedAt > view.updatedAt ? project : {...view}) : project);
-          writeDevice(state.uid);
+          writeDevice(ownerUid);
           if (editRevision === savingRevision && currentId === id) {
             say(automatic ? 'Autosaved to your account.' : 'Synced to your account as version ' + view.version + '.', 'ok');
             setSaveLabel('Synced to your account · v' + view.version, 'on');
@@ -734,7 +756,7 @@
           if (state.installs.some(widget => widget.projectId === id)) registerInstalls(T);
           rebuildList();
         } catch (error) {
-          if (state.uid !== ownerUid) return;
+          if (!sessionCurrent(token)) return;
           const denied = error && error.code === 'permission-denied';
           if (!localOk) {
             say('Not saved. The account refused the write and this browser could not keep a copy.', 'error');
@@ -753,6 +775,7 @@
         const check = Core.validateProject(draft);
         if (!check.ok) { say(check.errors[0], 'error'); return; }
         if (!state.uid) { say('Sign in before installing. Nothing was added.', 'error'); return; }
+        const token = sessionToken();
         const saved = draft.id ? byId(draft.id) : null;
         if (!saved || saved.main !== draft.main || saved.name !== draft.name) { say('Save the project before adding it to your terminal.', 'error'); return; }
         if (successfulPreviewCode !== draft.main) { say('Run this saved code successfully before installing it.', 'error'); return; }
@@ -770,9 +793,11 @@
         let accountOk = false;
         if (saved.stored === 'account' && dbApi) {
           try {
-            await writeAccountInstalls(widgets.filter(widget => !widget.deviceOnly).concat([{slot, projectId: draft.id, name: saved.name, version: saved.version, enabled: true}]));
+            await writeAccountInstalls(widgets.filter(widget => !widget.deviceOnly).concat([{slot, projectId: draft.id, name: saved.name, version: saved.version, enabled: true}]), token);
             accountOk = true;
           } catch (error) { accountOk = false; }
+          // The account changed while the install list was being written: leave the new account's desk alone.
+          if (!sessionCurrent(token)) return;
         }
         widgets.push({slot, projectId: draft.id, name: saved.name, version: saved.version, enabled: true, deviceOnly: !accountOk});
         state.installs = widgets;
@@ -800,7 +825,7 @@
         else T.say('Added to this desk on this browser only. Your account refused the installation, so it will not follow you to another device.');
       }
 
-      async function uninstall(quiet, targetId) {
+      async function uninstall(quiet, targetId, token = sessionToken()) {
         const projectId = targetId || draft.id;
         if (!projectId) return;
         let slot = '';
@@ -810,11 +835,13 @@
         const remaining = state.installs.filter(widget => widget.projectId !== projectId);
         let accountOk = true;
         if (current && !current.deviceOnly && state.uid && dbApi) {
-          try { await writeAccountInstalls(remaining.filter(widget => !widget.deviceOnly)); }
+          try { await writeAccountInstalls(remaining.filter(widget => !widget.deviceOnly), token); }
           catch (error) {
+            if (!sessionCurrent(token)) return;
             accountOk = false;
             if (!quiet) say('Removed from this desk on this browser. Your account still lists it: ' + (error.message || 'the update was refused.'), 'error');
           }
+          if (!sessionCurrent(token)) return;
         }
         state.installs = remaining;
         registerInstalls(T);
@@ -870,6 +897,7 @@
         const installed = state.installs.some(widget => widget.projectId === id);
         if (!window.confirm('Delete "' + project.name + '"?\n\nIt is removed from your projects' + (installed ? ' and from your terminal' : '') + '. You can restore it from Trash on this browser for 30 days.')) return;
         if (isCurrent) { clearTimeout(cloudTimer); clearTimeout(draftTimer); }
+        const token = sessionToken();
         // Keep a recovery copy before anything destructive; refuse if the browser cannot store it.
         const previousTrash = state.trash.slice();
         state.trash = state.trash.filter(row => row.project.id !== id).concat([{project: {...project, main: source, authorUid: state.uid}, deletedAt: Date.now()}]).slice(-Core.LIMITS.projects);
@@ -884,10 +912,12 @@
           try {
             await queueAccount(async () => {
               const api = await connect();
-              if (api.auth.currentUser?.uid !== state.uid) throw new Error('Account changed during deletion.');
-              await api.firestore.deleteDoc(api.firestore.doc(api.firestore.getFirestore(api.app), 'users', state.uid, 'builderProjects', id));
+              if (!sessionCurrent(token)) throw staleSession();
+              await api.firestore.deleteDoc(api.firestore.doc(api.firestore.getFirestore(api.app), 'users', token.uid, 'builderProjects', id));
             });
           } catch (error) {
+            // A different session owns the Builder now; do not roll back or message inside it.
+            if (!sessionCurrent(token)) return;
             if (inAccount) {
               state.trash = previousTrash;
               writeDevice(state.uid);
@@ -901,7 +931,9 @@
           say('Not deleted. Account storage is unavailable right now; try again in a moment.', 'error');
           return;
         }
-        if (installed) await uninstall(true, id);
+        if (!sessionCurrent(token)) return;
+        if (installed) await uninstall(true, id, token);
+        if (!sessionCurrent(token)) return;
         state.projects = state.projects.filter(item => item.id !== id);
         if (isCurrent) {
           currentId = state.projects[0]?.id || null;
