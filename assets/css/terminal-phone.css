@@ -158,3 +158,10 @@
 /* site-qa run 131: the command bar's search box kept its built-in ~248px minimum, so on
    iPhone SE (320px) the bar ran 38px past the screen and the whole Terminal zoomed out. */
 @media (max-width:760px){html body.fx-terminal .fx-cmd{min-width:0!important}html body.fx-terminal .fx-cmd input{width:0}}
+/* [qa-overnight] Ask FYNX on the full-screen desktop Terminal: the 48px launcher sat on top of the function-key bar
+   (covering BLD Build / SET Settings) and the last rows of the bottom-right panel. Lift it above the key bar and use
+   a compact pill; when a download/cookie bar sets --fa-lift that still wins. */
+@media (min-width:1281px) and (min-height:701px){
+  html body.fx-terminal .fa-root:not(.is-open){bottom:var(--fa-lift,44px);right:14px}
+  html body.fx-terminal .fa-launch{min-height:34px;padding:0 14px;font-size:13px;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+}
