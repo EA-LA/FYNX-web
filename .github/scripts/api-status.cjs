@@ -8,6 +8,9 @@ const fs=require('node:fs'),path=require('node:path');
 const BASE=process.env.API_BASE||'https://us-central1-fynx-c7a28.cloudfunctions.net';
 const DIR=path.resolve(process.env.STATUS_DIR||'status'),MODE=process.argv[2];
 const TARGET=99.5,RECENT=48,DAYS=90,INCIDENTS=50;
+// The status page calls data stale after six hours. GitHub drops or delays many hourly scheduled runs (issue #84),
+// so api-status-backstop.yml dispatches a probe from pushes to main when data is old; gaps are recorded here.
+const STALE_HOURS=6,GAPS=20;
 const SITE='https://www.fynxfinanceworld.com/api/status.html';
 const load=(f,fb)=>{try{return JSON.parse(fs.readFileSync(path.join(DIR,f),'utf8'));}catch{return fb;}};
 const save=(f,v)=>fs.writeFileSync(path.join(DIR,f),typeof v==='string'?v:JSON.stringify(v,null,1)+'\n');
@@ -58,8 +61,25 @@ function atom(all){
  return `<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><title>FYNX API incidents</title><id>urn:fynx-api-incidents</id><updated>${new Date().toISOString()}</updated><link href="${SITE}"/>${items}</feed>\n`;
 }
 
+// Describe the gap since the last published probe.
+function freshness(previousIso,nowMs){
+ const prev=Date.parse(previousIso||'');
+ if(!Number.isFinite(prev))return {gap_minutes:null,stale:false};
+ const gap=Math.max(0,Math.round((nowMs-prev)/60000));
+ return {gap_minutes:gap,stale:gap>STALE_HOURS*60};
+}
+// Keep a short, public record of monitoring gaps so a stale period is visible after it ends.
+function recordGap(state,previousIso,nowIso,f){
+ const monitor=state.monitor||{gaps:[]};
+ monitor.stale_after_hours=STALE_HOURS;monitor.previous_update=previousIso||null;monitor.gap_minutes=f.gap_minutes;
+ if(f.stale)monitor.gaps=[{from:previousIso,to:nowIso,minutes:f.gap_minutes},...(monitor.gaps||[])].slice(0,GAPS);
+ state.monitor=monitor;
+}
+
 async function probe(){
  const state=load('api-status.json',{}),results={};
+ const previous=state.updated_at,f=freshness(previous,Date.now());
+ if(f.stale)console.log(`::warning title=API status monitor gap::No probe was published for ${(f.gap_minutes/60).toFixed(1)} h (since ${previous}). Scheduled runs were delayed or dropped.`);
  for(const [id,p] of Object.entries(PROBES))results[id]=await check(p.run);
  const ok=Object.values(results).every(r=>r.ok),now=new Date().toISOString(),day=now.slice(0,10);
  state.components={...Object.fromEntries(Object.entries(results).map(([id,r])=>[id,{name:PROBES[id].name,...r}]))};
@@ -69,6 +89,7 @@ async function probe(){
  state.daily=state.daily.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,DAYS);state.daily.forEach((x,i)=>{if(i>1)delete x.latencies;});
  const up=n=>{const w=state.daily.slice(0,n),c=w.reduce((s,x)=>s+x.checks,0);return c?Math.round(w.reduce((s,x)=>s+x.ok,0)/c*10000)/100:null;};
  Object.assign(state,{updated_at:now,target_uptime_percent:TARGET,uptime_30d:up(30),uptime_90d:up(90),operational:ok});
+ recordGap(state,previous,now,f);
  await incidents(state,results,PROBES);
  save('api-status.json',state);
  const deep=load('api-status-deep.json',{});save('incidents.xml',atom([...(state.incidents||[]),...(deep.incidents||[])].sort((a,b)=>(b.resolved_at||b.started_at).localeCompare(a.resolved_at||a.started_at))));
@@ -84,6 +105,8 @@ async function deepCheck(){
  state.updated_at=now;await incidents(state,results,DEEP);save('api-status-deep.json',state);
  console.log(`deep: ${JSON.stringify(results)}`);
 }
-fs.mkdirSync(DIR,{recursive:true});
-({probe,deep:deepCheck}[MODE]||(()=>{console.error('Usage: api-status.cjs probe|deep');process.exit(2);}))().catch(e=>{console.error(e);process.exit(1);});
-module.exports={atom,pct};
+if(require.main===module){
+ fs.mkdirSync(DIR,{recursive:true});
+ ({probe,deep:deepCheck}[MODE]||(()=>{console.error('Usage: api-status.cjs probe|deep');process.exit(2);}))().catch(e=>{console.error(e);process.exit(1);});
+}
+module.exports={atom,pct,freshness,recordGap};
