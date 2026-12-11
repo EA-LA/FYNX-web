@@ -356,3 +356,22 @@ body.dark-mode .lesson-tool-table.rx-table tr.rx-warn td{color:#fdb022}
 #rxBox label[for^=rxWin]{grid-column:1/-1}
 #rxBox .lesson-tool-stats dd{overflow-wrap:normal}
 @media(max-width:440px){#rxBox .lesson-tool-stats.lesson-tool-stats-2{grid-template-columns:1fr}#rxBox .lesson-tool-stats dd:not(.lesson-tool-sub){font-size:18px}}
+/* Currency pair box (site-qa run 151): two pairs side by side on wide screens, stacked on phones. */
+#cpBox .cp-pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:12px}
+#cpBox .cp-pair{margin:0;padding:12px;border:1px solid var(--fynx-line,#ddd);border-radius:6px;min-width:0}
+#cpBox .cp-pair legend{padding:0 6px;font-weight:700}
+#cpBox .cp-pair .lesson-tool-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#cpBox .cp-top{grid-template-columns:repeat(3,minmax(0,1fr))}
+#cpBox label[hidden]{display:none}
+.lesson-tool-table.cp-table thead th{white-space:normal;vertical-align:bottom}
+.lesson-tool-table.cp-table th,.lesson-tool-table.cp-table td{white-space:normal}
+.lesson-tool-table.cp-table tbody th{min-width:8em}
+.lesson-tool-table.cp-table tr.cp-key td{font-weight:700}
+.lesson-tool-table.cp-table tr.cp-head th,.lesson-tool-table.cp-table tr.cp-head td{border-top:2px solid var(--fynx-line,#ddd)}
+.lesson-tool-table.cp-table tr.cp-sub th{font-weight:400;color:var(--fynx-muted,#5c5c5c);padding-left:16px}
+#cpBox .lesson-tool-stats dd{overflow-wrap:normal}
+@media(max-width:700px){#cpBox .cp-pairs{grid-template-columns:1fr}}
+@media(max-width:520px){#cpBox .cp-top{grid-template-columns:1fr 1fr}#cpBox .cp-top label[for=cpAcct]{grid-column:1/-1}}
+@media(max-width:380px){#cpBox .cp-pair{padding:10px 8px}#cpBox .cp-pair .lesson-tool-fields{grid-template-columns:1fr 1fr}.lesson-tool-table.cp-table tbody th{min-width:0}.lesson-tool-table.cp-table tr.cp-sub th{padding-left:8px}}
+@media(max-width:360px){.lesson-tool-table.cp-table{font-size:12px}.lesson-tool-table.cp-table th,.lesson-tool-table.cp-table td{padding:8px 3px}}
+@media(max-width:440px){#cpBox .lesson-tool-stats.lesson-tool-stats-2{grid-template-columns:1fr}#cpBox .lesson-tool-stats dd:not(.lesson-tool-sub){font-size:18px}}
