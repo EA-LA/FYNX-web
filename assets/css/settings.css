@@ -103,3 +103,10 @@ body[data-fynx-settings] #edge-settings.edge-profile p{color:var(--st-muted)}
 :is(html[data-theme=dark] body[data-fynx-settings],body.dark-mode[data-fynx-settings]) .content-area :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){background:#0b0f0d!important;color:#eef2ef!important;border-color:#33403a!important}
 :is(html[data-theme=dark] body[data-fynx-settings],body.dark-mode[data-fynx-settings]) .content-area :is(.btn:not(.primary),.market-pill:not(.on)){background:#151b18!important;color:#eef2ef!important;border-color:#33403a!important}
 :is(html[data-theme=dark] body[data-fynx-settings],body.dark-mode[data-fynx-settings]) .content-area :is(.btn.primary,button[type=submit].primary,.market-pill.on){background:#2c6a4f!important;color:#fff!important;border-color:#2c6a4f!important}
+/* Human Performance Intelligence shortcut (account settings). */
+.hpi-shortcut{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;margin:18px 0 0;padding:18px;border:1px solid var(--line,#d9ded9);border-radius:12px}
+.hpi-shortcut h3{margin:2px 0 6px}
+.hpi-shortcut p{margin:0;line-height:1.5}
+.hpi-shortcut-k{font-size:11px!important;font-weight:700;letter-spacing:.1em;opacity:.7}
+.hpi-shortcut-links{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+@media (max-width:700px){.hpi-shortcut{grid-template-columns:1fr}.hpi-shortcut-links{justify-content:flex-start}}
