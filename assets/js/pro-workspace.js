@@ -62,7 +62,7 @@ function invalidateResult(){
  if(selected==='simulation')renderPendingSimulationBaseline(area);
  status('Inputs changed. Run analysis again to update the result.');
 }
-function entitled(){return state.plans?.[state.tier]?.products.includes(selected);}
+function entitled(){return state.plans?.[state.tier]?.products?.includes(selected)===true;}
 function accountIsCurrent(uid,epoch){return !!uid&&user?.uid===uid&&billingAuth?.currentUser?.uid===uid&&authEpoch===epoch;}
 function updateNewsDraftLink(){
  $('newsDraftReturn')?.remove();
@@ -699,6 +699,19 @@ async function perform(fn,focusableSave){
  catch(e){if(operation.epoch===authEpoch)status(e.message||'Unable to complete the request. Please retry.');}
  finally{releaseOperation(operation);}
 }
+// Membership replies are validated here, at the boundary, so every later check can trust the shape:
+// plans is a plain object, each plan's products is an array of product-key strings (anything else counts as none),
+// and a paid tier whose plan is missing fails closed as "unavailable" (not "Free account", so a paying customer
+// isn't asked to buy again) while keeping the billing-management recovery route.
+function normalizeMembership(raw){
+ const r=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{},plans={};
+ if(r.plans&&typeof r.plans==='object'&&!Array.isArray(r.plans))for(const [key,plan] of Object.entries(r.plans)){
+  if(plan&&typeof plan==='object'&&!Array.isArray(plan))plans[key]={...plan,products:Array.isArray(plan.products)?plan.products.filter(x=>typeof x==='string'&&x):[]};
+ }
+ const out={...r,plans};
+ if(out.tier!=null&&!Object.prototype.hasOwnProperty.call(plans,out.tier)){out.tier=null;out.billingUnavailable=true;}
+ return out;
+}
 async function refresh(revision){
  if(revision!==membershipRevision)return false;
  if(!user){state={tier:null,plans:{}};updateAccess();return true;}
@@ -714,6 +727,7 @@ async function refresh(revision){
   next={tier:null,plans:state.plans,hasBillingAccount:state.hasBillingAccount===true,billingUnavailable:true};
  }
  if(revision!==membershipRevision)return false;
+ next=normalizeMembership(next);
  if(!next.plans?.[next.tier]?.products?.includes('simulation'))simulationBaseline=null;
  if(!next.plans?.[next.tier]?.products?.includes('review'))$('savedItems').querySelector('[data-saved-review-summary]')?.remove();
  if(!next.plans?.[next.tier]?.products?.includes('watchlist'))$('savedItems').querySelector('[data-saved-watchlist-compare]')?.remove();
