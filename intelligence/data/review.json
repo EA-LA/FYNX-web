@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-10T10:29:31.911Z",
+ "generatedAt": "2026-12-11T05:56:59.908Z",
  "items": [
   {
    "reason": "sensitive subject",
@@ -246,31 +246,6 @@
     "Magzter"
    ],
    "at": "2026-12-08T18:41:53.813Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Trump insists Americans face no inflation and that the Fed killed the housing market—calling for a ‘giant’ cut when Wall Street expects Warsh to hike",
-   "sources": [
-    "Fortune"
-   ],
-   "at": "2026-12-08T05:07:22.291Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Trump insists Americans face no inflation and that the Fed killed the housing market—calling for a ‘giant’ cut when Wall Street expects Warsh to hike",
-   "sources": [
-    "Fortune",
-    "TOKENPOST"
-   ],
-   "at": "2026-12-07T15:36:05.039Z"
-  },
-  {
-   "reason": "sensitive subject",
-   "title": "Bank of America's former India CEO Kaku Nakhate dies",
-   "sources": [
-    "bfsi.economictimes.indiatimes.com"
-   ],
-   "at": "2026-12-07T15:36:05.039Z"
   }
  ]
 }
