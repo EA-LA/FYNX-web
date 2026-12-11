@@ -338,3 +338,21 @@ body.dark-mode #spBox .sp-row.sp-hit{border-color:#53b1fd;background:rgba(83,177
 @media(max-width:400px){.lesson-tool-table.sb-table th:nth-child(4),.lesson-tool-table.sb-table td:nth-child(4){display:table-cell}.lesson-tool-table.sb-table tbody th{min-width:0}}
 @media(max-width:380px){#sbBox .sb-stats{grid-template-columns:1fr}}
 @media(max-width:360px){.lesson-tool-table.sb-table{font-size:12px}.lesson-tool-table.sb-table th,.lesson-tool-table.sb-table td{padding:8px 3px}}
+/* Rates cross-asset box (site-qa run 150): two episodes side by side on wide screens, stacked on phones. */
+#rxBox .rx-eps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#rxBox .rx-ep{margin:0;padding:12px;border:1px solid var(--fynx-line,#ddd);border-radius:6px;min-width:0}
+#rxBox .rx-ep legend{padding:0 6px;font-weight:700}
+#rxBox .rx-ep .lesson-tool-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lesson-tool-table.rx-table thead th{white-space:normal;vertical-align:bottom}
+.lesson-tool-table.rx-table th,.lesson-tool-table.rx-table td{white-space:normal}
+.lesson-tool-table.rx-table tbody th{min-width:8em}
+.lesson-tool-table.rx-table tr.rx-driver td{font-weight:700}
+.lesson-tool-table.rx-table tr.rx-sub th{font-weight:400;color:var(--fynx-muted,#5c5c5c);padding-left:16px}
+.lesson-tool-table.rx-table tr.rx-warn td{color:#b54708;font-weight:600}
+body.dark-mode .lesson-tool-table.rx-table tr.rx-warn td{color:#fdb022}
+@media(max-width:700px){#rxBox .rx-eps{grid-template-columns:1fr}}
+@media(max-width:380px){#rxBox .rx-ep{padding:10px 8px}#rxBox .rx-ep .lesson-tool-fields{grid-template-columns:1fr 1fr}.lesson-tool-table.rx-table tbody th{min-width:0}.lesson-tool-table.rx-table tr.rx-sub th{padding-left:8px}}
+@media(max-width:360px){.lesson-tool-table.rx-table{font-size:12px}.lesson-tool-table.rx-table th,.lesson-tool-table.rx-table td{padding:8px 3px}}
+#rxBox label[for^=rxWin]{grid-column:1/-1}
+#rxBox .lesson-tool-stats dd{overflow-wrap:normal}
+@media(max-width:440px){#rxBox .lesson-tool-stats.lesson-tool-stats-2{grid-template-columns:1fr}#rxBox .lesson-tool-stats dd:not(.lesson-tool-sub){font-size:18px}}
