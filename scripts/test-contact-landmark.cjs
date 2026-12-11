@@ -70,3 +70,28 @@ try {
   fs.rmSync(legalTemp, {recursive:true,force:true});
 }
 console.log('Public legal accessibility: Privacy, Terms, Cookie Policy, Risk and Affiliate Disclosure bypasses and repeated build verified');
+
+const memorySkip = '<a class="fynx-skip-link newsroom-skip" href="#market-memory-main">Skip to Market Memory</a>';
+function checkMemoryLandmark(source) {
+  assert.equal([...source.matchAll(/<main\b/g)].length, 1, 'Market Memory: one main landmark');
+  assert.equal([...source.matchAll(/\bid="market-memory-main"/g)].length, 1, 'Market Memory: unique target');
+  assert.equal([...source.matchAll(/class="fynx-skip-link newsroom-skip"/g)].length, 1, 'Market Memory: one skip link');
+  assert.ok(source.includes(memorySkip), 'Market Memory: skip link targets main');
+  assert.ok(source.includes('<main id="market-memory-main" class="newsroom-main" tabindex="-1">'), 'Market Memory: main accepts native fragment focus');
+  assert.match(source, /<body\b[^>]*>\s*<a class="fynx-skip-link newsroom-skip"/, 'Market Memory: bypass is first body element');
+  assert.ok(source.includes(memorySkip) && source.indexOf(memorySkip) < source.indexOf('<!-- company-products:launch:start -->'), 'Market Memory: bypass precedes Products navigation');
+  assert.ok(source.includes(memorySkip) && source.indexOf(memorySkip) < source.indexOf('<header '), 'Market Memory: bypass precedes header');
+}
+const memoryTemp = fs.mkdtempSync(path.join(os.tmpdir(), 'fynx-market-memory-landmark-'));
+try {
+  const source = fs.readFileSync(path.resolve(__dirname, '../market-memory.html'), 'utf8');
+  checkMemoryLandmark(source);
+  fs.writeFileSync(path.join(memoryTemp, 'market-memory.html'), source);
+  for (let pass = 0; pass < 2; pass++) {
+    inject(memoryTemp);
+    checkMemoryLandmark(fs.readFileSync(path.join(memoryTemp, 'market-memory.html'), 'utf8'));
+  }
+} finally {
+  fs.rmSync(memoryTemp, {recursive:true,force:true});
+}
+console.log('Market Memory: keyboard bypass, unique focus target and repeated build verified');
