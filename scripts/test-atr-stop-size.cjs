@@ -100,3 +100,42 @@ test('malformed risk and balance formats cannot inflate sizes in either card', (
   assert.equal(blank.error, '');
   assert.ok(blank.multSizes.every(value => value === '—'));
 });
+
+test('ATR trade fields explain invalid values and clear the message on recovery', () => {
+  const dom = new JSDOM(page, { url: 'https://www.fynxfinanceworld.com/tools/atr-stop.html', runScripts: 'outside-only' });
+  try {
+    const {window} = dom;
+    window.eval(inline);
+    const get = id => window.document.getElementById(id);
+    const set = (id, value) => {
+      const field = get(id);
+      field.value = value;
+      field.dispatchEvent(new window.Event('input'));
+    };
+    const error = get('errorBox');
+    assert.equal(error.getAttribute('role'), 'status');
+    assert.equal(error.getAttribute('aria-atomic'), 'true');
+    assert.equal(error.textContent, '');
+    set('entry', '');
+    set('period', '0');
+    assert.match(error.textContent, /entry price above zero/i);
+    assert.match(error.textContent, /ATR period above zero/i);
+    assert.equal(get('entry').getAttribute('aria-invalid'), 'true');
+    assert.equal(get('period').getAttribute('aria-invalid'), 'true');
+    assert.equal(get('atrValue').getAttribute('aria-invalid'), null);
+    assert.equal(get('stopOut').textContent, '—');
+    set('entry', '1.1');
+    set('period', '14');
+    set('atrValue', '-1');
+    assert.match(error.textContent, /ATR value above zero/i);
+    assert.equal(get('atrValue').getAttribute('aria-invalid'), 'true');
+    set('atrValue', '1');
+    assert.match(error.textContent, /buy stop would be zero or below/i);
+    assert.match(error.textContent, /lower ATR value or multiple/i);
+    assert.equal(get('atrValue').getAttribute('aria-invalid'), null);
+    window.document.querySelector('#sideSeg [data-side="sell"]').click();
+    assert.equal(error.textContent, '');
+    assert.equal(get('stopOut').textContent, '2.60000');
+    for (const id of ['entry','atrValue','period']) assert.equal(get(id).getAttribute('aria-invalid'), null);
+  } finally { dom.window.close(); }
+});

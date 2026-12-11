@@ -400,6 +400,8 @@
       color: var(--text);
     }
     .sizeNote{margin:10px 2px 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+    #errorBox{display:block}
+    #errorBox:empty{margin-top:0}
     #sizeError:empty{display:none}
     #sizeError:not(:empty){display:block}
     .rowLine span:last-child{text-align:right;overflow-wrap:anywhere}
@@ -532,7 +534,7 @@
             </div>
             <div>
               <label for="entry">Entry price</label>
-              <input id="entry" class="field" value="1.1000">
+              <input id="entry" class="field" inputmode="decimal" value="1.1000">
             </div>
             <div>
               <label for="period">ATR period</label>
@@ -540,7 +542,7 @@
             </div>
             <div>
               <label for="atrValue">ATR value</label>
-              <input id="atrValue" class="field" value="0.0040">
+              <input id="atrValue" class="field" inputmode="decimal" value="0.0040">
             </div>
             <div>
               <label for="notes">Notes</label>
@@ -557,7 +559,7 @@
             <button type="button" id="applyScenario" hidden aria-hidden="true" tabindex="-1"></button>
             <button type="button" class="chip" id="shareScenarioBtn" data-scenario-fields="pair,side,entry,period,atrValue,mult,balance,riskPct" data-scenario-optional="balance" data-scenario-run="applyScenario" data-scenario-opened="Opened a shared scenario. Results update as you change any input."><i class="fas fa-link"></i> Copy scenario link</button>
           </div>
-          <div class="danger" id="errorBox">Please enter valid numbers.</div>
+          <div class="danger" id="errorBox" role="status" aria-atomic="true"></div>
         </div>
 
         <div class="card">
@@ -803,8 +805,21 @@
         pipsOut.className = "pips sell";
       }
 
-      if(!isFinite(entryVal) || !isFinite(atrVal) || !isFinite(periodVal) || entryVal <= 0 || atrVal <= 0 || periodVal <= 0 || (currentSide === "buy" && entryVal - atrVal * currentMultiple <= 0)){
-        errorBox.style.display = "block";
+      const issues = [];
+      for (const [field, value, label] of [[entry, entryVal, "an entry price"], [atrValue, atrVal, "an ATR value"], [period, periodVal, "an ATR period"]]) {
+        if (!Number.isFinite(value) || value <= 0) {
+          field.setAttribute("aria-invalid", "true");
+          issues.push(`Enter ${label} above zero.`);
+        } else {
+          field.removeAttribute("aria-invalid");
+        }
+      }
+      if (!issues.length && currentSide === "buy" && entryVal - atrVal * currentMultiple <= 0) {
+        issues.push("The buy stop would be zero or below. Try a lower ATR value or multiple.");
+      }
+      const validationMessage = issues.join(" ");
+      if (errorBox.textContent !== validationMessage) errorBox.textContent = validationMessage;
+      if (validationMessage) {
         stopOut.textContent = "—";
         pipsOut.textContent = "— pips";
         atrDistanceOut.textContent = "—";
@@ -817,8 +832,6 @@
         renderMultiples();
         return;
       }
-
-      errorBox.style.display = "none";
 
       const atrDistance = atrVal * currentMultiple;
       const stop = currentSide === "buy" ? (entryVal - atrDistance) : (entryVal + atrDistance);
@@ -925,7 +938,7 @@
       body.textContent = "";
       wrap.hidden = true; note.hidden = true;
       syncMultipleScrollHelp();
-      if(!lib || errorBox.style.display === "block") return;
+      if(!lib || errorBox.textContent !== "") return;
       const meta = getSelectedPairMeta();
       const bal = parseSizeNumber(document.getElementById("balance").value, "USD");
       const pct = parseSizeNumber(document.getElementById("riskPct").value, "%");
@@ -1000,7 +1013,7 @@ window.fynxRiskPilot=async()=>{
  const value=id=>document.getElementById(id).value.trim();
  const number=(raw,digits)=>{const cleaned=String(raw).replace(/[^0-9.+-]/g,'');if(!cleaned||!Number.isFinite(Number(cleaned)))throw new Error('Calculate valid inputs first.');return Number(cleaned).toFixed(digits);};
  const meta={instrument_type:'forex',symbol:'FOREX.MODEL',account_currency:'USD',contract_size:'100000',quote_to_account_rate:'1'};
-updateCalc();if(errorBox.style.display==='block')throw new Error('Enter valid entry and ATR values.');
+updateCalc();if(errorBox.textContent !== '')throw new Error('Enter valid entry and ATR values.');
  if(!['EUR/USD','GBP/USD','USD/JPY'].includes(pair.value))throw new Error('This first-party verification supports the listed Forex pairs only.');
  const precision=getSelectedPairMeta().decimals;
  return {endpoint:'atr-stop',input:{entry_price:value('entry'),atr_value:value('atrValue'),multiplier:String(currentMultiple),direction:currentSide==='buy'?'long':'short'},resultKey:'stop_loss_price',precision,local:number(stopOut.textContent,precision)};
