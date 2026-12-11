@@ -2988,3 +2988,44 @@ test('saved Pro Journal comparison shows maximum drawdown only in verified recor
   assert.equal(h.calls.some(d=>['save','delete'].includes(d.action)),false);
  }finally{h.close();}
 });
+
+test('Pro stress can hold a symbol flat without losing small offsetting exposure or changing the run',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const h=await load({user:true,tier:'plus',query:'?tool=portfolio',handler:d=>d.action==='run'?{result:run(d.product,d.input)}:undefined});
+ try{
+  const $=id=>h.document.getElementById(id);
+  $('tool-balance').value='10000';$('tool-shock').value='10';
+  $('tool-positions').value='AAPL, 1000000000\naapl, -10\nLARGE, 1000000000\nSMALL, .000001\nOFFSET, -1000000000';
+  $('toolForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));
+  const control=h.document.querySelector('.portfolio-symbol-preview select'),out=h.document.querySelector('.portfolio-symbol-preview [role="status"]'),calls=h.calls.length;
+  const overall=$('result').querySelector('table').textContent;
+  control.value='AAPL';control.dispatchEvent(new h.document.defaultView.Event('change'));
+  assert.match(out.textContent,/All except AAPL move \(\+10%\): P\/L: \+1E-7; modeled equity: 10,000/);
+  assert.equal($('result').querySelector('table').textContent,overall);
+  assert.equal(h.calls.length,calls);
+  control.value='';control.dispatchEvent(new h.document.defaultView.Event('change'));
+  assert.equal(out.textContent,'');
+ }finally{h.close();}
+});
+
+test('Pro stress holds all rows of a selected symbol flat in a saved hedged result',async()=>{
+ const {run}=require('../backend/consumer-core.cjs');
+ const input={balance:10000,shock:-5,positions:[{symbol:'AAPL',value:8000},{symbol:'aapl',value:-2000},{symbol:'SPY',value:-6000}]};
+ const item={id:'held-flat',product:'portfolio',name:'Hedged sample',input,result:run('portfolio',input)};
+ for(const tier of ['plus','starter']){
+  const h=await load({user:true,tier,handler:d=>d.action==='list'?{items:[item],limit:25}:undefined});
+  try{
+   h.document.querySelector('#savedItems article button').click();
+   const control=h.document.querySelector('.portfolio-symbol-preview select');
+   if(tier==='starter'){assert.equal(control,null);continue;}
+   const calls=h.calls.length,out=h.document.querySelector('.portfolio-symbol-preview [role="status"]');
+   for(const [symbol,pl] of [['AAPL',/\+300/],['SPY',/-300/]]){
+    control.value=symbol;control.dispatchEvent(new h.document.defaultView.Event('change'));
+    const line=[...out.querySelectorAll('span')].at(-1).textContent;
+    assert.ok(line.includes('All except '+symbol+' move'));
+    assert.match(line,pl);
+   }
+   assert.equal(h.calls.length,calls);
+  }finally{h.close();}
+ }
+});

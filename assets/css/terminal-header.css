@@ -750,3 +750,9 @@ html body[data-fynx-terminal].terminal-masthead-ready .terminal-public-masthead 
   html body[data-fynx-terminal].terminal-masthead-ready .terminal-brand.terminal-brand-has-mark { padding-left: 38px !important; min-height: 28px; }
   html body[data-fynx-terminal].terminal-masthead-ready .terminal-brand.terminal-brand-has-mark > .terminal-brand-mark { width: 28px; height: 28px; }
 }
+/* [site-qa] run 146: News, Market Memory, Intelligence pages (and stories) keep a static "Account" link next to
+   the injected account controls (Sign in/Profile, bell, photo menu). On phones that duplicate pushed the masthead
+   36-38px past an iPhone SE screen (page scrolled sideways). Hide only the duplicate, only when those controls exist. */
+@media (max-width:600px){
+  html body[data-fynx-terminal]:not(#fx-boost).terminal-masthead-ready .terminal-public-masthead > nav:has(> .terminal-account) > a[href="/profile"] { display:none !important; }
+}

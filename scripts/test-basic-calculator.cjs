@@ -145,6 +145,50 @@ for (const [expression, expected] of [
     keypad.dispatchEvent(new window.KeyboardEvent('keydown', { key: '+', shiftKey: true, bubbles: true, cancelable: true }));
     key('3'); key('Enter');
     assert.equal(display.textContent, '5', 'shifted arithmetic operators still work');
+
+    const historyPanel = keypad.querySelector('[data-calc-history]');
+    const rows = () => [...historyPanel.querySelectorAll('li p')].map(x => x.textContent);
+    const clearHistory = historyPanel.querySelector('[data-calc-history-clear]');
+    assert.equal(historyPanel.hidden, false);
+    clearHistory.click();
+    assert.equal(page.activeElement, historyPanel.querySelector('summary'));
+    keypad.focus();
+    for (let i=1;i<=6;i++){
+      key('Escape'); for(const c of String(i)+'+1')key(c); key('Enter');
+    }
+    assert.deepEqual(rows(), ['6+1 = 7','5+1 = 6','4+1 = 5','3+1 = 4','2+1 = 3']);
+    key('Enter');
+    assert.equal(rows().length,5,'repeated Equals does not add an entry');
+    key('Escape'); for(const c of '2+1')key(c); key('Enter');
+    assert.deepEqual(rows(), ['2+1 = 3','6+1 = 7','5+1 = 6','4+1 = 5','3+1 = 4']);
+    key('Escape'); for(const c of '1/0')key(c);key('Enter');
+    assert.equal(rows().length,5,'invalid expression never enters history');
+    historyPanel.open=true;
+    historyPanel.querySelector('li:nth-child(2) button').click();
+    assert.equal(page.activeElement,keypad);
+    assert.equal(display.textContent,'7');
+    assert.equal(copy.disabled,false);
+    key('*');key('2');key('Enter');
+    assert.equal(display.textContent,'14');
+    assert.equal(rows()[0],'7×2 = 14');
+    historyPanel.querySelector('summary').focus();
+    const native = new window.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true});
+    historyPanel.querySelector('summary').dispatchEvent(native);
+    assert.equal(native.defaultPrevented,false,'history summary keeps native keyboard behavior');
+    const storageBefore=[window.localStorage.length,window.sessionStorage.length];
+    clearHistory.click();
+    assert.deepEqual(rows(),[]);
+    assert.equal(display.textContent,'14','clear history leaves the calculator result alone');
+    assert.equal(clearHistory.disabled,true);
+    assert.equal(historyPanel.querySelector('[role=status]').textContent,'Calculation history cleared.');
+    assert.deepEqual([window.localStorage.length,window.sessionStorage.length],storageBefore);
+    const embedded = new JSDOM(fs.readFileSync(path.join(root,'calculator.html'),'utf8'),{runScripts:'outside-only'});
+    try {
+      embedded.window.eval(fs.readFileSync(path.join(root,'assets/js/basic-calculator.js'),'utf8'));
+      const calc=embedded.window.document.querySelector('[data-basic-calculator]');
+      assert.equal(calc.querySelector('[data-calc-history]'),null);
+      assert.ok(calc.querySelector('[data-calc-grid] button'));
+    } finally { embedded.window.close(); }
   } finally {
     dom.window.close();
   }
