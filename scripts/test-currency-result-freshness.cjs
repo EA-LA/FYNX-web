@@ -166,3 +166,45 @@ test('a scenario that sets the fields directly updates units on calculation', ()
     assert.match(el('resultArea').textContent, /18,500\.00 JPY/);
   } finally { dom.window.close(); }
 });
+
+test('local CSV identifies both directions and exports the original amounts at the entered manual rate',async()=>{
+  const {dom,el,change,calculate}=setup();
+  const w=dom.window;
+  try {
+    w.eval(fs.readFileSync(path.join(__dirname,'../assets/js/currency-check.js'),'utf8'));
+    let captured,filename;
+    w.URL.createObjectURL=blob=>{captured=blob;return 'blob:https://fixture.invalid/currency';};
+    w.URL.revokeObjectURL=()=>{};
+    w.HTMLAnchorElement.prototype.click=function(){filename=this.download;};
+    change('amount','250');change('customRate','0.92');change('referenceRate','0.95');calculate();
+    const button=()=>el('resultArea').querySelector('[data-currency-quick-csv]');
+    const csv=async()=>{
+      button().click();
+      return await new Promise((resolve,reject)=>{const reader=new w.FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsText(captured);});
+    };
+    const details=(await csv()).trim().split('\r\n').map(row=>row.split(','));
+    assert.equal(filename,'fynx-manual-currency-usd-eur.csv');
+    assert.equal(details[0][2],'target_per_source');
+    const row=details.find(entry=>entry[7]==='yes');
+    assert.deepEqual(row,['USD','EUR','0.92',String(1/.92),'250','230',String(250/.92),'yes','manual_not_live']);
+    assert.equal(details.filter(entry=>entry[7]==='yes').length,1);
+    el('swapBtn').click();
+    const swapped=(await csv()).trim().split('\r\n').map(row=>row.split(',')).find(entry=>entry[7]==='yes');
+    assert.deepEqual(swapped.slice(0,5),['EUR','USD',String(1/.92),'0.92','250']);
+    assert.equal(filename,'fynx-manual-currency-eur-usd.csv');
+    const old=button();change('amount','999');assert.equal(button(),null);
+    captured=null;old.click();assert.equal(captured,null,'detached controls cannot export stale values');
+    calculate();assert.ok(button());el('clearBtn').click();assert.equal(button(),null);
+  } finally {w.close();}
+});
+
+test('same-currency or numerically unavailable quick tables have no export',()=>{
+  const {dom,el,change,calculate}=setup();
+  try {
+    dom.window.eval(fs.readFileSync(path.join(__dirname,'../assets/js/currency-check.js'),'utf8'));
+    const button=()=>el('resultArea').querySelector('[data-currency-quick-csv]');
+    change('amount','1');change('customRate','1e307');calculate();assert.equal(button(),null);
+    change('toCurrency','USD','change');calculate();assert.equal(button(),null);
+    assert.match(el('resultArea').textContent,/Same currency/);
+  } finally {dom.window.close();}
+});
