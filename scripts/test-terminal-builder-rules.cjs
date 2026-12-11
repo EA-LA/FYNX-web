@@ -15,7 +15,7 @@ function load(specifier) {
   try { return require(specifier); } catch { return require('/tmp/builder-tools/node_modules/' + specifier); }
 }
 const { initializeTestEnvironment, assertFails, assertSucceeds } = load('@firebase/rules-unit-testing');
-const { doc, setDoc, getDoc, deleteDoc } = load('firebase/firestore');
+const { doc, setDoc, getDoc, deleteDoc, serverTimestamp } = load('firebase/firestore');
 
 const rules = fs.readFileSync(path.join(__dirname, '../backend/rules/firestore.rules'), 'utf8');
 const id = 'p1234abcd5678';
@@ -124,7 +124,7 @@ test('email/password accounts must verify their email before writing their data'
   const unverified = env.authenticatedContext('carol', {email: 'carol@fynx.test', email_verified: false, firebase: {sign_in_provider: 'password'}}).firestore();
   await assertFails(setDoc(doc(unverified, 'users/carol/builderProjects/' + id), {...project, authorUid: 'carol'}));
   await assertFails(setDoc(doc(unverified, 'users/carol/trades/t1'), {symbol: 'EURUSD', pl: 12}));
-  await assertFails(setDoc(doc(unverified, 'communityVotes/2026-12-03/votes/carol'), {side: 'bull', at: new Date()}));
+  await assertFails(setDoc(doc(unverified, 'communityVotes/2026-12-03/votes/carol'), {side: 'bull', at: serverTimestamp()}));
   const verified = env.authenticatedContext('carol', {email: 'carol@fynx.test', email_verified: true, firebase: {sign_in_provider: 'password'}}).firestore();
   await assertSucceeds(setDoc(doc(verified, 'users/carol/builderProjects/' + id), {...project, authorUid: 'carol'}));
   const google = env.authenticatedContext('dave', {email: 'dave@fynx.test', firebase: {sign_in_provider: 'google.com'}}).firestore();
@@ -142,4 +142,37 @@ test('community votes for other markets are one owner-written vote per market pe
   await assertFails(setDoc(doc(erin, 'communityVotes/2026-12-10/markets/BTC USD/votes/erin'), {side: 'bull', at: serverTimestamp()}));
   await assertFails(setDoc(doc(erin, 'communityVotes/2026-12-10/markets/btc/votes/erin'), {side: 'sideways', at: serverTimestamp()}));
   await assertFails(setDoc(doc(erin, 'communityVotes/2026-12-10/markets/btc/votes/erin'), {side: 'bull', at: serverTimestamp(), weight: 5}));
+});
+
+test('other-market voting requires a verified owner and anonymous readers remain denied', async () => {
+  const uid = 'vote-verification';
+  const claims = {email: 'vote-verification@fynx.test', firebase: {sign_in_provider: 'password'}};
+  const unverified = env.authenticatedContext(uid, {...claims, email_verified: false}).firestore();
+  const verified = env.authenticatedContext(uid, {...claims, email_verified: true}).firestore();
+  const anonymous = env.unauthenticatedContext().firestore();
+  const votePath = 'communityVotes/2026-12-10/markets/btc/votes/' + uid;
+  // Valid server timestamps isolate the authorization result from timestamp validation.
+  await assertFails(setDoc(doc(unverified, votePath), {side: 'bull', at: serverTimestamp()}));
+  await assertFails(setDoc(doc(anonymous, votePath), {side: 'bull', at: serverTimestamp()}));
+  await assertSucceeds(setDoc(doc(verified, votePath), {side: 'bull', at: serverTimestamp()}));
+  await assertFails(setDoc(doc(unverified, votePath), {side: 'bear', at: serverTimestamp()}));
+  await assertFails(getDoc(doc(anonymous, votePath)));
+  assert.equal((await assertSucceeds(getDoc(doc(verified, votePath)))).data().side, 'bull');
+});
+
+test('other-market vote updates require server time and only the owner can delete', async () => {
+  const owner = env.authenticatedContext('vote-owner', {email: 'vote-owner@fynx.test', firebase: {sign_in_provider: 'google.com'}}).firestore();
+  const other = env.authenticatedContext('vote-other', {email: 'vote-other@fynx.test', firebase: {sign_in_provider: 'google.com'}}).firestore();
+  const votePath = 'communityVotes/2026-12-10/markets/eurusd/votes/vote-owner';
+  const ref = doc(owner, votePath);
+  await assertSucceeds(setDoc(ref, {side: 'bull', at: serverTimestamp()}));
+  await assertSucceeds(setDoc(ref, {side: 'bear', at: serverTimestamp()}));
+  assert.equal((await assertSucceeds(getDoc(ref))).data().side, 'bear');
+  await assertFails(setDoc(ref, {side: 'bull'}));
+  await assertFails(setDoc(ref, {side: 'bull', at: new Date('2000-01-01T00:00:00Z')}));
+  await assertFails(setDoc(ref, {side: 'bull', at: new Date('2100-01-01T00:00:00Z')}));
+  await assertFails(deleteDoc(doc(other, votePath)));
+  assert.equal((await assertSucceeds(getDoc(ref))).data().side, 'bear', 'Rejected writes must preserve the saved vote');
+  await assertSucceeds(deleteDoc(ref));
+  assert.equal((await assertSucceeds(getDoc(ref))).exists(), false);
 });

@@ -59,7 +59,7 @@ test('Error never silently becomes a trusted HTML fragment',()=>{
  assert.match(source,/portfolioRefreshError\?errorHTML\(portfolioRefreshError\)/);
  const personalImport=app.match(/from\s*['"]([^'"]*personal\.js[^'"]*)['"]/);
  assert.ok(personalImport,'The app must import the production portfolio renderer');
- assert.equal(new URL(personalImport[1],'https://www.fynxfinanceworld.com/assets/js/research/app.js').searchParams.get('v'),VERSION,
+ assert.equal(new URL(personalImport[1],'https://www.fynxfinanceworld.com/assets/js/research/app.js').searchParams.get('v'),ASSET_VERSIONS['assets/js/research/personal.js'],
    'The portfolio renderer must use the current release cache version');
 });
 
@@ -70,11 +70,13 @@ test('Research Desk entry module cache identity changes with the portfolio fix',
  const url=new URL(match[1],'https://www.fynxfinanceworld.com');
  assert.equal(url.searchParams.get('v'),ASSET_VERSIONS['assets/js/research/app.js'],
    'A new entry module must have a distinct browser cache identity');
+ assert.notEqual(url.searchParams.get('v'),VERSION,
+   'The entry module must refresh its previously cached portfolio imports');
  for(const file of ['personal.js','store.js']){
    const expr=new RegExp("from\\s*['\"]([^'\"]*"+file.replace('.','\\.')+"[^'\"]*)['\"]");
    const imported=app.match(expr);
    assert.ok(imported,'The production app imports '+file);
-   assert.equal(new URL(imported[1],'https://www.fynxfinanceworld.com/assets/js/research/app.js').searchParams.get('v'),VERSION,
+   assert.equal(new URL(imported[1],'https://www.fynxfinanceworld.com/assets/js/research/app.js').searchParams.get('v'),ASSET_VERSIONS['assets/js/research/'+file],
      'The production app must load the current '+file+' release');
  }
 });

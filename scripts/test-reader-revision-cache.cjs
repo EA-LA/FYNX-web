@@ -5,10 +5,10 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {ASSET_VERSIONS,rewriteReferences}=require('./build-release-assets.cjs');
 
-test('public reader revision releases its script and pending-action style together',()=>{
+test('public reader keeps revision styling and refreshes its account importer',()=>{
   const pins=require('./release-asset-overrides/reader-revision.json');
   assert.deepEqual(pins,{
-    'assets/js/news-reader.js':'20261210-reader-revision-1',
+    'assets/js/news-reader.js':'20261211-reader-account-import-1',
     'assets/css/news-reader.css':'20261210-reader-revision-1'
   });
   const source=fs.readFileSync(path.join(__dirname,'../news/article.html'),'utf8');

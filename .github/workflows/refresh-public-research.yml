@@ -48,7 +48,7 @@ jobs:
             # Keep the market leg and the overall run failed, even if the calendar recovers.
             exit "$code"
           fi
-      - name: Prepare current calendar when all markets are stale
+      - name: Prepare current calendar when market publication is blocked
         if: ${{ failure() && steps.market.outputs.mode == 'calendar-only' }}
         id: calendar
         run: node scripts/refresh-public-research.cjs --calendar-only "$RUNNER_TEMP/public-research/assets/data/research"
@@ -88,7 +88,10 @@ jobs:
             calendar='assets/data/research/calendar.json'
             git add -- "$calendar"
             if git diff --cached --quiet; then exit 0; fi
-            [[ "$(git diff --cached --name-only)" == "$calendar" ]]
+            if [[ "$(git diff --cached --name-only)" != "$calendar" ]]; then
+              echo "Calendar-only publication refuses unrelated staged files." >&2
+              exit 1
+            fi
             git commit -m "Refresh verified public calendar $(date -u +%F)"
           elif [[ "$PUBLISH_MODE" == 'full' ]]; then
             # Data-only branch: tell Vercel not to deploy it (each push otherwise uses a deployment).

@@ -15,7 +15,7 @@ function row(index,extra={}){
   return {id:createHash('sha256').update(url).digest('hex'),title:'Canonical report '+index,source:'Publisher',category:'all',url,publishedAt:new Date(NOW-(index+1)*60000).toISOString(),summary:'Reported summary '+index,imageUrl:index%3===0?null:photo,imageWidth:index%3===0?null:1920,imageHeight:index%3===0?null:1080,edition:'us',rank:100-index,priorityScore:index,...extra};
 }
 function envelope(items,extra={}){return {schemaVersion:2,section:'today',edition:'us',category:'all',kind:'headlines',items,fetchedAt:new Date(NOW).toISOString(),stale:false,sources:[],...extra};}
-function setup(t,{html='<!doctype html><body></body>',url='https://www.fynxfinanceworld.com/news.html',payload=envelope([row(0)]),officialPayload,previewResponse}={}){
+function setup(t,{html='<!doctype html><body></body>',url='https://www.fynxfinanceworld.com/news.html',payload=envelope([row(0)]),officialPayload,previewResponse,proxyFails=false}={}){
   const dom=new JSDOM(html,{url,runScripts:'outside-only',virtualConsole:new VirtualConsole()});
   t.after(()=>{dom.window.dispatchEvent(new dom.window.Event('pagehide'));dom.window.close();});
   const w=dom.window,requests=[],images=[];let current=payload;
@@ -24,8 +24,11 @@ function setup(t,{html='<!doctype html><body></body>',url='https://www.fynxfinan
   w.fetch=async url=>{
     requests.push(String(url));
     const u=new URL(url,w.location.href);
-    assert.equal(u.pathname,'/webMarketFeed','Canonical consumers must not call the independent preview service');
-    const value=u.searchParams.get('kind')==='preview'?(typeof previewResponse==='function'?await previewResponse(u):previewResponse||null):u.searchParams.get('kind')==='releases'?officialPayload||{edition:'us',category:'all',kind:'official-releases',items:[],sources:[],fetchedAt:null,stale:true}:current;
+    const proxy=u.origin==='https://fynxfinanceworld.vercel.app'&&u.pathname==='/fn/feed.js';
+    assert(proxy||(u.origin==='https://us-central1-fynx-c7a28.cloudfunctions.net'&&u.pathname==='/webMarketFeed'),'Canonical consumers must use the shared feed or its proxy, never an independent preview service');
+    if(proxy){assert.equal(u.searchParams.get('kind'),'news');if(proxyFails)throw new Error('Fixture proxy unavailable');}
+    const releases=proxy?u.searchParams.get('releases')==='1':u.searchParams.get('kind')==='releases';
+    const value=u.searchParams.get('kind')==='preview'?(typeof previewResponse==='function'?await previewResponse(u):previewResponse||null):releases?officialPayload||{edition:'us',category:'all',kind:'official-releases',items:[],sources:[],fetchedAt:null,stale:true}:current;
     return {ok:true,text:async()=>JSON.stringify(value)};
   };
   const create=w.document.createElement.bind(w.document);
@@ -51,7 +54,9 @@ test('canonical normalization and cache retain every exact field and server orde
   assert.deepEqual(Array.from(result.items,project),items.map(project));
   assert.deepEqual(Array.from(h.w.FYNXMarketIntelligenceData.getCachedHeadlines().items,project),items.map(project));
   const request=new URL(h.requests[0]);
-  assert.equal(request.searchParams.get('section'),'today');assert.equal(request.searchParams.get('limit'),'50');
+  assert.equal(request.origin,'https://fynxfinanceworld.vercel.app');assert.equal(request.pathname,'/fn/feed.js');
+  assert.equal(request.searchParams.get('kind'),'news');assert.equal(request.searchParams.get('edition'),'us');assert.equal(request.searchParams.get('category'),'all');
+  assert.equal(h.requests.length,1,'A valid canonical proxy response needs no second source request');
   assert.equal(result.schemaVersion,2);
 });
 
@@ -76,13 +81,32 @@ test('canonical images use the exact shared URL for every card, even repeated ph
   const api=h.w.FYNXNewsroomMedia;
   const first=api.cardImage(row(1)),second=api.cardImage(row(2)),thumb=api.thumb(row(4));
   const absent=api.createFigure('markets',{story:row(0,{image:{url:'https://other.example/old.jpg'}})});
-  h.doc.body.append(first,second,thumb,absent);h.loaded();
+  const absentThumb=api.thumb(row(0));
+  h.doc.body.append(first,second,thumb,absent,absentThumb);h.loaded();
   assert.deepEqual(h.images.map(img=>img.getAttribute('src')),[photo,photo,photo]);
   assert.equal(h.doc.querySelectorAll('img').length,3);assert.equal(absent.querySelector('img'),null);
   assert.equal(h.requests.length,0);assert.equal(absent.querySelector('.fx-cardimg-wait'),null);
+  assert.equal(absentThumb.querySelector('img'),null);assert.equal(absentThumb.classList.contains('fx-thumb-wait'),false);
   const lead=api.canonicalFigure(row(1));h.doc.body.append(lead);h.loaded();
   assert(lead.querySelector('.fx-cardimg-figure[data-story-image="publisher"]'));
   assert.equal(h.w.getComputedStyle(lead.querySelector('img')).position,'static');
+});
+
+test('legacy context fallback retains credit, loads without hover and removes its tile only after a real load',t=>{
+  const h=setup(t);h.w.fetch=undefined;h.run('assets/js/newsroom-media.js');
+  const {imageUrl,imageWidth,imageHeight,...legacy}=row(0);
+  const card=h.w.FYNXNewsroomMedia.cardImage(legacy),thumb=h.w.FYNXNewsroomMedia.thumb(legacy);
+  h.doc.body.append(card,thumb);
+  const img=card.querySelector('img');assert(img);assert.equal(img.loading,'eager');
+  assert.equal(card.dataset.storyImage,'context');assert(card.querySelector('.fx-cardimg-tile'));
+  assert.match(card.querySelector('.fx-context-credit').textContent,/Context photo .*CC BY/);
+  assert(thumb.querySelector('img'),'Legacy thumbnail keeps its licensed fallback');
+  img.dispatchEvent(new h.w.Event('load'));
+  assert.equal(card.querySelector('.fx-cardimg-tile'),null);assert.equal(card.dataset.photoLoaded,'1');
+  const failed=h.w.FYNXNewsroomMedia.cardImage(legacy);h.doc.body.append(failed);
+  failed.querySelector('img').dispatchEvent(new h.w.Event('error'));
+  assert.equal(failed.querySelector('img'),null);assert(failed.querySelector('.fx-cardimg-tile'));
+  assert.equal(failed.querySelector('.fx-context-credit'),null);assert.equal(failed.dataset.storyImage,undefined);
 });
 
 test('failed canonical image requests only the shared selection and retains placeholder on failure',async t=>{
@@ -92,16 +116,16 @@ test('failed canonical image requests only the shared selection and retains plac
   assert.equal(card.querySelector('img'),null);assert.match(card.textContent,/Publisher/);assert.equal(card.classList.contains('fx-cardimg-wait'),false);assert.equal(h.requests.length,1);const request=new URL(h.requests[0]);assert.equal(request.searchParams.get('kind'),'preview');assert.equal(request.searchParams.get('imageFailed'),photo);
 });
 
-test('actual landing primary Latest grid renders the first twenty-one canonical IDs and keeps a separate first-story workspace preview',async t=>{
+test('actual landing primary Latest grid renders the first nine canonical IDs and keeps a separate first-story workspace preview',async t=>{
   const items=Array.from({length:24},(_,i)=>row(i));
   const html=read('index.html');
   const h=setup(t,{html,url:'https://www.fynxfinanceworld.com/',payload:envelope(items)});
   let fallbackCalls=0;h.w.FynxTerminalData={instruments:[],loadBriefing:async()=>{fallbackCalls++;return envelope([row(99)]);},loadQuotes:async()=>({quotes:{}})};
   h.run('assets/js/newsroom-media.js');h.run('assets/js/terminal-landing-live.js');await tick();await tick();h.loaded();
   const rendered=[...h.doc.querySelectorAll('#landingHeadlineGrid .fw-headline')];
-  assert.deepEqual(rendered.map(node=>node.dataset.articleId),items.slice(0,21).map(item=>item.id));
-  assert.equal(h.doc.querySelectorAll('.fw-live-story').length,1);assert.equal(h.doc.querySelector('.fw-live-story').dataset.articleId,items[0].id);assert.equal(h.doc.querySelectorAll('.fw-headline').length,21);assert.equal(fallbackCalls,0);
-  assert.deepEqual(h.images.map(img=>img.getAttribute('src')),items.slice(0,21).filter(item=>item.imageUrl).map(item=>item.imageUrl));
+  assert.deepEqual(rendered.map(node=>node.dataset.articleId),items.slice(0,9).map(item=>item.id));
+  assert.equal(h.doc.querySelectorAll('.fw-live-story').length,1);assert.equal(h.doc.querySelector('.fw-live-story').dataset.articleId,items[0].id);assert.equal(h.doc.querySelectorAll('.fw-headline').length,9);assert.equal(fallbackCalls,0);
+  assert.deepEqual(h.images.map(img=>img.getAttribute('src')),items.slice(0,9).filter(item=>item.imageUrl).map(item=>item.imageUrl));
 });
 
 test('both News entry routes render first twenty IDs unchanged and keep search and pagination usable',async t=>{
@@ -113,7 +137,7 @@ test('both News entry routes render first twenty IDs unchanged and keep search a
     assert.deepEqual(ids(),items.slice(0,20).map(item=>item.id),route);
     h.doc.querySelector('[data-news-more]').click();assert.deepEqual(ids(),items.map(item=>item.id));
     const search=h.doc.querySelector('[data-news-search]');search.value='Canonical report 23';search.dispatchEvent(new h.w.Event('input',{bubbles:true}));assert.deepEqual(ids(),[items[23].id]);
-    assert(h.requests.every(value=>new URL(value).pathname==='/webMarketFeed'));
+    assert(h.requests.every(value=>{const u=new URL(value);return u.pathname==='/fn/feed.js'||u.pathname==='/webMarketFeed';}));
   }
 });
 
@@ -127,21 +151,35 @@ test('topic lead preserves canonical order and explicit null defeats a legacy li
 test('release generator preserves scoped shared-news versions without rewriting unrelated files',()=>{
   const release=require('./build-release-assets.cjs');
   for(const asset of release.SHARED_NEWS_ASSETS){
-    assert.equal(release.ASSET_VERSIONS[asset],release.SHARED_NEWS_VERSION);
+    const version=release.SCOPED_ASSET_VERSIONS[asset]||release.SHARED_NEWS_VERSION;
+    assert.equal(release.ASSET_VERSIONS[asset],version);
     const input='<script src="/'+asset+'?v=old"></script><script src="/unrelated.js?v=keep"></script>';
     const output=release.rewriteReferences(input,'news.html',new Set(release.SHARED_NEWS_ASSETS));
-    assert(output.includes(asset+'?v='+release.SHARED_NEWS_VERSION));assert(output.includes('/unrelated.js?v=keep'));
+    assert(output.includes(asset+'?v='+version));assert(output.includes('/unrelated.js?v=keep'));
   }
 });
 
 
-test('canonical headline requests allow cold image enrichment while explicit short test timeouts remain injectable',async t=>{
+test('canonical headline fallback allows cold image enrichment while explicit short test timeouts remain injectable',async t=>{
+  const h=setup(t,{proxyFails:true}),timeouts=[],original=h.w.setTimeout.bind(h.w);
+  h.w.setTimeout=(fn,ms,...args)=>{timeouts.push(ms);return original(fn,ms,...args);};
+  await h.w.FYNXMarketIntelligenceData.loadHeadlines('all',{force:true,timeoutMs:6500});
+  await h.w.FYNXMarketIntelligenceData.loadHeadlines('all',{force:true,timeoutMs:100});
+  await h.w.FYNXMarketIntelligenceData.loadOfficialReleases({force:true,timeoutMs:6500});
+  assert.deepEqual(timeouts,[9000,55000,100,100,6500,6500]);
+  const cloud=new URL(h.requests[1]);assert.equal(cloud.pathname,'/webMarketFeed');
+  assert.equal(cloud.searchParams.get('section'),'today');assert.equal(cloud.searchParams.get('limit'),'50');
+});
+
+test('healthy shared-feed proxy uses bounded budgets without starting redundant source fetches',async t=>{
   const h=setup(t),timeouts=[],original=h.w.setTimeout.bind(h.w);
   h.w.setTimeout=(fn,ms,...args)=>{timeouts.push(ms);return original(fn,ms,...args);};
   await h.w.FYNXMarketIntelligenceData.loadHeadlines('all',{force:true,timeoutMs:6500});
   await h.w.FYNXMarketIntelligenceData.loadHeadlines('all',{force:true,timeoutMs:100});
   await h.w.FYNXMarketIntelligenceData.loadOfficialReleases({force:true,timeoutMs:6500});
-  assert.deepEqual(timeouts,[55000,100,6500]);
+  assert.deepEqual(timeouts,[9000,100,6500]);
+  assert.equal(h.requests.length,3);assert(h.requests.every(url=>new URL(url).pathname==='/fn/feed.js'));
+  assert.equal(new URL(h.requests[2]).searchParams.get('releases'),'1');
 });
 
 test('alternate Home preserves the canonical first twenty, repeated headlines, and exact fields without official-feed mixing',async t=>{

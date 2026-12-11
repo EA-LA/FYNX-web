@@ -1,4 +1,4 @@
-import * as view from './render.js?v=20261206-clean-urls-1';
+import * as view from './render.js?v=20261210-account-home-trader-1';
 import { publishedResearch } from './public-research.js?v=20261113-shared-account-2';
 const researchService = window.FynxResearchService;
 const $=id=>document.getElementById(id),root=$('edge-main'),symbol=document.body.dataset.edgeSymbol;

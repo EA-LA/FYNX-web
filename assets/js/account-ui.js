@@ -5,7 +5,7 @@ import {
   listenNotifications,
   countUnread,
   markNotificationRead
-} from "./account-system.js?v=20261206-clean-urls-1";
+} from "./account-system.js?v=20261210-account-home-trader-1";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 
 let unsubscribeNotifications = null;

@@ -10,6 +10,8 @@ on:
       - scripts/test-terminal-builder.cjs
       - scripts/test-terminal-builder-ui.cjs
       - scripts/test-terminal-builder-sandbox.cjs
+      - scripts/test-terminal-builder-rules.cjs
+      - backend/rules/firestore.rules
       - .github/workflows/builder-draft-recovery.yml
 jobs:
   builder:
@@ -55,5 +57,5 @@ jobs:
         run: npm install --no-save --ignore-scripts @firebase/rules-unit-testing@4 firebase@11 firebase-tools@15
       - name: Verify owner-only projects and installs without production
         run: |
-          printf '%s\\n' '{"firestore":{"rules":"backend/rules/firestore.rules"},"emulators":{"firestore":{"host":"127.0.0.1","port":8080},"ui":{"enabled":false}}}' > "$RUNNER_TEMP/fynx-builder-emulator.json"
+          node -e 'require("node:fs").writeFileSync(process.env.RUNNER_TEMP + "/fynx-builder-emulator.json", JSON.stringify({firestore:{rules:process.cwd() + "/backend/rules/firestore.rules"},emulators:{firestore:{host:"127.0.0.1",port:8080},ui:{enabled:false}}}))'
           npx firebase emulators:exec --only firestore --project demo-fynx-builder --config "$RUNNER_TEMP/fynx-builder-emulator.json" 'node --test scripts/test-terminal-builder-rules.cjs'

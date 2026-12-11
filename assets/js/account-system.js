@@ -35,7 +35,7 @@ import {
   DEFAULT_NOTIFICATION_PREFERENCES,
   PRIORITY,
   createNotificationEngine
-} from "./notifications/engine.js?v=20261206-clean-urls-1";
+} from "./notifications/engine.js?v=20261210-account-home-trader-1";
 
 const db = getFirestore(app);
 const storage = getStorage(app);

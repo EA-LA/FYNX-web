@@ -24,8 +24,12 @@ function transform(source,p){
  const dom=new JSDOM(source,{includeNodeLocations:true}),doc=dom.window.document,edits=[];
  const main=doc.querySelector('main') || doc.querySelector('body > .wrap');if(!main)throw Error('Missing main: '+p.file);
  const h1=doc.querySelector('main h1')||doc.querySelector('h1');
- // Preserve designed multi-line marketing headlines and dynamic app identities.
- if(h1&&!h1.children.length&&!h1.id&&!['index.html','terminal.html'].includes(p.file)){
+ // These topic pages have a fixed route identity even though their shared
+ // learning template addresses the heading by id. Match the curated runtime
+ // title in the initial HTML, without changing dynamic app or marketing titles.
+ const learningTopic=p.file.match(/^learn\/([a-z]+)-howto\.html$/)?.[1];
+ const learningTitle=h1?.id==='pageTitle'&&learningTopic&&doc.body.dataset.learningTopic===learningTopic&&doc.body.dataset.learningSection==='howto';
+ if(h1&&!h1.children.length&&(!h1.id||learningTitle)&&!['index.html','terminal.html'].includes(p.file)){
   const loc=dom.nodeLocation(h1);edits.push({start:loc.startTag.endOffset,end:loc.endTag.startOffset,text:esc(p.h1)});
  }else if(!h1){const loc=dom.nodeLocation(main);edits.push({start:loc.startTag.endOffset,end:loc.startTag.endOffset,text:`<h1 class="product-seo-heading">${esc(p.h1)}</h1>`});}
  const anchor=main.querySelector('.content-area')||main;

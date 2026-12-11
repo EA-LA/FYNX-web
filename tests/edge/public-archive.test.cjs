@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { eventMoves } = require('../../backend/edge/engine.cjs');
-const { parseClaimArchive, parseCalendar, publicRows, validateBars, summarize, loadBars, refresh, refreshCalendarOnly, MARKET_STALE } = require('../../scripts/refresh-public-research.cjs');
+const { parseClaimArchive, parseCalendar, publicRows, validateBars, summarize, loadBars, refresh, refreshCalendarOnly, MARKET_STALE, MARKET_PROVENANCE } = require('../../scripts/refresh-public-research.cjs');
 
 const day = n => new Date(Date.UTC(2026, 0, n)).toISOString();
 test('official release dates inform daily moves only after observation, without inventing an intraday time', () => {
@@ -147,6 +147,7 @@ async function publicFixture(t) {
     'bars/EURUSD-D1.json':require('../../assets/data/research/bars/EURUSD-D1.json'),
     'factors.json':{asOf:now,calendarAvailable:false},
     'edge.json':{generatedAt:now},
+    'events.json':{generatedAt:now,fixture:'existing Market Memory archive'},
     'manifest.json':{version:1,generatedAt:now},
     'calendar.json':{from:'2026-11-22',to:'2026-11-29T00:00:00Z',updatedAt:now,events:[],nextWeek:[]},
   };
@@ -155,12 +156,18 @@ async function publicFixture(t) {
   await Promise.all(Object.entries(files).map(([name,value])=>fs.writeFile(path.join(dir,name),value)));
   return {dir, files, readFile:name=>fs.readFile(path.join(dir,name),'utf8')};
 }
-test('all-stale markets fail before writes; independent fallback changes only the validated calendar',async(t)=>{
+for(const mixed of [false,true])test(`${mixed?'rejected mixed-source':'all-stale'} markets fail before writes; independent fallback changes only the validated calendar`,async(t)=>{
   const {dir,files,readFile}=await publicFixture(t);
+  if(mixed){
+    const prices=JSON.parse(files['bars/EURUSD-D1.json']);
+    Object.assign(prices,{source:'Dukascopy + Yahoo',recentSource:'Yahoo Finance (scaled to Dukascopy)',recentFrom:prices.to});
+    files['bars/EURUSD-D1.json']=JSON.stringify(prices)+'\n';
+    await fs.writeFile(path.join(dir,'bars/EURUSD-D1.json'),files['bars/EURUSD-D1.json']);
+  }
   let priceAttempts=0, calendarAttempts=0;
   await assert.rejects(refresh(dir,{markets:[{id:'EURUSD'}],provider:{
     async history(){priceAttempts++;throw Object.assign(Error('synthetic source denial'),{providerFailure:'access-denied'});}
-  }}),{code:MARKET_STALE});
+  }}),{code:mixed?MARKET_PROVENANCE:MARKET_STALE});
   assert.equal(priceAttempts,1);
   for(const [name,bytes] of Object.entries(files))assert.equal(await readFile(name),bytes,name);
   const data=await refreshCalendarOnly(dir,{now:()=>nowAfterRollover,fetchSchedule:async()=>{calendarAttempts++;return weeklyFixture;}});
@@ -221,7 +228,47 @@ function runBlock(workflow,step) {
   assert(pos>=0,'Workflow run block missing: '+step);
   return chunk.slice(pos+15).split('\n').map(line=>line.slice(10)).join('\n');
 }
-test('only all-markets-stale enables the workflow fallback and the failed market step remains failed',async(t)=>{
+test('mixed-history CLI failure enables only calendar recovery; missing or corrupt archives fail normally',async(t)=>{
+  const repo=path.resolve(__dirname,'../..');
+  const workflow=await fs.readFile(path.join(repo,'.github/workflows/refresh-public-research.yml'),'utf8');
+  for(const mode of ['mixed','missing','corrupt']){
+    const {dir,files,readFile}=await publicFixture(t),pricesPath='bars/EURUSD-D1.json';
+    if(mode==='mixed'){
+      const prices=JSON.parse(files[pricesPath]);
+      Object.assign(prices,{source:'Dukascopy + Yahoo',recentSource:'Yahoo Finance (scaled to Dukascopy)',recentFrom:prices.to});
+      files[pricesPath]=JSON.stringify(prices)+'\n';
+      await fs.writeFile(path.join(dir,pricesPath),files[pricesPath]);
+    }else if(mode==='missing'){
+      await fs.rm(path.join(dir,pricesPath));delete files[pricesPath];
+    }else{
+      files[pricesPath]='{invalid fixture';await fs.writeFile(path.join(dir,pricesPath),files[pricesPath]);
+    }
+    // Child-process-only injection: run the real executable without contacting
+    // a provider or changing the archive writer/publication implementation.
+    const preload=path.join(dir,'offline-provider.cjs');
+    await fs.writeFile(preload,`
+      require(${JSON.stringify(path.join(repo,'backend/quant/common.cjs'))}).symbols=()=>[{id:'EURUSD'}];
+      require(${JSON.stringify(path.join(repo,'backend/quant/providers.cjs'))}).DukascopyProvider.prototype.history=async()=>{
+        throw Object.assign(Error('private-upstream-fixture'),{providerFailure:'access-denied'});
+      };
+      global.fetch=async()=>{throw Error('Unexpected network request in offline test');};
+    `);
+    const expected=mode==='mixed'?78:1;
+    const cli=spawnSync(process.execPath,['--require',preload,path.join(repo,'scripts/refresh-public-research.cjs'),dir],{cwd:repo,encoding:'utf8'});
+    assert.equal(cli.status,expected,cli.stderr);
+    assert.doesNotMatch(cli.stderr,/private-upstream-fixture/);
+    if(mode==='mixed')assert.match(cli.stderr,/complete primary-provider refresh is required/);
+    const out=path.join(dir,'workflow-output');await fs.writeFile(out,'');
+    const gate=spawnSync('bash',['-c','node() { command "$FYNX_TEST_NODE" --require "$FYNX_TEST_PRELOAD" "$1" "$FYNX_TEST_ARCHIVE"; }\n'+runBlock(workflow,'Refresh from market publishers')],{
+      cwd:repo,encoding:'utf8',env:{...process.env,FYNX_TEST_NODE:process.execPath,FYNX_TEST_PRELOAD:preload,FYNX_TEST_ARCHIVE:dir,GITHUB_OUTPUT:out,RUNNER_TEMP:dir}
+    });
+    assert.equal(gate.status,expected,gate.stderr);
+    assert.equal(await fs.readFile(out,'utf8'),mode==='mixed'?'mode=calendar-only\n':'');
+    for(const [name,bytes] of Object.entries(files))assert.equal(await readFile(name),bytes,mode+': '+name);
+    if(mode==='missing')await assert.rejects(readFile(pricesPath),{code:'ENOENT'});
+  }
+});
+test('only recognized market-unavailable exits enable workflow fallback and the failed market step remains failed',async(t)=>{
   const dir=await fs.mkdtemp(path.join(os.tmpdir(),'fynx-calendar-action-'));
   t.after(()=>fs.rm(dir,{recursive:true,force:true}));
   const workflow=await fs.readFile(path.resolve(__dirname,'../../.github/workflows/refresh-public-research.yml'),'utf8');
@@ -266,7 +313,7 @@ test('calendar-only publication stages one path and refuses pre-staged market da
       assert.equal(git('diff-tree','--no-commit-id','--name-only','-r','HEAD'),'assets/data/research/calendar.json');
       assert.equal(git('show','HEAD:assets/data/research/manifest.json'),'market manifest');
     }else{
-      assert.notEqual(result.status,0);
+      assert.notEqual(result.status,0,mode+" should stop publication: "+result.stdout+result.stderr);
       assert.doesNotMatch(result.stdout,/synthetic push only/);
       assert.equal(git('log','-1','--format=%s'),'Fixture');
     }

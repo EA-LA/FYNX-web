@@ -1,5 +1,5 @@
 import {C,$,escape,number,percent,time,ageLabel,errorHTML,loading,empty,toast,options,quotes,quoteCache} from './shared.js?v=20261206-clean-urls-1';
-import {store} from './store.js?v=20261206-clean-urls-1';
+import {store} from './store.js?v=20261210-account-home-trader-1';
 
 function tileResearchActions(symbol, quote) {
   const safeSymbol = escape(symbol);
