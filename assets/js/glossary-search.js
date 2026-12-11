@@ -191,6 +191,8 @@
     }
     const topicLabel = select.value ? ` in ${select.value}` : '';
     const query = input.value.trim();
+    const unsupportedQuery = !!query && !words.length;
+    const canClear = !!input.value || !!topic;
     if (words.length && !topic) loadExtra();
     const extraCount = renderExtra(words, topic);
     const searchingMarkets = !!(words.length && !topic && extraLoading);
@@ -203,20 +205,21 @@
       if (hideRetry && document.activeElement === retry) input.focus({ preventScroll: true });
       retry.hidden = hideRetry;
     }
-    if (!filtering) status.textContent = `${plural(total)} from A to Z.`;
+    if (unsupportedQuery) status.textContent = `No search applied. Enter a term such as “spread”. Showing ${plural(shown)}${topicLabel}.`;
+    else if (!filtering) status.textContent = `${plural(total)} from A to Z.`;
     else if (shown) status.textContent = `Showing ${plural(shown)}${query ? ` for “${query}”` : ''}${topicLabel}.${extraLabel}${pendingLabel}${incompleteLabel}`;
     else if (extraCount) status.textContent = `No terms on this page match “${query}”. Found ${plural(extraCount)} in the market glossaries below.${pendingLabel}${incompleteLabel}`;
     else if (searchingMarkets) status.textContent = `No terms on this page match “${query}”. Checking the market glossaries…`;
     else if (incompleteMarkets) status.textContent = `No terms on this page match “${query}”. Some market glossaries are unavailable; retry before treating this as no results.`;
     else status.textContent = `No terms match${query ? ` “${query}”` : ''}${topicLabel}. Try a shorter word${select.value ? ' or All topics' : ''}.`;
     // History navigation may hide a focused control without a click handler.
-    if (!filtering && document.activeElement === clear) input.focus({ preventScroll: true });
-    clear.hidden = !filtering;
+    if (!canClear && document.activeElement === clear) input.focus({ preventScroll: true });
+    clear.hidden = !canClear;
     finder.classList.toggle('is-empty', filtering && !shown && !extraCount);
     if (save) {
       try {
         const url = new URL(location.href);
-        query ? url.searchParams.set('q', query.slice(0, 80)) : url.searchParams.delete('q');
+        words.length ? url.searchParams.set('q', query.slice(0, 80)) : url.searchParams.delete('q');
         select.value ? url.searchParams.set('topic', select.value) : url.searchParams.delete('topic');
         history.replaceState(history.state, '', url.pathname + url.search + url.hash);
       } catch (error) { /* address bar update is optional */ }
