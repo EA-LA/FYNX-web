@@ -15,6 +15,7 @@ function setup() {
   const dom = new JSDOM(`<!doctype html><html><body>
     <input id="amount" type="number">
     <select id="fromCurrency"></select><select id="toCurrency"></select>
+    <div id="currency-rate-direction" role="status"></div>
     <input id="customRate" type="number">
     <input id="referenceRate" type="number">
     <button id="calculateBtn">Calculate</button>
@@ -126,4 +127,42 @@ test('quick conversion table is a named keyboard stop only while numeric results
     calculate();
     assert.equal(result.querySelector('.cx-table-wrap'),null,'same-currency results do not need the reciprocal table');
   } finally {dom.window.close();}
+});
+
+
+test('both rate fields point to the live rate direction on the real page', () => {
+  const dom = new JSDOM(page), document = dom.window.document;
+  try {
+    const description = document.getElementById('currency-rate-direction');
+    assert.equal(description.getAttribute('role'), 'status');
+    for (const id of ['customRate', 'referenceRate']) {
+      assert.ok(document.getElementById(id).getAttribute('aria-describedby').split(/\s+/).includes(description.id));
+    }
+  } finally { dom.window.close(); }
+});
+
+test('rate direction follows default, pair change, swap, clear and same-currency selection', () => {
+  const {dom, el, change} = setup();
+  const direction = () => el('currency-rate-direction').textContent;
+  try {
+    assert.equal(direction(), 'Rates: EUR per 1 USD.');
+    change('toCurrency', 'JPY', 'change');
+    assert.equal(direction(), 'Rates: JPY per 1 USD.');
+    el('swapBtn').click();
+    assert.equal(direction(), 'Rates: USD per 1 JPY.');
+    change('toCurrency', 'JPY', 'change');
+    assert.equal(direction(), 'Same currency (JPY): no exchange rate is needed.');
+    el('clearBtn').click();
+    assert.equal(direction(), 'Rates: EUR per 1 USD.');
+  } finally { dom.window.close(); }
+});
+
+test('a scenario that sets the fields directly updates units on calculation', () => {
+  const {dom, el, calculate} = setup();
+  try {
+    for (const [id, value] of Object.entries({fromCurrency:'GBP', toCurrency:'JPY', amount:'100', customRate:'185'})) el(id).value=value;
+    calculate();
+    assert.equal(el('currency-rate-direction').textContent, 'Rates: JPY per 1 GBP.');
+    assert.match(el('resultArea').textContent, /18,500\.00 JPY/);
+  } finally { dom.window.close(); }
 });

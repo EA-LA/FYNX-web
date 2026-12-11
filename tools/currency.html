@@ -514,16 +514,18 @@
               <i class="fas fa-right-left"></i> Swap Currencies
             </button>
 
+            <div id="currency-rate-direction" class="mini-note" role="status">Rates: EUR per 1 USD.</div>
+
             <div class="field-group">
               <label for="customRate">Exchange Rate (Required)</label>
-              <input id="customRate" type="number" min="0" step="any" placeholder="Enter your verified exchange rate" />
+              <input id="customRate" aria-describedby="currency-rate-direction" type="number" min="0" step="any" placeholder="Enter your verified exchange rate" />
               <div class="mini-note">Example: if 1 USD = 0.92 EUR, enter 0.92</div>
             </div>
 
             <div class="field-group">
               <label for="referenceRate">Reference Rate (optional)</label>
-              <input id="referenceRate" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. a mid-market rate you checked" />
-              <div class="mini-note">Same direction as above. Shows how much the exchange rate you were offered costs you compared with this rate.</div>
+              <input id="referenceRate" aria-describedby="currency-rate-direction currency-reference-help" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. a mid-market rate you checked" />
+              <div class="mini-note" id="currency-reference-help">Shows how much the exchange rate you were offered costs you compared with this rate.</div>
             </div>
 
             <div class="actions">
@@ -650,6 +652,7 @@
     const clearBtn = document.getElementById("clearBtn");
     const swapBtn = document.getElementById("swapBtn");
     const resultArea = document.getElementById("resultArea");
+    const rateDirection = document.getElementById("currency-rate-direction");
 
     function formatNumber(value, max = 6) {
       if (value !== 0 && Math.abs(value) < 0.5 * 10 ** -max) return value.toExponential(3);
@@ -754,7 +757,16 @@
         <p>Same rate both ways (${to} to ${from} uses 1 ÷ your rate). Real providers usually quote a worse rate for the return trip.</p></div>`;
     }
 
+    function updateRateDirection() {
+      const from = fromCurrency.value, to = toCurrency.value;
+      const message = !from || !to ? "Select both currencies to see the rate direction."
+        : from === to ? `Same currency (${from}): no exchange rate is needed.`
+        : `Rates: ${to} per 1 ${from}.`;
+      if (rateDirection.textContent !== message) rateDirection.textContent = message;
+    }
+
     function calculateConversion() {
+      updateRateDirection();
       const amount = parseFloat(amountInput.value);
       const from = fromCurrency.value;
       const to = toCurrency.value;
@@ -811,12 +823,14 @@
       toCurrency.value = "EUR";
       resultArea.className = "result-placeholder";
       resultArea.textContent = "Your converted amount will appear here.";
+      updateRateDirection();
     }
 
     function swapCurrencies() {
       const currentFrom = fromCurrency.value;
       fromCurrency.value = toCurrency.value;
       toCurrency.value = currentFrom;
+      updateRateDirection();
 
       const enteredRate = Number(customRateInput.value);
       customRateInput.value = Number.isFinite(enteredRate) && enteredRate > 0 && Number.isFinite(1 / enteredRate) ? String(1 / enteredRate) : "";
@@ -828,6 +842,7 @@
     }
 
     function resetRateForPair() {
+      updateRateDirection();
       customRateInput.value = "";
       referenceRateInput.value = "";
       resultArea.className = "result-placeholder";
@@ -856,6 +871,7 @@
     });
 
     populateCurrencies();
+    updateRateDirection();
   </script>
 
 <footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261210-sync-quota-1"></script>
