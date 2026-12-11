@@ -125,3 +125,14 @@ test('the maintenance boundary is distinct from above and below maintenance', ()
     assert.equal(F.analyse({ ...model, side, equity: 1499, movePct: 0 }).startStatus, 'call');
   }
 });
+
+test('starting equity estimate meets both initial margin and the selected shock', () => {
+  const model = {...base, price:100, multiplier:50, contracts:2, initial:1000, maintenance:750, equity:2000, movePct:0};
+  assert.equal(F.analyse(model).requiredStartingEquity, 2000);
+  assert.equal(F.analyse({...model, movePct:5}).requiredStartingEquity, 2000);
+  assert.equal(F.analyse({...model, movePct:10}).requiredStartingEquity, 2500);
+  assert.equal(F.analyse({...model, side:'short', equity:2400, movePct:10}).requiredStartingEquity, 2500);
+  assert.equal(F.analyse({...model, contracts:3, movePct:10}).requiredStartingEquity, 3750);
+  assert.equal(F.analyse({...model, contracts:1, initial:100.001, maintenance:90}).requiredStartingEquity, 100.01);
+  assert.equal(F.analyse({...model, initial:1e20}).requiredStartingEquity, null);
+});
