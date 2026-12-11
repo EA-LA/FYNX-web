@@ -137,3 +137,31 @@ test('statements without minutes and without a rate change are "other", not deci
   assert.equal(E.statementKind({date: '2020-03-03', changeBp: -50}, minutes), 'unscheduled');
   assert.equal(E.statementKind({date: '2026-01-28', changeBp: 0}, minutes), 'meeting', 'minutes not out yet');
 });
+
+test('Terminal Market Memory matches actual markets and discloses proxies and missing archives', () => {
+  const route = new Map(), seen = [];
+  const window = {FynxMarketMemoryUI: {
+    MARKETS:[['EURUSD','EUR/USD'],['USDJPY','USD/JPY'],['XAUUSD','Gold'],['SPX500','US 500 CFD'],['NAS100','US Tech 100 CFD'],['US30','US 30 CFD'],['BTCUSD','Bitcoin']],
+    mount(_host,options){seen.push(options);}
+  }};
+  const {readFileSync} = require('node:fs'), {join} = require('node:path');
+  new Function('window',readFileSync(join(__dirname,'../assets/js/terminal/market-memory.js'),'utf8'))(window);
+  const T={S:{}, el:(_tag,_class,text)=>text||{}, PAGE_NAMES:[], shortOf:s => ({'^DJI':'INDU','^NDX':'NDX','JPY=X':'USDJPY'}[s] || s.replace(/=F$|-USD$|=X$/g,''))};
+  window.FynxTerminalPlugins[0](T,{add:(name,_label,render)=>route.set(name,render)});
+  for (const [symbol, market, note] of [
+    [null,undefined,null],['EURUSD=X','EURUSD',null],['JPY=X','USDJPY',null],['XAUUSD','XAUUSD',null],
+    ['BTC-USD','BTCUSD',null],['US30','US30',null],['^DJI','US30',/US 30 CFD as a proxy for \^DJI/],
+    ['SPY','SPX500',/US 500 CFD as a proxy for SPY/],['ES=F','SPX500',/as a proxy for ES=F/],
+    ['^NDX','NAS100',/US Tech 100 CFD/],['AAPL',undefined,/No archived prices for AAPL/],
+    ['ES',undefined,/No archived prices for ES/],
+    ['GC=F',undefined,/No archived prices for GC=F/],['GOLD',undefined,/No archived prices for GOLD/],
+    ['EURUSD-X',undefined,/No archived prices for EURUSD-X/]
+  ]) {
+    T.S.sym=symbol?{symbol}:null;
+    const appended=[];
+    route.get(note?'mm':'memory')({append(...children){appended.push(...children);}});
+    assert.deepEqual(seen.at(-1),market?{variant:'terminal',market}:{variant:'terminal'},String(symbol));
+    if(note) assert.match(appended[1],note);
+    else assert.equal(appended.length,2,String(symbol));
+  }
+});
