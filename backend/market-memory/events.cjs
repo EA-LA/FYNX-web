@@ -24,6 +24,20 @@ const FIRST_YEAR = 2016;
 const isoDay = ms => new Date(ms).toISOString().slice(0, 10);
 
 /** Every FOMC statement press release linked from a Fed calendar page → decision dates (YYYY-MM-DD). */
+/** Dates of published FOMC minutes (each scheduled or unscheduled meeting has them). */
+function parseFomcMinutes(html) {
+  const days = new Set();
+  for (const m of String(html).matchAll(/fomcminutes(\d{4})(\d{2})(\d{2})\.htm/g)) days.add(`${m[1]}-${m[2]}-${m[3]}`);
+  return days;
+}
+/** Meeting decision, unscheduled rate action, or another Committee statement (facilities, balance-sheet
+ *  operations, framework) that did not set the rate. Recent statements whose minutes are not out yet count as meetings. */
+function statementKind(d, minutes) {
+  if (minutes.has(d.date)) return 'meeting';
+  if (d.changeBp) return 'unscheduled';
+  const latest = [...minutes].sort().at(-1);
+  return latest && d.date > latest ? 'meeting' : 'other';
+}
 function parseFomcStatements(html, sourceURL) {
   const found = new Map();
   for (const m of String(html).matchAll(/\/newsevents\/pressreleases\/monetary(\d{4})(\d{2})(\d{2})a\.htm/g)) {
@@ -106,11 +120,12 @@ async function fetchText(url, timeout = 25000) {
 async function fomc(previous, {now = Date.now(), fetcher = fetchText} = {}) {
   const year = new Date(now).getUTCFullYear(), pages = new Set();
   for (let y = FIRST_YEAR; y <= year; y++) pages.add(FED_PAGES(Math.min(y, 2021)));
-  const lists = [];
-  for (const url of pages) lists.push(...parseFomcStatements(await fetcher(url), url));
+  const lists = [], minutes = new Set();
+  for (const url of pages) { const html = await fetcher(url); lists.push(...parseFomcStatements(html, url)); for (const d of parseFomcMinutes(html)) minutes.add(d); }
   const byDate = new Map(); for (const d of lists) if (!byDate.has(d.date)) byDate.set(d.date, d);
   const decisions = [...byDate.values()].filter(d => d.date >= `${FIRST_YEAR}-01-01` && Date.parse(d.date) <= now).sort((a, b) => a.date.localeCompare(b.date));
   checkCompleteness(decisions, year);
+  if (!minutes.size) throw new Error('No FOMC minutes links found; cannot tell meetings from other statements.');
   let target = null, targetError = null;
   try { target = parseFredCsv(await fetcher(FRED_TARGET)); } catch (e) { targetError = e.message; }
   const prevByDate = new Map((previous?.events || []).map(e => [e.date, e]));
@@ -118,11 +133,12 @@ async function fomc(previous, {now = Date.now(), fetcher = fetchText} = {}) {
     .map(d => {
       const day = new Date(d.date + 'T12:00:00Z').getUTCDay();
       // Weekend actions (March 15, 2020) were unscheduled and not released at 2 p.m.; keep the date only.
-      return {...d, time: day === 0 || day === 6 ? null : statementTimeUTC(d.date), weekend: day === 0 || day === 6};
+      return {...d, time: day === 0 || day === 6 ? null : statementTimeUTC(d.date), weekend: day === 0 || day === 6, kind: statementKind(d, minutes)};
     });
   return {status: 'available', updatedAt: new Date(now).toISOString(), from: events[0]?.date || null, to: events.at(-1)?.date || null, count: events.length,
     source: 'Federal Reserve Board, FOMC meeting calendars and statements', sourceURL: `${FED}/monetarypolicy/fomccalendars.htm`,
     outcomeSource: 'Federal Reserve target range upper limit (FRED series DFEDTARU)', outcomeSourceURL: 'https://fred.stlouisfed.org/series/DFEDTARU',
+    kindNote: 'kind: meeting (scheduled or unscheduled meeting with minutes), unscheduled (a rate change outside a meeting), other (a Committee statement that did not set the rate, such as facilities or balance-sheet operations).',
     outcomeStatus: target ? 'available' : 'unavailable', outcomeNote: target ? 'Hike, cut or hold compares the target range upper limit before the decision with its value in the following week.' : `Outcomes not refreshed: ${targetError}`,
     events};
 }
@@ -146,4 +162,4 @@ async function buildEvents({previous, calendar, releaseDays, now = Date.now(), f
   };
 }
 
-module.exports = {parseFomcStatements, parseFredCsv, classify, statementTimeUTC, nyTimeUTC, checkCompleteness, archiveReleases, fomc, buildEvents, FED_PAGES, FRED_TARGET};
+module.exports = {parseFomcStatements, parseFomcMinutes, statementKind, parseFredCsv, classify, statementTimeUTC, nyTimeUTC, checkCompleteness, archiveReleases, fomc, buildEvents, FED_PAGES, FRED_TARGET};

@@ -38,7 +38,7 @@ test('an incomplete calendar parse is rejected instead of published', () => {
 
 test('the fetch path builds decisions from every calendar page and keeps old rows when the Fed is unreachable', async () => {
   const pages = {};
-  for (let y = 2016; y <= 2020; y++) pages[E.FED_PAGES(y)] = Array.from({length: 8}, (_, k) => `/newsevents/pressreleases/monetary${y}${String(k + 1).padStart(2, '0')}15a.htm`).join(' ');
+  for (let y = 2016; y <= 2020; y++) pages[E.FED_PAGES(y)] = Array.from({length: 8}, (_, k) => `/newsevents/pressreleases/monetary${y}${String(k + 1).padStart(2, '0')}15a.htm /monetarypolicy/fomcminutes${y}${String(k + 1).padStart(2, '0')}15.htm`).join(' ');
   pages[E.FED_PAGES(2021)] = Array.from({length: 5}, (_, i) => Array.from({length: 8}, (_, k) => `/newsevents/pressreleases/monetary${2021 + i}${String(k + 1).padStart(2, '0')}15a.htm`).join(' ')).join(' ');
   pages[E.FRED_TARGET] = 'observation_date,DFEDTARU\n2016-01-01,0.50\n2026-01-01,0.50\n';
   const now = Date.parse('2026-12-11T00:00:00Z');
@@ -128,4 +128,12 @@ test('release values and surprises are parsed in their own units', () => {
   assert.equal(M.parseValue('n/a'), null); assert.equal(M.parseValue(null), null);
   assert.equal(M.surprise({actual: '0.4%', forecast: '0.3%'}), 'above'); assert.equal(M.surprise({actual: '200K', forecast: '210K'}), 'below');
   assert.equal(M.surprise({actual: '0.3%', forecast: '0.3%'}), 'inline'); assert.equal(M.surprise({actual: '0.3%'}), null);
+});
+
+test('statements without minutes and without a rate change are "other", not decisions', () => {
+  const minutes = E.parseFomcMinutes('<a href="/monetarypolicy/fomcminutes20191030.htm">x</a> fomcminutes20200315.htm fomcminutes20251210.htm');
+  assert.equal(E.statementKind({date: '2019-10-30', changeBp: -25}, minutes), 'meeting');
+  assert.equal(E.statementKind({date: '2019-10-11', changeBp: 0}, minutes), 'other');
+  assert.equal(E.statementKind({date: '2020-03-03', changeBp: -50}, minutes), 'unscheduled');
+  assert.equal(E.statementKind({date: '2026-01-28', changeBp: 0}, minutes), 'meeting', 'minutes not out yet');
 });
