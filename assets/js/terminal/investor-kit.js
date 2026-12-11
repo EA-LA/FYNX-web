@@ -105,6 +105,54 @@
       return {label, value, median, ratio: positive(ratio) ? ratio : null, used: n, total: closest.length};
     });
   }
+  const peerKey = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '')
+    .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  function peerSearch(companies, query) {
+    const tokens = peerKey(query).split(' ').filter(Boolean);
+    return tokens.length ? companies.filter(({symbol, name}) => {
+      const text = peerKey([symbol, name].join(' '));
+      return tokens.every(token => text.includes(token));
+    }) : [];
+  }
+  function rivalDirectory(companies, sizes, groups, cols, row) {
+    const area = el('div'), actions = el('div', 'fx-ql-row');
+    actions.style.cssText = 'flex-wrap:wrap;gap:8px';
+    const label = el('label', '', 'Find an industry peer'), search = el('input', 'sym');
+    search.type = 'search'; search.maxLength = 100; search.autocomplete = 'off';
+    search.placeholder = 'Ticker or company name';
+    search.style.cssText = 'min-height:44px;width:min(100%,260px);box-sizing:border-box;text-transform:none';
+    label.style.cssText = 'display:grid;gap:4px;max-width:100%';
+    label.append(search);
+    const clear = btn('Clear peer search', 'fx-ql-btn', () => {
+      search.value = ''; update(); search.focus();
+    });
+    clear.type = 'button'; clear.style.minHeight = '44px'; clear.disabled = true;
+    actions.append(label, clear);
+    const picker = card('INDUSTRY DIRECTORY', actions);
+    const feedback = status(picker, 'Search the loaded industry list. Closest-rival benchmarks above stay unchanged.');
+    const results = el('div');
+    const sizeLabels = new Map(sizes.map(s => [s.id, s.label.split(' · ')[0]]));
+    area.append(picker, results, groups);
+    function update() {
+      const active = Boolean(peerKey(search.value));
+      clear.disabled = !search.value;
+      groups.style.display = active ? 'none' : 'grid';
+      results.replaceChildren();
+      if (!active) {
+        feedback.textContent = 'Search the loaded industry list. Closest-rival benchmarks above stay unchanged.';
+        return;
+      }
+      const peers = peerSearch(companies, search.value);
+      feedback.textContent = peers.length ? `${peers.length} of ${companies.length} industry peers match.` : 'No industry peers match. Try another ticker or company name.';
+      if (!peers.length) return;
+      const scroller = table([...cols, 'Size group'], peers.map(c => [...row(c), sizeLabels.get(c.size) || 'Unknown']));
+      scroller.tabIndex = 0; scroller.setAttribute('role', 'region');
+      scroller.setAttribute('aria-label', 'Matching industry peers');
+      results.append(scroller);
+    }
+    search.addEventListener('input', update);
+    return area;
+  }
   async function renderRivals(host, arg) {
     const S = state('rivals', {sym: 'AMD'}); if (typeof arg === 'string' && SYM_RE.test(arg.toUpperCase())) { S.sym = arg.toUpperCase(); save('rivals', S); }
     const w = page(host, 'RIVALS', `Every rival to ${S.sym}`, 'All US-listed companies in the same SEC industry, grouped by size, with the closest rivals');
@@ -123,13 +171,17 @@
     ]));
     benchmark.append(note('Each ratio divides the selected company’s value by the median of the closest rivals shown below. A median needs data from at least two rivals. Only positive values count. Annual revenue is from one SEC calendar-year frame, but fiscal year ends can differ. A larger ratio does not imply a better investment.'));
     w.append(benchmark);
-    w.append(card(`10 CLOSEST RIVALS TO ${S.sym} BY SIZE`, table(['Ticker', 'Company', 'Exchange', 'Market cap', 'Revenue (last FY)', 'Price'], d.closest.map(row)),
+    const cols = ['Ticker', 'Company', 'Exchange', 'Market cap', 'Revenue (last FY)', 'Price'];
+    w.append(card(`10 CLOSEST RIVALS TO ${S.sym} BY SIZE`, table(cols, d.closest.map(row)),
       note('Closest = nearest market cap on a log scale (nearest revenue when no price is available). Same SEC industry code; companies that report under a different code (e.g. a chip designer filed as a computer maker) are not included.')));
+    const groups = el('div');
+    groups.style.cssText = 'display:grid;gap:12px;min-width:0';
     for (const s of d.sizes.concat([{id: 'unknown', label: 'Size unknown · no recent price or share count'}])) {
       const list = d.companies.filter(c => c.size === s.id); if (!list.length) continue;
-      const det = el('details'); det.open = s.id === d.self?.size; const sum = el('summary', '', `${s.label} · ${list.length}`); sum.style.cssText = 'cursor:pointer;min-height:44px;padding:12px 0;font-weight:600'; det.append(sum, table(['Ticker', 'Company', 'Exchange', 'Market cap', 'Revenue (last FY)', 'Price'], list.map(row)));
-      w.append(card(s.label.split(' · ')[0].toUpperCase(), det));
+      const det = el('details'); det.open = s.id === d.self?.size; const sum = el('summary', '', `${s.label} · ${list.length}`); sum.style.cssText = 'cursor:pointer;min-height:44px;padding:12px 0;font-weight:600'; det.append(sum, table(cols, list.map(row)));
+      groups.append(card(s.label.split(' · ')[0].toUpperCase(), det));
     }
+    w.append(rivalDirectory(d.companies, d.sizes, groups, cols, row));
     w.append(note(d.source + '. Market cap = latest shares outstanding reported to the SEC × last close. Fetched ' + new Date(d.fetchedAt).toLocaleString() + '.'));
   }
 
@@ -272,5 +324,5 @@
     ['prc', 'Price vs S&P 500 with revenue', renderPrc, ['pricerev']], ['brief', 'Morning brief', renderBrief, ['mybrief']], ['import', 'Broker import & real return', renderImport, ['wealthfolio', 'realreturn']]];
   for (const [name, label, render, alias] of PAGES_) for (const n of [name, ...alias]) PG.add(n, label, render);
   T.PAGE_NAMES.push(...PAGES_.flatMap(([n, , , a]) => [n, ...a].map(x => x.toUpperCase())));
-  T.InvestorKit = {prcFigure, rivalBenchmark};
+  T.InvestorKit = {prcFigure, rivalBenchmark, peerSearch};
 });

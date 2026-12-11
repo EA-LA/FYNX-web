@@ -24,6 +24,19 @@ const iCore = html.indexOf('investor-kit-core.js'), iKit = html.indexOf('investo
 ok(iCore > 0 && iQR < iCore && iCore < iKit && iKit < iApp, 'terminal.html loads quantlab-research → core → plugin → app');
 ok(/Investor kit/.test(fs.readFileSync(path.join(dir, 'pages.js'), 'utf8')), 'HELP lists the investor kit');
 
+// The directory search covers loaded peers without changing order or membership.
+const searchPeers = [{symbol:'BRK.B', name:'Berkshire Hathaway'}, {symbol:'CAFE', name:'Café Partners'},
+  {symbol:'ABC', name:'Example Holdings'}, {symbol:'XYZ', name:'EXAMPLE Industries'}, {symbol:'NOPE', name:null}];
+const searchCases = [
+  ['brk-b', ['BRK.B']], ['  CAFE partners ', ['CAFE']], ['abc holdings', ['ABC']],
+  ['holdings abc', ['ABC']], ['example', ['ABC', 'XYZ']], ['NOPE', ['NOPE']],
+  ['not loaded', []], ['  ', []], ['...', []], ['保険', []]
+];
+for (const [query, expected] of searchCases) {
+  const found = T.InvestorKit.peerSearch?.(Object.freeze(searchPeers), query)?.map(c => c.symbol);
+  ok(JSON.stringify(found) === JSON.stringify(expected), 'RIVALS local peer search: ' + JSON.stringify(query));
+}
+
 // The reference uses only positive numeric observations from the shown rivals.
 const {rivalBenchmark} = T.InvestorKit;
 const peers = [{cap: 12, revenue: 80}, {cap: 4, revenue: null}, {cap: 0, revenue: 20},
