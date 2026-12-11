@@ -4,6 +4,11 @@ name: Deploy site with MapTiler config
 # The key is never committed. Requires Settings → Pages → Source = GitHub Actions.
 on:
   workflow_dispatch:
+  # Translation-cache commits use GITHUB_TOKEN, so they do not fire push workflows.
+  workflow_run:
+    workflows: ['Translate multilingual pages']
+    types: [completed]
+    branches: [main]
   push:
     branches: [main]
     # Issue #95: commits that only touch files never published to Pages (root notes such as AUTOPILOT.md,
@@ -27,9 +32,13 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The translator pushes its cache after its starting SHA. Read current main.
+          ref: ${{ github.event_name == 'workflow_run' && 'main' || github.sha }}
 
       - uses: actions/setup-node@v4
         with:
@@ -83,6 +92,9 @@ jobs:
 
       - name: Package public website
         run: node scripts/package-static.cjs
+
+      - name: Build language editions and sitemaps
+        run: node scripts/build-i18n-pages.cjs
 
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3

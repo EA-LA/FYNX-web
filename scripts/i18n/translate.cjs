@@ -21,7 +21,7 @@ const C = require('./core.cjs');
 
 const DIST = path.resolve(process.argv[2] || path.join(C.ROOT, 'dist'));
 const KEY = process.env.GEMINI_API_KEY || '';
-const MODELS = (process.env.GEMINI_MODEL || 'gemini-2.5-flash,gemini-2.5-flash-lite').split(',').map(s => s.trim()).filter(Boolean);
+const MODELS = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').split(',').map(s => s.trim()).filter(Boolean);
 const MAX_REQUESTS = Number(process.env.I18N_MAX_REQUESTS || 18);
 const BATCH_CHARS = 2600, BATCH_MAX = 30, MIN_GAP_MS = 7000;
 const STATUS = process.env.I18N_STATUS_FILE || path.join(C.ROOT, 'i18n', 'status.json');
@@ -67,7 +67,7 @@ async function gemini(langs, items) {
     for (let attempt = 0; attempt < 3; attempt++) {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST', headers: {'Content-Type': 'application/json', 'x-goog-api-key': KEY},
-        body: JSON.stringify({contents: [{role: 'user', parts: [{text: PROMPT(langs, items)}]}], generationConfig: {temperature: 0.1, responseMimeType: 'application/json', responseSchema: schema}}),
+        body: JSON.stringify({contents: [{role: 'user', parts: [{text: PROMPT(langs, items)}]}], generationConfig: {responseMimeType: 'application/json', responseSchema: schema}}),
         signal: AbortSignal.timeout(120000)
       }).catch(e => ({ok: false, status: 0, text: async () => e.message}));
       if (res.ok) {
