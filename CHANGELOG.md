@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-11 (run 147) — [site-qa] Scenario Planning Before Releases lesson: write, lock and check a scenario plan
+
+- New: the "Scenario Planning Before Releases" economy lesson has a "Write, lock and check a scenario plan" box: https://www.fynxfinanceworld.com/learn/lessons/economy/scenario-planning-before-releases#spBox. Before a release, set the consensus and how far from it still counts as in line, optionally add an underlying measure (such as core inflation) so a mixed release is caught, and write a plan and what would prove it wrong for five rows: above, below, in line, mixed, and unclear information or poor liquidity. Lock the plan before the release; after it, enter the published figures and the box highlights the row that applies. It points out empty rows and plans that put a number on the odds, and copies the plan and outcome for your journal. Examples are made-up numbers, not real releases or advice; everything stays in your browser.
+- Checked on iPhone SE, 14, 15 Pro Max and desktop (Chromium; WebKit unavailable): 243 public pages with no sideways scrolling and no script errors; the new box fits every screen, uses 16px text in every field and 44px-tall controls, and its note boxes grow to show the whole plan. Earlier phone issues (Correlation session clocks, Position Size heading, calculator header buttons) re-checked and still fine. Results checked against hand-worked examples and 300 random releases.
+
 ## 2026-12-11 (run 146) — [site-qa] News pages no longer scroll sideways on iPhone SE; News-Event Risk Control lesson shows what a release does to your stop and size
 
 - Fixed on iPhone: on the smallest iPhones (SE), the News pages, Market Memory and the Intelligence pages scrolled sideways because the header showed an extra "Account" link next to the account buttons. Phones now show only the account buttons (Sign in/Profile, notifications, account menu); desktop is unchanged: https://www.fynxfinanceworld.com/news/markets, https://www.fynxfinanceworld.com/news/search, https://www.fynxfinanceworld.com/market-memory, https://www.fynxfinanceworld.com/intelligence/

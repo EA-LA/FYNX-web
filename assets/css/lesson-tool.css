@@ -297,3 +297,25 @@ body.dark-mode .br-table tr.br-diverge td:last-child{color:#f97066}
 body.dark-mode .lesson-tool-table.ec-table td.ec-over{color:#f97066}
 @media(max-width:400px){.lesson-tool-table.ec-table th:nth-child(4),.lesson-tool-table.ec-table td:nth-child(4){display:table-cell}}
 @media(max-width:360px){.lesson-tool-table.ec-table{font-size:12px}.lesson-tool-table.ec-table th,.lesson-tool-table.ec-table td{padding:8px 3px}.lesson-tool-table.ec-table tbody th{min-width:0}}
+/* Scenario Planning Before Releases plan box (site-qa run 147) */
+#spBox fieldset.sp-group{margin:0 0 14px;padding:0;border:0;min-width:0}
+#spBox fieldset.sp-group>legend{padding:0 0 8px;font-size:14px;font-weight:700}
+#spBox .sp-wide{grid-column:1/-1}
+#spBox fieldset.sp-plan{margin:0 0 10px;padding:10px 12px 12px;border:1px solid var(--fynx-line,#ddd);border-radius:6px;min-width:0}
+#spBox fieldset.sp-plan legend{padding:0 4px;font-size:13px;font-weight:700}
+#spBox fieldset.sp-plan .lesson-tool-fields{grid-template-columns:1fr 1fr}
+#spBox textarea{width:100%;box-sizing:border-box;min-height:66px;padding:10px 12px;font:inherit;font-size:16px;font-weight:400;line-height:1.35;color:var(--fynx-text,inherit);background:var(--fynx-bg,transparent);border:1px solid var(--fynx-line,#ccc);border-radius:6px;resize:vertical}
+#spBox textarea[readonly],#spBox input[readonly],#spBox select:disabled{background:var(--fynx-soft,rgba(127,127,127,.08));color:var(--fynx-muted,#5c5c5c)}
+#spBox .sp-actions button{min-height:44px}
+#spBox .sp-actions button[aria-pressed="true"]{font-weight:700}
+#spBox .lesson-tool-presets button:disabled{opacity:.5;cursor:not-allowed}
+#spBox .sp-rows{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+#spBox .sp-row{padding:10px 12px;border:1px solid var(--fynx-line,#ddd);border-radius:6px;min-width:0;overflow-wrap:anywhere}
+#spBox .sp-row h3{margin:0 0 4px;font-size:15px}
+#spBox .sp-row p{margin:2px 0;font-size:14px}
+#spBox .sp-row .sp-cond{color:var(--fynx-muted,#5c5c5c)}
+#spBox .sp-row .sp-empty{color:var(--fynx-muted,#5c5c5c);font-style:italic}
+#spBox .sp-row.sp-hit{border:2px solid #1570ef;background:rgba(21,112,239,.06)}
+body.dark-mode #spBox .sp-row.sp-hit{border-color:#53b1fd;background:rgba(83,177,253,.1)}
+#spBox .lesson-tool-stats dd{overflow-wrap:anywhere}
+@media(max-width:600px){#spBox fieldset.sp-plan .lesson-tool-fields{grid-template-columns:1fr}#spBox fieldset.sp-plan{padding:8px 10px 10px}}
