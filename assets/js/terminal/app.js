@@ -510,11 +510,25 @@
     host.append(grid);
   }
   /* Period returns from daily closes (snapshot history). */
+  /* 1W/1M/3M/6M/1Y are calendar windows, not bar counts: a year of US stock closes is 251 bars (so "251 sessions back"
+     did not exist and every stock and ETF showed "—" for 1Y), while crypto trades 7 days a week (251 bars was ~8 months,
+     shown as 1Y). The base is the last close on or before the same date one window earlier; a series that starts up to
+     4 days after that date (weekend/holiday) uses its first close. Unknown windows keep the old bar count. */
+  const WINDOW_DAYS = {5: 7, 21: 30, 63: 91, 125: 182, 126: 182, 251: 365, 252: 365, 260: 365, 365: 365};
+  const barTime = v => typeof v === 'number' ? (v < 1e12 ? v * 1000 : v) : Date.parse(v);
+  function baseIndex(dates, sessions) {
+    const n = dates.length; if (n < 2) return -1;
+    const days = WINDOW_DAYS[sessions], last = barTime(dates[n - 1]);
+    if (!days || !Number.isFinite(last)) return n > sessions ? n - 1 - sessions : -1;
+    const target = last - days * 864e5;
+    for (let i = n - 2; i >= 0; i--) { const t = barTime(dates[i]); if (Number.isFinite(t) && t <= target) return i; }
+    const first = barTime(dates[0]); return Number.isFinite(first) && first - target <= 4 * 864e5 ? 0 : -1;
+  }
   function periodReturn(id, sessions) {
     const h = stat(id)?.history; if (!h || h.length < 2) return null;
     if (sessions === 'ytd') { const y = new Date().getUTCFullYear() + '-01-01', base = [...h].reverse().find(r => r[0] < y); return base ? (h.at(-1)[1] / base[1] - 1) * 100 : null; }
-    if (h.length <= sessions) return null;
-    return (h.at(-1)[1] / h.at(-1 - sessions)[1] - 1) * 100;
+    const i = baseIndex(h.map(r => r[0]), sessions); if (i < 0) return null;
+    return (h.at(-1)[1] / h[i][1] - 1) * 100;
   }
   function renderPerf() {
     tabs('perf-tabs', [[5, '1W'], [21, '1M'], [63, '3M'], ['ytd', 'YTD'], [251, '1Y']], S.perfWin, v => { S.perfWin = v; renderPerf(); });
@@ -1408,7 +1422,7 @@
   }
 
   /* --- symbol panels --------------------------------------------------------------------- */
-  const perfOf = (rows, n) => rows.length > n ? (rows.at(-1).close / rows.at(-1 - n).close - 1) * 100 : null;
+  const perfOf = (rows, n) => { if (rows.length < 2) return null; const i = rows[0]?.date != null ? baseIndex(rows.map(r => r.date), n) : (rows.length > n ? rows.length - 1 - n : -1); return i < 0 ? null : (rows.at(-1).close / rows[i].close - 1) * 100; };
   function renderSQuote() {
     const host = panel('squote'), s = S.sym; if (!s) return empty(host, 'Pick a market with Find.');
     const q = quoteFor(s.symbol), d = S.symData[s.symbol], rows = d?.rows || S.history[s.symbol]?.rows || [], dg = digitsOf(s.symbol);
@@ -2028,7 +2042,7 @@
 
   const CORE = {S, M, $, el, btn, link, svg, kv, inspect, signed, tone, ago, hhmm, day, fmt, big, count, finite, empty, rowButton, tabs, say,
     CATALOG, EDGE, FX_TO_EDGE, EDGE_TO_FX, NEWS_CATS, DESK_DEFS, DESK_ORDER, SESSIONS, EXCHANGES, FUTSPEC, KEYS, CALC_TITLE,
-    info, nameOf, shortOf, quoteFor, stat, digitsOf, universe, resolve, focusOn, setDesk, setSymbol, clearSymbol, clearFocus, setCompare, addCompare, removeCompare, setMode, modeOf, canon, symCurrencies, openFinder, symHistory, fnMarket, riskStats, compareChart, benchFor, symClass, perfOf, volOf, getSlots, PANELS, PANEL_DESC, EXTRA_GROUPS, LINK_LABEL, RENDER, TABBED, store, TDATA, WDATA, MKQ, report, setText, panel, nextEvents, buildGrid, renderDeskBar, lineChart, curveChart, tenorGrid, finTable, headlineRow, quoteRow, ecoRow, calendarView, intelItems, intelRow, biasRows, trendPos, optSummary, chainTable, calculator, renderJournal, sessionRows, periodReturn, setCurve,
+    info, nameOf, shortOf, quoteFor, stat, digitsOf, universe, resolve, focusOn, setDesk, setSymbol, clearSymbol, clearFocus, setCompare, addCompare, removeCompare, setMode, modeOf, canon, symCurrencies, openFinder, symHistory, fnMarket, riskStats, compareChart, benchFor, symClass, perfOf, volOf, getSlots, PANELS, PANEL_DESC, EXTRA_GROUPS, LINK_LABEL, RENDER, TABBED, store, TDATA, WDATA, MKQ, report, setText, panel, nextEvents, buildGrid, renderDeskBar, lineChart, curveChart, tenorGrid, finTable, headlineRow, quoteRow, ecoRow, calendarView, intelItems, intelRow, biasRows, trendPos, optSummary, chainTable, calculator, renderJournal, sessionRows, periodReturn, baseIndex, setCurve,
     loadSeries, loadFin, loadDirectory, findCompany, loadNews, loadBriefing, loadSchedule, getJSON, D, R, run, renderAll, PAGE_NAMES: PAGES, openPage, tk, commitTicks};
   PG = window.FynxTerminalPages ? window.FynxTerminalPages(CORE) : null;
   CORE.PG = PG;
