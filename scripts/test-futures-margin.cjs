@@ -107,3 +107,21 @@ test('grouped and decorated inputs are accepted only in their field context', ()
     ['2%', 'currency'], ['$5', 'points'], ['1.0', 'count'], ['$5%', 'any'],
   ]) assert.ok(Number.isNaN(F.parseNumber(value, unit)), value);
 });
+
+test('the maintenance boundary is distinct from above and below maintenance', () => {
+  const model = { ...base, price: 100, multiplier: 50, contracts: 2,
+    initial: 1000, maintenance: 750, equity: 2000, movePct: 5 };
+  for (const side of ['long', 'short']) {
+    const at = F.analyse({ ...model, side });
+    assert.equal(at.startStatus, 'ok');
+    assert.equal(at.mine.status, 'threshold');
+    assert.equal(at.rows.find(x => x.yours).status, 'threshold');
+    close(at.mine.after, 1500);
+    close(at.mine.topUp, 0);
+    assert.equal(F.analyse({ ...model, side, equity: 2001 }).mine.status, 'ok');
+    assert.equal(F.analyse({ ...model, side, equity: 1999 }).mine.status, 'call');
+    close(F.analyse({ ...model, side, equity: 1999 }).mine.topUp, 501);
+    assert.equal(F.analyse({ ...model, side, equity: 1500, movePct: 0 }).startStatus, 'threshold');
+    assert.equal(F.analyse({ ...model, side, equity: 1499, movePct: 0 }).startStatus, 'call');
+  }
+});
