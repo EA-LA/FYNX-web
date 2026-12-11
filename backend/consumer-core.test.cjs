@@ -1038,3 +1038,42 @@ test('Professional ending loss thresholds include equality, remain nested and ex
  assert.deepEqual(metrics(run('simulation',{...input,riskPct:9.999,trades:1})),['0%','0%','0%']);
  assert.deepEqual(metrics(run('simulation',{...input,winRate:100,trades:20})),['0%','0%','0%']);
 });
+
+function windowJournal(values,currency='USD'){
+ return values.map((pl,i)=>({pl,currency,date:new Date(Date.UTC(2025,0,i+1)).toISOString().slice(0,10)}));
+}
+test('Journal contrasts the newest two complete groups without borrowing older or invalid trades',()=>{
+ const input=windowJournal([900,...Array(10).fill(2),...Array(10).fill(-1),...Array(10).fill(3),...Array(10).fill(0)]);
+ input.splice(19,0,{pl:'1e-9999',date:'bad',currency:'EUR'});
+ const r=run('analytics',{},input);
+ assert.equal(r.excludedTrades,1);
+ assert.deepEqual(r.journalTradeWindows,{status:'ready',size:20,
+  previous:{start:'2025-01-02',end:'2025-01-21',wins:10,losses:10,breakEven:0,netPL:10},
+  latest:{start:'2025-01-22',end:'2025-02-10',wins:10,losses:0,breakEven:10,netPL:30}});
+});
+test('Journal trade comparison treats incomplete, unverified and tied-boundary histories explicitly',()=>{
+ const get=rows=>run('analytics',{},rows).journalTradeWindows.status;
+ const valid=windowJournal(Array(40).fill(1));
+ assert.equal(get(valid.slice(1)),'insufficient');
+ assert.equal(get(valid.map((r,i)=>i===7?{...r,date:'2025-02-30'}:r)),'dates-unverified');
+ assert.equal(get(valid.map((r,i)=>i===7?{...r,date:valid[8].date}:i===8?{...r,date:valid[7].date}:r)),'dates-unverified');
+ assert.equal(get(valid.map((r,i)=>i===20?{...r,date:valid[19].date}:r)),'boundary-unverified');
+ assert.equal(get(valid.map((r,i)=>i===18?{...r,date:valid[17].date}:r)),'ready');
+});
+test('Journal windows preserve zero, cancellation and counts without combining currencies',()=>{
+ const dated=windowJournal([1e16,0.01,-1e16,...Array(37).fill(0)]);
+ const get=(rows)=>run('analytics',{},rows).journalTradeWindows;
+ const result=get(dated);
+ assert.equal(result.previous.netPL,.01);
+ assert.equal(result.latest.netPL,0);
+ assert.equal(result.latest.breakEven,20);
+ for(const currency of [null,'EUR']){
+  const mixed=get(dated.map((r,i)=>i===1?{...r,currency}:r));
+  assert.equal(mixed.previous.netPL,null);
+  assert.equal(mixed.latest.netPL,null);
+  assert.equal(mixed.previous.wins,2);
+ }
+ const overflow=get(windowJournal([Number.MAX_VALUE,Number.MAX_VALUE,...Array(38).fill(0)]));
+ assert.equal(overflow.previous.netPL,null);
+ assert.equal(overflow.latest.netPL,0);
+});

@@ -422,6 +422,48 @@ const journalUnit=result=>{
  const unit=result?.journalCurrency?.unit;
  return typeof unit==='string'&&/^[A-Z]{3}$/.test(unit)?unit:null;
 };
+function renderJournalTradeWindows(area,result,unit,historical){
+ if(selected!=='analytics'||!user||!entitled())return;
+ const comparison=result.journalTradeWindows;
+ // Old live servers and saved snapshots do not have the data to recreate these windows.
+ if(!comparison&&!historical)return;
+ const section=node('section'),heading=node('h3','Latest 20 trades vs. prior 20');
+ heading.id='journal-trade-windows';section.setAttribute('aria-labelledby',heading.id);section.append(heading);
+ const date=value=>{
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+  const time=new Date(value+'T00:00:00Z');
+  return Number.isFinite(time.valueOf())&&time.toISOString().slice(0,10)===value;
+ };
+ const valid=window=>window&&date(window.start)&&date(window.end)&&window.start<=window.end&&
+  [window.wins,window.losses,window.breakEven].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=20)&&
+  window.wins+window.losses+window.breakEven===20;
+ const messages={
+  insufficient:'This comparison needs 40 trades with valid realized P/L.',
+  'dates-unverified':'This comparison needs recorded dates in chronological order for the last 40 eligible trades.',
+  'boundary-unverified':'The split falls within one recorded date, so the two groups cannot be verified without guessing execution order.'
+ };
+ if(comparison?.status!=='ready'||comparison.size!==20||!valid(comparison.previous)||!valid(comparison.latest)||comparison.previous.end>=comparison.latest.start){
+  section.append(node('p',!comparison&&historical?'This saved result predates the trade-window comparison.':
+   Object.hasOwn(messages,comparison?.status)?messages[comparison.status]:'The two trade windows could not be verified.'));
+  area.append(section);return;
+ }
+ const grid=node('div',undefined,'metric-grid');
+ const displayNet=!!unit&&[comparison.latest.netPL,comparison.previous.netPL].every(Number.isFinite);
+ const time=value=>{const el=node('time',value);el.dateTime=value;return el;};
+ for(const [label,window] of [['Latest 20 trades',comparison.latest],['Previous 20 trades',comparison.previous]]){
+  const card=node('div',undefined,'metric'),range=node('p'),counts=node('p');
+  range.append(time(window.start),' to ',time(window.end));
+  counts.textContent=`${window.wins} wins · ${window.losses} losses · ${window.breakEven} break-even`;
+  card.append(node('h4',label),range,counts);
+  if(displayNet){
+   const line=node('p');line.append('Net realized P/L: ',node('strong',fmt(window.netPL)+' '+unit));card.append(line);
+  }
+  grid.append(card);
+ }
+ section.append(grid,node('p','Both groups use 20 trades with valid realized P/L. Dates are recorded days, not execution times.'+
+  (displayNet?'':' Net P/L is unavailable for a two-window comparison without one verified currency and two usable totals.')));
+ area.append(section);
+}
 const journalMoneyKeys=['netPL','expectancy','profitFactor','averageWin','averageLoss','payoffRatio','maxDrawdown','recentNetPL','netWithoutLargestWin','largestWinShareOfGrossWins'];
 function redactUnverifiedJournalMoney(result){
  const safe={...result,curve:[],maxDrawdownPeriod:{}};
@@ -593,8 +635,9 @@ function render(result,analysisInput=null,historical=false,savedSimulation=null)
  }
  // With no valid realized trades, rates and per-trade averages have no denominator.
  const noJournalSample=selected==='analytics'&&result.trades===0;
- const metrics=node('div',undefined,'metric-grid');for(const [key,value] of Object.entries(result)){if(['notice','notes','curve'].includes(key)||(value!==null&&typeof value==='object'))continue;const card=node('div',undefined,'metric');card.append(node('small',title(key)),node('strong',fmt(noJournalSample&&['winRate','expectancy'].includes(key)?null:value,key)));metrics.append(card);}if(metrics.children.length)area.append(metrics);
+ const metrics=node('div',undefined,'metric-grid');for(const [key,value] of Object.entries(result)){if(['notice','notes','curve','journalTradeWindows'].includes(key)||(value!==null&&typeof value==='object'))continue;const card=node('div',undefined,'metric');card.append(node('small',title(key)),node('strong',fmt(noJournalSample&&['winRate','expectancy'].includes(key)?null:value,key)));metrics.append(card);}if(metrics.children.length)area.append(metrics);
  renderJournalDrawdown(area,result);
+ renderJournalTradeWindows(area,result,unit,historical);
  if(selected==='simulation'&&(analysisInput||savedSimulation))renderSimulationComparison(area,result,analysisInput,savedSimulation);
  const values=chartValues(selected,result.curve);
  if(values.length){const min=Math.min(...values),max=Math.max(...values),span=max-min||1;const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 600 170');svg.setAttribute('role','img');svg.setAttribute('aria-label',selected==='simulation'?'One illustrative simulated equity path':'Cumulative realized Journal profit and loss, starting at zero');const line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',values.map((v,i)=>`${10+i/Math.max(1,values.length-1)*580},${150-(v-min)/span*130}`).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','2');svg.append(line);area.append(svg);area.append(node('p',`${selected==='simulation'?'One illustrative path':'Cumulative P/L from zero'} · range ${fmt(min)} to ${fmt(max)} · ${selected==='simulation'?'account currency':(unit||'historical currency unverified')}`));}

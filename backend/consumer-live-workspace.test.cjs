@@ -657,3 +657,22 @@ test('paid Trade Review returns consistent checklist flags after saving without 
  assert.equal(JSON.stringify(h.data.get('fynxConsumerLive/owner/saved/'+saved.id).input),JSON.stringify(input));
  assert.equal(h.data.get('fynxConsumerLive/owner').savedCount,1);
 });
+
+test('dated Journal trade groups are preserved in the existing paid saved snapshot and replay',async()=>{
+ const h=harness({paid:true});
+ for(let i=0;i<40;i++)h.data.set('users/owner/trades/group-'+i,{
+  date:new Date(Date.UTC(2025,0,i+1)).toISOString().slice(0,10),dateTs:i+1,currency:'USD',pl:i<20?-1:2
+ });
+ const paid=await h.call({action:'run',product:'analytics',input:{}});
+ assert.equal(paid.result.journalTradeWindows.previous.netPL,-20);
+ assert.equal(paid.result.journalTradeWindows.latest.netPL,40);
+ const request={action:'save',accountUid:'owner',requestId:'12345678-1234-4234-8234-123456789af2',product:'analytics',name:'Window review',input:{}};
+ const snapshot=await h.call(request);
+ assert.deepEqual(snapshot.result.journalTradeWindows,paid.result.journalTradeWindows);
+ h.data.set('users/owner/trades/newer',{date:'2025-02-10',dateTs:41,currency:'USD',pl:5});
+ const replay=await h.call(request);
+ assert.equal(replay.id,snapshot.id);
+ assert.deepEqual(replay.result.journalTradeWindows,snapshot.result.journalTradeWindows);
+ const latest=await h.call({action:'run',product:'analytics',input:{}});
+ assert.equal(latest.result.journalTradeWindows.latest.netPL,43);
+});

@@ -45,6 +45,23 @@ function journalTotal(values){
  for(const value of values)total=add(value);
  return total;
 }
+const JOURNAL_WINDOW_SIZE=20;
+function journalTradeWindows(realized,unit){
+ const size=JOURNAL_WINDOW_SIZE,sample=realized.slice(-2*size);
+ if(sample.length!==2*size)return {status:'insufficient',size};
+ const dates=sample.map(trade=>recordedJournalDate(trade.date));
+ if(dates.some((date,index)=>!date||(index>0&&date<dates[index-1])))return {status:'dates-unverified',size};
+ // Firestore's recorded order does not establish execution order within a date.
+ if(dates[size-1]===dates[size])return {status:'boundary-unverified',size};
+ const summarize=start=>{
+  const trades=sample.slice(start,start+size),values=trades.map(trade=>trade.pl);
+  const wins=values.filter(pl=>pl>0).length,losses=values.filter(pl=>pl<0).length;
+  const total=unit?journalTotal(values):null;
+  return {start:dates[start],end:dates[start+size-1],wins,losses,breakEven:size-wins-losses,
+   netPL:Number.isFinite(total)?total:null};
+ };
+ return {status:'ready',size,previous:summarize(0),latest:summarize(size)};
+}
 function analytics(trades){
  const realized=trades.map(trade=>({pl:decimalValue(trade?.pl),date:trade?.date,currency:recordedCurrency(trade?.currency)})).filter(trade=>Number.isFinite(trade.pl));
  const recorded=[...new Set(realized.map(trade=>trade.currency).filter(Boolean))].sort();
@@ -110,7 +127,7 @@ function analytics(trades){
    +(recorded.length?' Recorded currencies: '+recorded.join(', ')+'.':' No currency is recorded.')
    +(unlabeled?' Trades without a recorded currency: '+unlabeled+'.':'')
    +' Counts, win rates and streaks still use all valid realized P/L. No conversion was applied and no Journal entries were changed.';
- return {trades:values.length,winningTrades:wins.length,losingTrades:losses.length,breakEvenTrades:values.length-wins.length-losses.length,excludedTrades:trades.length-values.length,netPL:moneyAvailable?finiteOrNull(equity):null,winRate:values.length?wins.length/values.length*100:0,expectancy:moneyAvailable?finiteOrNull(values.length?equity/values.length:0):null,profitFactor:finiteOrNull(profitFactor),averageWin,averageLoss,payoffRatio:Number.isFinite(payoffRatio)?payoffRatio:null,maxDrawdown:moneyAvailable&&finiteCurve?finiteOrNull(drawdown):null,maxDrawdownPeriod:moneyAvailable&&finiteCurve&&Number.isFinite(drawdown)&&maxDrawdownPeriod?maxDrawdownPeriod:{},longestWinStreak,longestLossStreak,recentTrades,recentWinRate,recentNetPL:finiteOrNull(recentNetPL),...outlierMetrics,curve:curveAvailable?curve:[],journalCurrency,notice:notice+(overflow?' Some monetary statistics or the chart exceed the numerical range of this analysis and are unavailable. Valid trade counts and win rates are retained.':'')+(outlierMetrics?' Net without largest win removes one recorded winning result, even if it is tied. Its share of gross wins uses the sum of positive realized P/L before losses. This describes recorded outcomes, not a forecast.':'')+(values.length<trades.length?' Records with invalid realized P/L were omitted.':'')};
+ return {trades:values.length,winningTrades:wins.length,losingTrades:losses.length,breakEvenTrades:values.length-wins.length-losses.length,excludedTrades:trades.length-values.length,netPL:moneyAvailable?finiteOrNull(equity):null,winRate:values.length?wins.length/values.length*100:0,expectancy:moneyAvailable?finiteOrNull(values.length?equity/values.length:0):null,profitFactor:finiteOrNull(profitFactor),averageWin,averageLoss,payoffRatio:Number.isFinite(payoffRatio)?payoffRatio:null,maxDrawdown:moneyAvailable&&finiteCurve?finiteOrNull(drawdown):null,maxDrawdownPeriod:moneyAvailable&&finiteCurve&&Number.isFinite(drawdown)&&maxDrawdownPeriod?maxDrawdownPeriod:{},longestWinStreak,longestLossStreak,recentTrades,recentWinRate,recentNetPL:finiteOrNull(recentNetPL),journalTradeWindows:journalTradeWindows(realized,unit),...outlierMetrics,curve:curveAvailable?curve:[],journalCurrency,notice:notice+(overflow?' Some monetary statistics or the chart exceed the numerical range of this analysis and are unavailable. Valid trade counts and win rates are retained.':'')+(outlierMetrics?' Net without largest win removes one recorded winning result, even if it is tied. Its share of gross wins uses the sum of positive realized P/L before losses. This describes recorded outcomes, not a forecast.':'')+(values.length<trades.length?' Records with invalid realized P/L were omitted.':'')};
 }
 const MAX_RISK_PCT=100;
 // Validate the customer's base risk before applying an internal scenario multiplier.
