@@ -319,3 +319,9 @@ body.dark-mode .lesson-tool-table.ec-table td.ec-over{color:#f97066}
 body.dark-mode #spBox .sp-row.sp-hit{border-color:#53b1fd;background:rgba(83,177,253,.1)}
 #spBox .lesson-tool-stats dd{overflow-wrap:anywhere}
 @media(max-width:600px){#spBox fieldset.sp-plan .lesson-tool-fields{grid-template-columns:1fr}#spBox fieldset.sp-plan{padding:8px 10px 10px}}
+#ibBox .ib-wide{grid-column:1/-1}
+#ibBox textarea{width:100%;box-sizing:border-box;min-height:66px;padding:10px 12px;font:inherit;font-size:16px;font-weight:400;line-height:1.35;font-variant-numeric:tabular-nums;color:var(--fynx-text,inherit);background:var(--fynx-bg,transparent);border:1px solid var(--fynx-line,#ccc);border-radius:6px;resize:vertical}
+.lesson-tool-table.ib-table thead th{white-space:normal;vertical-align:bottom}
+.lesson-tool-table.ib-table tbody th{white-space:normal;min-width:9em}
+.lesson-tool-table.ib-table tr.ib-test th,.lesson-tool-table.ib-table tr.ib-test td{font-weight:700;background:var(--fynx-soft,rgba(127,127,127,.08))}
+@media(max-width:360px){.lesson-tool-table.ib-table th,.lesson-tool-table.ib-table td{padding:8px 4px}.lesson-tool-table.ib-table tbody th{min-width:0}}
