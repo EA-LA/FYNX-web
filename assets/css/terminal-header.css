@@ -756,3 +756,8 @@ html body[data-fynx-terminal].terminal-masthead-ready .terminal-public-masthead 
 @media (max-width:600px){
   html body[data-fynx-terminal]:not(#fx-boost).terminal-masthead-ready .terminal-public-masthead > nav:has(> .terminal-account) > a[href="/profile"] { display:none !important; }
 }
+/* [site-qa] run 149: the brand-mark rule above (min-height 28px <=700px) overrides the 44px touch height, so the
+   FYNX logo link was 38px tall on iPhones. Extend only its touch area (no layout change) to at least 44px. */
+@media (max-width:700px) and (pointer:coarse){
+  html body[data-fynx-terminal].terminal-masthead-ready .terminal-brand.terminal-brand-has-mark::after { content:""; position:absolute; left:0; right:0; top:50%; height:max(100%, 46px); transform:translateY(-50%); }
+}

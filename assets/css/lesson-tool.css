@@ -325,3 +325,16 @@ body.dark-mode #spBox .sp-row.sp-hit{border-color:#53b1fd;background:rgba(83,177
 .lesson-tool-table.ib-table tbody th{white-space:normal;min-width:9em}
 .lesson-tool-table.ib-table tr.ib-test th,.lesson-tool-table.ib-table tr.ib-test td{font-weight:700;background:var(--fynx-soft,rgba(127,127,127,.08))}
 @media(max-width:360px){.lesson-tool-table.ib-table th,.lesson-tool-table.ib-table td{padding:8px 4px}.lesson-tool-table.ib-table tbody th{min-width:0}}
+/* Smart-beta overlap box (site-qa run 149): two holdings lists side by side, 4-column tables kept on phones. */
+#sbBox .sb-funds{grid-template-columns:repeat(2,minmax(0,1fr))}
+#sbBox textarea{width:100%;box-sizing:border-box;min-height:120px;padding:10px 12px;font:inherit;font-size:16px;font-weight:400;line-height:1.4;font-variant-numeric:tabular-nums;color:var(--fynx-text,inherit);background:var(--fynx-bg,transparent);border:1px solid var(--fynx-line,#ccc);border-radius:6px;resize:vertical}
+#sbBox .lesson-tool-sub{font-size:12px;font-weight:500}
+#sbBox .lesson-tool-stats dd{overflow-wrap:anywhere}
+#sbBox .sb-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lesson-tool-table.sb-table thead th{white-space:normal;vertical-align:bottom;overflow-wrap:anywhere}
+.lesson-tool-table.sb-table tbody th{white-space:normal;min-width:7em}
+.lesson-tool-table.sb-table tr.sb-unlisted th,.lesson-tool-table.sb-table tr.sb-unlisted td{color:var(--fynx-muted,#5c5c5c);font-style:italic}
+@media(max-width:600px){#sbBox .sb-funds{grid-template-columns:1fr}#sbBox .sb-stats div:first-child{grid-column:auto}}
+@media(max-width:400px){.lesson-tool-table.sb-table th:nth-child(4),.lesson-tool-table.sb-table td:nth-child(4){display:table-cell}.lesson-tool-table.sb-table tbody th{min-width:0}}
+@media(max-width:380px){#sbBox .sb-stats{grid-template-columns:1fr}}
+@media(max-width:360px){.lesson-tool-table.sb-table{font-size:12px}.lesson-tool-table.sb-table th,.lesson-tool-table.sb-table td{padding:8px 3px}}
