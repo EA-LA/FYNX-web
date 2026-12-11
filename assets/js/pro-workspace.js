@@ -62,7 +62,7 @@ function invalidateResult(){
  if(selected==='simulation')renderPendingSimulationBaseline(area);
  status('Inputs changed. Run analysis again to update the result.');
 }
-function entitled(){return state.plans[state.tier]?.products.includes(selected);}
+function entitled(){return state.plans?.[state.tier]?.products?.includes(selected)===true;}
 function accountIsCurrent(uid,epoch){return !!uid&&user?.uid===uid&&billingAuth?.currentUser?.uid===uid&&authEpoch===epoch;}
 function updateNewsDraftLink(){
  $('newsDraftReturn')?.remove();
@@ -76,7 +76,7 @@ function updateNewsDraftLink(){
   const link=node('a','Return to your research note');link.href=draft.returnPath.replace(/\.html$/, '')+'?resumeResearch=1';note.append(link);$('accessMessage').after(note);
  }catch{}
 }
-function updateAccess(){if(selected==='export')for(const field of $('fields').querySelectorAll('[data-export-date-control]'))field.hidden=!entitled();const plan=state.plans[state.tier];$('membershipTitle').textContent=plan?(state.accessProvider==='owner'?(state.membershipLabel||'FYNX Owner — Lifetime Unlimited Access'):state.accessProvider==='apple'?'FYNX Pro · App Store':plan.name+' membership'):state.billingUnavailable?'Membership unavailable':user?'Free account':'Free to explore';$('membershipText').textContent=plan&&state.accessProvider==='owner'?'Complimentary lifetime access to every FYNX product and every future premium feature. No subscription, no payment, no daily limits.':plan&&state.accessProvider==='apple'?'Verified App Store access. Manage renewal through Apple.':plan?`${plan.products.length} advanced tools · ${plan.saved} saved workspaces. ${state.subscription?.cancelAtPeriodEnd?'Cancels at period end.':'Monthly subscription active.'}`:state.billingUnavailable?(state.hasBillingAccount?'We could not verify your membership. Refresh to try again; Manage subscription remains available for payment details and cancellation.':'We could not verify your membership. Refresh to try again.'):'Free dashboard, news, learning and standard tools. Pro remains optional.';$('manageBilling').hidden=!state.hasBillingAccount;$('signIn').textContent=user?'Profile':'Sign in';$('signIn').href=user?'/profile':signInPath();$('accessMessage').replaceChildren();if(!user){$('accessMessage').append(node('span','Browsing is free. '));const a=node('a','Sign in to save work or choose a membership.');a.href=signInPath();$('accessMessage').append(a);}else if(state.billingUnavailable){$('accessMessage').textContent='Membership verification is temporarily unavailable. Refresh before using a paid tool.';}else if(!entitled()){$('accessMessage').textContent=`${catalog[selected][1]} or higher unlocks this tool. Choose a monthly membership above.`;}else $('accessMessage').textContent='Included in your membership.';updateNewsDraftLink();}
+function updateAccess(){if(selected==='export')for(const field of $('fields').querySelectorAll('[data-export-date-control]'))field.hidden=!entitled();const plan=state.plans?.[state.tier];$('membershipTitle').textContent=plan?(state.accessProvider==='owner'?(state.membershipLabel||'FYNX Owner — Lifetime Unlimited Access'):state.accessProvider==='apple'?'FYNX Pro · App Store':plan.name+' membership'):state.billingUnavailable?'Membership unavailable':user?'Free account':'Free to explore';$('membershipText').textContent=plan&&state.accessProvider==='owner'?'Complimentary lifetime access to every FYNX product and every future premium feature. No subscription, no payment, no daily limits.':plan&&state.accessProvider==='apple'?'Verified App Store access. Manage renewal through Apple.':plan?`${plan.products.length} advanced tools · ${plan.saved} saved workspaces. ${state.subscription?.cancelAtPeriodEnd?'Cancels at period end.':'Monthly subscription active.'}`:state.billingUnavailable?(state.hasBillingAccount?'We could not verify your membership. Refresh to try again; Manage subscription remains available for payment details and cancellation.':'We could not verify your membership. Refresh to try again.'):'Free dashboard, news, learning and standard tools. Pro remains optional.';$('manageBilling').hidden=!state.hasBillingAccount;$('signIn').textContent=user?'Profile':'Sign in';$('signIn').href=user?'/profile':signInPath();$('accessMessage').replaceChildren();if(!user){$('accessMessage').append(node('span','Browsing is free. '));const a=node('a','Sign in to save work or choose a membership.');a.href=signInPath();$('accessMessage').append(a);}else if(state.billingUnavailable){$('accessMessage').textContent='Membership verification is temporarily unavailable. Refresh before using a paid tool.';}else if(!entitled()){$('accessMessage').textContent=`${catalog[selected][1]} or higher unlocks this tool. Choose a monthly membership above.`;}else $('accessMessage').textContent='Included in your membership.';updateNewsDraftLink();}
 function selectTool(key,input,{reset=false}={}){if(!Object.hasOwn(catalog,key))return;
  if(reset){toolDrafts.clear();simulationBaseline=null;}
  else if($('fields')?.querySelector('[name]')){
@@ -699,6 +699,19 @@ async function perform(fn,focusableSave){
  catch(e){if(operation.epoch===authEpoch)status(e.message||'Unable to complete the request. Please retry.');}
  finally{releaseOperation(operation);}
 }
+// Membership replies are validated here, at the boundary, so every later check can trust the shape:
+// plans is a plain object, each plan's products is an array of product-key strings (anything else counts as none),
+// and a paid tier whose plan is missing fails closed as "unavailable" (not "Free account", so a paying customer
+// isn't asked to buy again) while keeping the billing-management recovery route.
+function normalizeMembership(raw){
+ const r=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{},plans={};
+ if(r.plans&&typeof r.plans==='object'&&!Array.isArray(r.plans))for(const [key,plan] of Object.entries(r.plans)){
+  if(plan&&typeof plan==='object'&&!Array.isArray(plan))plans[key]={...plan,products:Array.isArray(plan.products)?plan.products.filter(x=>typeof x==='string'&&x):[]};
+ }
+ const out={...r,plans};
+ if(out.tier!=null&&!Object.prototype.hasOwnProperty.call(plans,out.tier)){out.tier=null;out.billingUnavailable=true;}
+ return out;
+}
 async function refresh(revision){
  if(revision!==membershipRevision)return false;
  if(!user){state={tier:null,plans:{}};updateAccess();return true;}
@@ -714,6 +727,7 @@ async function refresh(revision){
   next={tier:null,plans:state.plans,hasBillingAccount:state.hasBillingAccount===true,billingUnavailable:true};
  }
  if(revision!==membershipRevision)return false;
+ next=normalizeMembership(next);
  if(!next.plans?.[next.tier]?.products?.includes('simulation'))simulationBaseline=null;
  if(!next.plans?.[next.tier]?.products?.includes('review'))$('savedItems').querySelector('[data-saved-review-summary]')?.remove();
  if(!next.plans?.[next.tier]?.products?.includes('watchlist'))$('savedItems').querySelector('[data-saved-watchlist-compare]')?.remove();
@@ -858,7 +872,7 @@ function watchlistComparisonControls(panel){
  return [panel?.querySelector('summary'),...(panel?.querySelectorAll('[data-compare-watchlist-select]')||[])];
 }
 function compareSavedWatchlists(items,labels,{isCurrent,accountCurrent,open,selections,copyScope}){
- const allowed=()=>accountCurrent()&&state.plans[state.tier]?.products?.includes('watchlist');
+ const allowed=()=>accountCurrent()&&state.plans?.[state.tier]?.products?.includes('watchlist');
  if(!allowed()||!isCurrent())return null;
  const records=new Map();
  for(const [index,item] of items.entries()){
@@ -1013,7 +1027,7 @@ async function loadSaved(revision=membershipRevision){
   const heading=$('savedItems').closest('.saved').querySelector('h2');
   heading.tabIndex=-1;heading.focus({preventScroll:true});
  }
- if(accountIsCurrent(uid,epoch)&&state.plans[state.tier]?.products?.includes('review')){
+ if(accountIsCurrent(uid,epoch)&&state.plans?.[state.tier]?.products?.includes('review')){
   const summary=savedReviewSummary(d.items);
   if(summary){
    summary.open=wasReviewOpen;
@@ -1026,7 +1040,7 @@ async function loadSaved(revision=membershipRevision){
  const savedDate=node('p',undefined,'saved-workspace-date'),dateLabel=journalSnapshotDate(item.createdAt);
  if(dateLabel.tagName==='TIME')el.dataset.savedAt=String(item.createdAt);
  savedDate.append(dateLabel);el.append(savedDate);
- const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!accountIsCurrent(uid,epoch)){status('Account changed. Please retry.');return;}if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;const savedSimulation=item.product==='simulation'?{id:item.id,name:item.name}:null;render(item.result,savedSimulation||item.product==='portfolio'?item.input:null,true,savedSimulation);if(item.product==='analytics')renderJournalSnapshot(item.result,item.createdAt);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
+ const open=node('button','Open'),remove=node('button','Delete');const supported=Object.hasOwn(catalog,item.product)&&Object.hasOwn(definitions,item.product);const allowed=supported&&item.locked!==true&&state.plans?.[state.tier]?.products?.includes(item.product);if(!allowed){open.disabled=true;if(!supported){open.title='This saved tool is no longer available';el.append(node('p','This saved tool is no longer available. Its record remains saved and can still be deleted.'));}else{open.title='Requires '+catalog[item.product][1]+' membership';el.append(node('p',catalog[item.product][1]+' membership required to open this saved analysis. Your record remains saved and can still be deleted.'));}}open.onclick=()=>{if(!accountIsCurrent(uid,epoch)){status('Account changed. Please retry.');return;}if(!supported){status('This saved tool is no longer available. Your saved record was not changed.');return;}if(item.locked===true||!state.plans?.[state.tier]?.products?.includes(item.product)){status('Upgrade to '+catalog[item.product][1]+' to open this saved analysis. Your record remains saved.');return;}const i={...item.input};if(Array.isArray(i.symbols))i.symbols=i.symbols.join(', ');if(Array.isArray(i.positions))i.positions=i.positions.map(p=>p.symbol+', '+p.value).join('\n');selectTool(item.product,i);$('workspaceName').value=item.name;const savedSimulation=item.product==='simulation'?{id:item.id,name:item.name}:null;render(item.result,savedSimulation||item.product==='portfolio'?item.input:null,true,savedSimulation);if(item.product==='analytics')renderJournalSnapshot(item.result,item.createdAt);const heading=$('toolTitle');heading.tabIndex=-1;heading.focus({preventScroll:true});$('workbench').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};const confirmDelete=node('button','Confirm delete'),cancelDelete=node('button','Cancel');confirmDelete.type='button';cancelDelete.type='button';confirmDelete.hidden=true;cancelDelete.hidden=true;
  // Include the saved record context in each action's accessible name; the short visible labels stay unchanged.
  const actionContext=actionContexts[index];
  for(const [button,label] of [[open,'Open'],[remove,'Delete'],[confirmDelete,'Confirm delete'],[cancelDelete,'Cancel deletion of']])button.setAttribute('aria-label',label+' '+actionContext);
@@ -1047,7 +1061,7 @@ async function loadSaved(revision=membershipRevision){
  }
  sortSavedWorkspaces(rows);
  // Search only the eligible saved results loaded for the current account and plan.
- savedSymbolIndex=()=>current()&&accountIsCurrent(uid,epoch)&&state.plans[state.tier]?.products?.includes('watchlist')?symbolsByRow:null;
+ savedSymbolIndex=()=>current()&&accountIsCurrent(uid,epoch)&&state.plans?.[state.tier]?.products?.includes('watchlist')?symbolsByRow:null;
  filterSaved();
  $('savedSort').onchange=()=>{if(current()&&accountIsCurrent(uid,epoch)&&state.tier)sortSavedWorkspaces(rows);};
  return true;
@@ -1114,7 +1128,7 @@ function showMembershipStatus(fallback){
  if(checkoutOutcome()==='complete'){
   // The return URL is not a receipt, and status verifies access, not this checkout session.
   if(!user){status('Sign in with the account used at checkout to verify your membership.');return;}
-  const plan=state.plans[state.tier];
+  const plan=state.plans?.[state.tier];
   if(!plan){status('Payment has not been confirmed yet. Refresh membership to check again, or contact support if you were charged.');return;}
   const access=entitled()?'This tool is included.':catalog[selected][1]+' or higher is required for this tool.';
   const membership=state.accessProvider==='owner'?'FYNX Owner access':state.accessProvider==='apple'?'App Store membership':plan.name+' membership';

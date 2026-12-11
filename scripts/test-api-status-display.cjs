@@ -30,6 +30,9 @@ function gateway(updatedAt = minutesAgo(10)) {
 }
 function products(checkedAt = minutesAgo(12)) {
   return { updated_at: checkedAt, components: {
+    markets: { name: 'Market Hours API', ok: true, latency_ms: 450, checked_at: checkedAt },
+    indicators: { name: 'Indicators API', ok: true, latency_ms: 450, checked_at: checkedAt },
+    portfolio: { name: 'Portfolio API', ok: true, latency_ms: 450, checked_at: checkedAt },
     risk: { name: 'Risk API', ok: true, latency_ms: 450, checked_at: checkedAt },
   }, incidents: [] };
 }
@@ -205,4 +208,44 @@ test('non-object gateway snapshot is unavailable, not current status', async () 
   const page = await render('invalid snapshot', products());
   assert.match(page.banner, /could not be loaded/);
   assert.match(page.components, /Component status unavailable/);
+});
+
+test('every expected product check is required for all-operational', async () => {
+  for (const key of ['markets', 'indicators', 'portfolio', 'risk']) {
+    const d = products();
+    delete d.components[key];
+    const page = await render(gateway(), d);
+    assert.match(page.banner, /gateway or product checks are missing/);
+    assert.match(page.className, /status-stale/);
+    assert.doesNotMatch(page.banner, /All systems operational/);
+  }
+});
+
+test('deep record cannot hide a failing gateway check', async () => {
+  const s = gateway(), d = products();
+  s.components.gateway.ok = false;
+  d.components.gateway = { ...s.components.gateway, ok: true, name: 'Duplicate gateway' };
+  const page = await render(s, d);
+  assert.match(page.banner, /Degraded: Gateway authentication/);
+  assert.match(page.components, /Gateway authentication.*Failing/);
+  assert.doesNotMatch(page.components, /Duplicate gateway/);
+});
+
+test('deep record cannot supply a missing gateway check', async () => {
+  const s = gateway(), d = products();
+  d.components.gateway = s.components.gateway;
+  delete s.components.gateway;
+  const page = await render(s, d);
+  assert.match(page.banner, /gateway or product checks are missing/);
+  assert.doesNotMatch(page.components, /Gateway authentication/);
+  assert.doesNotMatch(page.banner, /All systems operational/);
+});
+
+test('conflicting healthy records remain unverified rather than all-operational', async () => {
+  const s = gateway(), d = products();
+  d.components.health = { ...s.components.health, name: 'Duplicate health' };
+  const page = await render(s, d);
+  assert.match(page.banner, /gateway or product checks are missing/);
+  assert.match(page.className, /status-stale/);
+  assert.doesNotMatch(page.components, /Duplicate health/);
 });

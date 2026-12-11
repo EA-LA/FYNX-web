@@ -439,3 +439,25 @@ test('exactly 50% is zero pips in the leverage comparison and CSV, not below', (
     assert.match(csv, /^50,No,2000\.00,25,,Already below 50%,-1500\.00\r?$/m);
   } finally { dom.window.close(); }
 });
+
+test('leverage table and CSV do not round across the 50% and 100% boundaries', () => {
+  for (const [balance, expected, belowStop, negativeFree] of [
+    ['499', '49.9', true, true], ['499.99', '49.999', true, true],
+    ['500', '50', false, true],
+    ['500.01', '50.001', false, true], ['501', '50.1', false, true],
+    ['999.99', '99.999', false, true], ['1000', '100', false, false],
+    ['1000.01', '100.001', false, false],
+  ]) {
+    const {dom, doc, rows} = runLev({entryPrice: '1', leverage: '100', accountBalance: balance, usedMarginExisting: '0'});
+    try {
+      const selected = rows.find(row => row[0] === '100:1yours');
+      assert.equal(selected[2], expected + '%', balance);
+      assert.equal(selected[3] === 'Already below 50%', belowStop, balance);
+      assert.equal(selected[4].startsWith('-'), negativeFree, balance);
+      const url = doc.getElementById('levExportLink').getAttribute('href');
+      const selectedCsv = decodeURIComponent(url.split(',')[1]).split('\r\n').find(line => line.startsWith('100,Yes,')).split(',');
+      assert.equal(selectedCsv[3], expected, balance);
+      assert.equal(selectedCsv[5] === 'Already below 50%', belowStop, balance);
+    } finally { dom.window.close(); }
+  }
+});

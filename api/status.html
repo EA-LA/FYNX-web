@@ -67,14 +67,20 @@ Promise.all([get('api-status.json'),get('api-status-deep.json')]).then(([s,d])=>
  const maxGatewayAge=6*3600000;
  const stale=elapsed(s.updated_at)>maxGatewayAge;
  const maxProductAge=18*3600000;
- const comps={...(s.components||{}),...(d?.components||{})};
+ // Keep the expected IDs in sync with PROBES and DEEP in .github/scripts/api-status.cjs.
+ const gatewayRecords=s.components||{},productRecords=d?.components||{};
+ const gatewayKeys=['health','gateway'],productKeys=['markets','indicators','portfolio','risk'];
+ const overlapsGateway=key=>gatewayKeys.includes(key)||Object.prototype.hasOwnProperty.call(gatewayRecords,key);
+ const conflicting=Object.keys(productRecords).some(overlapsGateway)||Object.keys(gatewayRecords).some(key=>productKeys.includes(key));
+ // A deep payload must never replace or masquerade as a gateway check.
+ const comps={...gatewayRecords,...Object.fromEntries(Object.entries(productRecords).filter(([key])=>!overlapsGateway(key)))};
  const values=Object.values(comps);
- const deepAvailable=!!(d?.components&&Object.keys(d.components).length);
- const gatewayComponents=new Set(Object.values(s.components||{}));
+ const deepAvailable=productKeys.every(key=>!!productRecords[key]);
+ const gatewayComponents=new Set(Object.values(gatewayRecords));
  const statusOf=c=>!c||elapsed(c.checked_at)>(gatewayComponents.has(c)?maxGatewayAge:maxProductAge)?'Stale':c.ok===true?'Operational':c.ok===false?'Failing':'Unknown';
  const bad=values.filter(c=>statusOf(c)==='Failing');
- const gatewayComplete=!!(s.components?.health&&s.components?.gateway);
- const incomplete=!gatewayComplete||!deepAvailable||!values.length||values.some(c=>['Stale','Unknown'].includes(statusOf(c)));
+ const gatewayComplete=gatewayKeys.every(key=>!!gatewayRecords[key]);
+ const incomplete=conflicting||!gatewayComplete||!deepAvailable||!values.length||values.some(c=>['Stale','Unknown'].includes(statusOf(c)));
  banner.textContent=stale?`Status data is stale (last update ${ago(s.updated_at)}). The monitor may be delayed.`
   :bad.length?`Degraded: ${bad.map(c=>c.name||'Unnamed component').join(', ')}.`
   :incomplete?`Some gateway or product checks are missing, outdated or unverified. Last gateway update ${ago(s.updated_at)}.`
