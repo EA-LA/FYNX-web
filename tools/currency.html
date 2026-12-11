@@ -694,6 +694,8 @@
     function renderResult(amount, from, to, rate, sameCurrency = false) {
       const converted = amount * rate;
       const reverseRate = 1 / rate;
+      const rows = !sameCurrency && window.FynxCurrencyCheck
+        ? window.FynxCurrencyCheck.quickAmounts(amount, rate) : [];
 
       resultArea.className = "result-box";
       resultArea.innerHTML = `
@@ -702,8 +704,33 @@
         <div class="result-line"><strong>Reverse:</strong> 1 ${to} = ${formatNumber(reverseRate, 8)} ${from}</div>
         <div class="result-line"><strong>Source:</strong> ${sameCurrency ? "Same currency (1:1)" : "Your manually entered rate · not a live quote"}</div>
         <div class="rate-badge"><i class="fas fa-coins"></i> Fast currency conversion ready</div>
-        ${sameCurrency ? "" : providerCostHtml(amount, from, to, rate) + quickAmountsHtml(amount, from, to, rate)}
+        ${sameCurrency ? "" : providerCostHtml(amount, from, to, rate) + quickAmountsHtml(rows, from, to)}
       `;
+      const exportButton = resultArea.querySelector("[data-currency-quick-csv]");
+      if (exportButton) exportButton.addEventListener("click", () => {
+        if (!resultArea.contains(exportButton)) return;
+        const status = resultArea.querySelector("[data-currency-quick-csv-status]");
+        const csv = quickAmountsCsv(rows, from, to, rate);
+        if (csv === null) {
+          status.textContent = "This Quick amounts table cannot be exported.";
+          return;
+        }
+        let url, link;
+        try {
+          url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+          link = document.createElement("a");
+          link.href = url;
+          link.download = `fynx-manual-currency-${from.toLowerCase()}-${to.toLowerCase()}.csv`;
+          document.body.append(link);
+          link.click();
+          status.textContent = "CSV download requested.";
+        } catch (_) {
+          status.textContent = "The browser could not start the CSV download.";
+        } finally {
+          link?.remove();
+          if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+      });
     }
 
     // Converted amounts in the cost card and table: 2 decimals, up to 4 below 1, 4 significant digits below 0.01.
@@ -747,15 +774,26 @@
       return `<div class="cx-card"><h3>Cost of your rate</h3>${body}${warn}<p>Reference rate: 1 ${from} = ${formatNumber(reference, 8)} ${to} (as you entered it, not a live quote).</p></div>`;
     }
 
-    function quickAmountsHtml(amount, from, to, rate) {
-      const rows = window.FynxCurrencyCheck ? window.FynxCurrencyCheck.quickAmounts(amount, rate) : [];
+    // Export the exact table inputs, not rounded display strings or provider comparisons.
+    function quickAmountsCsv(rows, from, to, rate) {
+      const positive = n => Number.isFinite(n) && n > 0;
+      if (!/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to) || from === to ||
+          !positive(rate) || !positive(1 / rate) || !rows.length ||
+          !rows.every(r => [r.amount, r.forward, r.backward].every(positive))) return null;
+      const header = "source_currency,target_currency,target_per_source,source_per_target,amount_in_either_input_currency,source_to_target_output,target_to_source_output,is_entered_amount,rate_source";
+      return [header, ...rows.map(r => [from, to, rate, 1 / rate, r.amount, r.forward, r.backward, r.yours ? "yes" : "no", "manual_not_live"].join(","))].join("\r\n") + "\r\n";
+    }
+
+    function quickAmountsHtml(rows, from, to) {
       if (!rows.length) return `<div class="cx-card"><h3>Quick amounts at this rate</h3><p>The comparison table is unavailable because the calculations could not be completed safely.</p></div>`;
       const body = rows.map(r => `<tr${r.yours ? ' class="cx-yours"' : ""}><td>${formatNumber(r.amount, 6)}${r.yours ? '<span class="cx-tag">yours</span>' : ""}</td><td>${formatAmount(r.forward)}</td><td>${formatAmount(r.backward)}</td></tr>`).join("");
       return `<div class="cx-card"><h3 id="currency-quick-amounts-title">Quick amounts at this rate</h3>
         <div class="cx-table-wrap" role="region" aria-labelledby="currency-quick-amounts-title" tabindex="0"><table class="cx-table"><caption class="sr-only">Amounts converted both ways at your rate</caption>
         <thead><tr><th scope="col">Amount</th><th scope="col">${from} to ${to}</th><th scope="col">${to} to ${from}</th></tr></thead>
         <tbody>${body}</tbody></table></div>
-        <p>Same rate both ways (${to} to ${from} uses 1 ÷ your rate). Real providers usually quote a worse rate for the return trip.</p></div>`;
+        <p>Same rate both ways (${to} to ${from} uses 1 ÷ your rate). Real providers usually quote a worse rate for the return trip.</p>
+        <div class="actions"><button type="button" data-currency-quick-csv>Download Quick amounts (CSV)</button></div>
+        <p>Includes the manual rate and the amounts in this table, not live rates or provider fees. <span data-currency-quick-csv-status></span></p></div>`;
     }
 
     function updateRateDirection() {
