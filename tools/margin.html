@@ -949,7 +949,13 @@
         const mine = lev === leverage;
         const levValue = lev.toLocaleString("en-US", { maximumFractionDigits: 2 });
         const marginText = formatCurrency(need);
-        const levelText = Math.round(level).toLocaleString("en-US");
+        // Keep rounded comparisons from displaying exactly 50% or 100% on the wrong side.
+        const roundedLevel = Math.round(level);
+        const nearBoundary = (roundedLevel === 50 || roundedLevel === 100) && level !== roundedLevel;
+        const detailedLevel = Number(level.toFixed(4));
+        const levelText = nearBoundary
+          ? (detailedLevel !== roundedLevel ? detailedLevel : level).toLocaleString("en-US", { maximumSignificantDigits: 17 })
+          : roundedLevel.toLocaleString("en-US");
         const pipsText = pips === null ? "" : pips.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
         if ([lev, need, level, free].every(Number.isFinite) && (pips === null || Number.isFinite(pips))) {
           csvRows.push([levValue.replace(/,/g, ""), mine ? "Yes" : "No",
