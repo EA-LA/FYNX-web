@@ -48,6 +48,7 @@
   function linkBtn(text, href) { const a = el('a', 'tr-btn', text); a.href = href; return a; }
 
   /* ---- navigation bar at the top of the Terminal ------------------------------------------------------------- */
+  const EXTRA = new Set();   // pages added by other Terminal products: in the bar, not in the TRADER section tabs
   const SECTIONS = [
     ['trader', 'Overview', 'Trading Overview'], ['tplan', 'Daily Plan', 'Daily Trading Plan'], ['tvalid', 'Validator', 'Trade Validator'],
     ['trisk', 'Risk', 'Risk Management'], ['tprob', 'Probability', 'Probability Engine'], ['tstats', 'Analytics', 'Performance Analytics'],
@@ -310,10 +311,18 @@
   // Every TRADER page starts with the section tabs, so sections stay one tap apart on phones too.
   const withTabs = (name, fn) => (host, arg, alive) => {
     const tabs = el('nav', 'tr-tabs'); tabs.setAttribute('aria-label', 'Trader sections');
-    for (const [page, label, title] of SECTIONS.filter(x => !['scan', 'btest'].includes(x[0]))) { const b = btn(label, 'tr-tab', () => { if (page !== name) T.openPage(page); }, title); if (page === name) b.setAttribute('aria-current', 'page'); tabs.append(b); }
+    for (const [page, label, title] of SECTIONS.filter(x => !['scan', 'btest'].includes(x[0]) && !EXTRA.has(x[0]))) { const b = btn(label, 'tr-tab', () => { if (page !== name) T.openPage(page); }, title); if (page === name) b.setAttribute('aria-current', 'page'); tabs.append(b); }
     host.append(tabs); return fn(host, arg, alive);
   };
   for (const [name, title, fn] of [['trader', 'Trading Overview', overview], ['tplan', 'Daily Trading Plan', dailyPlan], ['tvalid', 'Trade Validator', validator], ['trisk', 'Risk Management', risk], ['tprob', 'Probability Engine', probability], ['tstats', 'Performance Analytics', analytics], ['tdisc', 'Trading Discipline', discipline]]) PG.add(name, title, withTabs(name, fn));
   T.PAGE_NAMES.push('TRADER', 'TPLAN', 'TVALID', 'TRISK', 'TPROB', 'TSTATS', 'TDISC');
-  T.Trader = {math: M, plan, openOverview: () => T.openPage('trader')};
+  // Other Terminal products (Market Memory, Human Performance) add their own button to this bar.
+  const addNav = (name, label, title) => {
+    if (SECTIONS.some(x => x[0] === name)) return;
+    EXTRA.add(name);
+    SECTIONS.push([name, label, title]);
+    const list = document.querySelector('#tr-nav .tr-nav-list');
+    if (list) { const b = btn(label, 'tr-nav-btn', () => T.openPage(name), title); b.dataset.page = name; list.append(b); }
+  };
+  T.Trader = {math: M, plan, openOverview: () => T.openPage('trader'), addNav};
 });
