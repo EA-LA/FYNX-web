@@ -622,7 +622,12 @@
       else notes.push("Capital fits within account size");
 
       riskAmountValue.textContent = formatCurrency(riskAmount);
-      riskPerShareValue.textContent = formatCurrency(riskPerShare);
+      // Sub-cent stop distances still carry risk and affect the share count.
+      riskPerShareValue.textContent = riskPerShare < 0.00000001 ? "< $0.00000001"
+        : riskPerShare < 0.01 ? riskPerShare.toLocaleString("en-US", {
+            style: "currency", currency: "USD", maximumFractionDigits: 8
+          })
+        : formatCurrency(riskPerShare);
       sharesValue.textContent = `${shares} ${shares === 1 ? "share" : "shares"}`;
       capitalNeededValue.textContent = formatCurrency(capitalNeeded);
       maxLossValue.textContent = formatCurrency(maxLoss);

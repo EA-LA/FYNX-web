@@ -186,3 +186,21 @@ test('the native change following Enter does not clear the fresh result', () => 
   assert.equal(f.elements.resultList.style.display, 'grid');
   assert.equal(f.elements.sharesValue.textContent, '9 shares');
 });
+
+for (const [direction, entry, stop, displayedRisk, shares, maxLoss] of [
+  ['long sub-cent', '0.1005', '0.1000', '$0.0005', '2000 shares', '$1.00'],
+  ['short sub-cent', '0.1000', '0.1005', '$0.0005', '2000 shares', '$1.00'],
+  ['one cent', '0.11', '0.1', '$0.01', '100 shares', '$1.00'],
+  ['below eight decimal places', '0.100000001', '0.1', '< $0.00000001', '1000000000 shares', '$1.00']
+]) {
+  test(direction + ' displays positive per-share risk without changing sizing', () => {
+    const f = boot();
+    ['accountSize', 'riskPercent', 'entryPrice', 'stopLoss'].forEach((id, i) =>
+      f.edit(id, ['1000', '0.1', entry, stop][i]));
+    f.calculate();
+    assert.equal(f.elements.riskPerShareValue.textContent, displayedRisk);
+    assert.equal(f.elements.sharesValue.textContent, shares);
+    assert.equal(f.elements.maxLossValue.textContent, maxLoss);
+    assert.equal(f.elements.resultList.style.display, 'grid');
+  });
+}
