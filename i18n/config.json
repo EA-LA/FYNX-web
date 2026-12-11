@@ -1,0 +1,32 @@
+{
+  "site": "https://www.fynxfinanceworld.com",
+  "default": "en",
+  "languages": [
+    {"code": "es", "path": "es", "hreflang": "es", "name": "Español", "english": "Spanish", "dir": "ltr", "ogLocale": "es_ES", "google": "es"},
+    {"code": "fr", "path": "fr", "hreflang": "fr", "name": "Français", "english": "French", "dir": "ltr", "ogLocale": "fr_FR", "google": "fr"},
+    {"code": "de", "path": "de", "hreflang": "de", "name": "Deutsch", "english": "German", "dir": "ltr", "ogLocale": "de_DE", "google": "de"},
+    {"code": "pt", "path": "pt", "hreflang": "pt", "name": "Português", "english": "Portuguese (Brazil)", "dir": "ltr", "ogLocale": "pt_BR", "google": "pt"},
+    {"code": "it", "path": "it", "hreflang": "it", "name": "Italiano", "english": "Italian", "dir": "ltr", "ogLocale": "it_IT", "google": "it"},
+    {"code": "ar", "path": "ar", "hreflang": "ar", "name": "العربية", "english": "Arabic (Modern Standard)", "dir": "rtl", "ogLocale": "ar_AR", "google": "ar"},
+    {"code": "fa", "path": "fa", "hreflang": "fa", "name": "فارسی", "english": "Persian (Farsi)", "dir": "rtl", "ogLocale": "fa_IR", "google": "fa"},
+    {"code": "tr", "path": "tr", "hreflang": "tr", "name": "Türkçe", "english": "Turkish", "dir": "ltr", "ogLocale": "tr_TR", "google": "tr"},
+    {"code": "ru", "path": "ru", "hreflang": "ru", "name": "Русский", "english": "Russian", "dir": "ltr", "ogLocale": "ru_RU", "google": "ru"},
+    {"code": "zh-CN", "path": "zh", "hreflang": "zh-Hans", "name": "中文 (简体)", "english": "Simplified Chinese", "dir": "ltr", "ogLocale": "zh_CN", "google": "zh-CN"},
+    {"code": "ja", "path": "ja", "hreflang": "ja", "name": "日本語", "english": "Japanese", "dir": "ltr", "ogLocale": "ja_JP", "google": "ja"},
+    {"code": "hi", "path": "hi", "hreflang": "hi", "name": "हिन्दी", "english": "Hindi", "dir": "ltr", "ogLocale": "hi_IN", "google": "hi"}
+  ],
+  "pages": [
+    {"file": "index.html", "route": "/"},
+    {"file": "home.html", "route": "/home"},
+    {"file": "news.html", "route": "/news"},
+    {"file": "news/search.html", "route": "/news/search"},
+    {"file": "calendar.html", "route": "/calendar"},
+    {"file": "calculator.html", "route": "/calculator"},
+    {"file": "learn.html", "route": "/learn"},
+    {"file": "market-memory.html", "route": "/market-memory"},
+    {"file": "about.html", "route": "/about"},
+    {"file": "intelligence/index.html", "route": "/intelligence/"}
+  ],
+  "stories": {"dir": "intelligence", "recentDays": 7, "minCoverage": 0.9},
+  "pageMinCoverage": 0.35
+}

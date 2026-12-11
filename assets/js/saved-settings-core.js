@@ -29,7 +29,7 @@
   const EXACT = new Set([
     'fynx_theme', 'fynx-cal-filters', 'fynx:cot:saved-contract-codes:v1', 'fynx-edge-focus', 'fynx_sidebar_collapsed',
     'fynx.welcome.seen', 'fynx_study_mode', 'fynx_intel_saved_v1', 'fynx_calendar_alerts', 'fynx.saved-resources.v1',
-    'fynx.recent-resources.v1', 'fynx_news_edition_v1', 'fynx-map-mode'
+    'fynx.recent-resources.v1', 'fynx_news_edition_v1', 'fynx-map-mode', 'fynx-lang'
   ]);
   const PREFIXES = ['fx-term-', 'fynx_progress_', 'fynx_quiz_', 'fynx_saved_'];
   // Terminal keys that are not user settings: Build-your-own keeps its own account copy; tour seen-flags are per user id.

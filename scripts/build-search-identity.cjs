@@ -4,11 +4,21 @@ const { JSDOM } = require('jsdom');
 const root = path.resolve(__dirname, '..');
 const base = 'https://www.fynxfinanceworld.com';
 const person = {'@type':'Person','@id':'https://ea-la.github.io/#person',name:'Elham Amini',url:'https://ea-la.github.io/',jobTitle:'Founder of FYNX',sameAs:['https://www.linkedin.com/in/elham-amini-745560302/','https://www.instagram.com/___elham_amini___/'],worksFor:{'@id':base+'/#organization'}};
-const organization = {'@type':'Organization','@id':base+'/#organization',name:'FYNX',alternateName:'FYNX Finance World',url:base+'/',founder:{'@id':person['@id']},sameAs:['https://www.fynxfunded.com/','https://site.fynxfinanceworld.com/','https://blog.fynxfinanceworld.com/','https://roadmap.fynxfinanceworld.com/']};
+// One consistent identity on every page and in every language: an independent financial news, market intelligence
+// and financial technology publisher, with its logo, editorial principles, contact page and official profiles.
+const organization = {'@type':['Organization','NewsMediaOrganization'],'@id':base+'/#organization',name:'FYNX',alternateName:['FYNX Finance World','FYNX Finance'],url:base+'/',
+  description:'FYNX Finance World is an independent financial news, market intelligence and financial technology platform: source-linked market news, research, an economic calendar, trading tools and FYNX Terminal.',
+  logo:{'@type':'ImageObject','url':base+'/apple-touch-icon.png',width:180,height:180},image:base+'/assets/social/fynx-home.png',
+  founder:{'@id':person['@id']},publishingPrinciples:base+'/intelligence/method',masthead:base+'/about',
+  contactPoint:{'@type':'ContactPoint',contactType:'customer support',url:base+'/contact',email:'support@fynxfinanceworld.com',availableLanguage:['en','es','fr','de','pt','it','ar','fa','tr','ru','zh','ja','hi']},
+  sameAs:['https://www.fynxfunded.com/','https://site.fynxfinanceworld.com/','https://blog.fynxfinanceworld.com/','https://roadmap.fynxfinanceworld.com/','https://apps.apple.com/us/app/fynx-finance-world/id6752357210']};
 const urls = [...fs.readFileSync(path.join(root,'sitemap.xml'),'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
 for (const url of urls) {
-  const route = new URL(url).pathname;
+  // Sitemap URLs are clean (/about); files keep .html (about.html) or index.html for folders.
+  const clean = new URL(url).pathname;
+  const route = clean.endsWith('/') || clean.endsWith('.html') ? clean : clean + '.html';
   const file = path.join(root, route.endsWith('/')?route.slice(1)+'index.html':route.slice(1));
+  if (!fs.existsSync(file)) continue;
   let html = fs.readFileSync(file,'utf8').replace(/<!-- search-identity:start -->[\s\S]*?<!-- search-identity:end -->\s*/g,'');
   // Replace the earlier standalone company entities with the connected graph below.
   if (['/about.html','/founder.html'].includes(route)) html = html.replace(/<script type="application\/ld\+json">([^<]+)<\/script>/g,(all,data)=>['AboutPage','ProfilePage'].includes(JSON.parse(data)['@type'])?'':all);

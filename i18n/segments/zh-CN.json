@@ -1,0 +1,1070 @@
+{
+ "0299d25a5da5b6b5": {
+  "en": "FYNX: Company & Products",
+  "t": "FYNX：公司与产品",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "07040d9b13dbb91c": {
+  "en": "Middle East edition",
+  "t": "中东版",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "0784b529f901d6bb": {
+  "en": "What search covers",
+  "t": "搜索涵盖的内容",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "0a8b8af7e5fc5727": {
+  "en": "Review scheduled economic releases, inflation data and central bank events with the embedded economic calendar.",
+  "t": "通过内置经济日历查看已安排的经济数据发布、通胀数据和央行事件。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "0c367824b47ad9a5": {
+  "en": "Try a question",
+  "t": "试试这些问题",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "0c55b41b72b2a68f": {
+  "en": "Industries",
+  "t": "行业",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "0c911c3431837732": {
+  "en": "News & events",
+  "t": "新闻与事件",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "0de7d6b3b9874daa": {
+  "en": "Gold after Fed cuts",
+  "t": "美联储降息后的黄金",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "0f0362b31947b394": {
+  "en": "Forex",
+  "t": "外汇",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "0fefd9e9c82c45ee": {
+  "en": "FYNX Terminal",
+  "t": "FYNX Terminal",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "106dc38102f8bd3f": {
+  "en": "Economic Event Reminder Planner",
+  "t": "经济事件提醒规划器",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "134b914426de7c27": {
+  "en": "Show more reports",
+  "t": "显示更多报道",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "1492cf87baf0feb0": {
+  "en": "Politics & Policy",
+  "t": "政治与政策",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "1647913fc13ae579": {
+  "en": "India edition",
+  "t": "印度版",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "16b6e0c696afc500": {
+  "en": "Calculator",
+  "t": "计算器",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "17ad5f349900717b": {
+  "en": "Market Holidays",
+  "t": "市场假期",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "197101e9db29b481": {
+  "en": "Open menu",
+  "t": "打开菜单",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "1b1783139635e3a6": {
+  "en": "Stock Market Holiday and Early Close Calendar",
+  "t": "股市假期与提前收盘日历",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "1b48d3f014245f7c": {
+  "en": "Finance",
+  "t": "财经",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "1d345158979d750c": {
+  "en": "Macro Desk",
+  "t": "Macro Desk",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "1dfb62c0ecb16b7c": {
+  "en": "FYNX Finance World — Market Calendar and Session Planning Tools",
+  "t": "FYNX Finance World — 市场日历与交易时段规划工具",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "1e981c9710e64f23": {
+  "en": "Risk disclosure",
+  "t": "风险披露",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "1fb0316435473385": {
+  "en": "Latin America edition",
+  "t": "拉丁美洲版",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "236068684111a14c": {
+  "en": "Using Market Calendar and Session Planning Tools",
+  "t": "如何使用市场日历与交易时段规划工具",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "241a5d96bbefec04": {
+  "en": "Skip to search",
+  "t": "跳到搜索",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "261c501b258cb630": {
+  "en": "Information only, not financial advice. Uses FYNX data; AI answers can be wrong.",
+  "t": "仅供参考，不构成财务建议。使用 FYNX 数据；AI 回答可能有误。",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "26a39ec7324a501e": {
+  "en": "Latest reporting",
+  "t": "最新报道",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "26c01e70a337f208": {
+  "en": "Footer",
+  "t": "页脚",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "26d829a218861332": {
+  "en": "Who they are",
+  "t": "人物简介",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "2730d579dccac0ce": {
+  "en": "Track the dated daily Bitcoin Fear & Greed index from Alternative.me and explore weekly CFTC positioning and market volatility.",
+  "t": "追踪 Alternative.me 每日发布的比特币恐惧与贪婪指数，并查看 CFTC 每周持仓和市场波动。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "2a59ca5fa8bb0356": {
+  "en": "Which calendar page should I use for a central bank announcement?",
+  "t": "央行公告应使用哪个日历页面？",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "2dd9641f7dc51de7": {
+  "en": "Choose Economic Calendar for release dates, Market Holidays for exchange exceptions, and Market Hours for sessions in your timezone. Keep the original publisher or exchange as the reference when a date is time-sensitive.",
+  "t": "查看发布日期请用经济日历，查看交易所例外安排请用市场假期，查看你所在时区的交易时段请用交易时间。日期具有时效性时，请以原始发布方或交易所为准。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "2fddf966e602f631": {
+  "en": "Africa edition",
+  "t": "非洲版",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "305f171790beee78": {
+  "en": "Download App",
+  "t": "下载应用",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "31598ea8e69b4143": {
+  "en": "Their companies in the news",
+  "t": "其公司的最新新闻",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "32637bd37a960fd7": {
+  "en": "A short background with photo, and for a person, the companies they own or run.",
+  "t": "带照片的简短介绍；如果是人物，还会列出其拥有或掌管的公司。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "341e84a7833a7e12": {
+  "en": "© 2026 FYNX. All rights reserved.",
+  "t": "© 2026 FYNX。保留所有权利。",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "34c808d0a63f277e": {
+  "en": "News",
+  "t": "新闻",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "34dc7b30bd50be3a": {
+  "en": "Product guide",
+  "t": "产品指南",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "37f638f26af27206": {
+  "en": "The latest reporting on each connected company, side by side.",
+  "t": "每家相关公司的最新报道，并排显示。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "387e9d915cf5ecb6": {
+  "en": "Asia edition",
+  "t": "亚洲版",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "39a942761c9e3375": {
+  "en": "Global markets",
+  "t": "全球市场",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "3a35935aa0932bd1": {
+  "en": "Your News",
+  "t": "我的新闻",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "3ab0d73100de748c": {
+  "en": "Updating…",
+  "t": "正在更新…",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "3cc739f062dbc791": {
+  "en": "Forex Trading Sessions & Market Hours",
+  "t": "外汇交易时段与市场时间",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "3e8e54a0927e6f63": {
+  "en": "Market Memory is FYNX's record of how markets behaved around scheduled events. It keeps growing: the hourly FYNX research job adds every new Fed decision, jobless claims release and high-importance economic release as it happens, with the published actual and forecast values.",
+  "t": "市场记忆是 FYNX 关于市场在既定事件前后表现的记录。它在不断扩充：FYNX 每小时运行的研究任务会在事件发生后立即加入每一次美联储新决议、每一次初请失业金人数公布以及每一项高重要性经济数据，并附上公布的实际值和预期值。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "40035e5d4cee64ab": {
+  "en": "Use the Economic Calendar and check the specific release publisher. A stock-exchange holiday schedule answers a different question.",
+  "t": "请使用经济日历，并向该数据的发布方核实。交易所假期安排回答的是另一个问题。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "40c1f8a4d024f739": {
+  "en": "Save resource",
+  "t": "收藏资源",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "41249fc98b416491": {
+  "en": "Use this resource in context",
+  "t": "结合具体情境使用本资源",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "416933b4d736c8cc": {
+  "en": "UK edition",
+  "t": "英国版",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "4299ed26f3f3b4b5": {
+  "en": "Market data may be delayed or indicative and comes from third parties including Yahoo Finance, Nasdaq, Coinbase, FRED and SEC EDGAR. News stories credit and link their original publishers.",
+  "t": "市场数据可能存在延迟或仅供参考，来自 Yahoo Finance、Nasdaq、Coinbase、FRED 和 SEC EDGAR 等第三方。新闻均注明并链接原始发布方。",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "48354edac935d70e": {
+  "en": "Quant Analyst",
+  "t": "Quant Analyst",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "49187f610d21a8ac": {
+  "en": "Canada edition",
+  "t": "加拿大版",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "4bab2d8fe13fa6ab": {
+  "en": "More",
+  "t": "更多",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "509a65741f23f190": {
+  "en": "Economic Calendar: Releases & Central Bank Events",
+  "t": "经济日历：数据发布与央行事件",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "50a8278865e9fb25": {
+  "en": "Market Memory",
+  "t": "市场记忆",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "524cf50b5df5f291": {
+  "en": "Cookies",
+  "t": "Cookie",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "529d54c6875801b4": {
+  "en": "Bitcoin Fear & Greed and Market Sentiment",
+  "t": "比特币恐惧与贪婪指数和市场情绪",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "551c4e9e782c4419": {
+  "en": "Economic Calendar",
+  "t": "经济日历",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "5526b3643174fc2f": {
+  "en": "Search news",
+  "t": "搜索新闻",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "5673b82a63fb34fb": {
+  "en": "Plan a market research schedule with economic releases, exchange holidays, trading hours and reminder tools.",
+  "t": "结合经济数据发布、交易所假期、交易时间和提醒功能，规划你的市场研究。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "56b71e89fb1079ca": {
+  "en": "Videos",
+  "t": "视频",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "57d7f743bbd1a285": {
+  "en": "Journal",
+  "t": "交易日志",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "595c8c95feacd8ad": {
+  "en": "Suggested searches",
+  "t": "推荐搜索",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "59da7eb6135c4dd7": {
+  "en": "Official sources",
+  "t": "官方来源",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "5bdf847f5c881ed4": {
+  "en": "Related tools and resources",
+  "t": "相关工具和资源",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "5e6333f9380eddfc": {
+  "en": "Europe edition",
+  "t": "欧洲版",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "5ec71e472de4c3d4": {
+  "en": "Switch to dark theme",
+  "t": "切换到深色主题",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "60d61590a833ef53": {
+  "en": "Economics News & Research",
+  "t": "经济新闻与研究",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "6337ded30b6b3765": {
+  "en": "Financial risk disclosure",
+  "t": "金融风险披露",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "636addd8c931dc21": {
+  "en": "Past 7 days · FYNX market feed",
+  "t": "过去 7 天 · FYNX 市场资讯",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "64dd60fe1a049fe6": {
+  "en": "Background",
+  "t": "背景",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "66aabd91fc41cc46": {
+  "en": "NEW",
+  "t": "新",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "69150a308b782623": {
+  "en": "Economics",
+  "t": "经济",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "6afe0210022cfede": {
+  "en": "Can I combine reminders with exchange hours?",
+  "t": "可以把提醒和交易所时间结合使用吗？",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "6b21fb791ac05170": {
+  "en": "About",
+  "t": "关于",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "6c2dfe2312730294": {
+  "en": "Newsroom",
+  "t": "新闻中心",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "6ca3b847afce79d0": {
+  "en": "Yes. Plan the reminder relative to the actual release and then check whether the relevant instrument’s venue is in its regular session. Neither implies the other.",
+  "t": "可以。先根据实际发布时间设置提醒，再确认该品种所在市场是否处于正常交易时段。两者互不决定。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "6d1650d3d45702d1": {
+  "en": "Review market session timing and trading hours to plan when to research and monitor financial markets.",
+  "t": "查看交易时段和交易时间，规划何时研究和关注金融市场。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "6d68264bb46b642b": {
+  "en": "Economic calendar",
+  "t": "经济日历",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "6fdb93e61bd61af7": {
+  "en": "Australia edition",
+  "t": "澳大利亚版",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "70c07ec18ef89c53": {
+  "en": "World",
+  "t": "国际",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "70f8bb9a8a5393ef": {
+  "en": "Home",
+  "t": "首页",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "71680e1a0b1118e6": {
+  "en": "Calendar modules",
+  "t": "日历模块",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "71cfc9740d69a8c6": {
+  "en": "Background from Wikipedia and Wikidata. Reporting from the FYNX market feed and Google News; videos from YouTube. FYNX links to every original source.",
+  "t": "背景资料来自维基百科和维基数据。报道来自 FYNX 市场资讯和 Google 新闻；视频来自 YouTube。FYNX 始终链接原始来源。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "7323fefcb69b50c6": {
+  "en": "Data sources and limitations",
+  "t": "数据来源与局限",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "739068dd8247cd3c": {
+  "en": "FYNX Finance World — Market Memory: How Markets Reacted to Fed Decisions and Economic Releases",
+  "t": "FYNX Finance World — 市场记忆：市场如何回应美联储决议和经济数据",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "753a22b2eb617204": {
+  "en": "Notifications",
+  "t": "通知",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "7590205f928daa61": {
+  "en": "Related FYNX products",
+  "t": "相关 FYNX 产品",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "79488736c07f5497": {
+  "en": "Plan reminders for economic events such as inflation releases, employment reports and central bank decisions.",
+  "t": "为通胀数据、就业报告和央行决议等经济事件设置提醒。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "7b4e0ccf45d68c08": {
+  "en": "Every Federal Reserve decision since 2016 and every major release FYNX records, measured against the same market on ordinary days. Real prices, linked sources, sample sizes shown.",
+  "t": "自 2016 年以来美联储的每一次决议，以及 FYNX 记录的每一项重要数据，都与同一市场在普通交易日的表现对比。真实价格、来源链接、注明样本数量。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "811ee5a032b6598d": {
+  "en": "Search the news.",
+  "t": "搜索新闻。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "81302a8ebb7c46c1": {
+  "en": "Find tools, guides and market research by topic.",
+  "t": "按主题查找工具、指南和市场研究。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "85dfa32c97d8618d": {
+  "en": "Account",
+  "t": "账户",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "883b56923fe78066": {
+  "en": "FYNX Finance World home",
+  "t": "FYNX Finance World 首页",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "89ecfcad8139391a": {
+  "en": "FYNX Finance World is operated by Elham Amini, Idaho, USA ·",
+  "t": "FYNX Finance World 由 Elham Amini 运营，美国爱达荷州 ·",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "8a801c35255632e8": {
+  "en": "Company coverage",
+  "t": "公司报道",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "8b4f399de33a6481": {
+  "en": "Stock Market Hours and Forex Trading Sessions",
+  "t": "股市交易时间与外汇交易时段",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "8cc0a31c59017041": {
+  "en": "Economic Calendar for Releases and Central Bank Events",
+  "t": "经济数据发布与央行事件日历",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "8f9ff315288eaf52": {
+  "en": "CONTINUE YOUR RESEARCH",
+  "t": "继续研究",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "91ed7887554e0046": {
+  "en": "Search the news for any person, company or topic. See the latest reporting, recent videos, who they are and the companies they run, from FYNX briefs and original publishers.",
+  "t": "搜索任何人物、公司或话题的新闻。查看最新报道、近期视频、人物简介及其掌管的公司，内容来自 FYNX 摘要和原始媒体。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "921a5e6b6c0a14ea": {
+  "en": "Workspace navigation",
+  "t": "工作区导航",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "94579fa20359a839": {
+  "en": "Any person, company or topic. The latest reporting, recent videos, who they are and the companies they run, on one page.",
+  "t": "任何人物、公司或话题。最新报道、近期视频、人物简介及其掌管的公司，一页尽览。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "96aafa98d5bb4c68": {
+  "en": "Growth, inflation, jobs and central banks. Read the release, check the revision and keep the timeline in view.",
+  "t": "增长、通胀、就业和央行。阅读数据公布，核对修正值，把握时间线。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "9aceea53aece30f1": {
+  "en": "Calendar resources",
+  "t": "日历资源",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "9c9e0e375788148f": {
+  "en": "Oil, gas, power and the energy transition. Connect supply, demand, infrastructure and policy with their original data.",
+  "t": "石油、天然气、电力和能源转型。将供给、需求、基础设施和政策与原始数据联系起来。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "9db5020840976b1e": {
+  "en": "Symbol news",
+  "t": "按代码查看新闻",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "9e5ba0f0f6b52d08": {
+  "en": "Light theme",
+  "t": "浅色主题",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "a037c2c3c807780f": {
+  "en": "Stocks",
+  "t": "股票",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "a0455d0acafcdcdd": {
+  "en": "My workspace",
+  "t": "我的工作区",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "a55a275aa676930d": {
+  "en": "Terms",
+  "t": "条款",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "a611aded1f99e97d": {
+  "en": "About FYNX",
+  "t": "关于 FYNX",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "a68898efa4d2e2d8": {
+  "en": "Currencies",
+  "t": "外汇币种",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "ace181b75dd129d2": {
+  "en": "Try Elon Musk, Nvidia, Jerome Powell…",
+  "t": "试试 Elon Musk、Nvidia、Jerome Powell…",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "ada2e9e96fa9ce85": {
+  "en": "Sign in",
+  "t": "登录",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "adab5090ac6a1b7b": {
+  "en": "Calendar",
+  "t": "日历",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "adac8ad6b9248f92": {
+  "en": "Risk warning:",
+  "t": "风险提示：",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "ae08b9a5aca88ffe": {
+  "en": "Recent interviews and broadcasts, playable right here.",
+  "t": "近期采访和节目，可直接在此播放。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "af37119e89ab5e67": {
+  "en": "Related resources",
+  "t": "相关资源",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "af90cef80988974d": {
+  "en": "Frequently asked questions",
+  "t": "常见问题",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "b048378ee8f5a029": {
+  "en": "Learn",
+  "t": "学习",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "b0bfccb65e602893": {
+  "en": "Public information.",
+  "t": "公开信息。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "b0e85c812ac2885b": {
+  "en": "Japan edition",
+  "t": "日本版",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "b187a5796f6d7940": {
+  "en": "Search tools, lessons, market topics",
+  "t": "搜索工具、课程和市场话题",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "b25d14b4b1d904a3": {
+  "en": "Market Calendar and Session Planning Tools | FYNX",
+  "t": "市场日历与交易时段规划工具 | FYNX",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "b268f184e0dac1d8": {
+  "en": "Search Finance World",
+  "t": "搜索 Finance World",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "b37456c4530be810": {
+  "en": "Contact",
+  "t": "联系我们",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "b694bec4c6f17ded": {
+  "en": "Trading forex, CFDs, futures, options, crypto and stocks carries a high risk of loss and is not suitable for everyone. Leveraged products can lose money quickly. FYNX provides education, research and tools only. Nothing on this site is financial, investment or tax advice, and FYNX is not a broker or a registered investment adviser.",
+  "t": "交易外汇、差价合约、期货、期权、加密货币和股票存在较高亏损风险，并不适合所有人。杠杆产品可能迅速造成资金损失。FYNX 仅提供教育、研究和工具。本网站任何内容均不构成财务、投资或税务建议，FYNX 不是经纪商，也不是注册投资顾问。",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "b7c4bde8113d4210": {
+  "en": "See how gold, the S&P 500, the Nasdaq, currencies and crypto moved after every Federal Reserve decision and major economic release since 2016, compared with ordinary days. Source-linked, with sample sizes.",
+  "t": "查看自 2016 年以来，每次美联储决议和重要经济数据公布后，黄金、S&P 500、纳斯达克、外汇和加密货币的走势，并与普通交易日对比。附来源链接和样本数量。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "b965ae66fcc42dd6": {
+  "en": "Explore",
+  "t": "探索",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "bb6872cec5af9692": {
+  "en": "Readers finding and interpreting the relevant market research or learning resource.",
+  "t": "适合需要查找并解读合适的市场研究或学习资源的读者。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "bba94433cb662623": {
+  "en": "Use it to put today's event in context: how large moves have usually been, how often the market rose, and how that compares with an ordinary day. It describes what happened in the past sample; it is not a prediction and does not prove the event caused the move.",
+  "t": "用它为今天的事件提供背景：通常的波动幅度、市场上涨的频率，以及与普通交易日的对比。它描述的是过去样本中发生的情况；这不是预测，也不能证明该事件导致了价格变动。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "bce06414177f72ab": {
+  "en": "Search",
+  "t": "搜索",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "be504f616fd1d37b": {
+  "en": "Skip to main content",
+  "t": "跳到主要内容",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "be601df25eea91ea": {
+  "en": "Research",
+  "t": "研究",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "c02f772a756cdd9e": {
+  "en": "Account and appearance",
+  "t": "账户与外观",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "c1de96a72e945126": {
+  "en": "FYNX Finance World | Market Memory: How Markets Reacted to Fed Decisions and Economic Releases",
+  "t": "FYNX Finance World | 市场记忆：市场如何回应美联储决议和经济数据",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "c284585f2adfd97c": {
+  "en": "Watch & listen",
+  "t": "观看与收听",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "c3c49d3e838c8fe8": {
+  "en": "Markets",
+  "t": "市场",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "c57d0bb6661c8669": {
+  "en": "FYNX Finance World | News Search: Any Person, Company or Topic",
+  "t": "FYNX Finance World | 新闻搜索：任何人物、公司或话题",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "c698f940a03e3d3f": {
+  "en": "Intelligence",
+  "t": "洞察",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "c74a3b3d86fe8426": {
+  "en": "FYNX Products",
+  "t": "FYNX 产品",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "c766e665183df1bd": {
+  "en": "Breadcrumb",
+  "t": "面包屑导航",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "c770230d86864cee": {
+  "en": "Market Calendar and Session Planning Tools",
+  "t": "市场日历与交易时段规划工具",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "c84cb7894cf48828": {
+  "en": "FYNX MARKET MEMORY",
+  "t": "FYNX 市场记忆",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "cb58121b85bcebb2": {
+  "en": "Reconnecting to market quotes…",
+  "t": "正在重新连接行情…",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "cf01481f626d5127": {
+  "en": "Privacy",
+  "t": "隐私",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "d018b082e8a372d9": {
+  "en": "Technology",
+  "t": "科技",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "d14d2ea885689050": {
+  "en": "FYNX briefs first, then reporting from original publishers over the past 7 days.",
+  "t": "先显示 FYNX 摘要，再显示原始媒体过去 7 天的报道。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "d4fba55e096bb16a": {
+  "en": "Find a resource",
+  "t": "查找资源",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "d51c5960ec071d2f": {
+  "en": "Dark theme",
+  "t": "深色主题",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "d540814c96a257af": {
+  "en": "+ Quick Add",
+  "t": "+ 快速添加",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "d6c5a0fec4326277": {
+  "en": "Edge Radar",
+  "t": "Edge Radar",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "d93d10ff0fbef1b4": {
+  "en": "API",
+  "t": "API",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "d9b8720a81ad49f3": {
+  "en": "Open Market Memory in FYNX Terminal →",
+  "t": "在 FYNX Terminal 中打开市场记忆 →",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "da349798a8903d64": {
+  "en": "Ask FYNX",
+  "t": "问问 FYNX",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "dadd6ac5ba02e2f7": {
+  "en": "Data sources",
+  "t": "数据来源",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "dccb9cc8ec405a71": {
+  "en": "Useful next steps.",
+  "t": "实用的下一步。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "ddf792b22e86a03b": {
+  "en": "FYNX NEWS SEARCH",
+  "t": "FYNX 新闻搜索",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "dfce39ad06c7ef0b": {
+  "en": "Reporting, sources and tools for your own research.",
+  "t": "报道、来源和工具，助力你的独立研究。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "e30073943de66364": {
+  "en": "FYNX Finance World — News Search: Any Person, Company or Topic",
+  "t": "FYNX Finance World — 新闻搜索：任何人物、公司或话题",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "e3dd56c5adbf6cf8": {
+  "en": "Market Hours",
+  "t": "交易时间",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "e71ae276ce73fbf0": {
+  "en": "Open any resource directly. Each page has its own link, explanation and related tools.",
+  "t": "可直接打开任一资源。每个页面都有独立链接、说明和相关工具。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "e73fa6e13eb5b53b": {
+  "en": "About Market Memory",
+  "t": "关于市场记忆",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "e849494484ed2e3c": {
+  "en": "Crypto",
+  "t": "加密货币",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "ea567246cd6d8f90": {
+  "en": "EUR/USD on US jobless claims days",
+  "t": "美国初请失业金人数公布日的 EUR/USD",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "eabb6f17c24f0bd8": {
+  "en": "S&P 500 after Fed hikes",
+  "t": "美联储加息后的 S&P 500",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "eba5f92f54218c2b": {
+  "en": "Review a partial market holiday planning reference for 2025–2028. Confirm closures and early closing times with the relevant exchange.",
+  "t": "查看 2025–2028 年部分市场假期参考。请向相关交易所确认休市和提前收盘时间。",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "eeac5aa323987d6c": {
+  "en": "Energy News & Research",
+  "t": "能源新闻与研究",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "eef4e7fd70a7b887": {
+  "en": "Global edition",
+  "t": "全球版",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "ef4ecf9bda45e881": {
+  "en": "Explore the full library →",
+  "t": "浏览全部资源库 →",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "f0808941dd4faf5c": {
+  "en": "US edition",
+  "t": "美国版",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "f3e689a0bb7bbdc0": {
+  "en": "Market Holiday Planning Reference",
+  "t": "市场假期规划参考",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "f6684c59d3246b02": {
+  "en": "Skip to Market Memory",
+  "t": "跳到市场记忆",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "f7b97aa97b565e1e": {
+  "en": "How did markets react?",
+  "t": "市场如何反应？",
+  "src": "editorial",
+  "at": "2026-12-11T05:15:37.308Z"
+ },
+ "fa3e73dcf1619772": {
+  "en": "Pro tools & plans",
+  "t": "Pro 工具与方案",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "fe0a091fdbfb3e9c": {
+  "en": "Products",
+  "t": "产品",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ },
+ "ff4fc0276e960c34": {
+  "en": "Profile",
+  "t": "个人资料",
+  "src": "editorial",
+  "at": "2026-12-11T05:22:12.871Z"
+ }
+}
