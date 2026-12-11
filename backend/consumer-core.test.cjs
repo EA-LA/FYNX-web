@@ -1077,3 +1077,16 @@ test('Journal windows preserve zero, cancellation and counts without combining c
  assert.equal(overflow.previous.netPL,null);
  assert.equal(overflow.latest.netPL,0);
 });
+
+test('Journal verifies the outer cutoff of the latest 40 eligible trades',()=>{
+ const get=rows=>run('analytics',{},rows).journalTradeWindows;
+ const valid=windowJournal([1000,-1000,...Array(39).fill(1)]);
+ assert.equal(get(valid).status,'ready');
+ const tied=valid.map((r,i)=>i===0?{...r,date:valid[1].date}:r);
+ assert.deepEqual(get(tied),{status:'boundary-unverified',size:20});
+ assert.deepEqual(get([tied[1],tied[0],...tied.slice(2)]),{status:'boundary-unverified',size:20});
+ assert.deepEqual(get(valid.map((r,i)=>i===0?{...r,date:'bad'}:r)),{status:'dates-unverified',size:20});
+ assert.deepEqual(get(valid.map((r,i)=>i===0?{...r,date:valid[2].date}:r)),{status:'dates-unverified',size:20});
+ assert.deepEqual(get([{pl:'bad',date:'bad',currency:'EUR'},...valid]),get(valid));
+ assert.equal(get(valid.slice(1)).status,'ready');
+});

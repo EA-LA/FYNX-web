@@ -52,6 +52,12 @@ function journalTradeWindows(realized,unit){
  const dates=sample.map(trade=>recordedJournalDate(trade.date));
  if(dates.some((date,index)=>!date||(index>0&&date<dates[index-1])))return {status:'dates-unverified',size};
  // Firestore's recorded order does not establish execution order within a date.
+ // Check both the cutoff selecting the latest 40 and the split between the two windows.
+ if(realized.length>sample.length){
+  const before=recordedJournalDate(realized[realized.length-sample.length-1].date);
+  if(!before||before>dates[0])return {status:'dates-unverified',size};
+  if(before===dates[0])return {status:'boundary-unverified',size};
+ }
  if(dates[size-1]===dates[size])return {status:'boundary-unverified',size};
  const summarize=start=>{
   const trades=sample.slice(start,start+size),values=trades.map(trade=>trade.pl);
