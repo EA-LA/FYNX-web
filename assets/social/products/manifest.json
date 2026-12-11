@@ -1,7 +1,7 @@
 [
   {
     "id": "tools-basic-calculator",
-    "page": "/tools/basic-calculator",
+    "page": "tools/basic-calculator.html",
     "image": "/assets/social/products/tools-basic-calculator.png",
     "width": 1200,
     "height": 630,
@@ -9,7 +9,7 @@
   },
   {
     "id": "tools-position-size",
-    "page": "/tools/position-size",
+    "page": "tools/position-size.html",
     "image": "/assets/social/products/tools-position-size.png",
     "width": 1200,
     "height": 630,
@@ -17,7 +17,7 @@
   },
   {
     "id": "tools-margin",
-    "page": "/tools/margin",
+    "page": "tools/margin.html",
     "image": "/assets/social/products/tools-margin.png",
     "width": 1200,
     "height": 630,
@@ -25,7 +25,7 @@
   },
   {
     "id": "tools-pip",
-    "page": "/tools/pip",
+    "page": "tools/pip.html",
     "image": "/assets/social/products/tools-pip.png",
     "width": 1200,
     "height": 630,
@@ -33,7 +33,7 @@
   },
   {
     "id": "tools-risk-reward",
-    "page": "/tools/risk-reward",
+    "page": "tools/risk-reward.html",
     "image": "/assets/social/products/tools-risk-reward.png",
     "width": 1200,
     "height": 630,
@@ -41,7 +41,7 @@
   },
   {
     "id": "tools-atr-stop",
-    "page": "/tools/atr-stop",
+    "page": "tools/atr-stop.html",
     "image": "/assets/social/products/tools-atr-stop.png",
     "width": 1200,
     "height": 630,
@@ -49,7 +49,7 @@
   },
   {
     "id": "tools-breakeven",
-    "page": "/tools/breakeven",
+    "page": "tools/breakeven.html",
     "image": "/assets/social/products/tools-breakeven.png",
     "width": 1200,
     "height": 630,
@@ -57,7 +57,7 @@
   },
   {
     "id": "tools-compound",
-    "page": "/tools/compound",
+    "page": "tools/compound.html",
     "image": "/assets/social/products/tools-compound.png",
     "width": 1200,
     "height": 630,
@@ -65,7 +65,7 @@
   },
   {
     "id": "tools-correlation",
-    "page": "/tools/correlation",
+    "page": "tools/correlation.html",
     "image": "/assets/social/products/tools-correlation.png",
     "width": 1200,
     "height": 630,
@@ -73,7 +73,7 @@
   },
   {
     "id": "tools-crypto",
-    "page": "/tools/crypto",
+    "page": "tools/crypto.html",
     "image": "/assets/social/products/tools-crypto.png",
     "width": 1200,
     "height": 630,
@@ -81,7 +81,7 @@
   },
   {
     "id": "tools-currency",
-    "page": "/tools/currency",
+    "page": "tools/currency.html",
     "image": "/assets/social/products/tools-currency.png",
     "width": 1200,
     "height": 630,
@@ -89,7 +89,7 @@
   },
   {
     "id": "tools-fibonacci",
-    "page": "/tools/fibonacci",
+    "page": "tools/fibonacci.html",
     "image": "/assets/social/products/tools-fibonacci.png",
     "width": 1200,
     "height": 630,
@@ -97,7 +97,7 @@
   },
   {
     "id": "tools-pivot",
-    "page": "/tools/pivot",
+    "page": "tools/pivot.html",
     "image": "/assets/social/products/tools-pivot.png",
     "width": 1200,
     "height": 630,
@@ -105,7 +105,7 @@
   },
   {
     "id": "tools-options",
-    "page": "/tools/options",
+    "page": "tools/options.html",
     "image": "/assets/social/products/tools-options.png",
     "width": 1200,
     "height": 630,
@@ -113,7 +113,7 @@
   },
   {
     "id": "tools-debt-payoff",
-    "page": "/tools/debt-payoff",
+    "page": "tools/debt-payoff.html",
     "image": "/assets/social/products/tools-debt-payoff.png",
     "width": 1200,
     "height": 630,
@@ -121,7 +121,7 @@
   },
   {
     "id": "tools-stock",
-    "page": "/tools/stock",
+    "page": "tools/stock.html",
     "image": "/assets/social/products/tools-stock.png",
     "width": 1200,
     "height": 630,
@@ -129,7 +129,7 @@
   },
   {
     "id": "tools-forex",
-    "page": "/tools/forex",
+    "page": "tools/forex.html",
     "image": "/assets/social/products/tools-forex.png",
     "width": 1200,
     "height": 630,
@@ -137,7 +137,7 @@
   },
   {
     "id": "tools-liquidation-guard",
-    "page": "/tools/liquidation-guard",
+    "page": "tools/liquidation-guard.html",
     "image": "/assets/social/products/tools-liquidation-guard.png",
     "width": 1200,
     "height": 630,
@@ -145,7 +145,7 @@
   },
   {
     "id": "tools-calendar-alerts",
-    "page": "/tools/calendar-alerts",
+    "page": "tools/calendar-alerts.html",
     "image": "/assets/social/products/tools-calendar-alerts.png",
     "width": 1200,
     "height": 630,
@@ -153,7 +153,7 @@
   },
   {
     "id": "tools-economic-calendar",
-    "page": "/tools/economic-calendar",
+    "page": "tools/economic-calendar.html",
     "image": "/assets/social/products/tools-economic-calendar.png",
     "width": 1200,
     "height": 630,
@@ -161,7 +161,7 @@
   },
   {
     "id": "tools-market-hours",
-    "page": "/tools/market-hours",
+    "page": "tools/market-hours.html",
     "image": "/assets/social/products/tools-market-hours.png",
     "width": 1200,
     "height": 630,
@@ -169,7 +169,7 @@
   },
   {
     "id": "tools-market-holidays",
-    "page": "/tools/market-holidays",
+    "page": "tools/market-holidays.html",
     "image": "/assets/social/products/tools-market-holidays.png",
     "width": 1200,
     "height": 630,
@@ -177,7 +177,7 @@
   },
   {
     "id": "tools-interest-rates",
-    "page": "/tools/interest-rates",
+    "page": "tools/interest-rates.html",
     "image": "/assets/social/products/tools-interest-rates.png",
     "width": 1200,
     "height": 630,
@@ -185,7 +185,7 @@
   },
   {
     "id": "tools-economic-indicators-heatmap",
-    "page": "/tools/economic-indicators-heatmap",
+    "page": "tools/economic-indicators-heatmap.html",
     "image": "/assets/social/products/tools-economic-indicators-heatmap.png",
     "width": 1200,
     "height": 630,
@@ -193,7 +193,7 @@
   },
   {
     "id": "tools-recent-topics-discussed",
-    "page": "/tools/recent-topics-discussed",
+    "page": "tools/recent-topics-discussed.html",
     "image": "/assets/social/products/tools-recent-topics-discussed.png",
     "width": 1200,
     "height": 630,
@@ -201,7 +201,7 @@
   },
   {
     "id": "tools-symbol-news",
-    "page": "/tools/symbol-news",
+    "page": "tools/symbol-news.html",
     "image": "/assets/social/products/tools-symbol-news.png",
     "width": 1200,
     "height": 630,
@@ -209,7 +209,7 @@
   },
   {
     "id": "tools-journal-analytics",
-    "page": "/tools/journal-analytics",
+    "page": "tools/journal-analytics.html",
     "image": "/assets/social/products/tools-journal-analytics.png",
     "width": 1200,
     "height": 630,
@@ -217,7 +217,7 @@
   },
   {
     "id": "tools-position-risk-planner",
-    "page": "/tools/position-risk-planner",
+    "page": "tools/position-risk-planner.html",
     "image": "/assets/social/products/tools-position-risk-planner.png",
     "width": 1200,
     "height": 630,
@@ -225,7 +225,7 @@
   },
   {
     "id": "tools-scenario-comparison",
-    "page": "/tools/scenario-comparison",
+    "page": "tools/scenario-comparison.html",
     "image": "/assets/social/products/tools-scenario-comparison.png",
     "width": 1200,
     "height": 630,
@@ -233,7 +233,7 @@
   },
   {
     "id": "tools-trading-process-review",
-    "page": "/tools/trading-process-review",
+    "page": "tools/trading-process-review.html",
     "image": "/assets/social/products/tools-trading-process-review.png",
     "width": 1200,
     "height": 630,
@@ -241,7 +241,7 @@
   },
   {
     "id": "tools-journal-export",
-    "page": "/tools/journal-export",
+    "page": "tools/journal-export.html",
     "image": "/assets/social/products/tools-journal-export.png",
     "width": 1200,
     "height": 630,
@@ -249,7 +249,7 @@
   },
   {
     "id": "tools-research-watchlists",
-    "page": "/tools/research-watchlists",
+    "page": "tools/research-watchlists.html",
     "image": "/assets/social/products/tools-research-watchlists.png",
     "width": 1200,
     "height": 630,
@@ -257,7 +257,7 @@
   },
   {
     "id": "tools-portfolio-stress-test",
-    "page": "/tools/portfolio-stress-test",
+    "page": "tools/portfolio-stress-test.html",
     "image": "/assets/social/products/tools-portfolio-stress-test.png",
     "width": 1200,
     "height": 630,
@@ -265,7 +265,7 @@
   },
   {
     "id": "tools-drawdown-simulator",
-    "page": "/tools/drawdown-simulator",
+    "page": "tools/drawdown-simulator.html",
     "image": "/assets/social/products/tools-drawdown-simulator.png",
     "width": 1200,
     "height": 630,
@@ -273,7 +273,7 @@
   },
   {
     "id": "tools-trading-journal",
-    "page": "/tools/trading-journal",
+    "page": "tools/trading-journal.html",
     "image": "/assets/social/products/tools-trading-journal.png",
     "width": 1200,
     "height": 630,
@@ -281,7 +281,7 @@
   },
   {
     "id": "tools-company-financials",
-    "page": "/tools/company-financials",
+    "page": "tools/company-financials.html",
     "image": "/assets/social/products/tools-company-financials.png",
     "width": 1200,
     "height": 630,
@@ -289,7 +289,7 @@
   },
   {
     "id": "tools-company-screener",
-    "page": "/tools/company-screener",
+    "page": "tools/company-screener.html",
     "image": "/assets/social/products/tools-company-screener.png",
     "width": 1200,
     "height": 630,
@@ -297,7 +297,7 @@
   },
   {
     "id": "tools-research-heatmap",
-    "page": "/tools/research-heatmap",
+    "page": "tools/research-heatmap.html",
     "image": "/assets/social/products/tools-research-heatmap.png",
     "width": 1200,
     "height": 630,
@@ -305,7 +305,7 @@
   },
   {
     "id": "tools-financial-research-assistant",
-    "page": "/tools/financial-research-assistant",
+    "page": "tools/financial-research-assistant.html",
     "image": "/assets/social/products/tools-financial-research-assistant.png",
     "width": 1200,
     "height": 630,
@@ -313,7 +313,7 @@
   },
   {
     "id": "tools-strategy-backtester",
-    "page": "/tools/strategy-backtester",
+    "page": "tools/strategy-backtester.html",
     "image": "/assets/social/products/tools-strategy-backtester.png",
     "width": 1200,
     "height": 630,
@@ -321,7 +321,7 @@
   },
   {
     "id": "tools-portfolio-tracker",
-    "page": "/tools/portfolio-tracker",
+    "page": "tools/portfolio-tracker.html",
     "image": "/assets/social/products/tools-portfolio-tracker.png",
     "width": 1200,
     "height": 630,
@@ -329,7 +329,7 @@
   },
   {
     "id": "tools-price-alerts",
-    "page": "/tools/price-alerts",
+    "page": "tools/price-alerts.html",
     "image": "/assets/social/products/tools-price-alerts.png",
     "width": 1200,
     "height": 630,
@@ -337,7 +337,7 @@
   },
   {
     "id": "api-risk",
-    "page": "/api/risk",
+    "page": "api/risk.html",
     "image": "/assets/social/products/api-risk.png",
     "width": 1200,
     "height": 630,
@@ -345,7 +345,7 @@
   },
   {
     "id": "api-indicators",
-    "page": "/api/indicators",
+    "page": "api/indicators.html",
     "image": "/assets/social/products/api-indicators.png",
     "width": 1200,
     "height": 630,
@@ -353,7 +353,7 @@
   },
   {
     "id": "api-markets",
-    "page": "/api/markets",
+    "page": "api/markets.html",
     "image": "/assets/social/products/api-markets.png",
     "width": 1200,
     "height": 630,
@@ -361,7 +361,7 @@
   },
   {
     "id": "api-portfolio",
-    "page": "/api/portfolio",
+    "page": "api/portfolio.html",
     "image": "/assets/social/products/api-portfolio.png",
     "width": 1200,
     "height": 630,
@@ -369,7 +369,7 @@
   },
   {
     "id": "api-prop-firm",
-    "page": "/api/prop-firm",
+    "page": "api/prop-firm.html",
     "image": "/assets/social/products/api-prop-firm.png",
     "width": 1200,
     "height": 630,
@@ -377,7 +377,7 @@
   },
   {
     "id": "api-finance",
-    "page": "/api/finance",
+    "page": "api/finance.html",
     "image": "/assets/social/products/api-finance.png",
     "width": 1200,
     "height": 630,
@@ -385,7 +385,7 @@
   },
   {
     "id": "api-options",
-    "page": "/api/options",
+    "page": "api/options.html",
     "image": "/assets/social/products/api-options.png",
     "width": 1200,
     "height": 630,
@@ -393,7 +393,7 @@
   },
   {
     "id": "api-journal",
-    "page": "/api/journal",
+    "page": "api/journal.html",
     "image": "/assets/social/products/api-journal.png",
     "width": 1200,
     "height": 630,
@@ -401,7 +401,7 @@
   },
   {
     "id": "api-strategy-lab",
-    "page": "/api/strategy-lab",
+    "page": "api/strategy-lab.html",
     "image": "/assets/social/products/api-strategy-lab.png",
     "width": 1200,
     "height": 630,
@@ -409,7 +409,7 @@
   },
   {
     "id": "api-pre-trade",
-    "page": "/api/pre-trade",
+    "page": "api/pre-trade.html",
     "image": "/assets/social/products/api-pre-trade.png",
     "width": 1200,
     "height": 630,
@@ -417,7 +417,7 @@
   },
   {
     "id": "financial-terminal",
-    "page": "financial-terminal",
+    "page": "financial-terminal.html",
     "image": "/assets/social/products/financial-terminal.png",
     "width": 1200,
     "height": 630,
@@ -425,7 +425,7 @@
   },
   {
     "id": "tools-saved-research-workspace",
-    "page": "/tools/saved-research-workspace",
+    "page": "tools/saved-research-workspace.html",
     "image": "/assets/social/products/tools-saved-research-workspace.png",
     "width": 1200,
     "height": 630,
@@ -433,7 +433,7 @@
   },
   {
     "id": "tools-trading-account-analytics",
-    "page": "/tools/trading-account-analytics",
+    "page": "tools/trading-account-analytics.html",
     "image": "/assets/social/products/tools-trading-account-analytics.png",
     "width": 1200,
     "height": 630,
@@ -441,7 +441,7 @@
   },
   {
     "id": "news-personalized-financial-news",
-    "page": "/news/personalized-financial-news",
+    "page": "news/personalized-financial-news.html",
     "image": "/assets/social/products/news-personalized-financial-news.png",
     "width": 1200,
     "height": 630,
@@ -449,7 +449,7 @@
   },
   {
     "id": "partnerships",
-    "page": "partnerships",
+    "page": "partnerships.html",
     "image": "/assets/social/products/partnerships.png",
     "width": 1200,
     "height": 630,
@@ -457,7 +457,7 @@
   },
   {
     "id": "index",
-    "page": "/",
+    "page": "index.html",
     "image": "/assets/social/products/index.png",
     "width": 1200,
     "height": 630,
@@ -465,7 +465,7 @@
   },
   {
     "id": "about",
-    "page": "about",
+    "page": "about.html",
     "image": "/assets/social/products/about.png",
     "width": 1200,
     "height": 630,
@@ -473,7 +473,7 @@
   },
   {
     "id": "founder",
-    "page": "founder",
+    "page": "founder.html",
     "image": "/assets/social/products/founder.png",
     "width": 1200,
     "height": 630,
@@ -481,7 +481,7 @@
   },
   {
     "id": "contact",
-    "page": "contact",
+    "page": "contact.html",
     "image": "/assets/social/products/contact.png",
     "width": 1200,
     "height": 630,
@@ -489,7 +489,7 @@
   },
   {
     "id": "pro",
-    "page": "pro",
+    "page": "pro.html",
     "image": "/assets/social/products/pro.png",
     "width": 1200,
     "height": 630,
@@ -497,7 +497,7 @@
   },
   {
     "id": "edge-radar",
-    "page": "/edge-radar/",
+    "page": "edge-radar/index.html",
     "image": "/assets/social/products/edge-radar.png",
     "width": 1200,
     "height": 630,
@@ -505,7 +505,7 @@
   },
   {
     "id": "quant-analyst",
-    "page": "quant-analyst",
+    "page": "quant-analyst.html",
     "image": "/assets/social/products/quant-analyst.png",
     "width": 1200,
     "height": 630,
@@ -513,7 +513,7 @@
   },
   {
     "id": "tools-research-desk",
-    "page": "/tools/research-desk",
+    "page": "tools/research-desk.html",
     "image": "/assets/social/products/tools-research-desk.png",
     "width": 1200,
     "height": 630,
@@ -521,7 +521,7 @@
   },
   {
     "id": "calculator",
-    "page": "calculator",
+    "page": "calculator.html",
     "image": "/assets/social/products/calculator.png",
     "width": 1200,
     "height": 630,
@@ -529,7 +529,7 @@
   },
   {
     "id": "news",
-    "page": "news",
+    "page": "news.html",
     "image": "/assets/social/products/news.png",
     "width": 1200,
     "height": 630,
@@ -537,7 +537,7 @@
   },
   {
     "id": "learn",
-    "page": "learn",
+    "page": "learn.html",
     "image": "/assets/social/products/learn.png",
     "width": 1200,
     "height": 630,
@@ -545,7 +545,7 @@
   },
   {
     "id": "risk-management",
-    "page": "risk-management",
+    "page": "risk-management.html",
     "image": "/assets/social/products/risk-management.png",
     "width": 1200,
     "height": 630,
@@ -553,7 +553,7 @@
   },
   {
     "id": "trading-psychology",
-    "page": "trading-psychology",
+    "page": "trading-psychology.html",
     "image": "/assets/social/products/trading-psychology.png",
     "width": 1200,
     "height": 630,
@@ -561,7 +561,7 @@
   },
   {
     "id": "api",
-    "page": "/api/",
+    "page": "api/index.html",
     "image": "/assets/social/products/api.png",
     "width": 1200,
     "height": 630,
@@ -569,7 +569,7 @@
   },
   {
     "id": "api-docs",
-    "page": "/api/docs",
+    "page": "api/docs.html",
     "image": "/assets/social/products/api-docs.png",
     "width": 1200,
     "height": 630,
@@ -577,7 +577,7 @@
   },
   {
     "id": "calendar",
-    "page": "calendar",
+    "page": "calendar.html",
     "image": "/assets/social/products/calendar.png",
     "width": 1200,
     "height": 630,
@@ -585,7 +585,7 @@
   },
   {
     "id": "explore",
-    "page": "explore",
+    "page": "explore.html",
     "image": "/assets/social/products/explore.png",
     "width": 1200,
     "height": 630,
@@ -593,7 +593,7 @@
   },
   {
     "id": "macro-desk",
-    "page": "macro-desk",
+    "page": "macro-desk.html",
     "image": "/assets/social/products/macro-desk.png",
     "width": 1200,
     "height": 630,
@@ -601,7 +601,7 @@
   },
   {
     "id": "market-analysis",
-    "page": "market-analysis",
+    "page": "market-analysis.html",
     "image": "/assets/social/products/market-analysis.png",
     "width": 1200,
     "height": 630,
@@ -609,7 +609,7 @@
   },
   {
     "id": "intelligence",
-    "page": "/intelligence/",
+    "page": "intelligence/index.html",
     "image": "/assets/social/products/intelligence.png",
     "width": 1200,
     "height": 630,
@@ -617,7 +617,7 @@
   },
   {
     "id": "trading-quizzes",
-    "page": "trading-quizzes",
+    "page": "trading-quizzes.html",
     "image": "/assets/social/products/trading-quizzes.png",
     "width": 1200,
     "height": 630,
@@ -625,7 +625,7 @@
   },
   {
     "id": "trading-glossary",
-    "page": "trading-glossary",
+    "page": "trading-glossary.html",
     "image": "/assets/social/products/trading-glossary.png",
     "width": 1200,
     "height": 630,
@@ -633,7 +633,7 @@
   },
   {
     "id": "markets",
-    "page": "/markets/",
+    "page": "markets/index.html",
     "image": "/assets/social/products/markets.png",
     "width": 1200,
     "height": 630,
@@ -641,7 +641,7 @@
   },
   {
     "id": "markets-cot",
-    "page": "/markets/cot",
+    "page": "markets/cot.html",
     "image": "/assets/social/products/markets-cot.png",
     "width": 1200,
     "height": 630,
@@ -649,7 +649,7 @@
   },
   {
     "id": "markets-correlation",
-    "page": "/markets/correlation",
+    "page": "markets/correlation.html",
     "image": "/assets/social/products/markets-correlation.png",
     "width": 1200,
     "height": 630,
@@ -657,7 +657,7 @@
   },
   {
     "id": "markets-currencies",
-    "page": "/markets/currencies",
+    "page": "markets/currencies.html",
     "image": "/assets/social/products/markets-currencies.png",
     "width": 1200,
     "height": 630,
@@ -665,7 +665,7 @@
   },
   {
     "id": "markets-crypto",
-    "page": "/markets/crypto",
+    "page": "markets/crypto.html",
     "image": "/assets/social/products/markets-crypto.png",
     "width": 1200,
     "height": 630,
@@ -673,7 +673,7 @@
   },
   {
     "id": "markets-historical-data",
-    "page": "/markets/historical-data",
+    "page": "markets/historical-data.html",
     "image": "/assets/social/products/markets-historical-data.png",
     "width": 1200,
     "height": 630,
@@ -681,7 +681,7 @@
   },
   {
     "id": "markets-indicators",
-    "page": "/markets/indicators",
+    "page": "markets/indicators.html",
     "image": "/assets/social/products/markets-indicators.png",
     "width": 1200,
     "height": 630,
@@ -689,7 +689,7 @@
   },
   {
     "id": "markets-liquidity",
-    "page": "/markets/liquidity",
+    "page": "markets/liquidity.html",
     "image": "/assets/social/products/markets-liquidity.png",
     "width": 1200,
     "height": 630,
@@ -697,7 +697,7 @@
   },
   {
     "id": "markets-patterns",
-    "page": "/markets/patterns",
+    "page": "markets/patterns.html",
     "image": "/assets/social/products/markets-patterns.png",
     "width": 1200,
     "height": 630,
@@ -705,7 +705,7 @@
   },
   {
     "id": "markets-volatility",
-    "page": "/markets/volatility",
+    "page": "markets/volatility.html",
     "image": "/assets/social/products/markets-volatility.png",
     "width": 1200,
     "height": 630,
@@ -713,7 +713,7 @@
   },
   {
     "id": "api-access",
-    "page": "/api/access",
+    "page": "api/access.html",
     "image": "/assets/social/products/api-access.png",
     "width": 1200,
     "height": 630,
@@ -721,7 +721,7 @@
   },
   {
     "id": "api-pricing",
-    "page": "/api/pricing",
+    "page": "api/pricing.html",
     "image": "/assets/social/products/api-pricing.png",
     "width": 1200,
     "height": 630,
@@ -729,7 +729,7 @@
   },
   {
     "id": "api-status",
-    "page": "/api/status",
+    "page": "api/status.html",
     "image": "/assets/social/products/api-status.png",
     "width": 1200,
     "height": 630,
@@ -737,7 +737,7 @@
   },
   {
     "id": "api-data-security",
-    "page": "/api/data-security",
+    "page": "api/data-security.html",
     "image": "/assets/social/products/api-data-security.png",
     "width": 1200,
     "height": 630,
@@ -745,7 +745,7 @@
   },
   {
     "id": "learn-lessons-crypto-crypto-market-structure-in-24-7-markets",
-    "page": "/learn/lessons/crypto/crypto-market-structure-in-24-7-markets",
+    "page": "learn/lessons/crypto/crypto-market-structure-in-24-7-markets.html",
     "image": "/assets/social/products/learn-lessons-crypto-crypto-market-structure-in-24-7-markets.png",
     "width": 1200,
     "height": 630,
@@ -753,7 +753,7 @@
   },
   {
     "id": "learn-lessons-bonds-bond-prices-and-yields-explained",
-    "page": "/learn/lessons/bonds/bond-prices-and-yields-explained",
+    "page": "learn/lessons/bonds/bond-prices-and-yields-explained.html",
     "image": "/assets/social/products/learn-lessons-bonds-bond-prices-and-yields-explained.png",
     "width": 1200,
     "height": 630,
@@ -761,7 +761,7 @@
   },
   {
     "id": "learn-lessons-bonds-duration-for-traders",
-    "page": "/learn/lessons/bonds/duration-for-traders",
+    "page": "learn/lessons/bonds/duration-for-traders.html",
     "image": "/assets/social/products/learn-lessons-bonds-duration-for-traders.png",
     "width": 1200,
     "height": 630,
@@ -769,7 +769,7 @@
   },
   {
     "id": "learn-lessons-crypto-spot-vs-perpetual-futures",
-    "page": "/learn/lessons/crypto/spot-vs-perpetual-futures",
+    "page": "learn/lessons/crypto/spot-vs-perpetual-futures.html",
     "image": "/assets/social/products/learn-lessons-crypto-spot-vs-perpetual-futures.png",
     "width": 1200,
     "height": 630,
@@ -777,7 +777,7 @@
   },
   {
     "id": "learn-lessons-forex-news-event-risk-control",
-    "page": "/learn/lessons/forex/news-event-risk-control",
+    "page": "learn/lessons/forex/news-event-risk-control.html",
     "image": "/assets/social/products/learn-lessons-forex-news-event-risk-control.png",
     "width": 1200,
     "height": 630,
@@ -785,7 +785,7 @@
   },
   {
     "id": "learn-lessons-forex-correlation-and-basket-exposure",
-    "page": "/learn/lessons/forex/correlation-and-basket-exposure",
+    "page": "learn/lessons/forex/correlation-and-basket-exposure.html",
     "image": "/assets/social/products/learn-lessons-forex-correlation-and-basket-exposure.png",
     "width": 1200,
     "height": 630,
@@ -793,7 +793,7 @@
   },
   {
     "id": "learn-lessons-futures-contract-specs-every-trader-must-know",
-    "page": "/learn/lessons/futures/contract-specs-every-trader-must-know",
+    "page": "learn/lessons/futures/contract-specs-every-trader-must-know.html",
     "image": "/assets/social/products/learn-lessons-futures-contract-specs-every-trader-must-know.png",
     "width": 1200,
     "height": 630,
@@ -801,7 +801,7 @@
   },
   {
     "id": "learn-lessons-futures-futures-margin-and-leverage-101",
-    "page": "/learn/lessons/futures/futures-margin-and-leverage-101",
+    "page": "learn/lessons/futures/futures-margin-and-leverage-101.html",
     "image": "/assets/social/products/learn-lessons-futures-futures-margin-and-leverage-101.png",
     "width": 1200,
     "height": 630,
@@ -809,7 +809,7 @@
   },
   {
     "id": "learn-lessons-futures-stop-management-in-fast-markets",
-    "page": "/learn/lessons/futures/stop-management-in-fast-markets",
+    "page": "learn/lessons/futures/stop-management-in-fast-markets.html",
     "image": "/assets/social/products/learn-lessons-futures-stop-management-in-fast-markets.png",
     "width": 1200,
     "height": 630,
@@ -817,7 +817,7 @@
   },
   {
     "id": "learn-lessons-options-defined-risk-strategies",
-    "page": "/learn/lessons/options/defined-risk-strategies",
+    "page": "learn/lessons/options/defined-risk-strategies.html",
     "image": "/assets/social/products/learn-lessons-options-defined-risk-strategies.png",
     "width": 1200,
     "height": 630,
@@ -825,7 +825,7 @@
   },
   {
     "id": "learn-lessons-funds-volatility-etfs-risks-and-uses",
-    "page": "/learn/lessons/funds/volatility-etfs-risks-and-uses",
+    "page": "learn/lessons/funds/volatility-etfs-risks-and-uses.html",
     "image": "/assets/social/products/learn-lessons-funds-volatility-etfs-risks-and-uses.png",
     "width": 1200,
     "height": 630,
@@ -833,7 +833,7 @@
   },
   {
     "id": "learn-lessons-funds-building-a-core-satellite-plan",
-    "page": "/learn/lessons/funds/building-a-core-satellite-plan",
+    "page": "learn/lessons/funds/building-a-core-satellite-plan.html",
     "image": "/assets/social/products/learn-lessons-funds-building-a-core-satellite-plan.png",
     "width": 1200,
     "height": 630,
@@ -841,7 +841,7 @@
   },
   {
     "id": "learn-lessons-options-options-contract-basics",
-    "page": "/learn/lessons/options/options-contract-basics",
+    "page": "learn/lessons/options/options-contract-basics.html",
     "image": "/assets/social/products/learn-lessons-options-options-contract-basics.png",
     "width": 1200,
     "height": 630,
@@ -849,7 +849,7 @@
   },
   {
     "id": "learn-lessons-crypto-risk-during-high-volatility-regimes",
-    "page": "/learn/lessons/crypto/risk-during-high-volatility-regimes",
+    "page": "learn/lessons/crypto/risk-during-high-volatility-regimes.html",
     "image": "/assets/social/products/learn-lessons-crypto-risk-during-high-volatility-regimes.png",
     "width": 1200,
     "height": 630,
@@ -857,7 +857,7 @@
   },
   {
     "id": "learn-lessons-stocks-position-sizing-without-guesswork",
-    "page": "/learn/lessons/stocks/position-sizing-without-guesswork",
+    "page": "learn/lessons/stocks/position-sizing-without-guesswork.html",
     "image": "/assets/social/products/learn-lessons-stocks-position-sizing-without-guesswork.png",
     "width": 1200,
     "height": 630,
@@ -865,7 +865,7 @@
   },
   {
     "id": "learn-lessons-funds-etf-basics-for-new-traders",
-    "page": "/learn/lessons/funds/etf-basics-for-new-traders",
+    "page": "learn/lessons/funds/etf-basics-for-new-traders.html",
     "image": "/assets/social/products/learn-lessons-funds-etf-basics-for-new-traders.png",
     "width": 1200,
     "height": 630,
@@ -873,7 +873,7 @@
   },
   {
     "id": "learn-lessons-options-reading-the-greeks-in-real-time",
-    "page": "/learn/lessons/options/reading-the-greeks-in-real-time",
+    "page": "learn/lessons/options/reading-the-greeks-in-real-time.html",
     "image": "/assets/social/products/learn-lessons-options-reading-the-greeks-in-real-time.png",
     "width": 1200,
     "height": 630,
@@ -881,7 +881,7 @@
   },
   {
     "id": "learn-lessons-indices-opening-range-strategy",
-    "page": "/learn/lessons/indices/opening-range-strategy",
+    "page": "learn/lessons/indices/opening-range-strategy.html",
     "image": "/assets/social/products/learn-lessons-indices-opening-range-strategy.png",
     "width": 1200,
     "height": 630,
@@ -889,7 +889,7 @@
   },
   {
     "id": "learn-lessons-futures-opening-drive-vs-balance-day",
-    "page": "/learn/lessons/futures/opening-drive-vs-balance-day",
+    "page": "learn/lessons/futures/opening-drive-vs-balance-day.html",
     "image": "/assets/social/products/learn-lessons-futures-opening-drive-vs-balance-day.png",
     "width": 1200,
     "height": 630,
@@ -897,7 +897,7 @@
   },
   {
     "id": "learn-lessons-economy-how-markets-react-to-data-surprises",
-    "page": "/learn/lessons/economy/how-markets-react-to-data-surprises",
+    "page": "learn/lessons/economy/how-markets-react-to-data-surprises.html",
     "image": "/assets/social/products/learn-lessons-economy-how-markets-react-to-data-surprises.png",
     "width": 1200,
     "height": 630,
@@ -905,7 +905,7 @@
   },
   {
     "id": "learn-lessons-stocks-earnings-trading-gap-fade-or-continuation",
-    "page": "/learn/lessons/stocks/earnings-trading-gap-fade-or-continuation",
+    "page": "learn/lessons/stocks/earnings-trading-gap-fade-or-continuation.html",
     "image": "/assets/social/products/learn-lessons-stocks-earnings-trading-gap-fade-or-continuation.png",
     "width": 1200,
     "height": 630,
@@ -913,7 +913,7 @@
   },
   {
     "id": "learn-lessons-indices-index-trading-fundamentals",
-    "page": "/learn/lessons/indices/index-trading-fundamentals",
+    "page": "learn/lessons/indices/index-trading-fundamentals.html",
     "image": "/assets/social/products/learn-lessons-indices-index-trading-fundamentals.png",
     "width": 1200,
     "height": 630,
@@ -921,7 +921,7 @@
   },
   {
     "id": "learn-lessons-options-iv-regimes-and-strategy-selection",
-    "page": "/learn/lessons/options/iv-regimes-and-strategy-selection",
+    "page": "learn/lessons/options/iv-regimes-and-strategy-selection.html",
     "image": "/assets/social/products/learn-lessons-options-iv-regimes-and-strategy-selection.png",
     "width": 1200,
     "height": 630,
@@ -929,7 +929,7 @@
   },
   {
     "id": "learn-lessons-options-portfolio-level-options-risk",
-    "page": "/learn/lessons/options/portfolio-level-options-risk",
+    "page": "learn/lessons/options/portfolio-level-options-risk.html",
     "image": "/assets/social/products/learn-lessons-options-portfolio-level-options-risk.png",
     "width": 1200,
     "height": 630,
@@ -937,7 +937,7 @@
   },
   {
     "id": "learn-lessons-bonds-yield-curve-signals",
-    "page": "/learn/lessons/bonds/yield-curve-signals",
+    "page": "learn/lessons/bonds/yield-curve-signals.html",
     "image": "/assets/social/products/learn-lessons-bonds-yield-curve-signals.png",
     "width": 1200,
     "height": 630,
@@ -945,7 +945,7 @@
   },
   {
     "id": "learn-lessons-stocks-sector-rotation-playbook",
-    "page": "/learn/lessons/stocks/sector-rotation-playbook",
+    "page": "learn/lessons/stocks/sector-rotation-playbook.html",
     "image": "/assets/social/products/learn-lessons-stocks-sector-rotation-playbook.png",
     "width": 1200,
     "height": 630,
@@ -953,7 +953,7 @@
   },
   {
     "id": "learn-lessons-indices-volatility-regime-playbook",
-    "page": "/learn/lessons/indices/volatility-regime-playbook",
+    "page": "learn/lessons/indices/volatility-regime-playbook.html",
     "image": "/assets/social/products/learn-lessons-indices-volatility-regime-playbook.png",
     "width": 1200,
     "height": 630,
@@ -961,7 +961,7 @@
   },
   {
     "id": "learn-lessons-indices-breadth-confirmation-checklist",
-    "page": "/learn/lessons/indices/breadth-confirmation-checklist",
+    "page": "learn/lessons/indices/breadth-confirmation-checklist.html",
     "image": "/assets/social/products/learn-lessons-indices-breadth-confirmation-checklist.png",
     "width": 1200,
     "height": 630,
@@ -969,7 +969,7 @@
   },
   {
     "id": "learn-lessons-forex-london-and-new-york-session-playbook",
-    "page": "/learn/lessons/forex/london-and-new-york-session-playbook",
+    "page": "learn/lessons/forex/london-and-new-york-session-playbook.html",
     "image": "/assets/social/products/learn-lessons-forex-london-and-new-york-session-playbook.png",
     "width": 1200,
     "height": 630,
@@ -977,7 +977,7 @@
   },
   {
     "id": "learn-stocks-howto",
-    "page": "/learn/stocks-howto",
+    "page": "learn/stocks-howto.html",
     "image": "/assets/social/products/learn-stocks-howto.png",
     "width": 1200,
     "height": 630,
@@ -985,7 +985,7 @@
   },
   {
     "id": "learn-forex-howto",
-    "page": "/learn/forex-howto",
+    "page": "learn/forex-howto.html",
     "image": "/assets/social/products/learn-forex-howto.png",
     "width": 1200,
     "height": 630,
@@ -993,7 +993,7 @@
   },
   {
     "id": "learn-crypto-howto",
-    "page": "/learn/crypto-howto",
+    "page": "learn/crypto-howto.html",
     "image": "/assets/social/products/learn-crypto-howto.png",
     "width": 1200,
     "height": 630,
@@ -1001,7 +1001,7 @@
   },
   {
     "id": "learn-futures-howto",
-    "page": "/learn/futures-howto",
+    "page": "learn/futures-howto.html",
     "image": "/assets/social/products/learn-futures-howto.png",
     "width": 1200,
     "height": 630,
@@ -1009,7 +1009,7 @@
   },
   {
     "id": "learn-funds-howto",
-    "page": "/learn/funds-howto",
+    "page": "learn/funds-howto.html",
     "image": "/assets/social/products/learn-funds-howto.png",
     "width": 1200,
     "height": 630,
@@ -1017,7 +1017,7 @@
   },
   {
     "id": "learn-bonds-howto",
-    "page": "/learn/bonds-howto",
+    "page": "learn/bonds-howto.html",
     "image": "/assets/social/products/learn-bonds-howto.png",
     "width": 1200,
     "height": 630,
@@ -1025,7 +1025,7 @@
   },
   {
     "id": "learn-indices-howto",
-    "page": "/learn/indices-howto",
+    "page": "learn/indices-howto.html",
     "image": "/assets/social/products/learn-indices-howto.png",
     "width": 1200,
     "height": 630,
@@ -1033,7 +1033,7 @@
   },
   {
     "id": "learn-economy-howto",
-    "page": "/learn/economy-howto",
+    "page": "learn/economy-howto.html",
     "image": "/assets/social/products/learn-economy-howto.png",
     "width": 1200,
     "height": 630,
@@ -1041,7 +1041,7 @@
   },
   {
     "id": "learn-options-howto",
-    "page": "/learn/options-howto",
+    "page": "learn/options-howto.html",
     "image": "/assets/social/products/learn-options-howto.png",
     "width": 1200,
     "height": 630,

@@ -110,6 +110,16 @@
     navigation.after(ticker);
   }
 
+  /* FYNX brand mark (same mark as the FYNX app icon and FYNX Wallet), shown beside the FYNX wordmark. */
+  function brandMark(brand) {
+    if (!brand || brand.querySelector('.terminal-brand-mark')) return;
+    const mark = document.createElement('span');
+    mark.className = 'terminal-brand-mark';
+    mark.setAttribute('aria-hidden', 'true');
+    mark.innerHTML = '<svg viewBox="0 0 44 44" width="34" height="34" focusable="false"><rect width="44" height="44" rx="10" fill="#fff"/><g transform="translate(7 4)" fill="none" stroke="#202122" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 32C3 18 11 3 17 3c9 0 8 15-1 24L7 34M14 5c-3 10 0 20 12 28"/></g></svg>';
+    brand.prepend(mark);
+    brand.classList.add('terminal-brand-has-mark');
+  }
   function utilityBar(dateChip) {
     const bar = element('div', 'terminal-utility');
     bar.setAttribute('role','region');bar.setAttribute('aria-label','Site information');
@@ -227,6 +237,7 @@
     if (existingWordmark) brand.append(existingWordmark);
     else brand.append(element('strong', '', 'FYNX'));
     brand.append(element('span', 'terminal-brand-subtitle', 'FINANCE WORLD'));
+    brandMark(brand);
     logo.append(brand);
     topBar.prepend(logo);
     right.prepend(yourNews());
@@ -283,6 +294,7 @@
     header.classList.add('terminal-masthead');
     container.classList.add('terminal-public-masthead');
     brand.classList.add('terminal-brand');
+    brandMark(brand);
     if (brand.classList.contains('discovery-brand') || brand.classList.contains('brand')) {
       Array.from(brand.childNodes).filter(function (node) { return node.nodeType === 3 && node.textContent.trim(); }).forEach(function (node) {
         node.replaceWith(element('strong', '', node.textContent.replace('↗︎', '').trim()));
