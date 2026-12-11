@@ -92,27 +92,36 @@ test('Terminal backlog refresh pins only selected build-managed assets and only 
  const managed=new Set(ASSETS);
  const overrides=Object.keys(ASSET_VERSIONS).filter(asset=>ASSET_VERSIONS[asset]===TERMINAL_QUEUE_PIN).sort();
  assert.deepEqual(overrides,[...TERMINAL_MANIFEST_OVERRIDES].sort());
- const loaded=[...page.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(match=>match[1]);
+ const scripts=html=>[...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(match=>match[1]);
+ const loaded=scripts(page);
  const expected=TERMINAL_QUEUE_PLUGINS.map(name=>'/assets/js/terminal/'+name+'.js?v='+TERMINAL_QUEUE_PIN).sort();
- assert.deepEqual(loaded.filter(src=>src.endsWith('?v='+TERMINAL_QUEUE_PIN)).sort(),expected);
- for(const src of expected){
-  const asset=src.split('?')[0];
-  assert.equal(loaded.filter(url=>url.split('?')[0]===asset).length,1,asset);
- }
  const pinnedBoot = [
   ['/assets/js/terminal/earnings.js?v=20261208-terminal-queue-1',
    '/assets/js/terminal/earnings.js?v=20261210-earnings-csv-1'],
   ['/assets/js/terminal/strength.js?v=20261208-strength-controls-1',
    '/assets/js/terminal/strength.js?v=20261210-strength-partial-1']
  ];
- let published=page;
+ // Site Quality runs build:site before testing; Release Asset Regression tests
+ // the checked-out shell. Verify both states without accepting arbitrary pins.
+ const rawCount=pinnedBoot.filter(([oldUrl])=>loaded.includes(oldUrl)).length;
+ const builtCount=pinnedBoot.filter(([,newUrl])=>loaded.includes(newUrl)).length;
+ assert.ok((rawCount===2&&builtCount===0)||(rawCount===0&&builtCount===2),
+  'Terminal must contain either both source boot pins or both published boot pins');
+ let source=page,published=page;
  for(const [oldUrl,newUrl] of pinnedBoot){
-  assert.equal(loaded.filter(url=>url===oldUrl).length,1,oldUrl);
+  const asset=oldUrl.split('?')[0];
+  assert.equal(loaded.filter(url=>url.split('?')[0]===asset).length,1,asset);
+  source=source.replace(`src="${newUrl}"`,`src="${oldUrl}"`);
   published=published.replace(`src="${oldUrl}"`,`src="${newUrl}"`);
  }
- const result=rewriteReferences(page,'terminal.html',managed);
- assert.equal(result,published,'Packaging only refreshes Earnings and Currency Strength boot URLs');
- assert.equal(rewriteReferences(result,'terminal.html',managed),result,'Packaging is idempotent');
+ const sourceScripts=scripts(source);
+ assert.deepEqual(sourceScripts.filter(src=>src.endsWith('?v='+TERMINAL_QUEUE_PIN)).sort(),expected);
+ for(const src of expected){
+  const asset=src.split('?')[0];
+  assert.equal(sourceScripts.filter(url=>url.split('?')[0]===asset).length,1,asset);
+ }
+ assert.equal(rewriteReferences(source,'terminal.html',managed),published,'Packaging only refreshes Earnings and Currency Strength boot URLs');
+ assert.equal(rewriteReferences(published,'terminal.html',managed),published,'Packaging is idempotent');
 });
 
 test('clean URL cache migration refreshes dependency importers while keeping scoped Terminal overrides',()=>{
