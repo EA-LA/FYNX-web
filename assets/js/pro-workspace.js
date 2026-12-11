@@ -450,7 +450,8 @@ function renderJournalTradeWindows(area,result,unit,historical){
  const grid=node('div',undefined,'metric-grid');
  const displayNet=!!unit&&[comparison.latest.netPL,comparison.previous.netPL].every(Number.isFinite);
  const time=value=>{const el=node('time',value);el.dateTime=value;return el;};
- for(const [label,window] of [['Latest 20 trades',comparison.latest],['Previous 20 trades',comparison.previous]]){
+ const windows=[['Latest 20 trades',comparison.latest],['Previous 20 trades',comparison.previous]];
+ for(const [label,window] of windows){
   const card=node('div',undefined,'metric'),range=node('p'),counts=node('p');
   range.append(time(window.start),' to ',time(window.end));
   counts.textContent=`${window.wins} wins · ${window.losses} losses · ${window.breakEven} break-even`;
@@ -462,6 +463,25 @@ function renderJournalTradeWindows(area,result,unit,historical){
  }
  section.append(grid,node('p','Both groups use 20 trades with valid realized P/L. Dates are recorded days, not execution times.'+
   (displayNet?'':' Net P/L is unavailable for a two-window comparison without one verified currency and two usable totals.')));
+ const uid=user.uid,epoch=authEpoch,revision=inputRevision;
+ const download=node('button','Download trade-window summary (.csv)','secondary');
+ download.type='button';
+ download.onclick=()=>{
+  if(!download.isConnected||!accountIsCurrent(uid,epoch)||revision!==inputRevision||
+     selected!=='analytics'||!hasCurrentResult||!entitled())return;
+  // Only fixed labels and validated dates, counts, numbers and currency are exported.
+  const rows=[['Window','First recorded date','Last recorded date','Wins','Losses','Break-even','Net realized P/L','Currency']];
+  for(const [label,w] of windows)rows.push([label,w.start,w.end,w.wins,w.losses,w.breakEven,displayNet?w.netPL:'',displayNet?unit:'']);
+  let url;
+  const link=node('a');
+  try{
+   url=URL.createObjectURL(new Blob([rows.map(row=>row.join(',')).join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));
+   link.href=url;link.download='fynx-journal-trade-windows.csv';link.hidden=true;
+   document.body.append(link);link.click();
+  }catch{status('Trade-window summary download could not start. Please try again.');}
+  finally{link.remove();if(url)setTimeout(()=>URL.revokeObjectURL(url),5000);}
+ };
+ section.append(node('p','Downloads the two summary rows only, not individual trades.'),download);
  area.append(section);
 }
 const journalMoneyKeys=['netPL','expectancy','profitFactor','averageWin','averageLoss','payoffRatio','maxDrawdown','recentNetPL','netWithoutLargestWin','largestWinShareOfGrossWins'];

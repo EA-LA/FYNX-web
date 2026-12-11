@@ -37,7 +37,7 @@ async function withPaidResult(tool, exercise, tier = 'starter', fixture = {}) {
     };
     const ctx = vm.createContext({
       window, document, location: window.location, history: window.history,
-      URL, URLSearchParams, Blob, sessionStorage: window.sessionStorage,
+      URL, URLSearchParams, Blob, setTimeout: window.setTimeout.bind(window), sessionStorage: window.sessionStorage,
       loadModule: async path => modules[path.split(/[?#]/)[0]]
     });
     vm.runInContext(fs.readFileSync('assets/js/pro-catalog.js', 'utf8'), ctx);
@@ -278,5 +278,58 @@ test('paid workspace refresh does not steal focus when another control is active
   assert.equal(document.getElementById('loadSaved').disabled,true);
   await finish(rows);
   assert.equal(document.activeElement,search);
+ });
+});
+
+test('paid trade-window CSV exports the reviewed summary with no new analysis, and old controls cannot replay it',async()=>{
+ await withPaidResult('analytics',async({window,document,requests})=>{
+  const downloads=[];
+  window.HTMLAnchorElement.prototype.click=function(){downloads.push([this.getAttribute('href'),this.download]);};
+  document.getElementById('runTool').click();
+  await new Promise(resolve=>setImmediate(resolve));
+  const button=[...document.querySelectorAll('#result button')].find(x=>x.textContent==='Download trade-window summary (.csv)');
+  assert.ok(button,'a valid paid summary offers the export');
+  button.click();
+  assert.equal(downloads.length,1);
+  const [url,name]=downloads[0];
+  assert.equal(name,'fynx-journal-trade-windows.csv');
+  try{
+   assert.equal(await (await fetch(url)).text(),[
+    'Window,First recorded date,Last recorded date,Wins,Losses,Break-even,Net realized P/L,Currency',
+    'Latest 20 trades,2025-01-21,2025-02-09,10,0,10,30,USD',
+    'Previous 20 trades,2025-01-01,2025-01-20,0,20,0,-40,USD',''
+   ].join('\r\n'));
+  }finally{URL.revokeObjectURL(url);}
+  document.getElementById('runTool').click();
+  await new Promise(resolve=>setImmediate(resolve));
+  button.click();
+  assert.equal(downloads.length,1,'an old result cannot be downloaded after rerunning');
+  assert.deepEqual(requests.map(r=>r.action),['status','list','run','run']);
+ },'starter',{trades:fortyJournalTrades});
+});
+
+test('trade-window CSV leaves amounts and currency blank when windows are incomparable',async()=>{
+ await withPaidResult('analytics',async({window,document})=>{
+  let url;
+  window.HTMLAnchorElement.prototype.click=function(){url=this.href;};
+  document.getElementById('runTool').click();
+  await new Promise(resolve=>setImmediate(resolve));
+  const button=[...document.querySelectorAll('#result button')].find(x=>x.textContent==='Download trade-window summary (.csv)');
+  assert.ok(button);
+  button.click();
+  try{
+   const rows=(await (await fetch(url)).text()).trimEnd().split('\r\n');
+   assert.equal(rows[1],'Latest 20 trades,2025-01-21,2025-02-09,10,0,10,,');
+   assert.equal(rows[2],'Previous 20 trades,2025-01-01,2025-01-20,0,20,0,,');
+  }finally{URL.revokeObjectURL(url);}
+ },'starter',{trades:fortyJournalTrades.map((trade,i)=>i===20?{...trade,currency:'EUR'}:trade)});
+});
+
+test('paid trade-window CSV is absent when the comparison cannot be verified',async()=>{
+ await withPaidResult('analytics',async({document})=>{
+  document.getElementById('runTool').click();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(document.getElementById('result').textContent,/needs 40 trades/);
+  assert.doesNotMatch(document.getElementById('result').textContent,/Download trade-window summary/);
  });
 });
