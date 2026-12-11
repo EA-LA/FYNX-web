@@ -6,6 +6,15 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    # Issue #95: commits that only touch files never published to Pages (root notes such as AUTOPILOT.md,
+    # docs/, ops/, other workflows) do not need a full ~72 MB publish. Any other change still deploys.
+    paths:
+      - '**'
+      - '!*.md'
+      - '!docs/**'
+      - '!ops/**'
+      - '!.github/**'
+      - '.github/workflows/deploy-pages-satellite.yml'
 
 permissions:
   contents: read
@@ -83,6 +92,7 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -90,3 +100,7 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          # Earlier deploys aborted after the default 10 min while GitHub showed `syncing_files` (#95).
+          # Allow 20 min before giving up; the build artifact and the last live site are unaffected either way.
+          timeout: 1200000
