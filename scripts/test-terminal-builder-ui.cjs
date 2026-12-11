@@ -83,7 +83,23 @@ export function getDoc(ref) {
   const hit = docs().find(row => row.path === ref.path);
   return Promise.resolve({exists: () => !!hit, data: () => hit ? hit.data : {}});
 }
+// Account-switch regressions hold writes open, switch accounts, then settle them.
+function held(ref, kind, apply) {
+  if (!globalThis.__fxbHold) return null;
+  const deny = !!globalThis.__fxbHoldDeny;
+  return new Promise((resolve, reject) => {
+    (globalThis.__fxbHeld = globalThis.__fxbHeld || []).push({path: ref.path, kind, settle() {
+      if (deny) { reject(denied()); return; }
+      apply(); resolve();
+    }});
+  });
+}
 export function setDoc(ref, data) {
+  const pending = held(ref, 'set', () => setDocNow(ref, data));
+  if (pending) return pending;
+  return setDocNow(ref, data);
+}
+function setDocNow(ref, data) {
   if (globalThis.__fxbDeny) return Promise.reject(denied());
   const rows = docs();
   const row = {path: ref.path, id: ref.path.split('/').pop(), data: data};
@@ -93,6 +109,8 @@ export function setDoc(ref, data) {
   return Promise.resolve();
 }
 export function deleteDoc(ref) {
+  const pending = held(ref, 'delete', () => commitDocs(docs().filter(row => row.path !== ref.path)));
+  if (pending) return pending;
   if (globalThis.__fxbDeny) return Promise.reject(denied());
   commitDocs(docs().filter(row => row.path !== ref.path));
   return Promise.resolve();
@@ -651,3 +669,126 @@ for (const width of [1365, 390]) {
     } finally { await browser.close(); server.close(); }
   });
 }
+
+/* Issue #205: Builder saves, installs and deletes that are still in flight when the Firebase account changes
+ * must never mark success, change installs, or write the previous user's project into the new account's state. */
+async function openBuilderAs(page, server, uid) {
+  await mockFirebase(page);
+  await page.goto(`http://127.0.0.1:${server.address().port}/builder-ui.html`, {waitUntil: 'domcontentloaded'});
+  await page.evaluate(id => { window.__fxbUser = {uid: id}; window.__fxbDeny = false; window.__fxbOpen(); }, uid);
+  await page.waitForFunction(() => document.querySelector('[data-fxb-status]')?.textContent === 'Private to your account');
+}
+async function saveNamed(page, name) {
+  const core = require(path.join(root, 'assets/js/terminal/builder-core.js'));
+  await page.evaluate(([template, label]) => {
+    document.querySelector('.CodeMirror').CodeMirror.setValue('// ' + label + '\n' + template);
+    const input = document.querySelector('[aria-label="Project name"]');
+    input.value = label; input.dispatchEvent(new Event('input', {bubbles: true}));
+  }, [core.TEMPLATE, name]);
+  await page.click('.fxb-tools button:text("Save")');
+}
+const snapshot = page => page.evaluate(() => ({
+  bob: localStorage.getItem('fx-term-builder-v1:bob'),
+  console: document.querySelector('[data-fxb-console]')?.textContent || '',
+  save: document.querySelector('[data-fxb-save]')?.textContent || '',
+  list: document.querySelector('.fxb-side')?.innerText || '',
+  said: document.body.dataset.said || '',
+  panels: Object.keys(window.__T.PANELS),
+  editor: document.querySelector('.CodeMirror')?.CodeMirror?.getValue() || ''
+}));
+const settleHeld = page => page.evaluate(async () => {
+  const rows = (window.__fxbHeld || []).splice(0);
+  window.__fxbHold = false;
+  rows.forEach(row => row.settle());
+  await new Promise(r => setTimeout(r, 400));
+  return rows.map(row => row.kind + ' ' + row.path);
+});
+async function withBrowser(fn) {
+  const server = await startServer();
+  const browser = await chromium.launch({headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'], ...(process.env.FYNX_CHROMIUM_PATH ? {executablePath: process.env.FYNX_CHROMIUM_PATH} : {})});
+  try { const page = await browser.newPage({viewport: {width: 1280, height: 800}}); await fn(page, server); }
+  finally { await browser.close(); server.close(); }
+}
+
+for (const [label, switchTo, deny] of [
+  ['A → B', [{uid: 'bob'}], false],
+  ['A → sign-out', [null], false],
+  ['A → B → A', [{uid: 'bob'}, {uid: 'alice'}], false],
+  ['A → B with a denied save', [{uid: 'bob'}], true]
+]) {
+  test(`a delayed save from ${label} never lands in the newer session`, {timeout: 60000}, async () => {
+    await withBrowser(async (page, server) => {
+      await openBuilderAs(page, server, 'alice');
+      await page.evaluate(d => { window.__fxbHold = true; window.__fxbHoldDeny = d; }, deny);
+      await saveNamed(page, 'Alice Private Ledger');
+      await page.waitForFunction(() => (window.__fxbHeld || []).length === 1);
+      for (const user of switchTo) await page.evaluate(u => window.__fxbSetUser(u), user);
+      await page.waitForTimeout(200);
+      const before = await snapshot(page);
+      const settled = await settleHeld(page);
+      const after = await snapshot(page);
+      assert.deepEqual(settled, ['set users/alice/builderProjects/' + settled[0].split('/').pop()], 'the write targets the original account only');
+      assert.equal(after.bob, before.bob, "no write to the other account's browser copy");
+      assert.doesNotMatch(after.bob || '', /Alice Private Ledger/);
+      assert.doesNotMatch(after.console, /Synced to your account|Autosaved to your account|Not saved to your account/, 'no stale success or failure feedback');
+      assert.doesNotMatch(after.save, /Synced to your account|sync failed/);
+      if (switchTo.at(-1)?.uid === 'bob') assert.doesNotMatch(after.list + after.editor, /Alice Private Ledger/);
+    });
+  });
+}
+
+test('a delayed save with no account change still reports the account sync', {timeout: 60000}, async () => {
+  await withBrowser(async (page, server) => {
+    await openBuilderAs(page, server, 'alice');
+    await page.evaluate(() => { window.__fxbHold = true; window.__fxbHoldDeny = false; });
+    await saveNamed(page, 'Alice Steady Save');
+    await page.waitForFunction(() => (window.__fxbHeld || []).length === 1);
+    await settleHeld(page);
+    await page.waitForFunction(() => /Synced to your account as version/.test(document.querySelector('[data-fxb-console]')?.textContent || ''));
+  });
+});
+
+test('an install in flight across A → B does not change the new account desk', {timeout: 60000}, async () => {
+  await withBrowser(async (page, server) => {
+    await openBuilderAs(page, server, 'alice');
+    await saveNamed(page, 'Alice Desk Tool');
+    await page.waitForFunction(() => /Synced to your account as version/.test(document.querySelector('[data-fxb-console]')?.textContent || ''));
+    await page.click('.fxb-bar button:text("Run")');
+    await page.waitForFunction(() => /snapshot price|No prices are in this terminal snapshot/.test(document.querySelector('[data-fxb-console]')?.textContent || ''));
+    await page.evaluate(() => { window.__fxbHold = true; window.__fxbHoldDeny = false; window.__T.say(''); document.body.dataset.said = ''; });
+    page.once('dialog', dialog => dialog.accept());
+    await page.click('[data-fxb-install]');
+    await page.waitForFunction(() => (window.__fxbHeld || []).length === 1);
+    await page.evaluate(() => window.__fxbSetUser({uid: 'bob'}));
+    await page.waitForTimeout(200);
+    const before = await snapshot(page);
+    const settled = await settleHeld(page);
+    const after = await snapshot(page);
+    assert.deepEqual(settled, ['set users/alice/builderInstalls/current']);
+    assert.equal(after.bob, before.bob);
+    assert.deepEqual(after.panels, before.panels, 'no widget registered for the new account');
+    assert.doesNotMatch(after.said, /Other people cannot see it|Added to this desk/);
+  });
+});
+
+test('a project deletion in flight across A → B leaves the new account untouched', {timeout: 60000}, async () => {
+  await withBrowser(async (page, server) => {
+    await openBuilderAs(page, server, 'alice');
+    await saveNamed(page, 'Alice Disposable');
+    await page.waitForFunction(() => /Synced to your account as version/.test(document.querySelector('[data-fxb-console]')?.textContent || ''));
+    await page.evaluate(() => { window.__fxbHold = true; window.__fxbHoldDeny = false; });
+    page.once('dialog', dialog => dialog.accept());
+    await page.click('button:text("Delete project")');
+    await page.waitForFunction(() => (window.__fxbHeld || []).length === 1);
+    await page.evaluate(() => window.__fxbSetUser({uid: 'bob'}));
+    await page.waitForTimeout(200);
+    const before = await snapshot(page);
+    const settled = await settleHeld(page);
+    const after = await snapshot(page);
+    assert.equal(settled.length, 1);
+    assert.match(settled[0], /^delete users\/alice\/builderProjects\/p/);
+    assert.equal(after.bob, before.bob);
+    assert.equal(after.editor, before.editor, "bob's editor is not replaced");
+    assert.doesNotMatch(after.console, /Deleted "Alice Disposable"|Not deleted/);
+  });
+});
