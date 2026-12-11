@@ -34,12 +34,17 @@
     return side === 'short' ? price * (1 + pct / 100) : price * (1 - pct / 100);
   }
 
+  function balanceStatus(equity, maintenance) {
+    if (equity <= EPS) return 'gone';
+    const buffer = equity - maintenance;
+    if (buffer < -EPS) return 'call';
+    return buffer <= EPS ? 'threshold' : 'ok';
+  }
+
   function scenario(input, totals, pct, yours) {
     const loss = (totals.notional * pct) / 100;
     const after = input.equity - loss;
-    let status = 'ok';
-    if (after <= EPS) status = 'gone';
-    else if (after < totals.maintenance - EPS) status = 'call';
+    const status = balanceStatus(after, totals.maintenance);
     return {
       pct,
       yours,
@@ -48,7 +53,7 @@
       after,
       pctOfEquity: (loss / input.equity) * 100,
       status,
-      topUp: status === 'ok' ? 0 : Math.max(0, totals.initial - after),
+      topUp: status === 'call' || status === 'gone' ? Math.max(0, totals.initial - after) : 0,
     };
   }
 
@@ -61,6 +66,7 @@
     const pointValue = input.multiplier * n;
     // Move (in % and points) that takes equity down to the maintenance level, then to zero.
     const buffer = input.equity - totals.maintenance;
+    const startStatus = balanceStatus(input.equity, totals.maintenance);
     const callPct = buffer > 0 ? (buffer / notional) * 100 : 0;
     const gonePct = (input.equity / notional) * 100;
     const mine = scenario(input, totals, input.movePct, true);
@@ -77,7 +83,8 @@
       leverageOnEquity: notional / input.equity,
       marginPctOfNotional: (totals.initial / notional) * 100,
       underfunded: input.equity < totals.initial - EPS,
-      alreadyCalled: buffer <= EPS,
+      startStatus,
+      alreadyCalled: startStatus === 'call' || startStatus === 'gone',
       callPct,
       callPoints: buffer > 0 ? buffer / pointValue : 0,
       callPrice: adversePrice(input.price, input.side, callPct),
@@ -115,7 +122,7 @@
   // Whole dollars in the table keep five columns inside a 320px screen.
   const wholeMoney = (v) => (Math.abs(v) >= 100 ? (v < -0.5 ? '−$' : '$') + Math.round(Math.abs(v)).toLocaleString('en-US') : money(v));
   const pts = (v) => (+v.toFixed(2)).toLocaleString('en-US', { maximumFractionDigits: 2 });
-  const STATUS = { ok: 'OK', call: 'Margin call', gone: 'Equity gone' };
+  const STATUS = { ok: 'OK', threshold: 'At threshold', call: 'Margin call', gone: 'Equity gone' };
 
   function mount(doc) {
     const box = doc.getElementById('fmBox');
@@ -156,8 +163,10 @@
       f('fmNotionalSub').textContent = `${res.notionalToMargin.toFixed(1)}x the ${money(res.initialTotal)} initial margin`;
       f('fmLoss').textContent = money(-res.mine.loss);
       f('fmLossSub').textContent = `${pct(input.movePct)} against you · ${pct(res.mine.pctOfEquity)} of equity`;
-      f('fmCall').textContent = res.alreadyCalled ? 'Now' : pct(res.callPct);
-      f('fmCallSub').textContent = res.alreadyCalled ? 'Equity is already at or below maintenance' : `Price ${num(res.callPrice)} · ${pts(res.callPoints)} points`;
+      const atThreshold = res.startStatus === 'threshold';
+      f('fmCall').textContent = atThreshold ? STATUS.threshold : res.alreadyCalled ? 'Now' : pct(res.callPct);
+      f('fmCallSub').textContent = atThreshold ? 'No cushion above maintenance'
+        : res.alreadyCalled ? 'Equity is already below maintenance' : `Price ${num(res.callPrice)} · ${pts(res.callPoints)} points`;
       for (const r of res.rows) {
         const tr = doc.createElement('tr');
         if (r.yours) tr.className = 'lesson-yours';
@@ -175,8 +184,12 @@
       const parts = [];
       parts.push(`${input.contracts} ${side} contract${input.contracts === 1 ? '' : 's'} at ${num(input.price)} with a $${num(input.multiplier)} multiplier control ${money(res.notional)}: each 1-point move is ${money(res.pointValue)}. The ${money(res.initialTotal)} initial margin is only ${pct(res.marginPctOfNotional)} of that.`);
       if (res.underfunded) parts.push(`Your ${money(input.equity)} equity is below the ${money(res.initialTotal)} initial margin, so a broker would normally not let you open this position.`);
-      if (res.alreadyCalled) parts.push(`Equity is already at or below the ${money(res.maintenanceTotal)} maintenance requirement.`);
+      if (atThreshold) parts.push(`Equity is at the ${money(res.maintenanceTotal)} maintenance level, with no cushion above it.`);
+      else if (res.alreadyCalled) parts.push(`Equity is already below the ${money(res.maintenanceTotal)} maintenance requirement.`);
       else parts.push(`A ${pct(res.callPct)} ${dir} (to about ${num(res.callPrice)}) takes equity down to the ${money(res.maintenanceTotal)} maintenance level, and a ${pct(res.gonePct)} ${dir} (to about ${num(res.gonePrice)}) loses the whole ${money(input.equity)}.`);
+      if (res.mine.status === 'threshold' && !(atThreshold && input.movePct === 0)) {
+        parts.push(`At your ${pct(input.movePct)} move equity reaches the maintenance level, with no cushion above it.`);
+      }
       if (res.mine.status === 'call') parts.push(`At your ${pct(input.movePct)} move equity would be ${money(res.mine.after)}: a margin call, and restoring it to the initial requirement would take about ${money(res.mine.topUp)}.`);
       if (res.mine.status === 'gone') parts.push(`At your ${pct(input.movePct)} move the loss is larger than the account: you could owe ${money(-res.mine.after)} on top of losing the equity.`);
       parts.push('Brokers can raise margin at any time and may close positions before you can add funds.');
