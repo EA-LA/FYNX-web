@@ -226,6 +226,49 @@ assert.equal(emptySaved.count, 0, 'empty saved filter does not expose unrelated 
       assert.ok(!searchCalculators(name + 'zzqxjv').includes(url), 'market name is an exact token');
     }
   }
+  // Localized asset names are scoped to the active language; English aliases and symbols still work.
+  const localizedCases = [
+    ["es","oro","plata","bitcoin","ethereum"],
+    ["fr","or","argent","bitcoin","éthereum"],
+    ["de","gold","silber","bitcoin","ethereum"],
+    ["pt","ouro","prata","bitcoin","ethereum"],
+    ["it","oro","argento","bitcoin","ethereum"],
+    ["ar","ذهب","فضة","بيتكوين","إيثريوم"],
+    ["fa","طلا","نقره","بیت‌کوین","اتریوم"],
+    ["tr","altın","gümüş","bitcoin","ethereum"],
+    ["ru","золото","серебро","биткоин","эфириум"],
+    ["zh-CN","黄金","白银","比特币","以太坊"],
+    ["ja","金","銀","ビットコイン","イーサリアム"],
+    ["hi","सोना","चांदी","बिटकॉइन","एथेरियम"]
+  ];
+  const radarLinks = marketNames.map(([, url]) => url);
+  const englishOr = searchCalculators('or');
+  for (const onlyFree of [false, true]) {
+    if (checkbox.checked !== onlyFree) checkbox.click();
+    for (const [language, ...names] of localizedCases) {
+      dom.window.FynxTranslate = { language };
+      for (const [index, name] of names.entries()) {
+        for (const query of [name, '  ' + name.toUpperCase() + '  ', 'radar ' + name, name + ' usd']) {
+          const found = searchCalculators(query);
+          assert.ok(found.includes(radarLinks[index]), language + ' ' + query + ' should find its radar');
+          assert.ok(radarLinks.every((url, other) => other === index || !found.includes(url)), 'unrelated radar is excluded');
+          assert.ok(!onlyFree || found.every(url => freeLinks.includes(url)), 'localized names respect free-only');
+        }
+        assert.deepEqual(searchCalculators(name + ' zzqxjv'), [], 'every term must match');
+        assert.ok(!searchCalculators(name + 'zzqxjv').includes(radarLinks[index]), 'localized alias is an exact token');
+      }
+      assert.ok(searchCalculators('EURUSD').includes('/edge-radar/eurusd/'), 'symbols stay searchable');
+      assert.ok(searchCalculators('gold').includes(radarLinks[0]), 'English names remain searchable');
+    }
+  }
+  dom.window.FynxTranslate = { language: 'fr' };
+  assert.ok(searchCalculators('e\u0301thereum').includes(radarLinks[3]), 'decomposed accent matches');
+  dom.window.FynxTranslate = undefined;
+  doc.documentElement.lang = 'es';
+  assert.ok(searchCalculators('plata').includes(radarLinks[1]), 'document language fallback');
+  doc.documentElement.lang = 'en';
+  checkbox.click(); // English comparison uses the same all-tools mode as above.
+  assert.deepEqual(searchCalculators('or'), englishOr, 'French alias does not change English search');
   checkbox.click(); // Restore free-only for the remaining assertions.
   assert.deepEqual(searchCalculators('eurusd zzqxjv'), [], 'every term must match');
   assert.deepEqual(searchCalculators('eurusd-'), [], 'compact alias is not a substring match');

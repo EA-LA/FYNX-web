@@ -93,11 +93,6 @@ module.exports = {
     html: fundingHTML,
     head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261128-site-qa-123"><script src="/assets/js/perp-funding.js?v=20261202-input-validation" defer></script>',
   },
-  '/learn/lessons/forex/news-event-risk-control.html': {
-    toc: ['check-release-time', 'Check a release time'],
-    html: '<section class="lesson-example" id="check-release-time" aria-labelledby="check-release-time-title"><div class="discovery-kicker">PRACTICE WITH FYNX</div><h2 id="check-release-time-title">Check a release time</h2><p>Before making a paper plan, locate a scheduled release. Check its name, reference period, and displayed time zone. If the time is missing or tentative, confirm it with the official source before relying on it.</p><a class="discovery-textlink" href="/tools/economic-calendar.html">Check the release time in Economic Calendar →</a></section>',
-    head: '',
-  },
   '/learn/lessons/forex/correlation-and-basket-exposure.html': {
     toc: ['bxBox', 'Try the numbers'],
     html: basketHTML,
@@ -221,6 +216,9 @@ module.exports = {
   '/learn/lessons/forex/news-event-risk-control.html': {
     toc: ['ecBox', 'Try the numbers'],
     html: eventCostHTML,
+    // A second block on the same lesson: the release-time practice. It used to be a separate entry with the same key,
+    // which the object literal silently dropped, so builds removed it from the generated page.
+    extra: [{toc: ['check-release-time', 'Check a release time'], html: '<section class="lesson-example" id="check-release-time" aria-labelledby="check-release-time-title"><div class="discovery-kicker">PRACTICE WITH FYNX</div><h2 id="check-release-time-title">Check a release time</h2><p>Before making a paper plan, locate a scheduled release. Check its name, reference period, and displayed time zone. If the time is missing or tentative, confirm it with the official source before relying on it.</p><a class="discovery-textlink" href="/tools/economic-calendar.html">Check the release time in Economic Calendar →</a></section>'}],
     head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261211-site-qa-146"><script src="/assets/js/event-cost.js?v=20261211-site-qa-146" defer></script>',
   },
   '/learn/lessons/economy/scenario-planning-before-releases.html': {
