@@ -160,7 +160,7 @@ function detectCurrentView() {
     if (!navPanel || !topBar) return;
 
     const currentView = detectCurrentView();
-    const existingTitle = (topBar.querySelector('.page-title')?.textContent || VIEW_LABELS[currentView] || 'Home').trim();
+    const existingTitle = (topBar.querySelector('.page-title, .title-wrap h1')?.textContent || VIEW_LABELS[currentView] || 'Home').trim();
 
     navPanel.innerHTML = `<div class="nav-logo"><h1>FYNX</h1></div><div class="nav-menu">${navMarkup(currentView)}</div>`;
 

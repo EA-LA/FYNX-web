@@ -234,7 +234,9 @@
     const brand = link('', '/', 'terminal-brand');
     brand.setAttribute('aria-label', 'FYNX Finance World home');
     const existingWordmark = logo.querySelector('h1');
-    if (existingWordmark) brand.append(existingWordmark);
+    // The wordmark is branding, not the page's heading: when the page has its own h1, keep one h1 per page.
+    if (existingWordmark && document.querySelectorAll('h1').length > 1) { brand.append(element('strong', '', existingWordmark.textContent.trim() || 'FYNX')); existingWordmark.remove(); }
+    else if (existingWordmark) brand.append(existingWordmark);
     else brand.append(element('strong', '', 'FYNX'));
     brand.append(element('span', 'terminal-brand-subtitle', 'FINANCE WORLD'));
     brandMark(brand);

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-11 (run 146) — [site-qa] Related links easier to tap on phones; lesson-hub headings no longer change after loading; one clear heading on calculator and app pages
+
+- Fixed on iPhone: the "Related tools and resources" links at the bottom of tool and learning pages were 19 pixels tall on iPhone 14 and 15 Pro Max; they are now at least 44 pixels on phones, for example https://www.fynxfinanceworld.com/tools/position-size and https://www.fynxfinanceworld.com/calculator.
+- Fixed: the nine "How to Trade" learning hubs showed one heading and then switched to another a moment after loading; they now show their final heading from the start, for example https://www.fynxfinanceworld.com/learn/forex-howto and https://www.fynxfinanceworld.com/learn/bonds-howto.
+- Fixed: the calculator page and the other app-style pages (journal, news, calendar, learn, home, profile, settings) announced the "FYNX" logo as a second main heading to screen readers and search engines, and the calculator's heading "Free Trading and Finance Calculators" was replaced by just "Calculator". The logo looks the same but is no longer a heading, and the calculator keeps its full heading: https://www.fynxfinanceworld.com/calculator.
+- Fixed: the lightweight directory promises to use no JavaScript, but a translation script had been added to it; it is plain HTML again: https://www.fynxfinanceworld.com/directory.
+- Checked on iPhone SE, 14, 15 Pro Max and desktop (Chromium; WebKit unavailable): 205 public pages with no sideways scrolling, script errors or missing local files. Earlier iPhone items re-checked and fine (Correlation page clock and tables, header buttons, Position Size heading).
+
 ## 2026-12-05 (run 145) — [site-qa] London and New York Session Playbook lesson shows both sessions on two dates in your own time zone
 
 - New: the "London and New York Session Playbook" forex lesson has a "London and New York on two dates, in your own time" box: https://www.fynxfinanceworld.com/learn/lessons/forex/london-and-new-york-session-playbook.html#soBox. Pick two dates and the session hours you want to study (each in its own city's time) and, optionally, a New York release time such as 08:30. It shows both sessions, their overlap and the release time in London, New York, UTC and your own time zone (your device's, or one picked from a list), and lists the weeks of the year when London and New York are 4 hours apart instead of 5 (in 2026: 8–28 March and 25–31 October), which is the lesson's point about fixed UTC schedules. Clock-change dates come from your browser's time zone data; session hours are your own convention, not an official schedule. Entries are saved in your browser only.

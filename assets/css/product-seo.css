@@ -7,3 +7,6 @@
 /* Include padding in guide width, including legacy tool-explainer rules. */
 .product-seo-content,.product-guide-header,.product-guide-main,.product-guide-footer{box-sizing:border-box}
 .product-guide-main .product-seo-content{width:100%;max-width:100%;min-width:0}
+
+/* Phones: related-page links in guide lists get a 44px tap height (iOS/Android touch guidance). */
+@media(max-width:600px){.product-seo-content li>a:only-child,.product-seo-content nav li>a{display:inline-flex;align-items:center;min-height:44px}.product-seo-content nav li{margin:0}}

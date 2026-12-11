@@ -163,6 +163,8 @@ function transformPage(file, html) {
       ]) document.querySelector(selector)?.setAttribute('content', value);`);
     const product=productPages.get(file);
     if(product){
+      // Serve the same heading the script sets, so it does not change after load.
+      result=result.replace(/(<h1 id="pageTitle">)[^<]*(<\/h1>)/,(_,open,close)=>open+escape(product.h1)+close);
       result=result.replace(/\n\s*\/\* product-seo:learning:start \*\/[\s\S]*?\/\* product-seo:learning:end \*\//g,'');
       const marker="]) document.querySelector(selector)?.setAttribute('content', value);";
       result=result.replace(marker,marker+`\n      /* product-seo:learning:start */
