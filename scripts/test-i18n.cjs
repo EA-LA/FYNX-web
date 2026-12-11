@@ -95,7 +95,9 @@ test('pipeline: without a key nothing is sent; with a key, valid translations ar
     delete require.cache[require.resolve('./i18n/translate.cjs')];
     global.fetch = async (url, init) => {
       calls++;
+      assert.match(url, /\/models\/gemini-3\.5-flash-lite:generateContent$/);
       const body = JSON.parse(init.body); const items = JSON.parse(body.contents[0].parts[0].text.split('Items:\n')[1]);
+      assert.ok(!('temperature' in body.generationConfig), 'new models must not receive deprecated sampling parameters');
       const langs = Object.keys(body.generationConfig.responseSchema.items.properties);
       const arr = items.map(en => Object.fromEntries(langs.map(l => [l, en === 'Trading sessions in 3 regions.' && l === 'de' ? 'Handelssitzungen in 4 Regionen.' : `[${l}] ${en}`])));
       return {ok: true, status: 200, json: async () => ({candidates: [{content: {parts: [{text: JSON.stringify(arr)}]}}]})};
