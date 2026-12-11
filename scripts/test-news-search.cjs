@@ -97,3 +97,95 @@ test('endpoint refuses a bad query without calling any source', async () => {
   await S({method: 'GET', query: {q: 'https://x.test'}}, res);
   assert.equal(code, 400); assert.match(body.error, /2 to 80/);
 });
+
+
+async function exerciseNewsSearch(source, evaluate, check) {
+  const elements = new Map(), handlers = {}, requests = [], saved = new Map();
+  const classList = () => { const set = new Set(); return {add: x => set.add(x), remove: x => set.delete(x), contains: x => set.has(x)}; };
+  const document = {title: 'FYNX News Search', activeElement: null, documentElement: {classList: classList()}, addEventListener() {}};
+  const element = () => ({
+    hidden: true, value: '', textContent: '', innerHTML: '', classList: classList(), attrs: {}, handlers: {},
+    setAttribute(k, v) { this.attrs[k] = v; },
+    addEventListener(k, fn) { this.handlers[k] = fn; },
+    focus() { document.activeElement = this; },
+    querySelector() { return this.child || (this.child = element()); }
+  });
+  const root = element();
+  root.querySelector = k => { if (!elements.has(k)) elements.set(k, element()); return elements.get(k); };
+  document.querySelector = () => root;
+  const el = k => root.querySelector('[data-ns-' + k + ']');
+  el('intro').hidden = false;
+  let companyMarkup = '';
+  Object.defineProperty(el('companies'), 'innerHTML', {
+    get() { return companyMarkup; },
+    set(v) { companyMarkup = v; this.children = v ? [element()] : []; }
+  });
+  const location = {hostname: 'localhost', origin: 'https://localhost', href: 'https://localhost/news/search', search: ''};
+  function navigate(q) {
+    location.search = q === null ? '' : '?q=' + encodeURIComponent(q);
+    location.href = location.origin + '/news/search' + location.search;
+  }
+  const history = {pushState(state) { navigate(state.q); }};
+  const localStorage = {getItem: k => saved.get(k), setItem: (k, v) => saved.set(k, v)};
+  let rememberedFeeds = 0;
+  const window = {FYNXNewsReaderData: {remember() { rememberedFeeds++; }}};
+  const fetch = url => new Promise(resolve => requests.push({url, resolve: body => resolve({ok: true, json: async () => body})}));
+  // URL parsing is injected from the native Node environment when this fixture runs in CI.
+  const globals = {document, location, history, localStorage, window, fetch,
+    AbortSignal: {timeout: () => ({})}, addEventListener: (name, fn) => { handlers[name] = fn; }, scrollTo() {}};
+  evaluate(source, globals);
+  const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
+  const submit = q => { el('input').value = q; el('form').handlers.submit({preventDefault() {}}); };
+  const back = q => { navigate(q); handlers.popstate(); };
+  const respond = (start, profile = null) => {
+    requests[start].resolve({profile, news: {status: 'ok', items: []}, videos: {status: 'ok', items: []}});
+    requests[start + 1].resolve({items: []});
+  };
+  const home = prefix => {
+    check(prefix + ': results hidden', el('results').hidden);
+    check(prefix + ': intro shown', !el('intro').hidden);
+    check(prefix + ': input cleared', el('input').value === '');
+    check(prefix + ': title restored', document.title === 'FYNX News Search');
+    check(prefix + ': not busy', el('results').attrs['aria-busy'] === 'false');
+    check(prefix + ': status cleared', el('status').textContent === '');
+    check(prefix + ': results class removed', !root.classList.contains('ns-has-results'));
+    check(prefix + ': player closed', el('player').hidden && !el('player').innerHTML && !document.documentElement.classList.contains('ns-playing'));
+    check(prefix + ': old result markup cleared', !el('news').innerHTML && !el('videos').innerHTML && !el('companies').innerHTML && !el('profile').innerHTML);
+    check(prefix + ': focus returned to search', document.activeElement === el('input'));
+  };
+  submit('Tesla'); check('search started', requests.length === 2 && el('results').attrs['aria-busy'] === 'true');
+  back(null); home('Back while loading');
+  const initialCache = rememberedFeeds;
+  respond(0); await flush();
+  home('late search response'); check('late search did not write feed cache', rememberedFeeds === initialCache);
+  const start = requests.length;
+  back('Jensen Huang');
+  check('Forward starts correct query', requests.length === start + 2 && el('input').value === 'Jensen Huang');
+  respond(start, {kind: 'person', title: 'Jensen Huang', url: 'https://example.test', companies: [{name: 'Nvidia'}]}); await flush();
+  check('Forward results render', !el('results').hidden && el('status').textContent === 'Results for Jensen Huang');
+  check('company fetch started', requests.length === start + 3);
+  const video = {dataset: {video: 'AbCdEfGhIj0', title: 'Interview'}};
+  root.handlers.click({target: {closest: sel => sel === '[data-video]' ? video : null}});
+  check('player opened', !el('player').hidden && document.documentElement.classList.contains('ns-playing'));
+  const companyBox = el('companies').children[0].querySelector('.ns-co-list');
+  const cache = rememberedFeeds;
+  back(' '); home('Back to whitespace query');
+  requests[start + 2].resolve({items: []}); await flush();
+  home('late company response');
+  check('late company did not write detached markup', companyBox.innerHTML === '');
+  check('late company did not write feed cache', rememberedFeeds === cache);
+  check('recent searches preserved', [...saved.values()].some(v => v.includes('Tesla') && v.includes('Jensen Huang')));
+  const final = requests.length;
+  back('Apple'); respond(final); await flush();
+  check('new search after reset works', el('status').textContent === 'Results for Apple' && !el('results').hidden);
+  back('x'); home('Back to one-character query');
+}
+
+test('public news search resets Back/Forward state and ignores late search/company responses', async () => {
+  const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+  const source = fs.readFileSync(path.join(__dirname, '../assets/js/news-search.js'), 'utf8');
+  const failures = [];
+  await exerciseNewsSearch(source, (code, globals) => vm.runInNewContext(code, {...globals, URL, URLSearchParams}),
+    (name, ok) => { if (!ok) failures.push(name); });
+  assert.deepEqual(failures, []);
+});
