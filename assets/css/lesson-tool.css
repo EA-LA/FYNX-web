@@ -356,3 +356,20 @@ body.dark-mode .lesson-tool-table.rx-table tr.rx-warn td{color:#fdb022}
 #rxBox label[for^=rxWin]{grid-column:1/-1}
 #rxBox .lesson-tool-stats dd{overflow-wrap:normal}
 @media(max-width:440px){#rxBox .lesson-tool-stats.lesson-tool-stats-2{grid-template-columns:1fr}#rxBox .lesson-tool-stats dd:not(.lesson-tool-sub){font-size:18px}}
+/* VWAP anchor box (site-qa run 151): trades textarea full width, anchors and step beside each other. */
+#vwBox .vw-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+#vwBox .vw-trades{grid-column:1/-1}
+#vwBox textarea{width:100%;box-sizing:border-box;min-height:120px;padding:10px 12px;font:inherit;font-size:16px;font-weight:400;line-height:1.4;font-variant-numeric:tabular-nums;color:var(--fynx-text,inherit);background:var(--fynx-bg,transparent);border:1px solid var(--fynx-line,#ccc);border-radius:6px;resize:vertical}
+#vwBox .vw-count{font-size:12px;font-weight:500}
+#vwBox .vw-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lesson-tool-table.vw-table thead th{white-space:normal;vertical-align:bottom}
+.lesson-tool-table.vw-table tbody th{white-space:normal}
+.lesson-tool-table.vw-table tr.vw-anchor th,.lesson-tool-table.vw-table tr.vw-anchor td{font-weight:700;background:var(--fynx-panel-2,rgba(127,127,127,.12))}
+.lesson-tool-table.vw-profile tr.vw-top th,.lesson-tool-table.vw-profile tr.vw-top td{font-weight:700}
+.lesson-tool-table.vw-profile td.vw-bar-cell{width:45%;text-align:left}
+.lesson-tool-table.vw-profile .vw-bar{display:inline-block;height:10px;margin-right:6px;vertical-align:middle;background:#2e90fa;border-radius:2px;min-width:2px;max-width:calc(100% - 44px)}
+@media(max-width:700px){#vwBox .vw-stats{grid-template-columns:1fr 1fr}#vwBox .vw-stats div:first-child{grid-column:auto}}
+@media(max-width:600px){#vwBox .vw-fields{grid-template-columns:1fr 1fr}#vwBox label[for=vwStep]{grid-column:1/-1}}
+@media(max-width:400px){.lesson-tool-table.vw-table th:nth-child(4),.lesson-tool-table.vw-table td:nth-child(4){display:table-cell}}
+@media(max-width:380px){#vwBox .vw-fields{grid-template-columns:1fr}#vwBox .vw-stats{grid-template-columns:1fr 1fr}#vwBox .vw-stats dd:not(.lesson-tool-sub){font-size:17px}}
+@media(max-width:360px){.lesson-tool-table.vw-table{font-size:12px}.lesson-tool-table.vw-table th,.lesson-tool-table.vw-table td{padding:8px 3px}#vwBox .vw-fields select{padding:10px 4px 10px 8px}}
