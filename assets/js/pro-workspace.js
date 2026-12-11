@@ -711,23 +711,35 @@ function savedWatchlistSymbols(item){
     symbols.some(value=>typeof value!=='string'||!value.trim()))return null;
  return new Set(symbols.map(value=>value.trim().toUpperCase()));
 }
-function filterSaved(){
+let savedDateTimer;
+function cancelSavedDateTimer(){window.clearTimeout(savedDateTimer);savedDateTimer=undefined;}
+function filterSaved(event){
+ cancelSavedDateTimer();
+ const passive=event==='passive';
  const raw=$('savedSearch').value.trim(),query=raw.toLocaleLowerCase(),tool=$('savedToolFilter').value;
  const bySymbol=/^symbol:/i.test(raw),ticker=bySymbol?raw.slice(7).trim().toUpperCase():'';
  const symbols=bySymbol?savedSymbolIndex():null;
  const age=$('savedAgeFilter').value,now=Date.now(),days=age==='7'?7:age==='30'?30:0;
  const since=days?now-days*86400000:null;
- const entries=$('savedItems').querySelectorAll('article');let matches=0;
+ const list=$('savedItems'),entries=list.querySelectorAll('article');let matches=0,next=Infinity;
  for(const entry of entries){
   const matchesQuery=bySymbol?!!ticker&&symbols?.get(entry)?.has(ticker)===true:entry.dataset.search.includes(query);
   const savedAt=entry.dataset.savedAt===undefined?null:Number(entry.dataset.savedAt);
   const matchesDate=age==='undated'?savedAt===null:since===null||savedAt!==null&&savedAt>=since&&savedAt<=now;
-  entry.hidden=!matchesQuery||!matchesDate||(tool!==''&&entry.dataset.product!==tool);
+  const matchesOther=matchesQuery&&(tool===''||entry.dataset.product===tool);
+  const keepFocused=passive&&!entry.hidden&&entry.contains(document.activeElement);
+  if(!keepFocused)entry.hidden=!matchesOther||!matchesDate;
   if(!entry.hidden)matches++;
+  if(days&&savedAt!==null&&matchesOther){
+   if(savedAt>now)next=Math.min(next,savedAt);
+   else if(savedAt>=since)next=Math.min(next,savedAt+days*86400000+1);
+  }
  }
- $('savedSearchCount').textContent=bySymbol&&!symbols?'Saved watchlists are unavailable for this account.':
+ const count=$('savedSearchCount'),message=bySymbol&&!symbols?'Saved watchlists are unavailable for this account.':
   bySymbol&&!ticker?'Enter a complete symbol after symbol:.':
   query||tool||age?`${matches} of ${entries.length} saved workspaces match.`:`${entries.length} saved workspaces shown.`;
+ if(count.textContent!==message)count.textContent=message;
+ if(Number.isFinite(next))savedDateTimer=window.setTimeout(()=>filterSaved('passive'),Math.min(next-now,2147483647));
 }
 function sortSavedWorkspaces(rows){
  const order=$('savedSort').value;
@@ -738,6 +750,7 @@ function sortSavedWorkspaces(rows){
  for(const row of ordered)$('savedItems').append(row.element);
 }
 function clearSavedView(message){
+ cancelSavedDateTimer();
  savedSymbolIndex=()=>null;
  $('savedSort').onchange=null;
  $('savedSearchControls').hidden=true;$('savedSearchCount').textContent='';$('savedItems').replaceChildren(node('p',message));
@@ -1031,7 +1044,13 @@ $('savedToolFilter').addEventListener('change',filterSaved);
 dateFilter.addEventListener('change',filterSaved);
 $('savedSearch').addEventListener('input',filterSaved);
 window.addEventListener('popstate',()=>selectTool(requestedTool()));
-window.addEventListener('pagehide',()=>expireExport(exportUrl));
+function refreshSavedDates(){
+ if(!document.hidden&&$('savedSearchControls')?.hidden===false)filterSaved('passive');
+}
+$('savedItems').addEventListener('focusout',()=>window.queueMicrotask(refreshSavedDates));
+document.addEventListener('visibilitychange',refreshSavedDates);
+window.addEventListener('pageshow',event=>{if(event.persisted)refreshSavedDates();});
+window.addEventListener('pagehide',()=>{cancelSavedDateTimer();expireExport(exportUrl);});
 $('toolForm').onsubmit=e=>{e.preventDefault();perform(async()=>{if(!user)throw Error('Sign in to use an advanced tool. You can continue browsing for free.');if(!entitled())throw Error('Choose the required plan above to unlock this tool.');const product=selected,revision=inputRevision,input=inputs();const d=(await call({action:'run',product,input})).data;if(revision!==inputRevision||product!==selected){status('Inputs or selected tool changed while the analysis ran. Run again.');return;}if(product==='export'&&(input.startDate||input.endDate)&&(d.result?.dateRange?.startDate!==(input.startDate||null)||d.result?.dateRange?.endDate!==(input.endDate||null)))throw Error('The date filter could not be confirmed. No filtered file was prepared. Retry later or clear both dates for the full export.');render(d.result,['portfolio','simulation'].includes(product)?input:null);status('Analysis complete.');});};
 $('saveTool').onclick=()=>perform(async()=>{if(!entitled())throw Error('Sign in and choose the required plan first.');if(!$('toolForm').reportValidity())throw Error('Complete the required inputs.');
  const product=selected,revision=inputRevision,input=inputs(),name=$('workspaceName').value,accountUid=user.uid,epoch=authEpoch;
@@ -1102,7 +1121,7 @@ try {
  await config.authPersistenceReady;authSDK.onAuthStateChanged(config.auth,async u=>{
   const epoch=++authEpoch,revision=++membershipRevision;releaseOperation(busy);user=u;state={tier:null,plans:{}};
   savedSymbolIndex=()=>null;
-  saveAttempt=null;$('workspaceName').value='';$('savedSearch').value='';$('savedToolFilter').value='';$('savedAgeFilter').value='';$('savedSort').value='newest';$('savedSort').onchange=null;$('savedSearchControls').hidden=true;$('savedSearchCount').textContent='';$('savedItems').replaceChildren();selectTool(selected,undefined,{reset:true});
+  cancelSavedDateTimer();saveAttempt=null;$('workspaceName').value='';$('savedSearch').value='';$('savedToolFilter').value='';$('savedAgeFilter').value='';$('savedSort').value='newest';$('savedSort').onchange=null;$('savedSearchControls').hidden=true;$('savedSearchCount').textContent='';$('savedItems').replaceChildren();selectTool(selected,undefined,{reset:true});
   try{
    if(!await refresh(revision)||!await loadSaved(revision))return;
    if(checkoutOutcome()==='complete'){
