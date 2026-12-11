@@ -93,3 +93,31 @@ test('lesson page carries the box and its script', () => {
   assert.match(html, /href="#ecBox"/);
   assert.doesNotMatch(html, /history\.(replace|push)State/);
 });
+
+
+test('the lesson generator retains both event-cost and release-time practice in order', () => {
+  const { JSDOM } = require('jsdom');
+  const route = '/learn/lessons/forex/news-event-risk-control.html';
+  const registrySource = readFileSync(join(__dirname, '..', 'content/lesson-tools.cjs'), 'utf8');
+  const keys = [...registrySource.matchAll(/^  '(\/learn\/lessons\/[^']+)': \{/gm)].map(m => m[1]);
+  assert.equal(keys.length, new Set(keys).size, 'Duplicate lesson keys must not silently replace an existing practice');
+  const tool = require('../content/lesson-tools.cjs')[route];
+  assert.deepEqual([tool.toc, ...tool.additionalToc], [['ecBox', 'Try the numbers'], ['check-release-time', 'Check a release time']]);
+  const dom = new JSDOM(tool.html, { url: 'https://www.fynxfinanceworld.com' + route });
+  const doc = dom.window.document;
+  assert.equal(doc.querySelectorAll('#ecBox').length, 1);
+  assert.equal(doc.querySelectorAll('#check-release-time').length, 1);
+  assert.equal(doc.getElementById('ecBox').nextElementSibling, doc.getElementById('check-release-time'));
+  for (const [id] of [tool.toc, ...tool.additionalToc]) assert(doc.getElementById(id), 'Every practice link needs generated content');
+  assert.match(doc.getElementById('check-release-time').textContent, /missing or tentative, confirm it with the official source/);
+  assert.equal(doc.querySelector('#check-release-time a').getAttribute('href'), '/tools/economic-calendar.html');
+  assert.match(tool.head, /event-cost\.js\?v=/);
+  dom.window.close();
+  const page = new JSDOM(readFileSync(join(__dirname, '..', route), 'utf8'));
+  const output = page.window.document;
+  assert.equal(output.getElementById('ecBox').previousElementSibling.id, 'example');
+  assert.equal(output.getElementById('ecBox').nextElementSibling.id, 'check-release-time');
+  assert.equal(output.getElementById('check-release-time').nextElementSibling.id, 'practice');
+  for (const [id, label] of [tool.toc, ...tool.additionalToc]) assert.equal(output.querySelector('.lesson-toc a[href="#' + id + '"]').textContent, label);
+  page.window.close();
+});

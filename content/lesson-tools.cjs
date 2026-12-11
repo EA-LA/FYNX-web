@@ -72,6 +72,8 @@ Company G, 4, Industrials
 Company N, 4, Health care
 Company B, 3, Technology</textarea><span class="lesson-tool-sub" id="sbCountB">10 holdings · 51.0% of the fund listed</span></label><label for="sbSplit">Share of your money in Fund A (%)<input id="sbSplit" type="text" inputmode="decimal" autocomplete="off" value="50"></label></div><p class="lesson-tool-status" id="sbStatus" role="alert" hidden></p><div id="sbResult" aria-live="polite"><dl class="lesson-tool-stats sb-stats"><div><dt>Overlap by weight</dt><dd id="sbOverlap">—</dd><dd class="lesson-tool-sub" id="sbOverlapSub"></dd></div><div><dt>Fund A concentration</dt><dd id="sbConcA">—</dd><dd class="lesson-tool-sub" id="sbConcASub"></dd></div><div><dt>Fund B concentration</dt><dd id="sbConcB">—</dd><dd class="lesson-tool-sub" id="sbConcBSub"></dd></div><div><dt>Your mix</dt><dd id="sbMix">—</dd><dd class="lesson-tool-sub" id="sbMixSub"></dd></div></dl><div class="lesson-tool-scroll"><table class="lesson-tool-table sb-table"><caption>Companies in both funds (% of each fund)</caption><thead><tr><th scope="col">Company</th><th scope="col" id="sbColA">Fund A</th><th scope="col" id="sbColB">Fund B</th><th scope="col" id="sbMixHead">Your mix</th></tr></thead><tbody id="sbShared"></tbody></table></div><div class="lesson-tool-scroll"><table class="lesson-tool-table sb-table"><caption>Sector weights (% of each fund)</caption><thead><tr><th scope="col">Sector</th><th scope="col" id="sbSecA">Fund A</th><th scope="col" id="sbSecB">Fund B</th><th scope="col" id="sbSecMix">Your mix</th></tr></thead><tbody id="sbSectors"></tbody></table></div><p class="lesson-tool-note" id="sbNote"></p></div><small>Overlap by weight = the sum, over companies in both lists, of the smaller of the two weights. Top 5 = the five largest weights added together. Equal-sized names = 10,000 &#247; the sum of squared weights (in percent): a fund with 20 names at 5% each scores 20, and a few large weights pull it down. Holdings you leave out are not compared, so with partial lists the overlap can be higher and the equal-sized count is an upper limit. Your mix weights each company and sector by your split. Fund holdings change at every rebalance, so check the date of the list you paste. Your lists are kept only in this browser. An educational example, not a recommendation of any fund.</small></form>`;
 
+const releaseTimePracticeHTML = '<section class="lesson-example" id="check-release-time" aria-labelledby="check-release-time-title"><div class="discovery-kicker">PRACTICE WITH FYNX</div><h2 id="check-release-time-title">Check a release time</h2><p>Before making a paper plan, locate a scheduled release. Check its name, reference period, and displayed time zone. If the time is missing or tentative, confirm it with the official source before relying on it.</p><a class="discovery-textlink" href="/tools/economic-calendar.html">Check the release time in Economic Calendar →</a></section>';
+
 module.exports = {
   '/learn/lessons/crypto/crypto-market-structure-in-24-7-markets.html': {
     toc: ['qdBox', 'Try the numbers'],
@@ -93,11 +95,7 @@ module.exports = {
     html: fundingHTML,
     head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261128-site-qa-123"><script src="/assets/js/perp-funding.js?v=20261202-input-validation" defer></script>',
   },
-  '/learn/lessons/forex/news-event-risk-control.html': {
-    toc: ['check-release-time', 'Check a release time'],
-    html: '<section class="lesson-example" id="check-release-time" aria-labelledby="check-release-time-title"><div class="discovery-kicker">PRACTICE WITH FYNX</div><h2 id="check-release-time-title">Check a release time</h2><p>Before making a paper plan, locate a scheduled release. Check its name, reference period, and displayed time zone. If the time is missing or tentative, confirm it with the official source before relying on it.</p><a class="discovery-textlink" href="/tools/economic-calendar.html">Check the release time in Economic Calendar →</a></section>',
-    head: '',
-  },
+
   '/learn/lessons/forex/correlation-and-basket-exposure.html': {
     toc: ['bxBox', 'Try the numbers'],
     html: basketHTML,
@@ -220,7 +218,8 @@ module.exports = {
   },
   '/learn/lessons/forex/news-event-risk-control.html': {
     toc: ['ecBox', 'Try the numbers'],
-    html: eventCostHTML,
+    additionalToc: [['check-release-time', 'Check a release time']],
+    html: eventCostHTML + releaseTimePracticeHTML,
     head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261211-site-qa-146"><script src="/assets/js/event-cost.js?v=20261211-site-qa-146" defer></script>',
   },
   '/learn/lessons/economy/scenario-planning-before-releases.html': {
