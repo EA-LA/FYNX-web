@@ -171,6 +171,9 @@ function transformPage(file, html) {
       for(const selector of ['meta[property="og:title"]','meta[name="twitter:title"]'])document.querySelector(selector)?.setAttribute('content',document.title);
       for(const selector of ['meta[name="description"]','meta[property="og:description"]','meta[name="twitter:description"]'])document.querySelector(selector)?.setAttribute('content',${JSON.stringify(product.description).replace(/</g,'\\u003c')});
       /* product-seo:learning:end */`);
+      // Ship the same heading in the static HTML so readers without JavaScript (and crawlers) see the final H1
+      // and the topic heading doesn't change after the script runs.
+      result=result.replace(/(<h1 id="pageTitle">)[^<]*(<\/h1>)/,(_,open,close)=>open+escape(product.h1)+close);
     }
   }
   return {html:result, metadata:meta};
