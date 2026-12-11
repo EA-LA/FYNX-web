@@ -7,3 +7,7 @@
 /* Include padding in guide width, including legacy tool-explainer rules. */
 .product-seo-content,.product-guide-header,.product-guide-main,.product-guide-footer{box-sizing:border-box}
 .product-guide-main .product-seo-content{width:100%;max-width:100%;min-width:0}
+
+/* [site-qa] run 146: the "Related tools and resources" links were 17-19px tall on iPhone (131 pages).
+   Give each a full 44px touch target on phones and touch screens; rows sit flush so the list stays compact. */
+@media (max-width:768px),(pointer:coarse){.product-seo-content nav li{margin:0}.product-seo-content nav a{display:inline-flex;align-items:center;min-height:44px;padding:2px 0;box-sizing:border-box}}

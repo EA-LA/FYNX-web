@@ -290,3 +290,11 @@ body.dark-mode .br-table tr.br-diverge td:last-child{color:#f97066}
 @media(max-width:600px){#soBox .so-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#soBox .so-fields label:last-child{grid-column:1/-1}}
 @media(max-width:440px){.so-table{font-size:13px}.lesson-tool-table.so-table th,.lesson-tool-table.so-table td{padding:8px 3px}#soBox .lesson-tool-fields label{font-size:12px}#soBox .lesson-tool-fields input,#soBox .lesson-tool-fields select{padding:10px 8px}}
 @media(max-width:360px){.so-table{font-size:12px}.so-table .so-sub{font-size:11px}}
+/* site-qa run 146: Event-Day Positioning sizing box (#edBox) */
+#edBox .ed-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ed-table tbody th,.ed-table thead th{white-space:normal;vertical-align:bottom}
+.ed-table tbody th{vertical-align:top}
+.ed-table .ed-sub{display:block;font-size:12px;font-weight:500;color:var(--fynx-muted,#5c5c5c)}
+@media(max-width:600px){#edBox .ed-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+@media(max-width:400px){.lesson-tool-table.ed-table th,.lesson-tool-table.ed-table td{display:table-cell;padding:8px 3px}#edBox .lesson-tool-fields label{font-size:12px}#edBox .lesson-tool-fields input{padding:10px 8px}}
+@media(max-width:360px){.ed-table{font-size:12px}.ed-table .ed-sub{font-size:11px;white-space:normal}}

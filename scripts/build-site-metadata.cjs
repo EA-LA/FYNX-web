@@ -164,6 +164,9 @@ function transformPage(file, html) {
     const product=productPages.get(file);
     if(product){
       result=result.replace(/\n\s*\/\* product-seo:learning:start \*\/[\s\S]*?\/\* product-seo:learning:end \*\//g,'');
+      // Keep the server-rendered heading equal to the runtime one so the topic does not
+      // flash a different title (and verify-search's 'topic changed' check holds).
+      result=result.replace(/(<h1 id="pageTitle">)[^<]*(<\/h1>)/,(_,open,close)=>open+escape(product.h1)+close);
       const marker="]) document.querySelector(selector)?.setAttribute('content', value);";
       result=result.replace(marker,marker+`\n      /* product-seo:learning:start */
       document.title=${JSON.stringify(product.title).replace(/</g,'\\u003c')};
