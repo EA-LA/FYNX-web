@@ -373,3 +373,24 @@ body.dark-mode .lesson-tool-table.rx-table tr.rx-warn td{color:#fdb022}
 @media(max-width:400px){.lesson-tool-table.vw-table th:nth-child(4),.lesson-tool-table.vw-table td:nth-child(4){display:table-cell}}
 @media(max-width:380px){#vwBox .vw-fields{grid-template-columns:1fr}#vwBox .vw-stats{grid-template-columns:1fr 1fr}#vwBox .vw-stats dd:not(.lesson-tool-sub){font-size:17px}}
 @media(max-width:360px){.lesson-tool-table.vw-table{font-size:12px}.lesson-tool-table.vw-table th,.lesson-tool-table.vw-table td{padding:8px 3px}#vwBox .vw-fields select{padding:10px 4px 10px 8px}}
+/* Currency pair exposure box (site-qa run 152): global fields in a row, two pairs side by side on wide screens. */
+#cpBox .cp-fields{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px}
+#cpBox .cp-pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#cpBox .cp-pos{margin:0;padding:12px;border:1px solid var(--fynx-line,#ddd);border-radius:6px;min-width:0}
+#cpBox .cp-pos legend{padding:0 6px;font-weight:700}
+#cpBox .cp-pos .lesson-tool-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#cpBox .cp-rate[hidden]{display:none}
+#cpBox .cp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+#cpBox .cp-stats div:first-child{grid-column:auto}
+#cpBox .lesson-tool-stats dd{overflow-wrap:normal}
+.cp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lesson-tool-table.cp-table thead th{white-space:normal;vertical-align:bottom}
+.lesson-tool-table.cp-table tbody th{white-space:normal;min-width:7em}
+.lesson-tool-table.cp-table tr.cp-wrap td{white-space:normal}
+.lesson-tool-table.cp-table tr.cp-total th,.lesson-tool-table.cp-table tr.cp-total td{font-weight:700;background:var(--fynx-soft,rgba(127,127,127,.08))}
+.lesson-tool-table.cp-exp tr.cp-mover th,.lesson-tool-table.cp-exp tr.cp-mover td{font-weight:700}
+@media(max-width:700px){#cpBox .cp-pairs{grid-template-columns:1fr}}
+@media(max-width:600px){#cpBox .cp-fields{grid-template-columns:1fr 1fr}#cpBox .cp-fields label:last-child{grid-column:1/-1}}
+@media(max-width:400px){.lesson-tool-table.cp-table th:nth-child(4),.lesson-tool-table.cp-table td:nth-child(4){display:table-cell}#cpBox .cp-pos{padding:10px 8px}#cpBox .cp-pos .lesson-tool-fields{gap:10px 8px}#cpBox .cp-pos select,#cpBox .cp-fields select{padding:10px 2px 10px 8px}}
+@media(max-width:380px){#cpBox .cp-stats{grid-template-columns:1fr}#cpBox .cp-fields{grid-template-columns:1fr 1fr}#cpBox .cp-pos .lesson-tool-fields{grid-template-columns:1fr 1fr}#cpBox .lesson-tool-stats dd:not(.lesson-tool-sub){font-size:18px}.lesson-tool-table.cp-table tbody th{min-width:0}}
+@media(max-width:360px){.lesson-tool-table.cp-table,.lesson-tool-table.cp-exp{font-size:12px}.lesson-tool-table.cp-table th,.lesson-tool-table.cp-table td{padding:8px 3px}}
