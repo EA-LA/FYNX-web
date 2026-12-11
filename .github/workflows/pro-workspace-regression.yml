@@ -60,4 +60,5 @@ jobs:
       - run: node --test scripts/test-consumer-live-ui.cjs scripts/test-pro-workspace-result-notes.cjs
       - run: node --test scripts/test-pro-welcome-verification.cjs scripts/test-pro-plans-handoff.cjs
       - run: node scripts/test-pro-routing.cjs
+      - run: node --test scripts/test-pro-membership-shapes.cjs
       - run: npm run build
