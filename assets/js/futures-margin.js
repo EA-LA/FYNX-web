@@ -70,6 +70,10 @@
     const callPct = buffer > 0 ? (buffer / notional) * 100 : 0;
     const gonePct = (input.equity / notional) * 100;
     const mine = scenario(input, totals, input.movePct, true);
+    // Opening requires initial margin. The selected loss then has to leave at
+    // least maintenance. Round up, never down, to the cent shown to the reader.
+    const startCents = Math.ceil(Math.max(totals.initial, totals.maintenance + mine.loss) * 100);
+    const requiredStartingEquity = Number.isSafeInteger(startCents) ? startCents / 100 : null;
     const set = new Map();
     for (const m of MOVES) set.set(m, scenario(input, totals, m, false));
     set.set(input.movePct, mine);
@@ -79,6 +83,7 @@
       initialTotal: totals.initial,
       maintenanceTotal: totals.maintenance,
       pointValue,
+      requiredStartingEquity,
       notionalToMargin: notional / totals.initial,
       leverageOnEquity: notional / input.equity,
       marginPctOfNotional: (totals.initial / notional) * 100,
@@ -129,6 +134,12 @@
     if (!box) return;
     const f = (id) => doc.getElementById(id);
     const status = f('fmStatus'), out = f('fmResult'), body = f('fmBody'), note = f('fmNote');
+    const starting = doc.createElement('p'), startingLabel = doc.createElement('strong'), startingText = doc.createElement('span');
+    starting.id = 'fmStartingEquity';
+    starting.className = 'lesson-tool-note';
+    startingLabel.textContent = 'Starting equity for this modeled move: ';
+    starting.append(startingLabel, startingText);
+    note.after(starting);
     function render() {
       let formatError = false;
       const numeric = (id, unit) => {
@@ -194,6 +205,11 @@
       if (res.mine.status === 'gone') parts.push(`At your ${pct(input.movePct)} move the loss is larger than the account: you could owe ${money(-res.mine.after)} on top of losing the equity.`);
       parts.push('Brokers can raise margin at any time and may close positions before you can add funds.');
       note.textContent = parts.join(' ');
+      const startingEquity = res.requiredStartingEquity;
+      starting.hidden = startingEquity === null;
+      startingText.textContent = startingEquity === null ? '' :
+        startingEquity.toLocaleString('en-US', {style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2}) +
+        ' would meet the entered opening margin and leave at least the entered maintenance margin after the selected loss. Rounded up to cents; no extra safety cushion or broker-specific costs included.';
     }
     box.addEventListener('input', render);
     box.addEventListener('change', render);
