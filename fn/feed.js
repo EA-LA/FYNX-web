@@ -209,5 +209,6 @@ module.exports = async (req, res) => {
   }
 };
 module.exports.parseYouTube = parseYouTube;
+module.exports.CHANNELS = CHANNELS;
 module.exports.parseLivePage = parseLivePage;
 module.exports.parsePodcast = parsePodcast;

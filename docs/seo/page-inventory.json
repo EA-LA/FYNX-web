@@ -1,8 +1,8 @@
 {
   "catalogEntries": 59,
   "publicProductsOptimized": 131,
-  "publicHtmlFiles": 861,
-  "indexablePages": 806,
+  "publicHtmlFiles": 862,
+  "indexablePages": 807,
   "nonindexablePages": 55,
   "catalogStrategies": [
     {
@@ -12788,6 +12788,24 @@
       "productId": null
     },
     {
+      "file": "news/search.html",
+      "url": "https://www.fynxfinanceworld.com/news/search",
+      "indexable": true,
+      "title": "FYNX Finance World | News Search: Any Person, Company or Topic",
+      "description": "Search the news for any person, company or topic. See the latest reporting, recent videos, who they are and the companies they run, from FYNX briefs and original publishers.",
+      "h1": [
+        "Search the news."
+      ],
+      "schemaTypes": [
+        "Organization",
+        "Person",
+        "WebSite",
+        "WebPage",
+        "BreadcrumbList"
+      ],
+      "productId": null
+    },
+    {
       "file": "news/sentiment.html",
       "url": "https://www.fynxfinanceworld.com/news/sentiment",
       "indexable": true,
@@ -12865,10 +12883,10 @@
       "file": "news.html",
       "url": "https://www.fynxfinanceworld.com/news",
       "indexable": true,
-      "title": "Financial Market News and Research Context | FYNX",
-      "description": "Read attributed financial reporting, market headlines and research context with source dates and topic-specific desks.",
+      "title": "Latest News: Markets, Business and World Headlines | FYNX",
+      "description": "Latest news today from FYNX: markets, business, economy, technology and world headlines with original sources, live video and news search for any person or company.",
       "h1": [
-        "Financial Market News and Research Context"
+        "Latest News: Markets, Business and World Headlines"
       ],
       "schemaTypes": [
         "BreadcrumbList",
