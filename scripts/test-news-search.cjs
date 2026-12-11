@@ -128,7 +128,7 @@ async function exerciseNewsSearch(source, evaluate, check) {
   const history = {pushState(state) { navigate(state.q); }};
   const localStorage = {getItem: k => saved.get(k), setItem: (k, v) => saved.set(k, v)};
   let rememberedFeeds = 0;
-  const window = {FYNXNewsReaderData: {remember() { rememberedFeeds++; }}};
+  const window = {FYNXNewsReaderData: {href() {}, remember() { rememberedFeeds++; }}};
   const fetch = url => new Promise(resolve => requests.push({url, resolve: body => resolve({ok: true, json: async () => body})}));
   // URL parsing is injected from the native Node environment when this fixture runs in CI.
   const globals = {document, location, history, localStorage, window, fetch,
@@ -179,6 +179,39 @@ async function exerciseNewsSearch(source, evaluate, check) {
   back('Apple'); respond(final); await flush();
   check('new search after reset works', el('status').textContent === 'Results for Apple' && !el('results').hidden);
   back('x'); home('Back to one-character query');
+  const mediaStart = requests.length;
+  submit('Media test');
+  requests[mediaStart].resolve({profile: null, news: {status: 'ok', items: [
+    {title: 'Wide report with no URL'},
+    {title: 'Wide report with blank URL', url: '   '},
+    {title: 'Wide report with valid URL', url: 'https://publisher.test/wide'}
+  ]}, videos: {status: 'ok', items: []}});
+  requests[mediaStart + 1].resolve({items: [
+    {title: 'Newest valid report without image', link: 'https://publisher.test/valid', pubDate: '2026-12-11T12:00:00Z'},
+    {title: 'Feed missing destination'},
+    {title: 'Feed null destination', link: null, sourceUrl: null},
+    {title: 'Feed blank destination', link: '   ', sourceUrl: ''},
+    {title: 'Feed fallback report', link: '   ', sourceUrl: 'https://publisher.test/fallback'},
+    {title: 'Feed internal reader', articleId: 'abc', readerUrl: '/news/article?id=abc'},
+    {title: 'Feed invalid scheme', link: 'javascript:alert(1)'},
+    {title: 'Feed real image', link: 'https://publisher.test/photo', imageUrl: 'https://publisher.test/photo.jpg'}
+  ]});
+  await flush();
+  const markup = el('news').innerHTML;
+  for (const title of ['Wide report with no URL', 'Wide report with blank URL', 'Feed missing destination', 'Feed null destination', 'Feed blank destination', 'Feed invalid scheme']) check('omit ' + title, !markup.includes(title));
+  check('valid external link retained', markup.includes('href="https://publisher.test/valid"'));
+  check('no synthetic lead image', !markup.includes('ns-story-img'));
+  check('valid secondary URL retained', markup.includes('href="https://publisher.test/fallback"'));
+  check('valid internal reader retained', markup.includes('href="/news/article?id=abc"'));
+  check('valid wide report retained', markup.includes('href="https://publisher.test/wide"'));
+  check('valid image report retained', markup.includes('href="https://publisher.test/photo"'));
+  const imageStart = requests.length;
+  submit('Image test');
+  requests[imageStart].resolve({profile: null, news: {status: 'ok', items: []}, videos: {status: 'ok', items: []}});
+  requests[imageStart + 1].resolve({items: [{title: 'Image report', link: 'https://publisher.test/photo', imageUrl: 'https://publisher.test/photo.jpg'}]});
+  await flush();
+  check('valid lead image retained', el('news').innerHTML.includes('src="https://publisher.test/photo.jpg"'));
+
 }
 
 test('public news search resets Back/Forward state and ignores late search/company responses', async () => {
