@@ -408,3 +408,18 @@ body.dark-mode .lesson-tool-table.rx-table tr.rx-warn td{color:#fdb022}
 @media(max-width:400px){.lesson-tool-table.ed-table th:nth-child(4),.lesson-tool-table.ed-table td:nth-child(4){display:table-cell}.lesson-tool-table.ed-table:not(.ed-plans) th:nth-child(3),.lesson-tool-table.ed-table:not(.ed-plans) td:nth-child(3){display:none}}
 @media(max-width:380px){#edBox .ed-fields{grid-template-columns:1fr}#edBox .ed-stats{grid-template-columns:1fr 1fr}#edBox .ed-stats dd:not(.lesson-tool-sub){font-size:17px}}
 @media(max-width:360px){.lesson-tool-table.ed-table{font-size:12px}.lesson-tool-table.ed-table th,.lesson-tool-table.ed-table td{padding:8px 3px}.lesson-tool-table.ed-table tbody th{min-width:5em}}
+/* site-qa run 154: cross-market confirmation */
+#cmBox .cm-market{margin:0 0 14px;padding:12px;border:1px solid var(--fynx-line,#ddd);border-radius:6px;min-width:0}
+#cmBox .cm-market legend{padding:0 6px;font-size:14px;font-weight:700}
+#cmBox .cm-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+#cmBox .cm-name{grid-column:span 2}
+#cmBox input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;text-align:left}
+#cmBox .cm-settings{grid-template-columns:repeat(3,minmax(0,1fr))}
+#cmBox .cm-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lesson-tool-table.cm-table thead th{white-space:normal;vertical-align:bottom}
+.lesson-tool-table.cm-table th:nth-child(4),.lesson-tool-table.cm-table td:nth-child(4),.lesson-tool-table.cm-table th:nth-child(5),.lesson-tool-table.cm-table td:nth-child(5){white-space:normal;text-align:left}
+.lesson-tool-table.cm-table tbody th{white-space:normal}
+.lesson-tool-table.cm-table tr.cm-flag th,.lesson-tool-table.cm-table tr.cm-flag td{font-weight:700;background:var(--fynx-panel-2,rgba(127,127,127,.12))}
+@media(max-width:700px){#cmBox .cm-fields{grid-template-columns:repeat(2,minmax(0,1fr))}#cmBox .cm-name{grid-column:1/-1}#cmBox .cm-settings{grid-template-columns:repeat(2,minmax(0,1fr))}#cmBox .cm-stats div:first-child{grid-column:1/-1}.lesson-tool-table.cm-table th:nth-child(2),.lesson-tool-table.cm-table td:nth-child(2){display:none}}
+@media(max-width:400px){#cmBox .cm-market{padding:10px 8px}#cmBox .cm-fields{gap:10px}#cmBox input[type=time]{padding:10px 8px}#cmBox input[type=time]::-webkit-calendar-picker-indicator{display:none}.lesson-tool-table.cm-table th:nth-child(4),.lesson-tool-table.cm-table td:nth-child(4){display:table-cell}.lesson-tool-table.cm-table{font-size:13px}.lesson-tool-table.cm-table th,.lesson-tool-table.cm-table td{padding:8px 3px}}
+@media(max-width:380px){#cmBox .cm-settings{grid-template-columns:1fr}#cmBox .cm-stats{grid-template-columns:1fr 1fr}.lesson-tool-table.cm-table{font-size:12px}}
