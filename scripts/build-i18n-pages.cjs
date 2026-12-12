@@ -6,7 +6,7 @@ const C=require('./i18n/core.cjs');
 const {routeFile,sources,registry}=require('./i18n/catalog.cjs');
 const {inventory,assess}=require('./i18n/quality.cjs');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
-const headLinks=/<link\b(?=[^>]*\bhreflang=)[^>]*>/gi;
+const headLinks=/<link\b(?=[^>]*\bhreflang=)[^>]*>[ \t]*(?:\r?\n)?/gi;
 const chooser=/<noscript data-fynx-languages="">[\s\S]*?<\/noscript>/gi;
 function languageLinks(route,codes) {
   const links=[['en','English',route],...codes.map(c=>{const l=C.lang(c);return [l.hreflang,l.name,new URL(C.localUrl(l,route)).pathname];})];

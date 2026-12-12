@@ -222,7 +222,7 @@ html:is([lang^="ar"],[lang^="fa"]) body *{letter-spacing:normal!important}`;
       if (!p || p.closest('script,style,textarea,code,pre,input,[contenteditable],[data-no-translate],[data-private],.fynx-lang,.fynx-lang-pop')) return;
       const raw = n.nodeValue, t = clean(raw), hit = t && dict[t];
       if (!hit || hit === t) return;
-      n.nodeValue = raw.replace(t, hit);
+      n.nodeValue = raw.replace(t, () => hit);
       if (p.childNodes.length === 1) p.lang=l.hreflang;
       // Arabic-script letters must join; monospace fonts often draw them unjoined.
       if (/^(ar|fa)/.test(pageLang) && /monospace/i.test(getComputedStyle(p).fontFamily)) p.style.fontFamily = 'system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif';

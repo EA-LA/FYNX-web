@@ -166,3 +166,12 @@ test('numeric Korean dates preserve the day, month and year in market observatio
   assert.deepEqual(C.validate(source,'2026년 12월 10일 USD/CHF는 0.8569였다.','ko'),[]);
   assert.match(C.validate(source,'2026년 10월 12일 USD/CHF는 0.8569였다.','ko').join(),/numbers changed/);
 });
+
+
+test('translation labels preserve literal dollar signs in serialized and embedded text', () => {
+  const label = 'Precio $&';
+  const dict = {[C.key('Sign in')]:{en:'Sign in',t:label}};
+  const output = C.localize(PAGE,{code:'es',route:'/news',dict}).html;
+  const embedded = output.match(/id="fynx-ui-strings">([^<]*)<\/script>/);
+  assert.equal(JSON.parse(embedded[1])['Sign in'],label);
+});
