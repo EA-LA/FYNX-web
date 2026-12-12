@@ -39,6 +39,33 @@ function response(body = nonmatchingMarkup) {
 }
 
 (async () => {
+  // Search input can contain text that tokenizes to no searchable term.
+  let unsupportedRequests = 0;
+  const noTerms = open(() => { unsupportedRequests++; return Promise.resolve(response()); });
+  const clear = noTerms.dom.window.document.querySelector('[data-glossary-clear]');
+  noTerms.search('—');
+  assert.equal(clear.hidden, false, 'unsearchable input still exposes Clear');
+  assert.match(noTerms.status.textContent, /No search applied.*spread/i);
+  assert.equal(new URL(noTerms.dom.window.location.href).searchParams.has('q'), false);
+  clear.focus();
+  clear.click();
+  assert.equal(noTerms.input.value, '');
+  assert.equal(clear.hidden, true);
+  assert.equal(noTerms.dom.window.document.activeElement, noTerms.input);
+  noTerms.search('   ');
+  assert.equal(clear.hidden, false);
+  assert.match(noTerms.status.textContent, /from A to Z/);
+  const topic = noTerms.dom.window.document.getElementById('glossaryTopic');
+  topic.value = 'Risk';
+  topic.dispatchEvent(new noTerms.dom.window.Event('change', { bubbles: true }));
+  noTerms.search('🚀');
+  assert.match(noTerms.status.textContent, /Showing \d+ terms? in Risk/);
+  assert.equal(unsupportedRequests, 0);
+  const unsupportedUrl = new URL(noTerms.dom.window.location.href);
+  assert.equal(unsupportedUrl.searchParams.get('topic'), 'Risk');
+  assert.equal(unsupportedUrl.searchParams.has('q'), false);
+  noTerms.dom.window.close();
+
   // Pending lookups must not assert that a result is absent while remote glossaries are still loading.
   const pending = [];
   const a = open(() => new Promise(resolve => pending.push(resolve)));
