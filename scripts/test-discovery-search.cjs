@@ -184,6 +184,21 @@ assert.equal(emptySaved.count, 0, 'empty saved filter does not expose unrelated 
     searchInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
     return links();
   };
+  // Direct title matches lead description-only matches, without dropping the latter.
+  const marginSearch = searchCalculators('margin');
+  assert.equal(marginSearch[0], '/tools/margin');
+  assert.ok(marginSearch.includes('/tools/company-screener'), 'description-only match retained');
+  const positionSearch = searchCalculators('position');
+  assert.equal(positionSearch[0], '/tools/crypto');
+  assert.ok(positionSearch.indexOf('/tools/position-size') < positionSearch.indexOf('/edge-radar/audusd/'));
+  assert.ok(positionSearch.indexOf('/tools/stock') < positionSearch.indexOf('/edge-radar/audusd/'));
+  assert.ok(positionSearch.includes('/edge-radar/audusd/'), 'related market research retained');
+  checkbox.click();
+  assert.equal(searchCalculators('margin')[0], '/tools/margin', 'ranking also applies with all tools');
+  const allPositionSearch = searchCalculators('position');
+  assert.ok(allPositionSearch.indexOf('/tools/position-risk-planner') < allPositionSearch.indexOf('/edge-radar/audusd/'));
+  checkbox.click();
+  assert.deepEqual(searchCalculators('  '), freeLinks, 'empty query retains original directory order');
   const marginResults = searchCalculators('margin forex');
   assert.ok(marginResults.includes('/tools/margin'), 'search terms can appear in reverse order');
   assert.ok(marginResults.every(link => freeLinks.includes(link)), 'multi-term search respects free-only');
