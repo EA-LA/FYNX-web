@@ -54,9 +54,11 @@
 
   /* ---- read aloud ---- */
   const synth = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function' ? window.speechSynthesis : null;
+  const listening = new WeakMap();
   function speakable(root) {
+    if (!root || root.hidden || root.getAttribute('aria-busy') === 'true') return [];
     const parts = [];
-    const skip = el => el.closest('[data-rt-skip], .rt-bar, nav, table, figure, script, style, [hidden], [aria-hidden="true"]');
+    const skip = el => el.closest('[data-rt-skip], .rt-bar, .rt-listen, nav, table, figure, script, style, [hidden], [aria-hidden="true"]');
     for (const el of root.querySelectorAll('h1, h2, h3, p, li')) {
       if (skip(el) || el.offsetParent === null) continue;
       const text = el.innerText.replace(/\s+/g, ' ').trim(); if (text.length > 1) parts.push(text);
@@ -71,25 +73,61 @@
     const rate = document.createElement('select'); rate.className = 'rt-rate'; rate.setAttribute('aria-label', 'Reading speed');
     for (const [v, l] of [['0.85', 'Slower'], ['1', 'Normal'], ['1.2', 'Faster']]) { const o = document.createElement('option'); o.value = v; o.textContent = l; rate.append(o); }
     rate.value = '1';
-    let queue = [], state = 'idle';
+    const status = document.createElement('span'); status.className = 'rt-listen-status'; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite'); status.setAttribute('aria-atomic', 'true');
+    let queue = [], state = 'idle', generation = 0, active = null;
     const paint = () => { play.textContent = state === 'playing' ? '❚❚ Pause' : state === 'paused' ? '▶ Resume' : '▶ Listen'; stop.hidden = state === 'idle'; play.setAttribute('aria-pressed', String(state === 'playing')); };
+    const reset = message => {
+      // Invalidate callbacks before cancel(), which can synchronously or later
+      // dispatch end/error events for a previous utterance.
+      const wasActive = state !== 'idle';
+      generation++; queue = []; active = null; state = 'idle';
+      try { synth.cancel(); } catch {}
+      if (message && wasActive) status.textContent = message;
+      paint();
+    };
+    const failed = () => { reset(); status.textContent = 'Audio could not play. Select Listen to try again.'; };
     const next = () => {
-      if (!queue.length) { state = 'idle'; paint(); return; }
-      const u = new SpeechSynthesisUtterance(queue.shift());
-      u.lang = document.documentElement.lang || 'en'; u.rate = Number(rate.value) || 1;
-      u.onend = () => { if (state === 'playing') next(); };
-      u.onerror = () => { state = 'idle'; paint(); };
-      synth.speak(u);
+      if (state !== 'playing' || active) return;
+      if (!queue.length) { state = 'idle'; status.textContent = 'Finished reading.'; paint(); return; }
+      try {
+        const run = generation, u = new SpeechSynthesisUtterance(queue.shift());
+        active = u; // Keep the current utterance alive until its callback arrives.
+        u.lang = document.documentElement.lang || 'en'; u.rate = Number(rate.value) || 1;
+        const current = () => run === generation && active === u;
+        u.onend = () => {
+          if (!current()) return;
+          active = null;
+          // If a paragraph finishes while paused, resume will start the next
+          // one; there may no longer be an active platform utterance to resume.
+          if (state === 'playing') next();
+        };
+        u.onerror = () => { if (current()) failed(); };
+        synth.speak(u);
+      } catch { failed(); }
     };
     play.addEventListener('click', () => {
-      if (state === 'playing') { synth.pause(); state = 'paused'; }
-      else if (state === 'paused') { synth.resume(); state = 'playing'; }
-      else { synth.cancel(); queue = speakable(getRoot()); if (!queue.length) return; state = 'playing'; next(); }
+      try {
+        if (state === 'playing') { state = 'paused'; status.textContent = 'Reading paused.'; synth.pause(); }
+        else if (state === 'paused') { state = 'playing'; status.textContent = 'Reading aloud.'; synth.resume(); next(); }
+        else {
+          reset(); queue = speakable(getRoot());
+          if (!queue.length) { status.textContent = 'There is no readable story text available yet.'; return; }
+          state = 'playing'; status.textContent = 'Reading aloud.';
+          // Some engines retain their paused flag after cancel().
+          synth.resume(); next();
+        }
+      } catch { failed(); }
       paint();
     });
-    stop.addEventListener('click', () => { queue = []; state = 'idle'; synth.cancel(); paint(); });
-    addEventListener('pagehide', () => synth.cancel());
-    wrap.append(play, stop, rate);
+    stop.addEventListener('click', () => reset('Reading stopped.'));
+    rate.addEventListener('change', () => {
+      const name = rate.selectedOptions[0]?.textContent || 'Normal';
+      status.textContent = state === 'idle' ? 'Reading speed: ' + name + '.' : 'Reading speed: ' + name + '. Applies to the next paragraph.';
+    });
+    addEventListener('pagehide', () => reset('Reading stopped. Select Listen to start again.'));
+    listening.set(wrap, reset);
+    wrap.append(play, stop, rate, status);
+    paint();
     return wrap;
   }
 
@@ -121,7 +159,10 @@
     const applyMode = v => { document.documentElement.dataset.readingMode = v; mode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); };
     for (const [v, l, t] of [['simple', 'Simple', 'The essentials in plain language'], ['full', 'Full', 'Everything, including market data and analysis']]) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'rt-btn'; b.dataset.v = v; b.textContent = l; b.title = t;
-      b.addEventListener('click', () => { applyMode(v); set(MODE_KEY, v); }); mode.append(b);
+      b.addEventListener('click', () => {
+        if (document.documentElement.dataset.readingMode !== v) listening.get(listen)?.('Reading view changed. Select Listen to read this view.');
+        applyMode(v); set(MODE_KEY, v);
+      }); mode.append(b);
     }
     const label = (text, node) => { const w = document.createElement('div'); w.className = 'rt-group'; const s = document.createElement('span'); s.textContent = text; w.append(s, node); return w; };
     const listen = listenControls(() => article);
@@ -136,14 +177,19 @@
   /* ---- /news/article reader (content arrives after load) ---- */
   function reader(main) {
     const content = main.querySelector('[data-reader-content]'); if (!content) return;
+    let lastContent = null;
     const add = () => {
       if (content.getAttribute('aria-busy') === 'true' || content.hidden) return false;
       const title = content.querySelector('h1')?.textContent || '';
       if (!title.trim()) return false;
-      if (content.dataset.rtTitle === title && (content.querySelector('.rt-affects') || content.dataset.rtNone === title)) return true;   // already done for this story
+      // Accepted revisions can retain their headline. Match the source text,
+      // excluding this enhancement's own generated context and live controls.
+      const body = Array.from(content.querySelectorAll('[data-reader-summary], [data-reader-points], [data-reader-context]')).map(el => el.innerText).join(' ').slice(0, 6000);
+      const contentKey = JSON.stringify([title, body]);
+      if (lastContent === contentKey) return true;
+      lastContent = contentKey;
       content.dataset.rtTitle = title; delete content.dataset.rtNone;
       content.querySelector('.rt-affects')?.remove();
-      const body = content.innerText.slice(0, 6000);
       const topics = topicsFor(title, body);
       const after = document.getElementById('reader-key-points') || document.getElementById('reader-brief');
       if (topics.length && after) after.after(affectsSection(topics)); else content.dataset.rtNone = title;
@@ -151,14 +197,28 @@
       if (tools && !tools.querySelector('.rt-listen')) { const l = listenControls(() => content); if (l) tools.prepend(l); }
       return true;
     };
-    if (!add()) {
-      const mo = new MutationObserver(() => { add(); });
-      mo.observe(content, {attributes: true, attributeFilter: ['aria-busy', 'hidden'], childList: true});
-    }
+    add();
+    const sourceParts = '[data-reader-title], [data-reader-summary], [data-reader-points], [data-reader-context], [data-reader-questions], [data-reader-numbers], [data-reader-terms]';
+    const mo = new MutationObserver(records => {
+      const changed = records.some(record => {
+        const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+        if (target === content) {
+          if (record.type === 'attributes') return true;
+          return [...record.addedNodes, ...record.removedNodes].some(node => node.nodeType === 1 ? !node.matches('[data-rt-skip], .rt-bar, .rt-affects') : !!node.textContent?.trim());
+        }
+        return !!target?.closest(sourceParts);
+      });
+      if (!changed) return;
+      // Pending update notifications are outside the article, so playback only
+      // stops when a revision is accepted or the source text becomes unavailable.
+      listening.get(main.querySelector('.rt-listen'))?.('The story changed. Select Listen to read the current version.');
+      add();
+    });
+    mo.observe(content, {attributes: true, attributeFilter: ['aria-busy', 'hidden'], childList: true, characterData: true, subtree: true});
   }
 
   function boot() {
-    if (!document.getElementById('fynx-rt-css')) { const l = document.createElement('link'); l.id = 'fynx-rt-css'; l.rel = 'stylesheet'; l.href = '/assets/css/reading-tools.css?v=20261211-reading-1'; document.head.append(l); }
+    if (!document.getElementById('fynx-rt-css')) { const l = document.createElement('link'); l.id = 'fynx-rt-css'; l.rel = 'stylesheet'; l.href = '/assets/css/reading-tools.css?v=20261211-reading-guide-1'; document.head.append(l); }
     const article = document.querySelector('article.fx-article[data-intel-id]'); if (article) intelligence(article);
     const main = document.querySelector('[data-news-reader]'); if (main) reader(main);
   }

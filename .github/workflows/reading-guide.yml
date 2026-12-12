@@ -1,0 +1,43 @@
+name: Public article reading checks
+
+on:
+  pull_request:
+    paths:
+      - 'assets/js/reading-tools.js'
+      - 'assets/js/reading-guide.js'
+      - 'assets/css/reading-tools.css'
+      - 'assets/css/reading-guide.css'
+      - 'assets/js/site-theme-init.js'
+      - 'assets/js/news-reader.js'
+      - 'news/article.html'
+      - 'scripts/test-reading-*.cjs'
+      - 'scripts/release-asset-overrides/reading-guide.json'
+      - '.github/workflows/reading-guide.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'assets/js/reading-tools.js'
+      - 'assets/js/reading-guide.js'
+      - 'assets/css/reading-tools.css'
+      - 'assets/css/reading-guide.css'
+      - 'assets/js/site-theme-init.js'
+      - 'assets/js/news-reader.js'
+      - 'news/article.html'
+      - 'scripts/test-reading-*.cjs'
+      - 'scripts/release-asset-overrides/reading-guide.json'
+      - '.github/workflows/reading-guide.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  reading:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:reading

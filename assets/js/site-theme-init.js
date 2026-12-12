@@ -38,7 +38,18 @@
   if (typeof document.createElement === 'function' && !window.FynxTranslate && !document.querySelector('script[data-site-translate]')) { const t = document.createElement('script'); t.src = '/assets/js/site-translate.js?v=20261211-i18n-1'; t.dataset.siteTranslate = '1'; (document.head || document.documentElement).appendChild(t); }
   // Reading tools on news stories: listen, text size, simple/full view, "How this affects you" (assets/js/reading-tools.js).
   if (typeof document.addEventListener === 'function') {
-    const readingTools = () => { if (!document.querySelector('article.fx-article[data-intel-id], [data-news-reader]') || document.querySelector('script[data-reading-tools]')) return; const s = document.createElement('script'); s.src = '/assets/js/reading-tools.js?v=20261211-reading-1'; s.defer = true; s.dataset.readingTools = '1'; document.head.appendChild(s); };
+    const readingTools = () => {
+      if (!document.querySelector('article.fx-article[data-intel-id], [data-news-reader]')) return;
+      for (const [name, marker, src] of [
+        ['reading-tools', 'readingTools', '/assets/js/reading-tools.js?v=20261211-reading-guide-1'],
+        ['reading-guide', 'readingGuide', '/assets/js/reading-guide.js?v=20261211-reading-guide-1']
+      ]) {
+        if (document.querySelector('script[data-' + name + ']')) continue;
+        const s = document.createElement('script');
+        s.src = src;
+        s.defer = true; s.dataset[marker] = '1'; document.head.appendChild(s);
+      }
+    };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', readingTools, {once: true}); else readingTools();
   }
   // "Continue your research" blocks become a clear set of next steps (assets/js/related-next.js) once the page is ready.
