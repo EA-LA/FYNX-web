@@ -38,6 +38,7 @@ async function withPaidResult(tool, exercise, tier = 'starter', fixture = {}) {
     const ctx = vm.createContext({
       window, document, location: window.location, history: window.history,
       URL, URLSearchParams, Blob, setTimeout: window.setTimeout.bind(window), sessionStorage: window.sessionStorage,
+      matchMedia: () => ({matches:false}),
       loadModule: async path => modules[path.split(/[?#]/)[0]]
     });
     vm.runInContext(fs.readFileSync('assets/js/pro-catalog.js', 'utf8'), ctx);
@@ -332,4 +333,44 @@ test('paid trade-window CSV is absent when the comparison cannot be verified',as
   assert.match(document.getElementById('result').textContent,/needs 40 trades/);
   assert.doesNotMatch(document.getElementById('result').textContent,/Download trade-window summary/);
  });
+});
+
+test('paid Simulator reports the zero-expectancy win rate and margin for current and saved assumptions', async () => {
+  const input={balance:10000,riskPct:1,winRate:40,rewardRisk:1.5,trades:50};
+  const saved={id:'fixture-break-even',name:'Saved scenario',product:'simulation',input,
+    result:run('simulation',input),createdAt:1764800000000};
+  await withPaidResult('simulation', async ({window,document,requests}) => {
+    const settle=()=>new Promise(resolve=>setImmediate(resolve));
+    const benchmark=()=>document.querySelector('.simulation-win-rate');
+    const change=(key,value)=>{
+      const field=document.getElementById('tool-'+key);field.value=String(value);
+      field.dispatchEvent(new window.Event('input',{bubbles:true}));
+    };
+    const runCurrent=async()=>{document.getElementById('runTool').click();await settle();};
+    document.getElementById('workbench').scrollIntoView=()=>{};
+    const open=[...document.querySelectorAll('#savedItems button')].find(b=>b.getAttribute('aria-label')?.startsWith('Open Saved scenario'));
+    assert.ok(open,'the saved fixture is available');
+    open.click();
+    assert.match(benchmark()?.textContent,/Saved result: 40% assumed vs 40% break-even; at break-even\./);
+    assert.deepEqual(requests.map(r=>r.action),['status','list']);
+    [...document.querySelectorAll('.simulation-compare button')].find(b=>b.textContent==='Pin saved result as baseline').click();
+    change('winRate',40);
+    change('rewardRisk',2);
+    assert.equal(benchmark(),null,'editing inputs removes the old number');
+    await runCurrent();
+    assert.match(benchmark().textContent,/Latest run: 40% assumed vs 33\.33% break-even; 6\.67 percentage points above\./);
+    assert.match(benchmark().textContent,/Baseline: 40% assumed vs 40% break-even; at break-even\./);
+    assert.match(benchmark().textContent,/excludes fees and slippage/);
+    assert.match(benchmark().textContent,/not the chance of a profitable account/);
+    change('winRate',0);
+    await runCurrent();
+    assert.match(benchmark().textContent,/0% assumed vs 33\.33% break-even; 33\.33 percentage points below/);
+    change('winRate',100);
+    await runCurrent();
+    assert.match(benchmark().textContent,/100% assumed vs 33\.33% break-even; 66\.67 percentage points above/);
+    change('winRate',33.3334);
+    await runCurrent();
+    assert.match(benchmark().textContent,/less than 0\.01 percentage points above/);
+    assert.deepEqual(requests.map(r=>r.action),['status','list','run','run','run','run']);
+  }, 'pro', {list:()=>[saved]});
 });

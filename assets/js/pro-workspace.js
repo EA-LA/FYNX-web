@@ -319,6 +319,20 @@ function renderSimulationComparison(area,result,input,saved=null){
    panel.append(remove);
    if(pinned)panel.append(node('p','Change your assumptions and run again to compare.'));
   }
+  const benchmark=node('div',undefined,'simulation-win-rate');
+  benchmark.append(node('h5','Break-even win rate before costs'));
+  const describeWinRate=(label,{winRate,rewardRisk})=>{
+   const threshold=100/(1+rewardRisk),gap=winRate-threshold;
+   const rate=n=>n.toLocaleString(undefined,{maximumFractionDigits:2});
+   const distance=Math.abs(gap);
+   const relative=distance<1e-10?'at break-even':
+    (distance<0.01?'less than 0.01':rate(distance))+' percentage points '+(gap>0?'above':'below');
+   return label+': '+rate(winRate)+'% assumed vs '+rate(threshold)+'% break-even; '+relative+'.';
+  };
+  benchmark.append(node('p',describeWinRate(saved?'Saved result':'Latest run',latest.assumptions)));
+  if(baseline&&!pinned&&!saved)benchmark.append(node('p',describeWinRate('Baseline',baseline.assumptions)));
+  benchmark.append(node('p','This is where the average modeled gain per trade is zero. It excludes fees and slippage and is not the chance of a profitable account.'));
+  panel.append(benchmark);
   if(baseline&&!pinned&&!saved){
    panel.append(node('p','Baseline: '+assumptions(baseline.assumptions)),node('p','Latest: '+assumptions(latest.assumptions)));
    if(baseline.assumptions.balance!==latest.assumptions.balance||baseline.assumptions.trades!==latest.assumptions.trades)
