@@ -5,17 +5,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "0565587c64af8274": {
+  "en": "Investing.com reported this story on Dec 10, 2026, 9:07 AM UTC, and 1 other outlet (Investing.com Nigeria) covered the same development. Market context as of Dec 10, 2026, 8:33 AM UTC: USD/CHF was at 0.8569, +0.13% on the session.",
+  "t": "Investing.comが2026年十二月10日 午前9:07 UTCに報じ、ほかに1媒体（Investing.com Nigeria）も同じ動きを伝えた。2026年十二月10日 午前8:33 UTC時点でUSD/CHFは0.8569、当日の騰落率は+0.13%だった。",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
  "07040d9b13dbb91c": {
   "en": "Middle East edition",
   "t": "中東版",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "077cbb701c1cfa64": {
+  "en": "Skip to video content",
+  "t": "動画へ移動",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.241Z"
+ },
  "0784b529f901d6bb": {
   "en": "What search covers",
   "t": "検索の対象",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "09728c3098bd302d": {
+  "en": "Featured and live video",
+  "t": "注目の動画・ライブ配信",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.241Z"
+ },
+ "09ca55ca52d207f2": {
+  "en": "Share",
+  "t": "共有",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "0a8b8af7e5fc5727": {
   "en": "Review scheduled economic releases, inflation data and central bank events with the embedded economic calendar.",
@@ -35,11 +59,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "0c700a5bbfa8dc32": {
+  "en": "Linked markets",
+  "t": "関連市場",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "0c88e5e06f3169ab": {
+  "en": "Investing.com reported this story on Dec 10, 2026, 9:07 AM UTC, and 1 other outlet (Investing.com Nigeria) covered the same development. Market context as…",
+  "t": "Investing.comが2026年十二月10日 午前9:07 UTCに報じ、ほかに1媒体（Investing.com Nigeria）も同じ動きを伝えた。市場データは…",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
+ "0c8a9a95e21aeb40": {
+  "en": "Terms of Service",
+  "t": "サービス条件",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.247Z"
+ },
  "0c911c3431837732": {
   "en": "News & events",
   "t": "ニュースとイベント",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "0ca9720031758c68": {
+  "en": "Analysis for education and research. Not investment advice. Publishers are credited and linked; FYNX is not affiliated with or endorsed by them.",
+  "t": "教育・調査目的の分析であり、投資助言ではありません。出典の出版社名とリンクを記載しています。FYNXは各出版社と提携しておらず、推奨も受けていません。",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "0de7d6b3b9874daa": {
   "en": "Gold after Fed cuts",
@@ -59,11 +107,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "1009ff86750b8733": {
+  "en": "A silver figure crouches on a board against a dark, starry background.",
+  "t": "暗い星空を背景に、銀色の人影がボードの上にしゃがんでいる。",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.420Z"
+ },
+ "101a32ed85ec86f4": {
+  "en": "From 12-mo high",
+  "t": "12カ月高値からの変動",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
  "106dc38102f8bd3f": {
   "en": "Economic Event Reminder Planner",
   "t": "経済イベントのリマインダー設定",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "10b28a8c1e445017": {
+  "en": "Full",
+  "t": "全文",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
+ "10dfc9b5f53766ed": {
+  "en": "FYNX INTELLIGENCE · DATA BRIEF · 2 SOURCES",
+  "t": "FYNX INTELLIGENCE · データ速報 · 出典2件",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
+ "1339594268ec0f6d": {
+  "en": "Original reporting by Investing.com",
+  "t": "元の報道はInvesting.comによる",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
  },
  "134b914426de7c27": {
   "en": "Show more reports",
@@ -94,6 +172,12 @@
   "t": "市場の休場日",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "188d8a699c03d044": {
+  "en": "Next featured video",
+  "t": "次のおすすめ動画",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.370Z"
  },
  "197101e9db29b481": {
   "en": "Open menu",
@@ -149,11 +233,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "24345a14377fd821": {
+  "en": "Today",
+  "t": "今日",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.247Z"
+ },
  "261c501b258cb630": {
   "en": "Information only, not financial advice. Uses FYNX data; AI answers can be wrong.",
   "t": "情報提供のみを目的とし、金融アドバイスではありません。FYNX のデータを使用しています。AI の回答は誤っている場合があります。",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "26776093779bb7e0": {
+  "en": "FYNX Finance World | Snowflake pops 10% on Q3 revenue beat, strong forecast",
+  "t": "FYNX Finance World | Snowflake株が10%上昇、第3四半期の売上高は予想を上回り、業績見通しも好調",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "26a39ec7324a501e": {
   "en": "Latest reporting",
@@ -179,17 +275,71 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "278fe28fa586d019": {
+  "en": "— this page shows the reported headlines and FYNX's own computed market data only.",
+  "t": "— このページには報道見出しとFYNXが算出した市場データのみを掲載しています。",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
  "2a59ca5fa8bb0356": {
   "en": "Which calendar page should I use for a central bank announcement?",
   "t": "中央銀行の発表にはどのカレンダーページを使えばよいですか？",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "2a92348b07b80d5a": {
+  "en": "Original reporting: Investing.com · Dec 10, 2026, 9:07 AM UTC · also Investing.com Nigeria",
+  "t": "原報道 Investing.com · 2026年十二月10日 午前9:07 UTC · Investing.com Nigeriaも報道",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
+ "2af83afa990bb131": {
+  "en": "Reading view",
+  "t": "表示モード",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
+ "2bc8f8c9c5d1f781": {
+  "en": "The Switzerland policy rate is 0% (observed Dec 1, 2026), against 3.875% in the US — a gap of 388 bp.",
+  "t": "スイスの政策金利は0%（2026年十二月1日観測）、米国では3.875%で、差は388ベーシスポイントだった。",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
+ "2bea03ee74987746": {
+  "en": "How Intelligence works",
+  "t": "FYNX Intelligenceの仕組み",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "2d544c0ae5bf6f7d": {
+  "en": "FYNX Finance World | Video: Live Markets TV, Shows and Documentaries",
+  "t": "FYNX Finance World | マーケットの生放送・番組・ドキュメンタリー",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.241Z"
+ },
  "2dd9641f7dc51de7": {
   "en": "Choose Economic Calendar for release dates, Market Holidays for exchange exceptions, and Market Hours for sessions in your timezone. Keep the original publisher or exchange as the reference when a date is time-sensitive.",
   "t": "発表日には経済指標カレンダー、取引所の例外には市場の休場日、ご自身のタイムゾーンでのセッションには取引時間を使ってください。日付が重要な場合は、元の発表元または取引所を基準にしてください。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "2e0b45f2a456e8db": {
+  "en": "Go",
+  "t": "移動",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
+ "2f527838702b913c": {
+  "en": "FYNX Analysis",
+  "t": "FYNXの分析",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "2f9a39230541ed71": {
+  "en": "How this page was made",
+  "t": "このページの作成方法",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "2fddf966e602f631": {
   "en": "Africa edition",
@@ -203,6 +353,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "30d3687303a849bc": {
+  "en": "Full translation unavailable.",
+  "t": "全文の翻訳はまだありません。",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.658Z"
+ },
  "31598ea8e69b4143": {
   "en": "Their companies in the news",
   "t": "その人物の企業のニュース",
@@ -215,11 +371,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "33ce417454bfd838": {
+  "en": "Loading…",
+  "t": "充電...",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.247Z"
+ },
  "341e84a7833a7e12": {
   "en": "© 2026 FYNX. All rights reserved.",
   "t": "© 2026 FYNX. All rights reserved.",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "3455a476b5f2e556": {
+  "en": "Verified data",
+  "t": "検証済みデータ",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "34c808d0a63f277e": {
   "en": "News",
@@ -257,11 +425,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "3a58c0011705b39f": {
+  "en": "Archived brief. The sources, market observations and event dates below describe the publication period and are not current market information.",
+  "t": "アーカイブ記事です。以下の出典、市場データ、イベント日程は掲載当時のもので、現在の市場情報ではありません。",
+  "src": "machine",
+  "at": "2026-12-12T05:50:56.289Z"
+ },
  "3ab0d73100de748c": {
   "en": "Updating…",
   "t": "更新中…",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "3be91f3a66696a6e": {
+  "en": "CNBC (Dec 2, 2026, 9:37 PM UTC): Snowflake pops 10% on Q3 revenue beat, strong forecast",
+  "t": "CNBC (2026年十二月2日 午後9:37 UTC) · Snowflake株が10%上昇、第3四半期の売上高は予想を上回り、業績見通しも好調",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "3c5665e3c0e3f2e9": {
+  "en": "Search videos, shows, companies or topics",
+  "t": "動画・番組・企業・テーマを検索",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.241Z"
+ },
+ "3cc6e124a8e4ead7": {
+  "en": "Text size",
+  "t": "文字サイズ",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
  },
  "3cc739f062dbc791": {
   "en": "Forex Trading Sessions & Market Hours",
@@ -269,11 +461,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "3ddaf160232ff508": {
+  "en": "Original reporting by CNBC",
+  "t": "元の報道はCNBCによる",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
  "3e8e54a0927e6f63": {
   "en": "Market Memory is FYNX's record of how markets behaved around scheduled events. It keeps growing: the hourly FYNX research job adds every new Fed decision, jobless claims release and high-importance economic release as it happens, with the published actual and forecast values.",
   "t": "マーケットメモリーは、予定されたイベントの前後で市場がどう動いたかを記録した FYNX のデータです。記録は増え続けます。FYNX が毎時実行するリサーチ処理が、FRB の新たな決定、新規失業保険申請件数の発表、重要度の高い経済指標を、発表された実績値と予想値とともに発表直後に追加します。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "3f809a7a90f06506": {
+  "en": "For education and research only — not investment advice. Markets can move against any analysis.",
+  "t": "教育・調査目的の情報であり、投資助言ではありません。市場は分析と逆の方向に動くことがあります。",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "40035e5d4cee64ab": {
   "en": "Use the Economic Calendar and check the specific release publisher. A stock-exchange holiday schedule answers a different question.",
@@ -281,11 +485,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "402cc2df9b9b020a": {
+  "en": "Investing.com (Dec 10, 2026, 9:07 AM UTC): SNB sees elevated inflation ahead, moderate global growth",
+  "t": "Investing.com (2026年十二月10日 午前9:07 UTC) · スイス国立銀行、今後のインフレは高水準、世界の成長は緩やかと予想",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
  "40c1f8a4d024f739": {
   "en": "Save resource",
   "t": "リソースを保存",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "40cb29a0bc191b0e": {
+  "en": "Snowflake -0.32% (298.75)",
+  "t": "Snowflake -0.32% (298.75)",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "41249fc98b416491": {
   "en": "Use this resource in context",
@@ -305,11 +521,65 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "42b0492452c47ba4": {
+  "en": "CNBC reported this story on Dec 2, 2026, 9:37 PM UTC. Market context as of Dec 2, 2026, 9:00 PM UTC: Snowflake was at 298.75, -0.32% on the session.",
+  "t": "CNBCは2026年十二月2日 午後9:37 UTCに報じた。2026年十二月2日 午後9:00 UTC時点でSnowflakeの株価は298.75、当日の騰落率は-0.32%だった。",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "42fa50c1524a3953": {
+  "en": "1 month",
+  "t": "1カ月",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "4399b81593f36150": {
+  "en": "FYNX Finance World — Video: Live Markets TV, Shows and Documentaries",
+  "t": "FYNX Finance World — マーケットの生放送・番組・ドキュメンタリー",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.241Z"
+ },
+ "441da1bf0eb8dcac": {
+  "en": "Bookmark",
+  "t": "保存",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "445f98ba5a4ba4bd": {
+  "en": "Delayed market context, not a measured response to this story. See",
+  "t": "市場データには遅延があり、この報道への反応を測ったものではありません。次の項目を参照してください。",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "459f296bb212f00e": {
+  "en": "The figure straightens as the board leaves a bright trail.",
+  "t": "人影が体を起こし、ボードが明るい光の軌跡を残す。",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.420Z"
+ },
+ "45e118d0563ea858": {
+  "en": "Normal",
+  "t": "標準",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
  "48354edac935d70e": {
   "en": "Quant Analyst",
   "t": "Quant Analyst",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "483bf2075c12023a": {
+  "en": "Published",
+  "t": "公開",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "49129b457fba8aba": {
+  "en": "FYNX Finance World — SNB sees elevated inflation ahead, moderate global growth",
+  "t": "FYNX Finance World — スイス国立銀行、今後のインフレは高水準、世界の成長は緩やかと予想",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
  },
  "49187f610d21a8ac": {
   "en": "Canada edition",
@@ -322,6 +592,18 @@
   "t": "その他",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "4c9d665aa741f0bb": {
+  "en": "Snowflake moved -0.32%, within one typical daily swing (20-day σ 3.74%). Over about a month it has moved +2.8%, and +37.9% since Jan 2, 2026; it sits 19.0% below its 12-month high of 368.89 (Oct 9, 2026).",
+  "t": "Snowflakeは-0.32%と、通常の日次変動幅内で推移した（20日間の標準偏差は3.74%）。約ひと月で+2.8%、2026年一月2日以降は+37.9%。2026年十月9日に付けた12カ月間の高値368.89を19.0%下回る。",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "4fa8cc860c52b268": {
+  "en": "Tools",
+  "t": "ツール",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.247Z"
  },
  "509a65741f23f190": {
   "en": "Economic Calendar: Releases & Central Bank Events",
@@ -347,6 +629,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "5301648dcf6b53ce": {
+  "en": "Edit",
+  "t": "エディット",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.247Z"
+ },
  "551c4e9e782c4419": {
   "en": "Economic Calendar",
   "t": "経済指標カレンダー",
@@ -365,17 +653,47 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "567bfc4dad37a671": {
+  "en": "Up next",
+  "t": "次の動画",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.370Z"
+ },
+ "569bbd757e1bb8bb": {
+  "en": "Market",
+  "t": "市場",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
  "56b71e89fb1079ca": {
   "en": "Videos",
   "t": "動画",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "56e3badc4e6c5cc9": {
+  "en": "Refresh",
+  "t": "リフレッシュ",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.247Z"
+ },
+ "572ea497fabac325": {
+  "en": "FYNX Intelligence",
+  "t": "FYNX Intelligence",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
  "57d7f743bbd1a285": {
   "en": "Journal",
   "t": "ジャーナル",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "57f5f5efbc5990f5": {
+  "en": "Menu",
+  "t": "メニュー",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.247Z"
  },
  "595c8c95feacd8ad": {
   "en": "Suggested searches",
@@ -395,6 +713,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "5e27c709624b4d01": {
+  "en": "Year to date",
+  "t": "年初来",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
  "5e6333f9380eddfc": {
   "en": "Europe edition",
   "t": "ヨーロッパ版",
@@ -406,6 +730,12 @@
   "t": "ダークテーマに切り替える",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "5feb8a67a535c242": {
+  "en": "Original version",
+  "t": "原文",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.658Z"
  },
  "60d61590a833ef53": {
   "en": "Economics News & Research",
@@ -431,17 +761,53 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "65e0495e30e8cff5": {
+  "en": "Indices",
+  "t": "指数",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.247Z"
+ },
  "66aabd91fc41cc46": {
   "en": "NEW",
   "t": "新着",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "68d07abe2983b86e": {
+  "en": "SNB sees elevated inflation ahead, moderate global growth",
+  "t": "スイス国立銀行、今後のインフレは高水準、世界の成長は緩やかと予想",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
  "69150a308b782623": {
   "en": "Economics",
   "t": "経済",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "69bd4ef9fbd0894a": {
+  "en": "View",
+  "t": "表示",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
+ "6a026acb1373647d": {
+  "en": "Snowflake pops 10% on Q3 revenue beat, strong forecast",
+  "t": "Snowflake株が10%上昇、第3四半期の売上高は予想を上回り、業績見通しも好調",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "6a72085653e4c5be": {
+  "en": "All",
+  "t": "すべて",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.247Z"
+ },
+ "6abb1b41c4c775c3": {
+  "en": "Commodities",
+  "t": "商品",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.247Z"
  },
  "6afe0210022cfede": {
   "en": "Can I combine reminders with exchange hours?",
@@ -509,6 +875,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "7266f15385d889fa": {
+  "en": "Watch live market TV, interviews, documentaries and the latest business videos from CNBC, Bloomberg, Yahoo Finance and more, playing inside FYNX.",
+  "t": "CNBC、Bloomberg、Yahoo Financeなどの市場番組の生放送、インタビュー、ドキュメンタリー、最新のビジネス動画をFYNXで視聴できます。",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.241Z"
+ },
  "7323fefcb69b50c6": {
   "en": "Data sources and limitations",
   "t": "データソースと制約",
@@ -520,6 +892,36 @@
   "t": "FYNX Finance World — マーケットメモリー：FRB の決定と経済指標に市場はどう反応したか",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "73a03229ad334f95": {
+  "en": "Extra large text",
+  "t": "特大の文字",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
+ "73c20ded5edce7ee": {
+  "en": "Reported",
+  "t": "報道内容",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "744cf2376c28e33a": {
+  "en": "The story names Switzerland. Market context; this does not measure a response to the report or event. USD/CHF (+0.13%; Dec 10, 2026, 8:33 AM UTC) moved less than its typical daily swing.",
+  "t": "記事はスイスに言及している。データは報道や出来事への反応を測ったものではない。USD/CHFの変動（+0.13%、2026年十二月10日 午前8:33 UTC）は通常の日次変動幅を下回った。",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
+ "74769f12a17538ee": {
+  "en": "Reading tools",
+  "t": "閲覧ツール",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
+ "750c2096f3be1a8d": {
+  "en": "Why it matters",
+  "t": "注目点",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "753a22b2eb617204": {
   "en": "Notifications",
@@ -533,17 +935,89 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "75e03edbb11d5c9c": {
+  "en": "Market context for linked instruments",
+  "t": "関連銘柄の市場データ",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "75fbc50cab844f6b": {
+  "en": "Translated articles",
+  "t": "日本語の記事",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.658Z"
+ },
+ "7661e6591fd9aacf": {
+  "en": "What happened",
+  "t": "出来事",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "768685ca582abd0a": {
+  "en": "United States",
+  "t": "アメリカ合衆国",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.247Z"
+ },
+ "77dcd849e550afec": {
+  "en": "Switzerland",
+  "t": "スイス",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
+ "781961bc81c25697": {
+  "en": "Pause",
+  "t": "一時停止",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
  "79488736c07f5497": {
   "en": "Plan reminders for economic events such as inflation releases, employment reports and central bank decisions.",
   "t": "インフレ統計、雇用統計、中央銀行の政策決定などの経済イベントにリマインダーを設定できます。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "79bcb3dd18f9edc8": {
+  "en": "Win rate",
+  "t": "勝利率",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.247Z"
+ },
  "7b4e0ccf45d68c08": {
   "en": "Every Federal Reserve decision since 2016 and every major release FYNX records, measured against the same market on ordinary days. Real prices, linked sources, sample sizes shown.",
   "t": "2016 年以降の FRB のすべての決定と、FYNX が記録する主要な発表を、同じ市場の通常の日と比較。実際の価格、情報源へのリンク、サンプル数を表示します。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "7ba73ebdd14a05b9": {
+  "en": "Open on YouTube ↗",
+  "t": "YouTubeで開く ↗",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.370Z"
+ },
+ "7c183bb31f0fb1b3": {
+  "en": "Previous featured video",
+  "t": "前のおすすめ動画",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.370Z"
+ },
+ "7c1c7048ceba1e0c": {
+  "en": "Dec 2, 2026, 9:37 PM UTC",
+  "t": "2026年十二月2日 午後9:37 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "7c2c9731cf504334": {
+  "en": "FYNX Finance World — Snowflake pops 10% on Q3 revenue beat, strong forecast",
+  "t": "FYNX Finance World — Snowflake株が10%上昇、第3四半期の売上高は予想を上回り、業績見通しも好調",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "7cb6854618c06afb": {
+  "en": "No AI narrative",
+  "t": "AI生成の解説はありません",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "811ee5a032b6598d": {
   "en": "Search the news.",
@@ -557,17 +1031,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "81f4decaf051072c": {
+  "en": "Investing.com Nigeria",
+  "t": "Investing.com Nigeria",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
+ "846f33147ccc8e4e": {
+  "en": "Standard text",
+  "t": "標準の文字",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
  "85dfa32c97d8618d": {
   "en": "Account",
   "t": "アカウント",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "87e36b5d9d980c50": {
+  "en": "Original sources",
+  "t": "原典",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
  "883b56923fe78066": {
   "en": "FYNX Finance World home",
   "t": "FYNX Finance World ホーム",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "89bd1baddeb6af86": {
+  "en": "Published Dec 3, 2026, 7:41 AM UTC · analysed Dec 3, 2026, 7:41 AM UTC · updated Dec 3, 2026, 7:41 AM UTC.",
+  "t": "公開 2026年十二月3日 午前7:41 UTC · 分析 2026年十二月3日 午前7:41 UTC · 更新 2026年十二月3日 午前7:41 UTC。",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "89ecfcad8139391a": {
   "en": "FYNX Finance World is operated by Elham Amini, Idaho, USA ·",
@@ -581,6 +1079,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "8ae2c7dc4833a4cb": {
+  "en": "Dec 10, 2026, 10:29 AM UTC",
+  "t": "2026年十二月10日 午前10:29 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
  "8b4f399de33a6481": {
   "en": "Stock Market Hours and Forex Trading Sessions",
   "t": "株式市場の取引時間と FX の取引セッション",
@@ -593,6 +1097,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "8d044269d665b6cb": {
+  "en": "Dec 10, 2026, 8:33 AM UTC",
+  "t": "2026年十二月10日 午前8:33 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
  "8f9ff315288eaf52": {
   "en": "CONTINUE YOUR RESEARCH",
   "t": "リサーチを続ける",
@@ -604,6 +1114,12 @@
   "t": "あらゆる人物・企業・トピックのニュースを検索。最新の報道、最近の動画、その人物の経歴と率いる企業を、FYNX の要約と元の報道機関から確認できます。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "91f593c22779955c": {
+  "en": "Related intelligence",
+  "t": "関連分析",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
  },
  "921a5e6b6c0a14ea": {
   "en": "Workspace navigation",
@@ -623,11 +1139,47 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "97399612458d1f6e": {
+  "en": "— prices, moves, yields, policy rates, futures pricing and event dates are computed by FYNX from the dated public sources named beside them.",
+  "t": "— 価格、騰落、利回り、政策金利、先物価格、イベント日程は、各項目に示した日付入りの公開資料に基づきFYNXが算出しています。",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "97ddca6cc40c4e6e": {
+  "en": "FYNX board animation",
+  "t": "FYNXのボードアニメーション",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.420Z"
+ },
+ "987b9ced08d4ac5d": {
+  "en": "Day",
+  "t": "当日",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "98b2b10a65d2015b": {
+  "en": "Watch with sound",
+  "t": "音声付きで視聴",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.370Z"
+ },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
   "t": "カレンダーのリソース",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "9ad052271e0186ed": {
+  "en": "Software",
+  "t": "ソフトウェア",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "9afdb636b01a84ab": {
+  "en": "❚❚ Pause",
+  "t": "❚❚ 一時停止",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
  },
  "9c9e0e375788148f": {
   "en": "Oil, gas, power and the energy transition. Connect supply, demand, infrastructure and policy with their original data.",
@@ -635,17 +1187,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "9db108ba6b7f6571": {
+  "en": "Privacy Policy",
+  "t": "プライバシーポリシー",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.247Z"
+ },
  "9db5020840976b1e": {
   "en": "Symbol news",
   "t": "銘柄別ニュース",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "9e253470c876ee6d": {
+  "en": "Stop",
+  "t": "停止",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
  "9e5ba0f0f6b52d08": {
   "en": "Light theme",
   "t": "ライトテーマ",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "9edd5a5649a4337d": {
+  "en": "Market context by asset class",
+  "t": "資産クラス別の市場動向",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "a037c2c3c807780f": {
   "en": "Stocks",
@@ -658,6 +1228,18 @@
   "t": "マイワークスペース",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "a32be1fda569f8b9": {
+  "en": "FYNX sign-up animation",
+  "t": "FYNXの登録用アニメーション",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.420Z"
+ },
+ "a4d454db1f937767": {
+  "en": "Yahoo Finance (delayed)",
+  "t": "Yahoo Finance（遅延）",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "a55a275aa676930d": {
   "en": "Terms",
@@ -701,17 +1283,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "adc7ac2ae5c83cc9": {
+  "en": "Faster",
+  "t": "速く",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
  "ae08b9a5aca88ffe": {
   "en": "Recent interviews and broadcasts, playable right here.",
   "t": "最近のインタビューや番組を、このページで再生できます。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "ae8217239a79439c": {
+  "en": "Skip to the analysis",
+  "t": "分析に移動",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
  "af37119e89ab5e67": {
   "en": "Related resources",
   "t": "関連リソース",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "af729f64492427d8": {
+  "en": "Original reporting",
+  "t": "原報道の権利は",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "af90cef80988974d": {
   "en": "Frequently asked questions",
@@ -725,11 +1325,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "b079634868dbaa89": {
+  "en": "Bank for International Settlements central bank policy rates",
+  "t": "国際決済銀行による各国中央銀行の政策金利",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
  "b0bfccb65e602893": {
   "en": "Public information.",
   "t": "公開情報。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "b0d2262dd5f8275d": {
+  "en": "Search videos",
+  "t": "動画を検索",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.241Z"
  },
  "b0e85c812ac2885b": {
   "en": "Japan edition",
@@ -737,11 +1349,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "b11a13391c776ddf": {
+  "en": "▶ Listen",
+  "t": "▶ 読み上げ",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
  "b187a5796f6d7940": {
   "en": "Search tools, lessons, market topics",
   "t": "ツール、レッスン、市場のトピックを検索",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "b192a7b7683dd93d": {
+  "en": "FYNX Finance World | SNB sees elevated inflation ahead, moderate global growth",
+  "t": "FYNX Finance World | スイス国立銀行、今後のインフレは高水準、世界の成長は緩やかと予想",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
  },
  "b25d14b4b1d904a3": {
   "en": "Market Calendar and Session Planning Tools | FYNX",
@@ -755,11 +1379,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "b33f9dc8f49ec74f": {
+  "en": "Original reporting by Investing.com Nigeria",
+  "t": "元の報道はInvesting.com Nigeriaによる",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
  "b37456c4530be810": {
   "en": "Contact",
   "t": "お問い合わせ",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "b3bd0b5a70497bec": {
+  "en": "Resume",
+  "t": "再開",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
+ "b4dcbc70d682295b": {
+  "en": "Dec 3, 2026, 7:41 AM UTC",
+  "t": "2026年十二月3日 午前7:41 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "b54746f4a8767c7d": {
+  "en": "▶ Resume",
+  "t": "▶ 再開",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
  },
  "b694bec4c6f17ded": {
   "en": "Trading forex, CFDs, futures, options, crypto and stocks carries a high risk of loss and is not suitable for everyone. Leveraged products can lose money quickly. FYNX provides education, research and tools only. Nothing on this site is financial, investment or tax advice, and FYNX is not a broker or a registered investment adviser.",
@@ -767,17 +1415,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "b75aaa30df1dc596": {
+  "en": "Opinion",
+  "t": "オピニオン",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.370Z"
+ },
  "b7c4bde8113d4210": {
   "en": "See how gold, the S&P 500, the Nasdaq, currencies and crypto moved after every Federal Reserve decision and major economic release since 2016, compared with ordinary days. Source-linked, with sample sizes.",
   "t": "2016 年以降の FRB の各決定と主要な経済指標の発表後に、金、S&P 500、ナスダック、為替、暗号資産がどう動いたかを、通常の日と比較して確認できます。情報源とサンプル数付き。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "b94804c720cdcb70": {
+  "en": "Original reporting: CNBC · Dec 2, 2026, 9:37 PM UTC",
+  "t": "原報道 CNBC · 2026年十二月2日 午後9:37 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
  "b965ae66fcc42dd6": {
   "en": "Explore",
   "t": "探す",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "bb5e6f686a8cc545": {
+  "en": "News overview",
+  "t": "ニュース概要",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "bb6872cec5af9692": {
   "en": "Readers finding and interpreting the relevant market research or learning resource.",
@@ -791,11 +1457,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "bc17c1f0179a888f": {
+  "en": "Video",
+  "t": "動画",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.370Z"
+ },
+ "bc912c808c9219f5": {
+  "en": "each market’s observation time",
+  "t": "各市場の観測時刻",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
  "bce06414177f72ab": {
   "en": "Search",
   "t": "検索",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "bce094fed918ab22": {
+  "en": "USD/CHF +0.13% (0.8569)",
+  "t": "USD/CHF +0.13% (0.8569)",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
+ "be22b98038821ddd": {
+  "en": "Video topics",
+  "t": "動画のテーマ",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.241Z"
+ },
+ "be4454c1285613bd": {
+  "en": "Article section",
+  "t": "記事のセクション",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
  },
  "be504f616fd1d37b": {
   "en": "Skip to main content",
@@ -809,11 +1505,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "bef1962fd25ec045": {
+  "en": "Investing.com Nigeria (Dec 10, 2026, 9:07 AM UTC): SNB sees elevated inflation ahead, moderate global growth By Investing.com",
+  "t": "Investing.com Nigeria (2026年十二月10日 午前9:07 UTC) · スイス国立銀行、今後のインフレは高水準、世界の成長は緩やかと予想 — Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
  "c02f772a756cdd9e": {
   "en": "Account and appearance",
   "t": "アカウントと表示",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "c1b196920369b709": {
+  "en": "Dec 2, 2026, 9:00 PM UTC",
+  "t": "2026年十二月2日 午後9:00 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "c1de96a72e945126": {
   "en": "FYNX Finance World | Market Memory: How Markets Reacted to Fed Decisions and Economic Releases",
@@ -821,17 +1529,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "c2355eb4b9b15e91": {
+  "en": "The story names Snowflake (SNOW). Market context; this does not measure a response to the report or event. Snowflake (-0.32%; Dec 2, 2026, 9:00 PM UTC) moved less than its typical daily swing.",
+  "t": "記事はSnowflake（SNOW）に言及している。市場データは報道や出来事への反応を測ったものではない。Snowflakeの変動（-0.32%、2026年十二月2日 午後9:00 UTC）は通常の日次変動幅を下回った。",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
  "c284585f2adfd97c": {
   "en": "Watch & listen",
   "t": "視聴する",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "c3328c39b0e29f78": {
+  "en": "Text",
+  "t": "文字",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
  "c3c49d3e838c8fe8": {
   "en": "Markets",
   "t": "マーケット",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "c518fb067439705f": {
+  "en": "Listen",
+  "t": "読み上げ",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
  },
  "c57d0bb6661c8669": {
   "en": "FYNX Finance World | News Search: Any Person, Company or Topic",
@@ -869,17 +1595,59 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "c9d2ae35405a46d2": {
+  "en": "· Software",
+  "t": "· ソフトウェア",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
  "cb58121b85bcebb2": {
   "en": "Reconnecting to market quotes…",
   "t": "市場価格に再接続しています…",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "cb8378b519c61354": {
+  "en": "SNB sees elevated inflation ahead, moderate global growth By Investing.com",
+  "t": "スイス国立銀行、今後のインフレは高水準、世界の成長は緩やかと予想 — Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
+ "cd2c8580c4f44c6b": {
+  "en": "Videos and live streams come from each broadcaster's YouTube channel and play in YouTube's privacy-enhanced player. FYNX does not host or edit them.",
+  "t": "動画・ライブ配信は各放送局のYouTubeチャンネルから提供され、YouTubeのプライバシー強化モードで再生されます。FYNXはこれらの配信元でも編集者でもありません。",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.241Z"
+ },
  "cf01481f626d5127": {
   "en": "Privacy",
   "t": "プライバシー",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "cf117e11e4b4a052": {
+  "en": "Published Dec 10, 2026, 10:29 AM UTC · analysed Dec 10, 2026, 10:29 AM UTC · updated Dec 10, 2026, 10:29 AM UTC.",
+  "t": "公開 2026年十二月10日 午前10:29 UTC · 分析 2026年十二月10日 午前10:29 UTC · 更新 2026年十二月10日 午前10:29 UTC。",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
+ "cf2357a4d86fa641": {
+  "en": "Back to start",
+  "t": "冒頭に戻る",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
+ "cf606d0913b0d18f": {
+  "en": "Slower",
+  "t": "遅く",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
+ "cfadbd7a57713304": {
+  "en": "By",
+  "t": "執筆",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "d018b082e8a372d9": {
   "en": "Technology",
@@ -892,6 +1660,12 @@
   "t": "まず FYNX の要約、次に過去 7 日間の元の報道機関の記事。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "d1c69a859a9638b2": {
+  "en": "Last",
+  "t": "直近値",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "d4fba55e096bb16a": {
   "en": "Find a resource",
@@ -911,11 +1685,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "d6c0e6a25009a01e": {
+  "en": "Read the English original",
+  "t": "英語の原文を読む",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.658Z"
+ },
  "d6c5a0fec4326277": {
   "en": "Edge Radar",
   "t": "Edge Radar",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "d7d9ef11ac64764d": {
+  "en": "Investing.com",
+  "t": "Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
+ "d7f442ef62cb3d9a": {
+  "en": "Large text",
+  "t": "大きい文字",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
+ "d833c727c97ebafb": {
+  "en": "Sources (1)",
+  "t": "出典 (1)",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "d93d10ff0fbef1b4": {
   "en": "API",
@@ -935,11 +1733,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "da65f747cff066f0": {
+  "en": "Risk Disclosure",
+  "t": "リスク開示",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.247Z"
+ },
  "dadd6ac5ba02e2f7": {
   "en": "Data sources",
   "t": "データソース",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "db47a8080b3dd436": {
+  "en": "FYNX Video",
+  "t": "FYNX Video",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.241Z"
  },
  "dccb9cc8ec405a71": {
   "en": "Useful next steps.",
@@ -947,11 +1757,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "dd87410cc5c25790": {
+  "en": "USD/CHF moved +0.13%, within one typical daily swing (20-day σ 0.4%). Over about a month it has moved +3.9%, and +8.2% since Jan 2, 2026; it sits at its 12-month high of 0.8569.",
+  "t": "USD/CHFは+0.13%と、通常の日次変動幅内で推移した（20日間の標準偏差は0.4%）。約ひと月で+3.9%、2026年一月2日以降は+8.2%。12カ月間の高値0.8569に達している。",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
  "ddf792b22e86a03b": {
   "en": "FYNX NEWS SEARCH",
   "t": "FYNX ニュース検索",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "de72ea9e60d3b038": {
+  "en": "Simple",
+  "t": "簡易",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
  },
  "dfce39ad06c7ef0b": {
   "en": "Reporting, sources and tools for your own research.",
@@ -959,11 +1781,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "e070de224434a2ac": {
+  "en": "Currency",
+  "t": "通貨",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.247Z"
+ },
+ "e14c192dcfce6a86": {
+  "en": "Verified market data",
+  "t": "検証済みの市場データ",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "e2fb24c18a93b689": {
+  "en": "Rates and policy context",
+  "t": "金利と金融政策",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
  "e30073943de66364": {
   "en": "FYNX Finance World — News Search: Any Person, Company or Topic",
   "t": "FYNX Finance World — ニュース検索：人物・企業・トピックを検索",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "e32e5760d710406e": {
+  "en": "Dec 10, 2026, 9:07 AM UTC",
+  "t": "2026年十二月10日 午前9:07 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
  },
  "e3dd56c5adbf6cf8": {
   "en": "Market Hours",
@@ -983,11 +1829,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "e7e1177d39241dfc": {
+  "en": "FYNX INTELLIGENCE · DATA BRIEF",
+  "t": "FYNX INTELLIGENCE · データ速報",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
  "e849494484ed2e3c": {
   "en": "Crypto",
   "t": "暗号資産",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "e857a4d189b83fc6": {
+  "en": "belongs to the publishers credited above. FYNX does not reproduce their articles: this page is FYNX’s own summary and market data, so you can follow the story without leaving FYNX.",
+  "t": "上記の各出版社に帰属します。FYNXは記事を転載していません。FYNX独自の要約と市場データで、FYNX上でニュースを追えます。",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
+ "e9b365b4878c433a": {
+  "en": "■ Stop",
+  "t": "■ 停止",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.223Z"
+ },
+ "ea3173c7d9db3e18": {
+  "en": "Scrollable market observations",
+  "t": "スクロールできる市場データ表",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "ea567246cd6d8f90": {
   "en": "EUR/USD on US jobless claims days",
@@ -1037,6 +1907,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "f59806fe1c0bcbaf": {
+  "en": "Sources (2)",
+  "t": "出典 (2)",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.496Z"
+ },
  "f6684c59d3246b02": {
   "en": "Skip to Market Memory",
   "t": "マーケットメモリーへ移動",
@@ -1049,11 +1925,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "f80a940656d5aeb3": {
+  "en": "CNBC reported this story on Dec 2, 2026, 9:37 PM UTC. Market context as of Dec 2, 2026, 9:00 PM UTC: Snowflake was at 298.75, -0.32% on the…",
+  "t": "CNBCは2026年十二月2日 午後9:37 UTCに報じた。2026年十二月2日 午後9:00 UTC時点でSnowflakeの株価は298.75、当日の騰落率は-0.32%だった。",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
+ },
  "fa3e73dcf1619772": {
   "en": "Pro tools & plans",
   "t": "Pro ツールとプラン",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "fcf29f6cad323270": {
+  "en": "Japan",
+  "t": "日本",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.247Z"
+ },
+ "fda76b0bcc1e87cf": {
+  "en": "Snowflake",
+  "t": "Snowflake",
+  "src": "machine",
+  "at": "2026-12-12T05:37:46.127Z"
  },
  "fe0a091fdbfb3e9c": {
   "en": "Products",

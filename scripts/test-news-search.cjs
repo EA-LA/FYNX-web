@@ -228,7 +228,7 @@ test('public news search release keeps the corrected script cache identity', () 
   const fs = require('node:fs'), path = require('node:path');
   const {ASSET_VERSIONS, ASSETS, rewriteReferences} = require('./build-release-assets.cjs');
   const asset = 'assets/js/news-search.js';
-  const version = '20261211-search-urls-2';
+  const version = '20261212-international-1';
   const page = fs.readFileSync(path.join(__dirname, '../news/search.html'), 'utf8');
   const targets = new Set([asset]);
   assert.ok(ASSETS.includes(asset));

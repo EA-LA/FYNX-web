@@ -94,7 +94,10 @@ jobs:
         run: node scripts/package-static.cjs
 
       - name: Build language editions and sitemaps
-        run: node scripts/build-i18n-pages.cjs
+        run: |
+          node scripts/i18n/sync-registry.cjs --check
+          node scripts/build-i18n-pages.cjs
+          node scripts/test-i18n-release.cjs dist
 
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3

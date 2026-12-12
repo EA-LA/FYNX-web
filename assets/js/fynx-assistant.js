@@ -137,7 +137,7 @@
     return window.FynxCalendar?.load ? await window.FynxCalendar.load().catch(() => null) : null;
   }
   async function videos(filterRe, limit = 2) {
-    if (!window.FynxTV) { await loadScript('/assets/js/fynx-tv.js?v=20261211-polish-1'); }
+    if (!window.FynxTV) { await loadScript('/assets/js/fynx-tv.js?v=20261212-international-1'); }
     const tv = window.FynxTV; if (!tv) return [];
     const d = tv.cached('videos') || await tv.load('videos');
     return (d?.items || []).filter(v => !filterRe || filterRe.test(v.title)).slice(0, limit);

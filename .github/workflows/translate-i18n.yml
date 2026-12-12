@@ -3,6 +3,21 @@ name: Translate multilingual pages
 # Engine: Google Gemini API free tier. Add the repository secret GEMINI_API_KEY (from a Google AI Studio project
 # WITHOUT billing, so it cannot be charged). Without the secret the run only refreshes i18n/status.json.
 on:
+  workflow_run:
+    workflows: ['Publish FYNX Intelligence']
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - '**/*.html'
+      - 'intelligence/data/articles.json'
+      - 'intelligence/data/archive*.json'
+      - 'i18n/config.json'
+      - 'i18n/ui.json'
+      - 'i18n/media.json'
+      - 'i18n/glossary.json'
+      - 'scripts/i18n/**'
   schedule:
     - cron: '51 */2 * * *'
   workflow_dispatch:
@@ -18,10 +33,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   translate:
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        id: source
+        with:
+          ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -29,7 +48,17 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Build the English site to read its text
         run: npm run -s build:site && node scripts/package-static.cjs
+      - name: Recover interrupted translations for this exact source revision
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/restore@v4
+        with:
+          key: translations-v2-${{ steps.source.outputs.commit }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: translations-v2-${{ steps.source.outputs.commit }}-
+          path: |
+            i18n/status.json
+            i18n/segments
       - name: Translate new text
+        id: translate
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           I18N_MAX_REQUESTS: ${{ github.event.inputs.max_requests || '18' }}
@@ -37,16 +66,19 @@ jobs:
       - name: Publish translations
         if: ${{ github.ref == 'refs/heads/main' }}
         shell: bash
+        run: bash scripts/i18n/publish-checkpoint.sh
+
+      - name: Preserve validated partial work if publishing was interrupted
+        if: ${{ !success() && github.ref == 'refs/heads/main' && steps.translate.outcome != 'skipped' }}
+        uses: actions/cache/save@v4
+        with:
+          key: translations-v2-${{ steps.source.outputs.commit }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            i18n/status.json
+            i18n/segments
+
+      - name: Report a blocked Gemini request
+        if: steps.translate.outputs.provider_blocked == 'true'
         run: |
-          set -euo pipefail
-          # Only the translation cache and its status are committed; the site build above is discarded.
-          git stash push --include-untracked -- i18n >/dev/null
-          git reset --hard -q && git clean -fdq
-          git stash pop -q
-          git add -- i18n/segments i18n/status.json
-          if git diff --cached --quiet; then echo 'No new translations.'; exit 0; fi
-          git config user.name 'FYNX translation publisher'
-          git config user.email 'actions@users.noreply.github.com'
-          git commit -q -m "Update translations $(date -u +%F' '%H:%M) UTC"
-          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          echo "::error::Gemini blocked the request. See the translation summary for the HTTP status."
           exit 1

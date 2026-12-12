@@ -1,0 +1,17 @@
+[
+  {
+    "file": "fynx-loop",
+    "title": "FYNX board animation",
+    "cues": [
+      ["00:00:00.000", "00:00:03.000", "A silver figure crouches on a board against a dark, starry background."],
+      ["00:00:03.000", "00:00:06.041", "The figure straightens as the board leaves a bright trail."]
+    ]
+  },
+  {
+    "file": "fynx-signup",
+    "title": "FYNX sign-up animation",
+    "cues": [
+      ["00:00:00.000", "00:00:06.041", "A silver figure crouches on a board against a dark, starry background."]
+    ]
+  }
+]

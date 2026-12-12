@@ -1,0 +1,218 @@
+{
+ "0c8a9a95e21aeb40": {
+  "en": "Terms of Service",
+  "t": "เงื่อนไขการบริการ",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "0f0362b31947b394": {
+  "en": "Forex",
+  "t": "ฟอเร็กซ์",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "16b6e0c696afc500": {
+  "en": "Calculator",
+  "t": "เครื่องคิดเลข",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.632Z"
+ },
+ "24345a14377fd821": {
+  "en": "Today",
+  "t": "วันนี้",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "30d3687303a849bc": {
+  "en": "Full translation unavailable.",
+  "t": "ยังไม่มีคำแปลฉบับเต็ม",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.632Z"
+ },
+ "33ce417454bfd838": {
+  "en": "Loading…",
+  "t": "การโหลด...",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "34c808d0a63f277e": {
+  "en": "News",
+  "t": "ข่าว",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.632Z"
+ },
+ "4fa8cc860c52b268": {
+  "en": "Tools",
+  "t": "เครื่องมือ",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "5301648dcf6b53ce": {
+  "en": "Edit",
+  "t": "การจัดอันดับ",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "56e3badc4e6c5cc9": {
+  "en": "Refresh",
+  "t": "การทําความสะอาด",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "57d7f743bbd1a285": {
+  "en": "Journal",
+  "t": "บันทึก",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "57f5f5efbc5990f5": {
+  "en": "Menu",
+  "t": "เมนู",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "5feb8a67a535c242": {
+  "en": "Original version",
+  "t": "ฉบับต้นฉบับ",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.632Z"
+ },
+ "65e0495e30e8cff5": {
+  "en": "Indices",
+  "t": "ดัชนี",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "6a72085653e4c5be": {
+  "en": "All",
+  "t": "ทั้งหมด",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "6abb1b41c4c775c3": {
+  "en": "Commodities",
+  "t": "สินค้าโภคภัณฑ์",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "6d68264bb46b642b": {
+  "en": "Economic calendar",
+  "t": "ปฏิทินเศรษฐกิจ",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "70f8bb9a8a5393ef": {
+  "en": "Home",
+  "t": "หน้าแรก",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.632Z"
+ },
+ "753a22b2eb617204": {
+  "en": "Notifications",
+  "t": "การแจ้งเตือน",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "75fbc50cab844f6b": {
+  "en": "Translated articles",
+  "t": "บทความภาษาไทย",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.632Z"
+ },
+ "768685ca582abd0a": {
+  "en": "United States",
+  "t": "สหรัฐอเมริกา",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "79bcb3dd18f9edc8": {
+  "en": "Win rate",
+  "t": "ค่าชนะ",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "85dfa32c97d8618d": {
+  "en": "Account",
+  "t": "บัญชี",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "9db108ba6b7f6571": {
+  "en": "Privacy Policy",
+  "t": "นโยบายความเป็นส่วนตัว",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "a037c2c3c807780f": {
+  "en": "Stocks",
+  "t": "หุ้น",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "ada2e9e96fa9ce85": {
+  "en": "Sign in",
+  "t": "เข้าสู่ระบบ",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "adab5090ac6a1b7b": {
+  "en": "Calendar",
+  "t": "ปฏิทิน",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.632Z"
+ },
+ "b048378ee8f5a029": {
+  "en": "Learn",
+  "t": "เรียนรู้",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.632Z"
+ },
+ "bce06414177f72ab": {
+  "en": "Search",
+  "t": "ค้นหา",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.632Z"
+ },
+ "c3c49d3e838c8fe8": {
+  "en": "Markets",
+  "t": "ตลาด",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "d6c0e6a25009a01e": {
+  "en": "Read the English original",
+  "t": "อ่านต้นฉบับภาษาอังกฤษ",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.632Z"
+ },
+ "da65f747cff066f0": {
+  "en": "Risk Disclosure",
+  "t": "การเปิดเผยความเสี่ยง",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "e070de224434a2ac": {
+  "en": "Currency",
+  "t": "เงินสด",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "e849494484ed2e3c": {
+  "en": "Crypto",
+  "t": "คริปโต้",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "fcf29f6cad323270": {
+  "en": "Japan",
+  "t": "ญี่ปุ่น",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ },
+ "ff4fc0276e960c34": {
+  "en": "Profile",
+  "t": "โปรไฟล์",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.168Z"
+ }
+}

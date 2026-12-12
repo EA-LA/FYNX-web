@@ -5,17 +5,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "0565587c64af8274": {
+  "en": "Investing.com reported this story on Dec 10, 2026, 9:07 AM UTC, and 1 other outlet (Investing.com Nigeria) covered the same development. Market context as of Dec 10, 2026, 8:33 AM UTC: USD/CHF was at 0.8569, +0.13% on the session.",
+  "t": "Investing.com 于2026年十二月10日 9:07 UTC报道此事，另有1家媒体（Investing.com Nigeria）也报道了同一消息。截至2026年十二月10日 8:33 UTC，USD/CHF 报0.8569，当日涨跌幅为+0.13%。",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "07040d9b13dbb91c": {
   "en": "Middle East edition",
   "t": "中东版",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "077cbb701c1cfa64": {
+  "en": "Skip to video content",
+  "t": "跳转到视频内容",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.235Z"
+ },
  "0784b529f901d6bb": {
   "en": "What search covers",
   "t": "搜索涵盖的内容",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
+ },
+ "09728c3098bd302d": {
+  "en": "Featured and live video",
+  "t": "精选视频和直播",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.235Z"
+ },
+ "09ca55ca52d207f2": {
+  "en": "Share",
+  "t": "分享",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "0a8b8af7e5fc5727": {
   "en": "Review scheduled economic releases, inflation data and central bank events with the embedded economic calendar.",
@@ -35,11 +59,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "0c700a5bbfa8dc32": {
+  "en": "Linked markets",
+  "t": "相关市场",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "0c88e5e06f3169ab": {
+  "en": "Investing.com reported this story on Dec 10, 2026, 9:07 AM UTC, and 1 other outlet (Investing.com Nigeria) covered the same development. Market context as…",
+  "t": "Investing.com 于2026年十二月10日 9:07 UTC报道此事，另有1家媒体（Investing.com Nigeria）也报道了同一消息。市场数据…",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "0c8a9a95e21aeb40": {
+  "en": "Terms of Service",
+  "t": "服务条款",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.213Z"
+ },
  "0c911c3431837732": {
   "en": "News & events",
   "t": "新闻与事件",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
+ },
+ "0ca9720031758c68": {
+  "en": "Analysis for education and research. Not investment advice. Publishers are credited and linked; FYNX is not affiliated with or endorsed by them.",
+  "t": "分析仅供教育和研究，不构成投资建议。文中注明出版方并提供链接；FYNX 与其没有关联，也未获其背书。",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "0de7d6b3b9874daa": {
   "en": "Gold after Fed cuts",
@@ -59,11 +107,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "1009ff86750b8733": {
+  "en": "A silver figure crouches on a board against a dark, starry background.",
+  "t": "在暗色的星空背景下，一个银色人影蹲在板上。",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.418Z"
+ },
+ "101a32ed85ec86f4": {
+  "en": "From 12-mo high",
+  "t": "距12个月高点",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "106dc38102f8bd3f": {
   "en": "Economic Event Reminder Planner",
   "t": "经济事件提醒规划器",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
+ },
+ "10b28a8c1e445017": {
+  "en": "Full",
+  "t": "完整",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
+ "10dfc9b5f53766ed": {
+  "en": "FYNX INTELLIGENCE · DATA BRIEF · 2 SOURCES",
+  "t": "FYNX INTELLIGENCE · 数据简报 · 2 个来源",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "1339594268ec0f6d": {
+  "en": "Original reporting by Investing.com",
+  "t": "原报道来自 Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "134b914426de7c27": {
   "en": "Show more reports",
@@ -94,6 +172,12 @@
   "t": "市场假期",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
+ },
+ "188d8a699c03d044": {
+  "en": "Next featured video",
+  "t": "下一个精选视频",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.365Z"
  },
  "197101e9db29b481": {
   "en": "Open menu",
@@ -149,6 +233,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "24345a14377fd821": {
+  "en": "Today",
+  "t": "今天",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.213Z"
+ },
  "261c501b258cb630": {
   "en": "Information only, not financial advice. Uses FYNX data; AI answers can be wrong.",
   "t": "仅供参考，不构成财务建议。使用 FYNX 数据；AI 回答可能有误。",
@@ -179,17 +269,71 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "278fe28fa586d019": {
+  "en": "— this page shows the reported headlines and FYNX's own computed market data only.",
+  "t": "— 本页只展示报道标题及 FYNX 自行计算的市场数据。",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "2a59ca5fa8bb0356": {
   "en": "Which calendar page should I use for a central bank announcement?",
   "t": "央行公告应使用哪个日历页面？",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "2a92348b07b80d5a": {
+  "en": "Original reporting: Investing.com · Dec 10, 2026, 9:07 AM UTC · also Investing.com Nigeria",
+  "t": "原报道：Investing.com · 2026年十二月10日 9:07 UTC · Investing.com Nigeria 也有报道",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "2af83afa990bb131": {
+  "en": "Reading view",
+  "t": "阅读视图",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
+ "2bc8f8c9c5d1f781": {
+  "en": "The Switzerland policy rate is 0% (observed Dec 1, 2026), against 3.875% in the US — a gap of 388 bp.",
+  "t": "截至2026年十二月1日，瑞士政策利率为0%，美国为3.875%，两者相差388个基点。",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "2bea03ee74987746": {
+  "en": "How Intelligence works",
+  "t": "FYNX Intelligence 的工作方式",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "2d544c0ae5bf6f7d": {
+  "en": "FYNX Finance World | Video: Live Markets TV, Shows and Documentaries",
+  "t": "FYNX Finance World | 市场直播、节目和纪录片",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.235Z"
+ },
  "2dd9641f7dc51de7": {
   "en": "Choose Economic Calendar for release dates, Market Holidays for exchange exceptions, and Market Hours for sessions in your timezone. Keep the original publisher or exchange as the reference when a date is time-sensitive.",
   "t": "查看发布日期请用经济日历，查看交易所例外安排请用市场假期，查看你所在时区的交易时段请用交易时间。日期具有时效性时，请以原始发布方或交易所为准。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
+ },
+ "2e0b45f2a456e8db": {
+  "en": "Go",
+  "t": "前往",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
+ "2f527838702b913c": {
+  "en": "FYNX Analysis",
+  "t": "FYNX 分析",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "2f9a39230541ed71": {
+  "en": "How this page was made",
+  "t": "本页制作方法",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "2fddf966e602f631": {
   "en": "Africa edition",
@@ -203,6 +347,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "30d3687303a849bc": {
+  "en": "Full translation unavailable.",
+  "t": "完整译文尚未提供。",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.644Z"
+ },
  "31598ea8e69b4143": {
   "en": "Their companies in the news",
   "t": "其公司的最新新闻",
@@ -215,11 +365,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "33ce417454bfd838": {
+  "en": "Loading…",
+  "t": "充电...",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.213Z"
+ },
  "341e84a7833a7e12": {
   "en": "© 2026 FYNX. All rights reserved.",
   "t": "© 2026 FYNX。保留所有权利。",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "3455a476b5f2e556": {
+  "en": "Verified data",
+  "t": "已核实的数据",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "34c808d0a63f277e": {
   "en": "News",
@@ -257,11 +419,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "3a58c0011705b39f": {
+  "en": "Archived brief. The sources, market observations and event dates below describe the publication period and are not current market information.",
+  "t": "存档简报。下列来源、市场观测及事件日期反映的是发布时的情况，不代表当前市场信息。",
+  "src": "machine",
+  "at": "2026-12-12T05:50:56.307Z"
+ },
  "3ab0d73100de748c": {
   "en": "Updating…",
   "t": "正在更新…",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "3c5665e3c0e3f2e9": {
+  "en": "Search videos, shows, companies or topics",
+  "t": "搜索视频、节目、公司或主题",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.235Z"
+ },
+ "3cc6e124a8e4ead7": {
+  "en": "Text size",
+  "t": "文字大小",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
  },
  "3cc739f062dbc791": {
   "en": "Forex Trading Sessions & Market Hours",
@@ -275,11 +455,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "3f809a7a90f06506": {
+  "en": "For education and research only — not investment advice. Markets can move against any analysis.",
+  "t": "仅供教育和研究，不构成投资建议。市场走势可能与任何分析相反。",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "40035e5d4cee64ab": {
   "en": "Use the Economic Calendar and check the specific release publisher. A stock-exchange holiday schedule answers a different question.",
   "t": "请使用经济日历，并向该数据的发布方核实。交易所假期安排回答的是另一个问题。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
+ },
+ "402cc2df9b9b020a": {
+  "en": "Investing.com (Dec 10, 2026, 9:07 AM UTC): SNB sees elevated inflation ahead, moderate global growth",
+  "t": "Investing.com (2026年十二月10日 9:07 UTC) · 瑞士央行预计通胀仍将处于高位，全球经济温和增长",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "40c1f8a4d024f739": {
   "en": "Save resource",
@@ -305,11 +497,59 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "42fa50c1524a3953": {
+  "en": "1 month",
+  "t": "1个月",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "4399b81593f36150": {
+  "en": "FYNX Finance World — Video: Live Markets TV, Shows and Documentaries",
+  "t": "FYNX Finance World — 市场直播、节目和纪录片",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.235Z"
+ },
+ "441da1bf0eb8dcac": {
+  "en": "Bookmark",
+  "t": "收藏",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "445f98ba5a4ba4bd": {
+  "en": "Delayed market context, not a measured response to this story. See",
+  "t": "市场数据有所延迟，并不衡量市场对这一消息的反应。请参阅",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "459f296bb212f00e": {
+  "en": "The figure straightens as the board leaves a bright trail.",
+  "t": "人影挺直身子，滑板身后留下一道亮光。",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.418Z"
+ },
+ "45e118d0563ea858": {
+  "en": "Normal",
+  "t": "正常",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
  "48354edac935d70e": {
   "en": "Quant Analyst",
   "t": "Quant Analyst",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "483bf2075c12023a": {
+  "en": "Published",
+  "t": "发布",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "49129b457fba8aba": {
+  "en": "FYNX Finance World — SNB sees elevated inflation ahead, moderate global growth",
+  "t": "FYNX Finance World — 瑞士央行预计通胀仍将处于高位，全球经济温和增长",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "49187f610d21a8ac": {
   "en": "Canada edition",
@@ -322,6 +562,12 @@
   "t": "更多",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "4fa8cc860c52b268": {
+  "en": "Tools",
+  "t": "工具",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.213Z"
  },
  "509a65741f23f190": {
   "en": "Economic Calendar: Releases & Central Bank Events",
@@ -347,6 +593,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "5301648dcf6b53ce": {
+  "en": "Edit",
+  "t": "编辑",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.213Z"
+ },
  "551c4e9e782c4419": {
   "en": "Economic Calendar",
   "t": "经济日历",
@@ -365,17 +617,47 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "567bfc4dad37a671": {
+  "en": "Up next",
+  "t": "接下来播放",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.365Z"
+ },
+ "569bbd757e1bb8bb": {
+  "en": "Market",
+  "t": "市场",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "56b71e89fb1079ca": {
   "en": "Videos",
   "t": "视频",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "56e3badc4e6c5cc9": {
+  "en": "Refresh",
+  "t": "清新",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.213Z"
+ },
+ "572ea497fabac325": {
+  "en": "FYNX Intelligence",
+  "t": "FYNX Intelligence",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "57d7f743bbd1a285": {
   "en": "Journal",
   "t": "交易日志",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "57f5f5efbc5990f5": {
+  "en": "Menu",
+  "t": "菜单",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.213Z"
  },
  "595c8c95feacd8ad": {
   "en": "Suggested searches",
@@ -395,6 +677,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "5e27c709624b4d01": {
+  "en": "Year to date",
+  "t": "年初至今",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "5e6333f9380eddfc": {
   "en": "Europe edition",
   "t": "欧洲版",
@@ -406,6 +694,12 @@
   "t": "切换到深色主题",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "5feb8a67a535c242": {
+  "en": "Original version",
+  "t": "原文",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.644Z"
  },
  "60d61590a833ef53": {
   "en": "Economics News & Research",
@@ -431,17 +725,47 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "65e0495e30e8cff5": {
+  "en": "Indices",
+  "t": "指数",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.213Z"
+ },
  "66aabd91fc41cc46": {
   "en": "NEW",
   "t": "新",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "68d07abe2983b86e": {
+  "en": "SNB sees elevated inflation ahead, moderate global growth",
+  "t": "瑞士央行预计通胀仍将处于高位，全球经济温和增长",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "69150a308b782623": {
   "en": "Economics",
   "t": "经济",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "69bd4ef9fbd0894a": {
+  "en": "View",
+  "t": "视图",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
+ "6a72085653e4c5be": {
+  "en": "All",
+  "t": "全部",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.213Z"
+ },
+ "6abb1b41c4c775c3": {
+  "en": "Commodities",
+  "t": "大宗商品",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.213Z"
  },
  "6afe0210022cfede": {
   "en": "Can I combine reminders with exchange hours?",
@@ -509,6 +833,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "7266f15385d889fa": {
+  "en": "Watch live market TV, interviews, documentaries and the latest business videos from CNBC, Bloomberg, Yahoo Finance and more, playing inside FYNX.",
+  "t": "在 FYNX 观看 CNBC、Bloomberg、Yahoo Finance 等媒体的市场直播、访谈、纪录片和最新财经视频。",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.235Z"
+ },
  "7323fefcb69b50c6": {
   "en": "Data sources and limitations",
   "t": "数据来源与局限",
@@ -520,6 +850,36 @@
   "t": "FYNX Finance World — 市场记忆：市场如何回应美联储决议和经济数据",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
+ },
+ "73a03229ad334f95": {
+  "en": "Extra large text",
+  "t": "特大字号",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
+ "73c20ded5edce7ee": {
+  "en": "Reported",
+  "t": "据报道",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "744cf2376c28e33a": {
+  "en": "The story names Switzerland. Market context; this does not measure a response to the report or event. USD/CHF (+0.13%; Dec 10, 2026, 8:33 AM UTC) moved less than its typical daily swing.",
+  "t": "报道提及瑞士。这些市场数据不衡量市场对报道或事件的反应。USD/CHF 的变动（+0.13%，2026年十二月10日 8:33 UTC）低于其通常的单日波动幅度。",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "74769f12a17538ee": {
+  "en": "Reading tools",
+  "t": "阅读工具",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
+ "750c2096f3be1a8d": {
+  "en": "Why it matters",
+  "t": "为何值得关注",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "753a22b2eb617204": {
   "en": "Notifications",
@@ -533,17 +893,77 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "75e03edbb11d5c9c": {
+  "en": "Market context for linked instruments",
+  "t": "相关金融工具的市场数据",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "75fbc50cab844f6b": {
+  "en": "Translated articles",
+  "t": "简体中文文章",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.644Z"
+ },
+ "7661e6591fd9aacf": {
+  "en": "What happened",
+  "t": "事件经过",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "768685ca582abd0a": {
+  "en": "United States",
+  "t": "美国",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.213Z"
+ },
+ "77dcd849e550afec": {
+  "en": "Switzerland",
+  "t": "瑞士",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "781961bc81c25697": {
+  "en": "Pause",
+  "t": "暂停",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
  "79488736c07f5497": {
   "en": "Plan reminders for economic events such as inflation releases, employment reports and central bank decisions.",
   "t": "为通胀数据、就业报告和央行决议等经济事件设置提醒。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "79bcb3dd18f9edc8": {
+  "en": "Win rate",
+  "t": "胜利率",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.213Z"
+ },
  "7b4e0ccf45d68c08": {
   "en": "Every Federal Reserve decision since 2016 and every major release FYNX records, measured against the same market on ordinary days. Real prices, linked sources, sample sizes shown.",
   "t": "自 2016 年以来美联储的每一次决议，以及 FYNX 记录的每一项重要数据，都与同一市场在普通交易日的表现对比。真实价格、来源链接、注明样本数量。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
+ },
+ "7ba73ebdd14a05b9": {
+  "en": "Open on YouTube ↗",
+  "t": "在 YouTube 上打开 ↗",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.365Z"
+ },
+ "7c183bb31f0fb1b3": {
+  "en": "Previous featured video",
+  "t": "上一个精选视频",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.365Z"
+ },
+ "7cb6854618c06afb": {
+  "en": "No AI narrative",
+  "t": "没有 AI 生成的叙述",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "811ee5a032b6598d": {
   "en": "Search the news.",
@@ -557,11 +977,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "81f4decaf051072c": {
+  "en": "Investing.com Nigeria",
+  "t": "Investing.com Nigeria",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "846f33147ccc8e4e": {
+  "en": "Standard text",
+  "t": "标准字号",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
  "85dfa32c97d8618d": {
   "en": "Account",
   "t": "账户",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "87e36b5d9d980c50": {
+  "en": "Original sources",
+  "t": "原始来源",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "883b56923fe78066": {
   "en": "FYNX Finance World home",
@@ -581,6 +1019,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "8ae2c7dc4833a4cb": {
+  "en": "Dec 10, 2026, 10:29 AM UTC",
+  "t": "2026年十二月10日 10:29 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "8b4f399de33a6481": {
   "en": "Stock Market Hours and Forex Trading Sessions",
   "t": "股市交易时间与外汇交易时段",
@@ -593,6 +1037,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "8d044269d665b6cb": {
+  "en": "Dec 10, 2026, 8:33 AM UTC",
+  "t": "2026年十二月10日 8:33 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "8f9ff315288eaf52": {
   "en": "CONTINUE YOUR RESEARCH",
   "t": "继续研究",
@@ -604,6 +1054,12 @@
   "t": "搜索任何人物、公司或话题的新闻。查看最新报道、近期视频、人物简介及其掌管的公司，内容来自 FYNX 摘要和原始媒体。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
+ },
+ "91f593c22779955c": {
+  "en": "Related intelligence",
+  "t": "相关分析",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "921a5e6b6c0a14ea": {
   "en": "Workspace navigation",
@@ -623,11 +1079,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "97399612458d1f6e": {
+  "en": "— prices, moves, yields, policy rates, futures pricing and event dates are computed by FYNX from the dated public sources named beside them.",
+  "t": "— 价格、涨跌、收益率、政策利率、期货价格和事件日期由 FYNX 根据各项旁边标注日期的公开来源计算。",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "97ddca6cc40c4e6e": {
+  "en": "FYNX board animation",
+  "t": "FYNX 滑板动画",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.418Z"
+ },
+ "987b9ced08d4ac5d": {
+  "en": "Day",
+  "t": "当日",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "98b2b10a65d2015b": {
+  "en": "Watch with sound",
+  "t": "开启声音观看",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.365Z"
+ },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
   "t": "日历资源",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
+ },
+ "9afdb636b01a84ab": {
+  "en": "❚❚ Pause",
+  "t": "❚❚ 暂停",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
  },
  "9c9e0e375788148f": {
   "en": "Oil, gas, power and the energy transition. Connect supply, demand, infrastructure and policy with their original data.",
@@ -635,17 +1121,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "9db108ba6b7f6571": {
+  "en": "Privacy Policy",
+  "t": "隐私政策",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.213Z"
+ },
  "9db5020840976b1e": {
   "en": "Symbol news",
   "t": "按代码查看新闻",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "9e253470c876ee6d": {
+  "en": "Stop",
+  "t": "停止",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
  "9e5ba0f0f6b52d08": {
   "en": "Light theme",
   "t": "浅色主题",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "9edd5a5649a4337d": {
+  "en": "Market context by asset class",
+  "t": "各资产类别市场概况",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "a037c2c3c807780f": {
   "en": "Stocks",
@@ -658,6 +1162,18 @@
   "t": "我的工作区",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "a32be1fda569f8b9": {
+  "en": "FYNX sign-up animation",
+  "t": "FYNX 注册动画",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.418Z"
+ },
+ "a4d454db1f937767": {
+  "en": "Yahoo Finance (delayed)",
+  "t": "Yahoo Finance（延迟）",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "a55a275aa676930d": {
   "en": "Terms",
@@ -701,17 +1217,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "adc7ac2ae5c83cc9": {
+  "en": "Faster",
+  "t": "较快",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
  "ae08b9a5aca88ffe": {
   "en": "Recent interviews and broadcasts, playable right here.",
   "t": "近期采访和节目，可直接在此播放。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "ae8217239a79439c": {
+  "en": "Skip to the analysis",
+  "t": "跳转到分析",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "af37119e89ab5e67": {
   "en": "Related resources",
   "t": "相关资源",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
+ },
+ "af729f64492427d8": {
+  "en": "Original reporting",
+  "t": "原报道版权",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "af90cef80988974d": {
   "en": "Frequently asked questions",
@@ -725,11 +1259,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "b079634868dbaa89": {
+  "en": "Bank for International Settlements central bank policy rates",
+  "t": "国际清算银行的各央行政策利率数据",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "b0bfccb65e602893": {
   "en": "Public information.",
   "t": "公开信息。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
+ },
+ "b0d2262dd5f8275d": {
+  "en": "Search videos",
+  "t": "搜索视频",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.235Z"
  },
  "b0e85c812ac2885b": {
   "en": "Japan edition",
@@ -737,11 +1283,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "b11a13391c776ddf": {
+  "en": "▶ Listen",
+  "t": "▶ 朗读",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
  "b187a5796f6d7940": {
   "en": "Search tools, lessons, market topics",
   "t": "搜索工具、课程和市场话题",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "b192a7b7683dd93d": {
+  "en": "FYNX Finance World | SNB sees elevated inflation ahead, moderate global growth",
+  "t": "FYNX Finance World | 瑞士央行预计通胀仍将处于高位，全球经济温和增长",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "b25d14b4b1d904a3": {
   "en": "Market Calendar and Session Planning Tools | FYNX",
@@ -755,17 +1313,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "b33f9dc8f49ec74f": {
+  "en": "Original reporting by Investing.com Nigeria",
+  "t": "原报道来自 Investing.com Nigeria",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "b37456c4530be810": {
   "en": "Contact",
   "t": "联系我们",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "b3bd0b5a70497bec": {
+  "en": "Resume",
+  "t": "继续",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
+ "b54746f4a8767c7d": {
+  "en": "▶ Resume",
+  "t": "▶ 继续",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
  "b694bec4c6f17ded": {
   "en": "Trading forex, CFDs, futures, options, crypto and stocks carries a high risk of loss and is not suitable for everyone. Leveraged products can lose money quickly. FYNX provides education, research and tools only. Nothing on this site is financial, investment or tax advice, and FYNX is not a broker or a registered investment adviser.",
   "t": "交易外汇、差价合约、期货、期权、加密货币和股票存在较高亏损风险，并不适合所有人。杠杆产品可能迅速造成资金损失。FYNX 仅提供教育、研究和工具。本网站任何内容均不构成财务、投资或税务建议，FYNX 不是经纪商，也不是注册投资顾问。",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "b75aaa30df1dc596": {
+  "en": "Opinion",
+  "t": "观点",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.365Z"
  },
  "b7c4bde8113d4210": {
   "en": "See how gold, the S&P 500, the Nasdaq, currencies and crypto moved after every Federal Reserve decision and major economic release since 2016, compared with ordinary days. Source-linked, with sample sizes.",
@@ -779,6 +1361,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "bb5e6f686a8cc545": {
+  "en": "News overview",
+  "t": "新闻概览",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "bb6872cec5af9692": {
   "en": "Readers finding and interpreting the relevant market research or learning resource.",
   "t": "适合需要查找并解读合适的市场研究或学习资源的读者。",
@@ -791,11 +1379,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "bc17c1f0179a888f": {
+  "en": "Video",
+  "t": "视频",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.365Z"
+ },
+ "bc912c808c9219f5": {
+  "en": "each market’s observation time",
+  "t": "各市场的数据观测时间",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "bce06414177f72ab": {
   "en": "Search",
   "t": "搜索",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "bce094fed918ab22": {
+  "en": "USD/CHF +0.13% (0.8569)",
+  "t": "USD/CHF +0.13% (0.8569)",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "be22b98038821ddd": {
+  "en": "Video topics",
+  "t": "视频主题",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.235Z"
+ },
+ "be4454c1285613bd": {
+  "en": "Article section",
+  "t": "文章章节",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
  },
  "be504f616fd1d37b": {
   "en": "Skip to main content",
@@ -808,6 +1426,12 @@
   "t": "研究",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "bef1962fd25ec045": {
+  "en": "Investing.com Nigeria (Dec 10, 2026, 9:07 AM UTC): SNB sees elevated inflation ahead, moderate global growth By Investing.com",
+  "t": "Investing.com Nigeria (2026年十二月10日 9:07 UTC) · 瑞士央行预计通胀仍将处于高位，全球经济温和增长 — Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "c02f772a756cdd9e": {
   "en": "Account and appearance",
@@ -827,11 +1451,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "c3328c39b0e29f78": {
+  "en": "Text",
+  "t": "文字",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
  "c3c49d3e838c8fe8": {
   "en": "Markets",
   "t": "市场",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "c518fb067439705f": {
+  "en": "Listen",
+  "t": "朗读",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
  },
  "c57d0bb6661c8669": {
   "en": "FYNX Finance World | News Search: Any Person, Company or Topic",
@@ -875,11 +1511,47 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "cb8378b519c61354": {
+  "en": "SNB sees elevated inflation ahead, moderate global growth By Investing.com",
+  "t": "瑞士央行预计通胀仍将处于高位，全球经济温和增长 — Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "cd2c8580c4f44c6b": {
+  "en": "Videos and live streams come from each broadcaster's YouTube channel and play in YouTube's privacy-enhanced player. FYNX does not host or edit them.",
+  "t": "视频和直播来自各媒体的 YouTube 频道，通过 YouTube 播放器的隐私增强模式播放。FYNX 不托管或编辑这些内容。",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.235Z"
+ },
  "cf01481f626d5127": {
   "en": "Privacy",
   "t": "隐私",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "cf117e11e4b4a052": {
+  "en": "Published Dec 10, 2026, 10:29 AM UTC · analysed Dec 10, 2026, 10:29 AM UTC · updated Dec 10, 2026, 10:29 AM UTC.",
+  "t": "发布于2026年十二月10日 10:29 UTC · 分析于2026年十二月10日 10:29 UTC · 更新于2026年十二月10日 10:29 UTC。",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "cf2357a4d86fa641": {
+  "en": "Back to start",
+  "t": "返回开头",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
+ "cf606d0913b0d18f": {
+  "en": "Slower",
+  "t": "较慢",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
+ "cfadbd7a57713304": {
+  "en": "By",
+  "t": "作者",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "d018b082e8a372d9": {
   "en": "Technology",
@@ -892,6 +1564,12 @@
   "t": "先显示 FYNX 摘要，再显示原始媒体过去 7 天的报道。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
+ },
+ "d1c69a859a9638b2": {
+  "en": "Last",
+  "t": "最新价",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "d4fba55e096bb16a": {
   "en": "Find a resource",
@@ -911,11 +1589,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "d6c0e6a25009a01e": {
+  "en": "Read the English original",
+  "t": "阅读英文原文",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.644Z"
+ },
  "d6c5a0fec4326277": {
   "en": "Edge Radar",
   "t": "Edge Radar",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "d7d9ef11ac64764d": {
+  "en": "Investing.com",
+  "t": "Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "d7f442ef62cb3d9a": {
+  "en": "Large text",
+  "t": "大字号",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
  },
  "d93d10ff0fbef1b4": {
   "en": "API",
@@ -935,11 +1631,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "da65f747cff066f0": {
+  "en": "Risk Disclosure",
+  "t": "风险披露",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.213Z"
+ },
  "dadd6ac5ba02e2f7": {
   "en": "Data sources",
   "t": "数据来源",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "db47a8080b3dd436": {
+  "en": "FYNX Video",
+  "t": "FYNX Video",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.235Z"
  },
  "dccb9cc8ec405a71": {
   "en": "Useful next steps.",
@@ -947,11 +1655,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "dd87410cc5c25790": {
+  "en": "USD/CHF moved +0.13%, within one typical daily swing (20-day σ 0.4%). Over about a month it has moved +3.9%, and +8.2% since Jan 2, 2026; it sits at its 12-month high of 0.8569.",
+  "t": "USD/CHF 变动+0.13%，在通常的单日波动范围内（20日标准差为0.4%）。约一个月以来变动+3.9%，自2026年一月2日以来变动+8.2%，现处于12个月高点0.8569。",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "ddf792b22e86a03b": {
   "en": "FYNX NEWS SEARCH",
   "t": "FYNX 新闻搜索",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
+ },
+ "de72ea9e60d3b038": {
+  "en": "Simple",
+  "t": "简明",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
  },
  "dfce39ad06c7ef0b": {
   "en": "Reporting, sources and tools for your own research.",
@@ -959,11 +1679,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "e070de224434a2ac": {
+  "en": "Currency",
+  "t": "货币",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.213Z"
+ },
+ "e14c192dcfce6a86": {
+  "en": "Verified market data",
+  "t": "已核实的市场数据",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "e2fb24c18a93b689": {
+  "en": "Rates and policy context",
+  "t": "利率与货币政策",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "e30073943de66364": {
   "en": "FYNX Finance World — News Search: Any Person, Company or Topic",
   "t": "FYNX Finance World — 新闻搜索：任何人物、公司或话题",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
+ },
+ "e32e5760d710406e": {
+  "en": "Dec 10, 2026, 9:07 AM UTC",
+  "t": "2026年十二月10日 9:07 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "e3dd56c5adbf6cf8": {
   "en": "Market Hours",
@@ -988,6 +1732,24 @@
   "t": "加密货币",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "e857a4d189b83fc6": {
+  "en": "belongs to the publishers credited above. FYNX does not reproduce their articles: this page is FYNX’s own summary and market data, so you can follow the story without leaving FYNX.",
+  "t": "归上述已注明的出版方所有。FYNX 不转载其文章。本页提供 FYNX 自己的摘要和市场数据，便于在 FYNX 追踪事态。",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
+ "e9b365b4878c433a": {
+  "en": "■ Stop",
+  "t": "■ 停止",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.219Z"
+ },
+ "ea3173c7d9db3e18": {
+  "en": "Scrollable market observations",
+  "t": "可滚动的市场观测表",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
  },
  "ea567246cd6d8f90": {
   "en": "EUR/USD on US jobless claims days",
@@ -1037,6 +1799,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "f59806fe1c0bcbaf": {
+  "en": "Sources (2)",
+  "t": "来源 (2)",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.484Z"
+ },
  "f6684c59d3246b02": {
   "en": "Skip to Market Memory",
   "t": "跳到市场记忆",
@@ -1054,6 +1822,12 @@
   "t": "Pro 工具与方案",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
+ },
+ "fcf29f6cad323270": {
+  "en": "Japan",
+  "t": "日本",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.213Z"
  },
  "fe0a091fdbfb3e9c": {
   "en": "Products",

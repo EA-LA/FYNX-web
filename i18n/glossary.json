@@ -1,0 +1,97 @@
+[
+  {
+    "concept": "basis points",
+    "source": "\\b(?:basis points?|bps?)\\b",
+    "targets": {
+      "es": "puntos? básicos?|\\bpb\\b|\\bbp\\b",
+      "fr": "points? de base|\\bpb\\b",
+      "ar": "نقطة أساس|نقاط أساس",
+      "fa": "واحد پایه|نقطه پایه",
+      "ja": "ベーシスポイント|bp",
+      "de": "Basispunkt|\\bbp",
+      "it": "punt[io] base|\\bpb",
+      "pt": "pontos?[- ]base|pontos? básicos|\\bp[. ]?b",
+      "tr": "baz puan",
+      "ru": "базисн|б\\. ?п",
+      "hi": "आधार अंक|बेसिस पॉइंट",
+      "zh-CN": "个?基点|BP",
+      "ko": "베이시스포인트|bp"
+    }
+  },
+  {
+    "concept": "percentage points",
+    "source": "\\bpercentage points?\\b",
+    "targets": {
+      "es": "puntos? porcentual",
+      "fr": "points? de pourcentage",
+      "ar": "نقطة مئوية|نقاط مئوية",
+      "ja": "ポイント",
+      "de": "Prozentpunkt",
+      "it": "punt[io] percentual",
+      "pt": "pontos? percentua",
+      "tr": "yüzde puan",
+      "ru": "процентн.{0,8} пункт|п\\. ?п",
+      "hi": "प्रतिशत अंक",
+      "fa": "واحد درصد",
+      "zh-CN": "个百分点|百分点",
+      "ko": "퍼센트포인트|%p"
+    }
+  },
+  {
+    "concept": "forecast",
+    "source": "\\bforecast\\b",
+    "targets": {
+      "es": "previsi[oó]n|pron[oó]stic|perspectiva|previst",
+      "fr": "prévision|perspective|prévu",
+      "ar": "توقع",
+      "fa": "پیش‌بینی",
+      "ja": "見通し|予想",
+      "de": "Prognos|prognos|erwart|Ausblick",
+      "it": "prevision|previst|prospettiv",
+      "pt": "previs|prevê|projeç|perspectiv",
+      "tr": "tahmin|öngör|beklen",
+      "ru": "прогноз|ожида",
+      "hi": "पूर्वानुमान|अनुमान|संभावना",
+      "zh-CN": "预测|预期|展望|预计",
+      "ko": "전망|예상|예측"
+    }
+  },
+  {
+    "concept": "billion",
+    "source": "\\bbillions?\\b",
+    "targets": {
+      "es": "mil millones|miles de millones",
+      "fr": "milliard",
+      "ar": "مليار",
+      "fa": "میلیارد",
+      "de": "Milliard",
+      "it": "miliard",
+      "pt": "bilh|mil milhões",
+      "tr": "milyar",
+      "ru": "миллиард|млрд",
+      "hi": "अरब|बिलियन",
+      "zh-CN": "十亿|亿",
+      "ja": "十億|億",
+      "ko": "십억|억"
+    }
+  },
+  {
+    "concept": "million",
+    "source": "\\bmillions?\\b",
+    "targets": {
+      "es": "mill[oó]n",
+      "fr": "million",
+      "ar": "مليون|ملايين",
+      "fa": "میلیون",
+      "de": "Million",
+      "it": "milion",
+      "pt": "milh",
+      "tr": "milyon",
+      "ru": "миллион|млн",
+      "hi": "मिलियन|लाख",
+      "zh-CN": "百万|万",
+      "ja": "百万|万",
+      "ko": "백만|만"
+    }
+  }
+]

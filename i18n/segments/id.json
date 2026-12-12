@@ -1,0 +1,218 @@
+{
+ "0c8a9a95e21aeb40": {
+  "en": "Terms of Service",
+  "t": "Terma Layanan",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "0f0362b31947b394": {
+  "en": "Forex",
+  "t": "Valas",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "16b6e0c696afc500": {
+  "en": "Calculator",
+  "t": "Kalkulator",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.636Z"
+ },
+ "24345a14377fd821": {
+  "en": "Today",
+  "t": "Hari ini",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "30d3687303a849bc": {
+  "en": "Full translation unavailable.",
+  "t": "Terjemahan lengkap belum tersedia.",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.636Z"
+ },
+ "33ce417454bfd838": {
+  "en": "Loading…",
+  "t": "Pengisian...",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "34c808d0a63f277e": {
+  "en": "News",
+  "t": "Berita",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.636Z"
+ },
+ "4fa8cc860c52b268": {
+  "en": "Tools",
+  "t": "Alat",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "5301648dcf6b53ce": {
+  "en": "Edit",
+  "t": "Ubah",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "56e3badc4e6c5cc9": {
+  "en": "Refresh",
+  "t": "Bersihkan",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "57d7f743bbd1a285": {
+  "en": "Journal",
+  "t": "Jurnal",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "57f5f5efbc5990f5": {
+  "en": "Menu",
+  "t": "Menu yang",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "5feb8a67a535c242": {
+  "en": "Original version",
+  "t": "Versi asli",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.636Z"
+ },
+ "65e0495e30e8cff5": {
+  "en": "Indices",
+  "t": "Indeks",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "6a72085653e4c5be": {
+  "en": "All",
+  "t": "Semua",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "6abb1b41c4c775c3": {
+  "en": "Commodities",
+  "t": "Komoditas",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "6d68264bb46b642b": {
+  "en": "Economic calendar",
+  "t": "Kalender ekonomi",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "70f8bb9a8a5393ef": {
+  "en": "Home",
+  "t": "Beranda",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.636Z"
+ },
+ "753a22b2eb617204": {
+  "en": "Notifications",
+  "t": "Notifikasi",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "75fbc50cab844f6b": {
+  "en": "Translated articles",
+  "t": "Artikel berbahasa Indonesia",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.636Z"
+ },
+ "768685ca582abd0a": {
+  "en": "United States",
+  "t": "Amerika Serikat",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "79bcb3dd18f9edc8": {
+  "en": "Win rate",
+  "t": "Kadar kemenangan",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "85dfa32c97d8618d": {
+  "en": "Account",
+  "t": "Akun",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "9db108ba6b7f6571": {
+  "en": "Privacy Policy",
+  "t": "Kebijakan Privasi",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "a037c2c3c807780f": {
+  "en": "Stocks",
+  "t": "Saham",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "ada2e9e96fa9ce85": {
+  "en": "Sign in",
+  "t": "Masuk",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "adab5090ac6a1b7b": {
+  "en": "Calendar",
+  "t": "Kalender",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.636Z"
+ },
+ "b048378ee8f5a029": {
+  "en": "Learn",
+  "t": "Belajar",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.636Z"
+ },
+ "bce06414177f72ab": {
+  "en": "Search",
+  "t": "Cari",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.636Z"
+ },
+ "c3c49d3e838c8fe8": {
+  "en": "Markets",
+  "t": "Pasar",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "d6c0e6a25009a01e": {
+  "en": "Read the English original",
+  "t": "Baca versi asli bahasa Inggris",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.636Z"
+ },
+ "da65f747cff066f0": {
+  "en": "Risk Disclosure",
+  "t": "Pengungkapan Risiko",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "e070de224434a2ac": {
+  "en": "Currency",
+  "t": "Mata uang",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "e849494484ed2e3c": {
+  "en": "Crypto",
+  "t": "Kripto",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "fcf29f6cad323270": {
+  "en": "Japan",
+  "t": "Jepang",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ },
+ "ff4fc0276e960c34": {
+  "en": "Profile",
+  "t": "Profil",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.190Z"
+ }
+}
