@@ -16,7 +16,7 @@ on:
       - 'assets/js/quant/app.js'
       - 'scripts/test-account-sync-client.cjs'
       - 'scripts/test-account-release-cache.cjs'
-      - 'scripts/release-asset-overrides/account-home-trader.json'
+      - 'scripts/release-asset-overrides/**'
       - 'scripts/test-account-sync-auth.cjs'
       - 'scripts/test-shared-workspace-ui.cjs'
       - 'scripts/test-business-public.cjs'
@@ -40,9 +40,11 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --no-audit --no-fund
+      # Cache identities are finalized by the same presentation build used in
+      # production. Validate the published references, including scoped pins.
+      - name: Validate public site presentation
+        run: npm run build:site
       - name: Verify sync, isolation, migrations and compatibility
         run: node --test backend/account-sync.test.cjs backend/consumer-live-workspace.test.cjs backend/consumer-live-policy.test.cjs scripts/test-account-sync-client.cjs scripts/test-account-release-cache.cjs scripts/test-account-sync-auth.cjs scripts/test-shared-workspace-ui.cjs scripts/test-intelligence-app-check.cjs scripts/test-your-news.cjs scripts/test-news-preferences-storage-clear.cjs scripts/test-quant-sync.cjs
       - name: Verify existing account and journal flows
         run: npm test
-      - name: Validate public site presentation
-        run: npm run build:site
