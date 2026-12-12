@@ -37,9 +37,18 @@
 
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const who = () => state.uid || 'guest';
+  // Server-counted members reset at 00:00 UTC, not at local midnight. Keep a server-synced copy until the server's
+  // resetAt, so the meter does not show a fresh allowance east of UTC (before the server resets) or a spent one west
+  // of UTC (after it has). Local-only counts (guests, offline fallback) still reset at local midnight.
+  const DAY_MS = 86400000;
+  function usageIsCurrent(u) {
+    if (!u || typeof u !== 'object' || u.who !== who() || !u.counts || !u.keys) return false;
+    if (u.server && Number.isFinite(u.resetAt)) { const left = u.resetAt - Date.now(); return left > 0 && left <= DAY_MS + 60000; }
+    return u.day === today();
+  }
   function readUsage() {
     let u = null; try { u = JSON.parse(root.localStorage.getItem(STORE)); } catch (_) {}
-    if (!u || u.day !== today() || u.who !== who()) u = {day: today(), who: who(), counts: {}, keys: {}};
+    if (!usageIsCurrent(u)) u = {day: today(), who: who(), counts: {}, keys: {}};
     return u;
   }
   function writeUsage(u) { try { root.localStorage.setItem(STORE, JSON.stringify(u)); } catch (_) {} }
@@ -172,6 +181,23 @@
 
   /* ----------------------------------------------- UI ----------------------------------------------- */
   const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  // Essential and Plus members already have a subscription. The server refuses a second checkout ("A subscription is
+  // already active"), so for them the dialogs explain how to change plan instead of offering a checkout that can only fail.
+  const paidMember = () => !!state.signedIn && !state.owner && (state.tier === 'starter' || state.tier === 'plus');
+  const nextTier = () => state.tier === 'starter' ? 'plus' : 'pro';
+  function switchNote(tier) {
+    const p = el('p', 'fxp-switch');
+    p.append(doc.createTextNode(`You already have the ${NAMES[state.tier]} plan, so a second checkout is not needed. To move to ${NAMES[tier]} (${PRICES[tier]}/month), cancel renewal in Manage subscription and choose ${NAMES[tier]} when your current period ends, or contact support and we will help you switch. Your saved work stays on your account. `));
+    const manage = el('a', '', 'Open Manage subscription'); manage.href = '/pro';
+    const support = el('a', '', 'Contact support'); support.href = '/contact';
+    p.append(manage, doc.createTextNode(' · '), support);
+    return p;
+  }
+  // Short reset label for the paywall meter: server-counted members reset at 00:00 UTC, shown in their own time.
+  function resetShort() {
+    const v = readUsage();
+    return v.server && Number.isFinite(v.resetAt) ? 'resets ' + new Date(v.resetAt).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) + ' your time' : 'resets at midnight';
+  }
   function style() {
     if (doc.getElementById('fynx-plan-style')) return;
     const s = el('style'); s.id = 'fynx-plan-style';
@@ -199,6 +225,8 @@
 .fxp-fine{margin:14px 0 0!important;color:#7d8a83;font-size:11.5px;line-height:1.5}
 .fxp-fine a{color:#ffb000}
 .fxp-err{margin:10px 0 0;color:#ff8b80;font-size:12.5px}
+.fxp-switch{margin:12px 0 0!important;padding:10px 12px;border:1px solid #5a4410;border-left:3px solid #ffb000;background:#151005;color:#e8ecea;font-size:13px;line-height:1.55;max-width:640px}
+.fxp-switch a{color:#ffb000}
 .fxp-lock{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:22px;border:1px solid #2a3330;border-left:3px solid #ffb000;background:repeating-linear-gradient(135deg,#0b100f 0 12px,#0d1312 12px 24px);color:#e8ecea;font-family:Inter,Arial,sans-serif}
 .fxp-lock h3{margin:0!important;font:800 19px/1.3 Inter,Arial,sans-serif!important;color:#fff!important;letter-spacing:0!important;text-transform:none!important}
 .fxp-lock p{margin:0!important;color:#b8c3bd;font-size:13.5px;line-height:1.55;max-width:620px}
@@ -222,7 +250,7 @@
     c.append(el('h3', '', NAMES[tier].toUpperCase()));
     const p = el('div', 'fxp-price', PRICES[tier]); p.append(el('small', '', '/ month')); c.append(p);
     const ul = el('ul'); for (const x of PERKS[tier]) ul.append(el('li', '', x)); c.append(ul);
-    const b = el('button', 'fxp-cta' + (hot ? '' : ' alt'), state.tier === tier ? 'Your current plan' : `Get ${NAMES[tier]}`); b.type = 'button';
+    const b = el('button', 'fxp-cta' + (hot ? '' : ' alt'), state.tier === tier ? 'Your current plan' : paidMember() ? `Switch to ${NAMES[tier]}` : `Get ${NAMES[tier]}`); b.type = 'button';
     b.disabled = state.tier === tier || ORDER.indexOf(state.tier) > ORDER.indexOf(tier);
     if (ORDER.indexOf(state.tier) > ORDER.indexOf(tier)) b.textContent = 'Included in your plan';
     b.addEventListener('click', () => onBuy(tier, b));
@@ -242,36 +270,60 @@
     const h = el('h2', '', title || (reason === 'limit' ? (state.tier === 'guest' ? `That's today's free preview${feature ? ' of ' + feature : ''}.` : `You've used all ${m.limit} ${WHAT[cat]} for today.`) : 'Unlock the full FYNX Terminal.')); h.id = 'fxp-title';
     const leadText = lead || (state.tier === 'guest'
       ? `Create a free account for ${limitOf(cat, 'free')} ${WHAT[cat]} a day, or go Plus for ${limitOf(cat, 'plus')} a day across every Quant, Strategy and AI tool. ${feature ? feature + ' is ready to run the moment you continue.' : ''}`
-      : `${feature ? feature + ' is one click away. ' : ''}Plus opens every Terminal lab with ${limitOf(cat, 'plus')} ${WHAT[cat]} a day, and Professional removes every limit. Cancel anytime; the free plan stays free.`);
+      : state.tier === 'plus' && !state.owner
+        ? `Professional removes every daily limit: unlimited analyses, backtests and AI forecasts for ${PRICES.pro} a month. Your Plus allowance comes back when the daily count resets.`
+        : `${feature && !paidMember() ? feature + ' is one click away. ' : ''}Plus opens every Terminal lab with ${limitOf(cat, 'plus')} ${WHAT[cat]} a day, and Professional removes every limit. ${paidMember() ? 'Your saved work stays on your account.' : 'Cancel anytime; the free plan stays free.'}`);
     box.append(x, kick, h, el('p', 'fxp-lead', leadText));
-    if (reason === 'limit' && Number.isFinite(m.limit)) { const mt = el('div', 'fxp-meter'), bar = el('i'), fill = el('b'); fill.style.width = '100%'; bar.append(fill); mt.append(el('span', '', `${m.used} / ${m.limit} used today`), bar, el('span', '', 'resets at midnight')); box.append(mt); }
+    if (reason === 'limit' && Number.isFinite(m.limit)) { const mt = el('div', 'fxp-meter'), bar = el('i'), fill = el('b'); fill.style.width = '100%'; bar.append(fill); mt.append(el('span', '', `${m.used} / ${m.limit} used today`), bar, el('span', '', resetShort())); box.append(mt); }
     const err = el('p', 'fxp-err'); err.hidden = true;
-    const buy = async (tier, b) => { err.hidden = true; const t = b.textContent; b.disabled = true; b.textContent = 'Opening secure checkout…'; try { await checkout(tier); } catch (e) { err.textContent = (e && e.message) || 'Checkout could not open. Please try again.'; err.hidden = false; b.disabled = false; b.textContent = t; } };
-    const plans = el('div', 'fxp-plans'); plans.append(planCard('starter', buy), planCard('plus', buy, true), planCard('pro', buy)); box.append(plans, err);
+    const info = el('div'); info.setAttribute('role', 'status');
+    const buy = async (tier, b) => { err.hidden = true;
+      if (paidMember()) { const note = switchNote(tier); info.replaceChildren(note); note.scrollIntoView?.({block: 'nearest'}); return; } const t = b.textContent; b.disabled = true; b.textContent = 'Opening secure checkout…'; try { await checkout(tier); } catch (e) { err.textContent = (e && e.message) || 'Checkout could not open. Please try again.'; err.hidden = false; b.disabled = false; b.textContent = t; } };
+    const plans = el('div', 'fxp-plans'); plans.append(planCard('starter', buy), planCard('plus', buy, true), planCard('pro', buy)); box.append(plans, info, err);
     const fine = el('p', 'fxp-fine');
     fine.append(document.createTextNode(state.signedIn ? 'Secure payment with Stripe. Monthly, cancel renewal anytime in Manage subscription. ' : 'You will create or sign in to your free FYNX account first, then choose a plan. '));
     const a = el('a', '', 'Compare every plan →'); a.href = '/pro#plans'; fine.append(a);
     if (state.tier === 'guest') { fine.append(document.createTextNode(' · ')); const s = el('a', '', 'Create a free account'); s.href = '/auth/signup?returnTo=' + encodeURIComponent(root.location.pathname + root.location.search + root.location.hash); fine.append(s); }
     box.append(fine); wrap.append(box);
     const close = () => { wrap.remove(); open = null; doc.removeEventListener('keydown', onKey); if (back && back.isConnected && typeof back.focus === 'function') back.focus({preventScroll: true}); };
-    const onKey = e => { if (e.key === 'Escape') close(); };
+    // Keep Tab and Shift+Tab inside the modal dialog while it is open.
+    const onKey = e => {
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key !== 'Tab') return;
+      const items = [...box.querySelectorAll('button:not(:disabled), a[href]')];
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1], active = doc.activeElement;
+      if (e.shiftKey && (active === first || !box.contains(active))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (active === last || !box.contains(active))) { e.preventDefault(); first.focus(); }
+    };
     wrap.addEventListener('click', e => { if (e.target === wrap) close(); });
     doc.addEventListener('keydown', onKey);
     doc.body.append(wrap); open = wrap; closeOpen = close;
     // Focus without scrolling: on small phones scrolling to the Plus button hid the title, the reason and the close button.
-    setTimeout(() => { plans.querySelector('.fxp-plan.hot .fxp-cta')?.focus({preventScroll: true}); box.scrollTop = 0; }, 30);
+    // A Plus member's highlighted Plus button is disabled ("Your current plan"); focus the first plan they can choose,
+    // or the close button, so keyboard focus never stays behind the modal.
+    setTimeout(() => { const target = plans.querySelector('.fxp-plan.hot .fxp-cta:not(:disabled)') || plans.querySelector('.fxp-cta:not(:disabled)') || x; target.focus({preventScroll: true}); box.scrollTop = 0; }, 30);
     return close;
   }
   function lockedCard({cat = 'analysis', feature = 'This analysis', what = ''} = {}) {
     style(); const m = meter(cat), c = el('div', 'fxp-lock');
     c.append(el('div', 'fxp-kick', `${NAMES[state.tier].toUpperCase()} · ${m.used}/${Number.isFinite(m.limit) ? m.limit : '∞'} ${WHAT[cat].toUpperCase()} USED TODAY`));
     c.append(el('h3', '', `${feature} is ready. Unlock it to see the result.`));
-    c.append(el('p', '', what || `You have reached today's ${WHAT[cat]} on the ${NAMES[state.tier]} plan. Plus gives you ${limitOf(cat, 'plus')} a day across every Terminal tool for $10.99 a month; Professional is unlimited. Your allowance ${resetText().charAt(0).toLowerCase() + resetText().slice(1)}`));
-    const row = el('div', 'row'), b1 = el('button', 'fxp-cta', 'Unlock with Plus · $10.99/mo'), b2 = el('button', 'fxp-cta alt', 'See all plans');
+    const resets = resetText().charAt(0).toLowerCase() + resetText().slice(1);
+    const upgrade = state.tier === 'plus' && !state.owner
+      ? `Professional removes every daily limit for ${PRICES.pro} a month.`
+      : `Plus gives you ${limitOf(cat, 'plus')} a day across every Terminal tool for ${PRICES.plus} a month; Professional is unlimited.`;
+    c.append(el('p', '', what || `You have reached today's ${WHAT[cat]} on the ${NAMES[state.tier]} plan. ${upgrade} Your allowance ${resets}`));
+    const member = paidMember(), target = member ? nextTier() : 'plus';
+    const row = el('div', 'row'), b1 = el('button', 'fxp-cta', member ? `How to switch to ${NAMES[target]}` : `Unlock with Plus · ${PRICES.plus}/mo`), b2 = el('button', 'fxp-cta alt', 'See all plans');
     b1.type = b2.type = 'button';
-    b1.addEventListener('click', async () => { b1.disabled = true; try { await checkout('plus'); } catch (e) { b1.disabled = false; paywall({cat, feature}); } });
+    const info = el('div'); info.setAttribute('role', 'status');
+    b1.addEventListener('click', async () => {
+      if (paidMember()) { info.replaceChildren(switchNote(target)); return; }
+      b1.disabled = true; try { await checkout('plus'); } catch (e) { b1.disabled = false; paywall({cat, feature}); }
+    });
     b2.addEventListener('click', () => paywall({cat, feature}));
-    row.append(b1, b2); c.append(row); return c;
+    row.append(b1, b2); c.append(row, info); return c;
   }
   function chip(cat = 'analysis') {
     style(); const c = el('span', 'fxp-chip');
