@@ -115,7 +115,7 @@ test('concurrent consumers share one quote request; refresh failures expose date
   assert.equal(saved.quotes.SPY.asOf, iso(-60000));
   assert.equal(saved.quotes.SPY.price, 123.45);
   assert.match(saved.message, /dated saved quotes/);
-  clock = NOW + 16 * 60000;
+  clock = NOW + 25 * 3600000;
   const expired = await data.loadQuotes({ force: true });
   assert.deepEqual(expired.quotes, {});
   assert.equal(expired.status, 'unavailable');
@@ -343,7 +343,7 @@ test('Home Latest local UI cache marker survives the shared-news release rewrite
   assert(generated);
   assert.match(release.rewriteReferences('<script src="/assets/js/'+generated+'"></script>','home.html',new Set([script])),
     /terminal-home\.js\?v=[^"&]+&amp;briefing=focus-1/);
-  assert(read('home.html').includes(script+'?v='+release.SHARED_NEWS_VERSION+'&amp;briefing=focus-1'));
+  assert(read('home.html').includes(script+'?v='+release.ASSET_VERSIONS[script]+'&amp;briefing=focus-1'));
 });
 
 test('new terminal scripts and retained Home inline scripts parse without syntax errors', () => {

@@ -61,14 +61,14 @@ test('manual refresh and retry remain visible, keyboard-focusable, and actionabl
   } finally { app.close(); }
 });
 
-test('automatic updates still trigger after ten minutes without requiring user action', async () => {
+test('automatic updates still trigger after fifteen minutes without requiring user action', async () => {
   const app = await setup();
   try {
     const button = app.document.getElementById('refreshBtn');
     let calls = 0;
     button.addEventListener('click', () => calls++);
     assert.equal(app.ticks.length, 1, 'one background clock');
-    app.advance(9 * 60 * 1000);
+    app.advance(14 * 60 * 1000);
     assert.equal(calls, 0, 'do not refresh prematurely');
     app.advance(61 * 1000);
     assert.equal(calls, 1, 'refresh at next interval');
@@ -90,7 +90,7 @@ test('billing refresh, form submit, and disabled controls are not auto-clicked',
     retry.disabled = true;
     assert.equal(billing.dataset.fxAuto, undefined);
     assert.equal(submit.dataset.fxAuto, undefined);
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(115 * 60 * 1000 + 1);
     assert.equal(billingCalls, 0);
     assert.equal(submitCalls, 0);
     assert.equal(retryCalls, 0);
@@ -110,7 +110,7 @@ test('inactive sections never auto-click and become eligible again after reopeni
       button.addEventListener('click', () => clicks.set(id, clicks.get(id) + 1));
     }
 
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(115 * 60 * 1000 + 1);
     for (const id of ids) assert.equal(clicks.get(id), 0, id + ' must not be triggered while inactive');
 
     app.document.getElementById('hiddenPanel').hidden = false;
@@ -120,7 +120,7 @@ test('inactive sections never auto-click and become eligible again after reopeni
     app.document.getElementById('disabledGroup').disabled = false;
     app.document.getElementById('ariaDisabledRefresh').removeAttribute('aria-disabled');
 
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(115 * 60 * 1000 + 1);
     for (const id of ids) assert.equal(clicks.get(id), 1, id + ' should resume once its section is active');
   } finally { app.close(); }
 });
@@ -132,10 +132,10 @@ test('visibility:hidden ancestors prevent timer actions without disabling manual
     let calls = 0;
     button.addEventListener('click', () => calls++);
     button.parentElement.style.visibility = 'hidden';
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(115 * 60 * 1000 + 1);
     assert.equal(calls, 0, 'hidden parent must prevent background clicks');
     button.parentElement.style.visibility = 'visible';
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(115 * 60 * 1000 + 1);
     assert.equal(calls, 1, 'visible parent allows the next regular refresh');
     button.click();
     assert.equal(calls, 2, 'manual refresh remains available');
@@ -155,7 +155,7 @@ test('implicit and externally associated submit buttons are not automatically ac
     }
     const refresh = app.document.getElementById('formRefresh');
     refresh.addEventListener('click', () => refreshes++);
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(115 * 60 * 1000 + 1);
     assert.equal(submissions, 0);
     assert.equal(refreshes, 1, 'explicit non-submit refresh still works');
   } finally { app.close(); }
@@ -171,12 +171,12 @@ test('timer rechecks form ownership and manual-only opt-out after registration',
     retry.addEventListener('click', () => retryClicks++);
     button.setAttribute('form', 'refreshForm');
     retry.setAttribute('data-no-auto-refresh', '');
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(115 * 60 * 1000 + 1);
     assert.equal(clicks, 0);
     assert.equal(retryClicks, 0);
     button.removeAttribute('form');
     retry.removeAttribute('data-no-auto-refresh');
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(115 * 60 * 1000 + 1);
     assert.equal(clicks, 1);
     assert.equal(retryClicks, 1);
   } finally { app.close(); }
@@ -198,7 +198,7 @@ test('replacing a refresh control removes its orphan countdown and registers the
     assert.equal(replacement.nextElementSibling.classList.contains('fx-auto'), true);
     let calls = 0;
     replacement.addEventListener('click', () => calls++);
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(115 * 60 * 1000 + 1);
     assert.equal(calls, 1);
   } finally { app.close(); }
 });
@@ -217,7 +217,7 @@ test('moving a refresh control transfers its countdown without leaving a duplica
     assert.equal(button.nextElementSibling.classList.contains('fx-auto'), true);
     let calls = 0;
     button.addEventListener('click', () => calls++);
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(115 * 60 * 1000 + 1);
     assert.equal(calls, 1);
   } finally { app.close(); }
 });
@@ -257,13 +257,13 @@ test('closed native disclosures suppress hidden refreshes while preserving visib
       assert.equal(button.dataset.fxAuto, '1', id);
       button.addEventListener('click', () => calls[index]++);
     });
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(115 * 60 * 1000 + 1);
     assert.deepEqual(calls, [1, 0, 0, 0]);
     box.open = true;
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(115 * 60 * 1000 + 1);
     assert.deepEqual(calls, [2, 1, 1, 1]);
     box.querySelector('details').open = false;
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(115 * 60 * 1000 + 1);
     assert.deepEqual(calls, [3, 2, 2, 1]);
   } finally { app.close(); }
 });
@@ -284,14 +284,14 @@ test('a text-discovered refresh control cannot auto-activate a different action 
     app.advance(1000);
     assert.equal(chip.hidden, true, 'no refresh countdown beside a different action');
     assert.equal(app.window.getComputedStyle(chip).display, 'none');
-    app.advance(10 * 60 * 1000);
+    app.advance(115 * 60 * 1000);
     assert.equal(calls, 0, 'never automatically click Cancel');
     button.click();
     assert.equal(calls, 1, 'manual action still works');
     button.textContent = 'Refresh';
     app.advance(1000);
     assert.equal(chip.hidden, false, 'countdown resumes when the refresh action returns');
-    app.advance(10 * 60 * 1000);
+    app.advance(115 * 60 * 1000);
     assert.equal(calls, 2, 'automatic refresh resumes');
   } finally { app.close(); }
 });
@@ -326,7 +326,7 @@ test('a reused toolbar button registers when a text-only replacement makes it a 
     assert.equal(button.nextElementSibling.classList.contains('fx-auto'), true);
     let calls = 0;
     button.addEventListener('click', () => calls++);
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(115 * 60 * 1000 + 1);
     assert.equal(calls, 1);
   } finally { app.close(); }
 });
@@ -350,7 +350,7 @@ test('a direct label text-node edit registers exactly one refresh countdown', as
     assert.equal(toolbar.querySelectorAll('.fx-auto').length, 1);
     let calls = 0;
     button.addEventListener('click', () => calls++);
-    app.advance(10 * 60 * 1000 + 1);
+    app.advance(115 * 60 * 1000 + 1);
     assert.equal(calls, 1);
   } finally { app.close(); }
 });
@@ -366,16 +366,16 @@ test('an explicit refresh marker assigned after insertion registers the control'
     assert.equal(button.dataset.fxAuto, undefined);
     button.setAttribute('data-newsroom-refresh', '');
     await new Promise(resolve => app.window.setTimeout(resolve, 0));
-    // News controls refresh silently every 5 minutes: hidden, no countdown chip.
+    // News controls refresh silently every 15 minutes: hidden, no countdown chip.
     assert.equal(button.dataset.fxAuto, 'silent');
     assert.equal(button.classList.contains('fx-auto-silent'), true);
     assert.equal(button.nextElementSibling?.classList.contains('fx-auto') || false, false);
     let calls = 0;
     button.addEventListener('click', () => calls++);
-    app.advance(5 * 60 * 1000 + 1);
+    app.advance(15 * 60 * 1000 + 1);
     assert.equal(calls, 1);
     button.removeAttribute('data-newsroom-refresh');
-    app.advance(5 * 60 * 1000 + 1);
+    app.advance(15 * 60 * 1000 + 1);
     assert.equal(calls, 1, 'removed marker must not trigger an unrelated action');
   } finally { app.close(); }
 });
@@ -397,7 +397,7 @@ test('a late refresh ID registers without bypassing manual-only opt-outs', async
     let calls = 0, manualCalls = 0;
     button.addEventListener('click', () => calls++);
     manual.addEventListener('click', () => manualCalls++);
-    app.advance(5 * 60 * 1000 + 1);
+    app.advance(15 * 60 * 1000 + 1);
     assert.equal(calls, 1);
     assert.equal(manualCalls, 0);
   } finally { app.close(); }
