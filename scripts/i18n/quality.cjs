@@ -1,7 +1,10 @@
 'use strict';
 const parse5 = require('parse5');
 const glossary = require('../../i18n/glossary.json');
-const canonicalDigits = s => s.replace(/[٠-٩۰-۹]/g, c => String(c.charCodeAt(0) % 16)).replace(/−/g, '-');
+const {exponentAfter,scale}=require('./quantities.cjs');
+const canonicalDigits = s => s.replace(/[٠-٩۰-۹]/g, c => String(c.charCodeAt(0) % 16)).replace(/−/g, '-')
+  .replace(/٫/g,'.').replace(/٬/g,',').replace(/[\u061c\u200e\u200f]/gu,'')
+  .replace(/(?<=\d)[\u00a0\u202f](?=\d{3}(?!\d))/gu,'');
 const financialToken = /([+\-]?)\s*([$€£¥]?)\s*(\d+(?:[.,]\d+)*)(?:\s*(%|٪|[$€£¥]))?/gu;
 function quantities(text, locale) {
   const parts = new Intl.NumberFormat(locale || 'en').formatToParts(12345.6);
@@ -11,9 +14,13 @@ function quantities(text, locale) {
     if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(western)) return null;
     return western.replace(/,/g,'').replace(/^0+(?=\d)/,'').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/,'');
   };
-  return [...canonicalDigits(text).matchAll(financialToken)].map(([,sign,unit,n,end]) => ({
-    value:parse(n,false), local:parse(n,decimal===','), unit:sign+unit+(end==='٪'?'%':end||'')
-  }));
+  const source=canonicalDigits(text);
+  return [...source.matchAll(financialToken)].map(match=>{
+    const [,sign,unit,n,end]=match;
+    const magnitude=exponentAfter(source.slice(match.index+match[0].length),locale);
+    return {value:scale(parse(n,false),magnitude),local:scale(parse(n,decimal===','),magnitude),
+      unit:sign+unit+(end==='٪'?'%':end||'')};
+  });
 }
 function sameQuantities(en, t, locale) {
   // Korean numeric dates express the month as a number where English uses a name.

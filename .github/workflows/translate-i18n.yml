@@ -15,6 +15,7 @@ on:
       - 'intelligence/data/archive*.json'
       - 'i18n/config.json'
       - 'i18n/ui.json'
+      - 'i18n/media.json'
       - 'i18n/glossary.json'
       - 'scripts/i18n/**'
   schedule:

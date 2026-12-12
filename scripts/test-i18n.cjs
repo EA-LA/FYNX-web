@@ -175,3 +175,15 @@ test('translation labels preserve literal dollar signs in serialized and embedde
   const embedded = output.match(/id="fynx-ui-strings">([^<]*)<\/script>/);
   assert.equal(JSON.parse(embedded[1])['Sign in'],label);
 });
+
+
+test('magnitude belongs to the individual amount across counting systems', () => {
+  assert.deepEqual(C.validate('−1,000.5%', '−١٬٠٠٠٫٥٪', 'ar'),[]);
+  assert.deepEqual(C.validate('1,000.5%', '1 000,5 %', 'fr'),[]);
+  assert.deepEqual(C.validate('1 billion', '10억', 'ko'),[]);
+  assert.match(C.validate('1 billion', '1억', 'ko').join(),/numbers changed/);
+  assert.deepEqual(C.validate('1 million', '10 लाख', 'hi'),[]);
+  assert.match(C.validate('1 million', '1 लाख', 'hi').join(),/numbers changed/);
+  assert.deepEqual(C.validate('2 million and 3 billion', '2 millones y 3 mil millones', 'es'),[]);
+  assert.match(C.validate('2 million and 3 billion', '3 millones y 2 mil millones', 'es').join(),/numbers changed/);
+});
