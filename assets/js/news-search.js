@@ -18,7 +18,7 @@
     videos: $('[data-ns-videos]'), videoMeta: $('[data-ns-video-meta]'), companies: $('[data-ns-companies]'), companySection: $('[data-ns-company-section]'), player: $('[data-ns-player]')};
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const words = s => String(s || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').match(/[\p{L}\p{N}]+/gu) || [];
-  const safe = u => { try { const x = new URL(u, location.origin); return x.protocol === 'https:' || x.origin === location.origin ? x.href : ''; } catch { return ''; } };
+  const safe = u => { if (typeof u !== 'string' || !u.trim()) return ''; try { const x = new URL(u, location.origin); return x.protocol === 'https:' || x.origin === location.origin ? x.href : ''; } catch { return ''; } };
   const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
   function ago(iso) {
     const t = Date.parse(iso); if (!Number.isFinite(t)) return '';
@@ -56,7 +56,7 @@
   function fromFeed(body) {
     try { window.FYNXNewsReaderData?.remember(body.items); } catch {}
     return (body.items || []).map(it => ({title: it.title, source: it.source || it.author || 'Publisher', publishedAt: it.pubDate || it.publishedAt,
-      url: safe(it.link || it.sourceUrl), brief: readerHref(it), image: safe(it.imageUrl) || ''})).filter(x => x.title && (x.brief || x.url));
+      url: safe(it.link) || safe(it.sourceUrl), brief: readerHref(it), image: safe(it.imageUrl) || ''})).filter(x => x.title && (x.brief || x.url));
   }
 
   let seq = 0, allNews = [], shown = 0;
