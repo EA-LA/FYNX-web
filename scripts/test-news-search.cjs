@@ -222,3 +222,21 @@ test('public news search resets Back/Forward state and ignores late search/compa
     (name, ok) => { if (!ok) failures.push(name); });
   assert.deepEqual(failures, []);
 });
+
+// The release rewriter must not restore a cache identity predating the URL fix.
+test('public news search release keeps the corrected script cache identity', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const {ASSET_VERSIONS, ASSETS, rewriteReferences} = require('./build-release-assets.cjs');
+  const asset = 'assets/js/news-search.js';
+  const version = '20261212-international-1';
+  const page = fs.readFileSync(path.join(__dirname, '../news/search.html'), 'utf8');
+  const targets = new Set([asset]);
+  assert.ok(ASSETS.includes(asset));
+  assert.equal(ASSET_VERSIONS[asset], version);
+  assert.equal([...page.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(m => m[1]).filter(url => url.split('?')[0] === '/' + asset).join(','), '/' + asset + '?v=' + version);
+  assert.equal(rewriteReferences(page, 'news/search.html', targets), page);
+  const stale = '<script src="/' + asset + '?v=20261210-search-1"></script>';
+  const fresh = '<script src="/' + asset + '?v=' + version + '"></script>';
+  assert.equal(rewriteReferences(stale, 'news/search.html', targets), fresh);
+  assert.equal(rewriteReferences(fresh, 'news/search.html', targets), fresh);
+});
