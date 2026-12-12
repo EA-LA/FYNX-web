@@ -109,11 +109,19 @@
     return `Target needs ${xText(row.targetX)} the D1 ATR: within a typical day's range.`;
   }
 
+  function targetRangeText(r) {
+    if (r.target > r.high) return 'target above the daily range';
+    if (r.target < r.low) return 'target below the daily range';
+    if (r.target === r.high) return 'target at the daily range high';
+    if (r.target === r.low) return 'target at the daily range low';
+    return 'target inside the daily range';
+  }
+
   function rangeText(r) {
     const where = r.side === 'long' ? 'range high' : 'range low';
-    if (r.beyond) return `Entry is already past the daily ${where}, so no daily range edge stands before the target.`;
+    if (r.beyond) return `Entry is ${r.entry === r.edge ? 'at' : 'already past'} the daily ${where}, so no daily range edge stands before the target.`;
     if (r.pastEdge) return `Target is past the daily ${where}: that level sits ${pipText(r.room)} away (${fmt(r.roomR, 2)}R) and may stop the move first.`;
-    return `Room to the daily ${where}: ${pipText(r.room)} (${fmt(r.roomR, 2)}R), beyond the target.`;
+    return `Room to the daily ${where}: ${pipText(r.room)} (${fmt(r.roomR, 2)}R), ${r.target === r.edge ? 'at' : 'beyond'} the target.`;
   }
 
   function explain(r) {
@@ -121,7 +129,7 @@
     if (r.align === 'against') parts.push(`This ${r.side} runs against the daily ${r.bias}trend. Both can be true at once; decide whether you are testing the shorter-timeframe move or the daily trend, and hold for that timeframe.`);
     else if (r.align === 'range') parts.push('The daily chart is a range, so the range edges matter more than a trend direction.');
     else parts.push(`This ${r.side} runs with the daily ${r.bias}trend. A daily and an hourly breakout can be the same move, so count it as one observation, not two confirmations.`);
-    if (!r.issues) parts.push('The stop clears trigger-chart noise and the target fits the daily range and a typical day.');
+    if (!r.issues) parts.push(`The stop and target meet your selected ATR limits; ${targetRangeText(r)}.`);
     else {
       if (r.stopTight) parts.push('Widen the stop to the real invalidation level and size down, or wait for a trigger with clearer structure; do not tighten it just to improve the ratio.');
       if (r.pastEdge) parts.push(`At the daily edge the reward would be ${fmt(r.roomR, 2)}R, not ${fmt(r.rr, 2)}R.`);
@@ -182,10 +190,10 @@
       f('mtRisk').textContent = pipText(r.risk);
       f('mtRiskSub').textContent = `reward ${pipText(r.reward)}`;
       f('mtRR').textContent = `${fmt(r.rr, 2)}R`;
-      f('mtRRSub').textContent = r.pastEdge ? `${fmt(r.roomR, 2)}R to the daily edge` : 'target inside the daily range';
+      f('mtRRSub').textContent = r.pastEdge ? `${fmt(r.roomR, 2)}R to the daily edge` : targetRangeText(r);
       f('mtPos').textContent = `${fmt(Math.max(-999, Math.min(999, r.pos)), 0)}%`;
       f('mtPosSub').textContent = r.beyond ? 'past the daily edge' : `of the daily range (0% = low)`;
-      f('mtFit').textContent = r.issues ? `${r.issues} to check` : 'Fits';
+      f('mtFit').textContent = r.issues ? `${r.issues} to check` : 'Checks met';
       f('mtFitSub').textContent = r.align === 'against' ? 'against the daily bias' : r.align === 'with' ? 'with the daily bias' : 'daily range';
       for (const row of r.rows) {
         const tr = doc.createElement('tr');
@@ -223,5 +231,5 @@
     else mount(document);
   }
 
-  return { PRESETS, parseNumber, analyse, explain, reading, rangeText, pipText, xText };
+  return { PRESETS, parseNumber, analyse, explain, reading, rangeText, targetRangeText, pipText, xText };
 });
