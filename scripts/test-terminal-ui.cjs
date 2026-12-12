@@ -343,7 +343,7 @@ test('Home Latest local UI cache marker survives the shared-news release rewrite
   assert(generated);
   assert.match(release.rewriteReferences('<script src="/assets/js/'+generated+'"></script>','home.html',new Set([script])),
     /terminal-home\.js\?v=[^"&]+&amp;briefing=focus-1/);
-  assert(read('home.html').includes(script+'?v='+release.ASSET_VERSIONS[script]+'&amp;briefing=focus-1'));
+  assert(read('home.html').includes(script+'?v='+release.SHARED_NEWS_VERSION+'&amp;briefing=focus-1'));
 });
 
 test('new terminal scripts and retained Home inline scripts parse without syntax errors', () => {
