@@ -1,14 +1,14 @@
 {
- "updatedAt": "2026-12-12T04:01:27.993Z",
- "engine": "not configured",
+ "updatedAt": "2026-12-12T07:01:18.257Z",
+ "engine": "Google Gemini API (gemini-3.5-flash-lite)",
  "lastRun": {
-  "requests": 0,
+  "requests": 1,
   "translated": 0,
   "rejected": 0,
   "model": null,
-  "stopped": "GEMINI_API_KEY is not set; nothing translated."
+  "stopped": null
  },
- "pendingSegments": 8350,
+ "pendingSegments": 8322,
  "languages": {
   "es": {
    "segments": 178,
@@ -87,18 +87,18 @@
    "hi": 0.108
   },
   "/home": {
-   "es": 0.195,
-   "fr": 0.195,
-   "de": 0.195,
-   "pt": 0.195,
-   "it": 0.195,
-   "ar": 0.195,
-   "fa": 0.195,
-   "tr": 0.195,
-   "ru": 0.195,
-   "zh-CN": 0.195,
-   "ja": 0.195,
-   "hi": 0.195
+   "es": 0.196,
+   "fr": 0.196,
+   "de": 0.196,
+   "pt": 0.196,
+   "it": 0.196,
+   "ar": 0.196,
+   "fa": 0.196,
+   "tr": 0.196,
+   "ru": 0.196,
+   "zh-CN": 0.196,
+   "ja": 0.196,
+   "hi": 0.196
   },
   "/news": {
    "es": 0.11,
@@ -5001,5 +5001,126 @@
    "hi": 0.033
   }
  },
- "failures": {}
+ "failures": {
+  "f87406795e153ead": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "b32dd40f1ac113c8": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "0182a772389d1b00": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "2d152785154d7566": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "5dc886b7ca0387a4": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "87df60de337fb588": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "a3a2497bef5e8b72": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "0b9d2b2362bc3358": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "43286551dfee29da": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "c3e07342392272b9": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "8119e7f319c9927b": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "37e80c2e527287a4": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "aa16f0e59d955434": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "da65f747cff066f0": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "8f415e79893ab47f": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "8b23311bbdc00c2f": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "62afb570c9c3a30b": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "ab9f7ba25c610d42": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "574e3258ca054bcc": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "f150015cadbbdfa8": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "9b0eaf14d3bb4c83": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "8e57c72bbbfa115a": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "6c9fc99089847802": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "cd1580f8c9cb5e3f": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "81e912e0641a3086": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "5516a0fbc6cae472": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "e9d6dba4fd946afb": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "9ba6128e40a51d65": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "082e597faf2dd7a0": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  },
+  "a8029995d0918897": {
+   "attempts": 1,
+   "error": "gemini-3.5-flash-lite HTTP 402: {\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studi"
+  }
+ }
 }
