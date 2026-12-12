@@ -1,6 +1,7 @@
 /* FYNX fast feed (Vercel serverless, served through Vercel's CDN).
  *   ?kind=news&edition=us&category=all   the FYNX market feed (same JSON as the webMarketFeed Cloud Function)
  *   ?kind=videos                         latest videos from financial broadcasters' YouTube channels (no Shorts)
+ *   ?kind=library                      Video page library: more videos per channel, plus documentary and reporting channels
  *   ?kind=live                           broadcasters streaming live on YouTube right now, plus their latest full broadcasts
  *   ?kind=podcasts                       latest episodes of leading markets podcasts (Apple Podcasts directory data)
  *
@@ -98,6 +99,23 @@ async function videos() {
   return {kind: 'videos', items, sources, fetchedAt: new Date().toISOString()};
 }
 
+// Extra publishers for the FYNX Video page library (documentaries, explainers and reporting). Not used by the Newsroom tabs.
+const LIBRARY_EXTRA = [
+  {id: 'bloomberg-originals', publisher: 'Bloomberg', show: 'Bloomberg Originals', channel: 'UCUMZ7gohGI9HcU9VNsr2FJQ'},
+  {id: 'wsj', publisher: 'The Wall Street Journal', show: 'The Wall Street Journal', channel: 'UCK7tptUDHh-RYDsdxO1-5QQ'},
+  {id: 'financial-times', publisher: 'Financial Times', show: 'Financial Times', channel: 'UCoUxsWakJucWg46KW5RsvPw'},
+  {id: 'reuters', publisher: 'Reuters', show: 'Reuters', channel: 'UChqUTb7kYRX8-EiaN3XFrSQ'},
+  {id: 'the-economist', publisher: 'The Economist', show: 'The Economist', channel: 'UC0p5jTq6Xx_DosDFxVXnWaQ'}
+];
+
+/** Video page library: up to 15 recent full videos per channel (markets broadcasters plus LIBRARY_EXTRA), newest first. */
+async function library() {
+  const list = [...CHANNELS, ...LIBRARY_EXTRA];
+  const {lists, sources} = await channelVideos(list);
+  const items = uniqueVideos(lists.flatMap(r => r.status === 'fulfilled' ? uniqueVideos(r.value).slice(0, 15) : []).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))).slice(0, 150);
+  return {kind: 'library', items, sources, fetchedAt: new Date().toISOString()};
+}
+
 /** A channel's /live page → the stream that is on air now, or null (offline or only scheduled). */
 function parseLivePage(html, ch) {
   const text = String(html || '');
@@ -176,6 +194,12 @@ module.exports = async (req, res) => {
       if (!body.items.length) return res.status(502).json({error: 'Video feeds are unavailable right now.'});
       // Fresh for 10 minutes; a stale copy may be served instantly for a day while the CDN refreshes it.
       res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=86400');
+      return res.status(200).json(body);
+    }
+    if (q.kind === 'library') {
+      const body = await library();
+      if (!body.items.length) return res.status(502).json({error: 'The video library is unavailable right now.'});
+      res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=86400');
       return res.status(200).json(body);
     }
     if (q.kind === 'live') {
