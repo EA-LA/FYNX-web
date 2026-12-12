@@ -164,10 +164,26 @@
     [['Businessweek','/businessweek','terminal-topic-bw'],['Opinion','/opinion','terminal-topic-opinion'],['Video','/video','terminal-topic-video']].forEach(function(item){const a=link(item[0],item[1],item[2]);if(location.pathname.replace(/\.html$/,'')===item[1])a.setAttribute('aria-current','page');inner.append(a);});
     const more=element('details','terminal-topic-more');more.append(element('summary','','More'));
     const menu=element('div','terminal-topic-menu');
-    window.FynxEdition.sections.slice(6).forEach(section=>menu.append(link(section.label,section.href)));
-    menu.append(link('Watch & listen','/news#watch-listen'),link('Official sources','/news#official-sources'));more.append(menu);inner.append(more);nav.append(inner);original.before(nav);
-    // Phones: the section row scrolls sideways, so the More menu is placed under its button in the viewport.
-    more.addEventListener('toggle',function(){if(!more.open||!window.matchMedia('(max-width:600px)').matches){menu.style.top='';return;}const r=more.querySelector('summary').getBoundingClientRect();menu.style.top=Math.round(r.bottom)+'px';});
+    const groups = [
+      ['Coverage', [...window.FynxEdition.sections.slice(6).map(s => [s.label, s.href]), ['Opinion', '/opinion'], ['Businessweek', '/businessweek']]],
+      ['Watch & listen', [['Video', '/video'], ['Watch & listen', '/news#watch-listen'], ['Official sources', '/news#official-sources']]],
+      ['Your workspace', [['Your News', '/news/your-news'], ['Research desk', '/tools/research-desk'], ['Economic calendar', '/calendar'], ['Trading journal', '/journal']]]
+    ];
+    for (const [title, entries] of groups) {
+      const group = element('div', 'terminal-topic-group');
+      group.append(element('strong', '', title));
+      for (const [label, href] of entries) group.append(link(label, href));
+      menu.append(group);
+    }
+    more.append(menu);inner.append(more);nav.append(inner);original.before(nav);
+    function positionMenu() {
+      if (!more.open || !window.matchMedia('(max-width:600px)').matches) { menu.style.top=''; return; }
+      const bottom = more.querySelector('summary').getBoundingClientRect().bottom;
+      menu.style.top = Math.round(bottom) + 'px';
+      menu.style.setProperty('--topic-menu-room', Math.max(44, window.innerHeight - bottom - 12) + 'px');
+    }
+    more.addEventListener('toggle', positionMenu);
+    window.addEventListener('resize', positionMenu, {passive:true});
     window.addEventListener('scroll',function(){if(more.open&&window.matchMedia('(max-width:600px)').matches)more.open=false;},{passive:true});
     document.addEventListener('click',function(e){if(more.open&&!more.contains(e.target))more.open=false;});
     // Escape dismisses the expanded news sections without leaving focus inside
@@ -180,6 +196,38 @@
       more.querySelector('summary').focus();
     });
   }
+
+  // Only warm public navigation documents after intent. Browsers keep normal link
+  // handling, history, form submissions and account pages under their own control.
+  function warmNavigation() {
+    const connection = navigator.connection;
+    if (window.matchMedia?.('(prefers-reduced-data: reduce)').matches || connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || '')) return;
+    const destinations = new Set(['/home', '/news', '/video', '/opinion', '/businessweek', '/learn', '/calendar', '/calculator', '/explore', '/intelligence/', '/tools/research-desk',
+      ...(window.FynxEdition?.sections || []).map(section => section.href)]);
+    const warmed = new Set();
+    let timer, candidate;
+    const cancel = () => { clearTimeout(timer); candidate = null; };
+    function intent(event) {
+      const a = event.target.closest?.('.terminal-topic-nav a, .terminal-navigation a, .nav-menu a');
+      if (!a || a === candidate) return;
+      cancel();
+      if (warmed.size >= 3 || a.origin !== location.origin || a.search || a.hash || a.pathname === location.pathname || !destinations.has(a.pathname) || warmed.has(a.href)) return;
+      candidate = a;
+      timer = setTimeout(() => {
+        if (document.hidden) return;
+        const hint = document.createElement('link');
+        hint.rel = 'prefetch'; hint.href = a.href; hint.as = 'document';
+        document.head.append(hint); warmed.add(a.href); candidate = null;
+      }, event.type === 'pointerdown' ? 0 : 90);
+    }
+    document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') intent(e); }, {passive:true});
+    document.addEventListener('pointerout', e => { if (candidate && !candidate.contains(e.relatedTarget)) cancel(); }, {passive:true});
+    document.addEventListener('pointerdown', e => { if (e.isPrimary && e.button === 0) intent(e); }, {passive:true});
+    document.addEventListener('focusin', intent);
+    document.addEventListener('focusout', () => { if (candidate) cancel(); });
+  }
+
+  warmNavigation();
 
   function updateClock() {
     if (document.hidden) return;

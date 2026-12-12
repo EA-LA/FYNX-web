@@ -48,3 +48,40 @@ html[data-theme=dark] .fa-root,body.dark-mode .fa-root{--fa-bg:#101613;--fa-ink:
 @media print{.fa-root{display:none}}
 /* Site-wide button decorations (icons drawn with ::before) must not leak into the chat controls. */
 .fa-root button::before,.fa-root button::after{content:none!important;display:none!important}
+
+/* The conversation scrolls independently of the page and its composer. */
+.fa-root .fa-panel {
+  position: static; inset: auto; margin: 0; padding: 0; box-sizing: border-box;
+  width: min(440px, calc(100vw - 36px)); max-width: none; max-height: none;
+  height: min(590px, calc(100dvh - 40px)); color: var(--fa-ink); text-align: start;
+}
+.fa-panel:not([open]), .fa-root .fa-panel[hidden] {display:none}
+.fa-panel .fa-head, .fa-panel .fa-form, .fa-panel .fa-foot {flex:0 0 auto}
+.fa-root .fa-head-actions button {width:44px;height:44px}
+.fa-root .fa-body {min-height:0;overscroll-behavior:contain;overflow-wrap:anywhere}
+.fa-welcome {margin:auto 0; padding:12px 6px}
+.fa-root .fa-welcome h2 {font:700 clamp(23px,4vw,30px)/1.16 Inter,Arial,sans-serif;letter-spacing:-.035em;color:var(--fa-ink);margin:0 0 18px;max-width:16ch}
+.fa-welcome .fa-chips {display:grid;gap:8px}
+.fa-root .fa-welcome button {padding:10px 15px;text-align:start;background:var(--fa-bg);color:var(--fa-ink);border:1px solid var(--fa-line);border-radius:10px!important}
+.fa-root .fa-chips button {min-height:44px}
+.fa-root .fa-form input {font-size:16px}
+.fa-root .fa-form button:disabled {opacity:.46;cursor:default}
+.fa-root .fa-copy {min-height:36px}
+.fa-root .fa-head small {font-size:12px}
+.fa-root .fa-msg {font-size:14px}
+.fa-root .fa-msg p {color:inherit}
+.fa-root .fa-foot {font-size:11px;color:var(--fa-muted)}
+.fa-root .fa-panel::backdrop {background:rgba(6,16,12,.5)}
+@media (max-width:560px) {
+  .fa-root .fa-panel {
+    position:fixed; top:var(--fa-visible-top,0px); bottom:auto; left:0; right:0;
+    width:100%; height:var(--fa-visible-height,100dvh); border:0; border-radius:0;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  html:has(.fa-panel[open]) {overflow:hidden}
+  .fa-root .fa-welcome {margin:auto 0}
+}
+@media (prefers-reduced-motion:reduce) {
+  .fa-root:not(.is-open) {transition:none}
+  .fa-typing i {animation:none}
+}

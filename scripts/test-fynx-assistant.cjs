@@ -146,3 +146,29 @@ test('market hours distinguish indicative windows from verified exchange status'
     }
   } finally { w.close(); }
 });
+
+test('resetting a pending question keeps its late answer out of the new chat and preserves the next draft', async () => {
+  const w = harness();
+  try {
+    w.HTMLDialogElement.prototype.show = function () { this.open = true; };
+    w.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new w.Event('close')); };
+    let release;
+    const originalFetch = w.fetch;
+    w.fetch = (url, opts) => String(url).includes('resource-index.json')
+      ? new Promise(resolve => { release = () => resolve(originalFetch(url, opts)); }) : originalFetch(url, opts);
+    const abandoned = w.FynxAssistant.ask('What is ATR?');
+    const doc = w.document;
+    doc.querySelector('.fa-new').click();
+    const input = doc.querySelector('#fa-input');
+    input.value = 'A new question';
+    input.dispatchEvent(new w.Event('input'));
+    release(); await abandoned;
+    assert.equal(doc.querySelectorAll('.fa-body .fa-msg').length, 0);
+    assert.equal(doc.querySelectorAll('.fa-welcome').length, 1);
+    assert.equal(input.value, 'A new question');
+    assert.equal(doc.querySelector('.fa-form button').disabled, false);
+    doc.querySelector('.fa-close').click();
+    assert.equal(doc.activeElement, doc.querySelector('.fa-launch'));
+    assert.equal(JSON.parse(w.sessionStorage.getItem('fynx_assistant_log_v1')).length, 0);
+  } finally { w.close(); }
+});
