@@ -614,6 +614,15 @@
             <p id="upfrontNote" class="faster-note">Compare paying part of the balance today while keeping the same monthly payment, including any recurring extra. This assumes the payment goes to principal before the next month’s interest and excludes fees or penalties. The regular schedule and scenario link do not include this payment.</p>
             <p id="upfrontResult" role="status" aria-atomic="true">Enter a one-time principal payment and calculate to compare.</p>
           </div>
+          <section class="summary-box faster-box" aria-labelledby="alternateDebtRateTitle">
+            <h3 id="alternateDebtRateTitle">What if the interest rate changes?</h3>
+            <p id="alternateDebtRateHelp" class="faster-note">Compare a different fixed annual rate on the same starting balance and monthly payment, including recurring extra. This estimate excludes fees and one-time payments and does not change your schedule or shared link.</p>
+            <div class="field">
+              <label for="alternateDebtRate">Alternative annual interest rate (%)</label>
+              <input id="alternateDebtRate" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 7.5" aria-describedby="alternateDebtRateHelp" />
+            </div>
+            <p id="alternateDebtRateResult" role="status" aria-atomic="true"></p>
+          </section>
         </div>
       </div>
 
@@ -729,6 +738,7 @@
     const scheduleExportStatus = document.getElementById("scheduleExportStatus");
     const csvHeader = "Month,Starting Balance (USD),Interest (USD),Payment (USD),Principal Paid (USD),Ending Balance (USD)";
     let scheduleExport = null;
+    let alternateDebtBase = null;
 
     function setScheduleExport(rows = null) {
       if (!scheduleExportButton || !scheduleExportStatus) return;
@@ -796,6 +806,8 @@
       document.getElementById("fasterList").innerHTML = '<li class="faster-empty">Calculate to compare extra payments.</li>';
       document.getElementById("targetList").innerHTML = '<li class="faster-empty">Calculate to see the payment for each target.</li>';
       clearUpfrontComparison();
+      alternateDebtBase = null;
+      renderAlternateDebtRate();
       document.getElementById("scheduleBody").innerHTML = `
         <tr>
           <td colspan="6" style="text-align:center;color:var(--text-muted);padding:1.4rem;">
@@ -819,6 +831,48 @@
         balance = balance + interest - pay;
       }
       return balance > 0.005 ? null : {months, interest: interestTotal, paid};
+    }
+
+    function renderAlternateDebtRate() {
+      const input = document.getElementById("alternateDebtRate");
+      const output = document.getElementById("alternateDebtRateResult");
+      const raw = input.value.trim(), rate = Number(raw);
+      input.removeAttribute("aria-invalid");
+      if (!raw && !input.validity?.badInput) {
+        output.textContent = "Enter another annual rate to compare.";
+        return;
+      }
+      if (input.validity?.badInput || !Number.isFinite(rate) || rate < 0) {
+        input.setAttribute("aria-invalid", "true");
+        output.textContent = "Enter a nonnegative annual rate, or leave it blank.";
+        return;
+      }
+      const base = alternateDebtBase;
+      if (!base || base.key !== scheduleKey()) {
+        output.textContent = "Calculate the regular plan with the current inputs first.";
+        return;
+      }
+      const monthlyRate = rate / 100 / 12;
+      const firstInterest = base.loan * monthlyRate;
+      if (!Number.isFinite(firstInterest)) {
+        output.textContent = "This rate and balance exceed the supported calculation range.";
+        return;
+      }
+      if (base.payment <= firstInterest) {
+        output.textContent = `At this rate, the ${formatCurrency(base.payment)} payment does not exceed the first month’s interest of ${formatCurrency(firstInterest)}. The balance will not go down.`;
+        return;
+      }
+      const alternate = simulatePayoff(base.loan, monthlyRate, base.payment);
+      if (!alternate || !Number.isFinite(alternate.interest)) {
+        output.textContent = "No payoff estimate within the calculator’s range at this rate.";
+        return;
+      }
+      const months = alternate.months - base.months, interest = alternate.interest - base.interest;
+      const timing = months === 0 ? "the same payoff time" : `${plural(Math.abs(months), "month")} ${months < 0 ? "sooner" : "later"}`;
+      const cost = Math.abs(interest) < 0.005 ? "the same interest to the cent" :
+        `${formatCurrency(Math.abs(interest))} ${interest < 0 ? "less" : "more"} interest`;
+      const change = months === 0 && Math.abs(interest) < 0.005 ? "the same payoff time and interest to the cent" : `${timing} and ${cost}`;
+      output.textContent = `At ${rate}%: ${plural(alternate.months, "month")} and ${formatCurrency(alternate.interest)} in interest. Compared with the regular plan: ${change}.`;
     }
 
     let comparedUpfront = null;
@@ -1111,6 +1165,9 @@
       setScheduleExport(allRowsFinite ? csvRows : null);
       renderPayoffYears(allRowsFinite ? payoffYears : []);
       renderPrincipalMilestones(allRowsFinite && Number.isFinite(totalInterest) ? milestones : []);
+      alternateDebtBase = allRowsFinite && Number.isFinite(totalInterest)
+        ? {key: scheduleKey(), loan: originalLoan, payment: monthlyPaymentInput, months: month, interest: totalInterest} : null;
+      renderAlternateDebtRate();
       renderUpfrontComparison(originalLoan, monthlyRate, monthlyPaymentInput);
     }
 
@@ -1127,6 +1184,9 @@
       input.addEventListener("change", invalidatePayoff);
     });
 
+    const alternateDebtInput = document.getElementById("alternateDebtRate");
+    alternateDebtInput.addEventListener("input", renderAlternateDebtRate);
+    alternateDebtInput.addEventListener("change", renderAlternateDebtRate);
     const upfrontInput = document.getElementById("upfrontPayment");
     upfrontInput.addEventListener("input", clearUpfrontComparison);
     upfrontInput.addEventListener("change", () => {
@@ -1148,6 +1208,7 @@
       document.getElementById("extraPayment").value = "";
       document.getElementById("targetMonths").value = "";
       upfrontInput.value = "";
+      alternateDebtInput.value = "";
       resetOutput();
     });
 

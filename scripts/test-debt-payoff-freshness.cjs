@@ -385,3 +385,43 @@ test('interest and principal reconcile in a one-payment plan and invalid plans e
   assert.equal(el('payoffYears').hidden,true);
   assert.equal(el('payoffYearsBody').innerHTML,'');
 });
+
+test('alternate annual rate compares 0% without changing the calculated schedule', () => {
+  assert.match(html,/label for="alternateDebtRate"/);
+  const {el,fire}=boot(), rows=el('scheduleBody').innerHTML;
+  el('alternateDebtRate').value='0';fire('alternateDebtRate','input');
+  const result=el('alternateDebtRateResult').textContent;
+  assert.match(result,/34 months and \$0\.00 in interest/);
+  assert.match(result,/6 months sooner/);
+  assert.match(result,/less interest/);
+  assert.equal(el('monthsValue').textContent,'40 months');
+  assert.equal(el('scheduleExportBtn').disabled,false);
+  assert.equal(el('scheduleBody').innerHTML,rows);
+});
+
+test('alternate annual rate distinguishes matching, slower, and non-repaying estimates', () => {
+  const {el,fire}=boot();
+  const set=v=>{el('alternateDebtRate').value=v;fire('alternateDebtRate','input');return el('alternateDebtRateResult').textContent;};
+  assert.match(set('10'),/same payoff time and interest/);
+  assert.match(set('20'),/later.*more interest/);
+  assert.match(set('60'),/does not exceed the first month’s interest/);
+  assert.doesNotMatch(el('alternateDebtRateResult').textContent,/paid off in/);
+  assert.match(set('-1'),/nonnegative annual rate/);
+  assert.equal(el('alternateDebtRate').attributes.get('aria-invalid'),'true');
+  assert.match(set(''),/Enter another annual rate/);
+  assert.equal(el('alternateDebtRate').attributes.has('aria-invalid'),false);
+});
+
+test('alternate rate recomputes only against current inputs and resets with the tool', () => {
+  const {el,fire}=boot();
+  el('extraPayment').value='100';fire('extraPayment','input');
+  el('alternateDebtRate').value='0';fire('alternateDebtRate','input');
+  assert.match(el('alternateDebtRateResult').textContent,/Calculate the regular plan/);
+  fire('calculateBtn','click');
+  assert.match(el('alternateDebtRateResult').textContent,/25 months and \$0\.00/);
+  el('monthlyPayment').value='0';fire('monthlyPayment','input');fire('calculateBtn','click');
+  assert.doesNotMatch(el('alternateDebtRateResult').textContent,/25 months/);
+  fire('resetBtn','click');
+  assert.equal(el('alternateDebtRate').value,'');
+  assert.match(el('alternateDebtRateResult').textContent,/Enter another annual rate/);
+});
