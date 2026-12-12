@@ -42,7 +42,7 @@ function setup(loader) {
     advanceRefresh() {
       Object.defineProperty(doc, 'hidden', { configurable: true, value: false });
       const now = w.Date.now();
-      w.Date.now = () => now + 301000;
+      w.Date.now = () => now + 901000;
       checkCoverage();
     },
     close() { w.close(); }

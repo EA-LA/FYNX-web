@@ -5,7 +5,7 @@
   if (!root || root.dataset.readerReady) return;
   root.dataset.readerReady = 'true';
   const $ = selector => root.querySelector(selector);
-  const HOUR = 3600000, cadence = 15 * 60000;
+  const HOUR = 3600000, cadence = 5 * 60000;
   const params = new URLSearchParams(location.search);
   let originalEdition = params.get('edition') || window.FynxEdition?.get() || 'us';
   const options = {id:params.get('id') || '', edition:originalEdition, category:params.get('category') || 'all'};
@@ -102,7 +102,7 @@
     if(!current)return;
     if(refreshUnavailable){status('The brief could not be refreshed. The previously prepared source material remains visible with its dates.');return;}
     const checked=lastCheck?time(new Date(lastCheck).toISOString()):time(current.preparedAt);
-    status((pendingUpdate?'An updated brief is available. Use “Read updated brief” when you’re ready.':currentStory(current)?'Current reporting · Checks every 15 minutes while open.':'Past coverage · This story is outside the current news window.')+(checked?' Last brief check: '+checked+'.':''));
+    status((pendingUpdate?'An updated brief is available. Use “Read updated brief” when you’re ready.':currentStory(current)?'Current reporting · Checks every 5 minutes while open.':'Past coverage · This story is outside the current news window.')+(checked?' Last brief check: '+checked+'.':''));
   }
   function section(name, visible) { $('[data-reader-'+name+'-section]').hidden=!visible;const link=$('[data-reader-'+name+'-link]');if(link)link.hidden=!visible; }
   function metadata(article) {

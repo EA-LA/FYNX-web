@@ -23,7 +23,7 @@ function setup(mode = 'ok', {withoutAbort = false} = {}) {
       asOf: new Date(Date.now() - 12 * 60000).toISOString(),
       changePercent: -1.019, spark: [7600, 7515.05]}]
   };
-  w.setInterval = (callback, ms) => { assert.equal(ms, 300000); intervals.push(callback); return ++sequence; };
+  w.setInterval = (callback, ms) => { assert.equal(ms, 900000); intervals.push(callback); return ++sequence; };
   w.setTimeout = (callback, ms) => { assert.equal(ms, 12000); const id = ++sequence; timeouts.set(id, callback); return id; };
   w.clearTimeout = id => timeouts.delete(id);
   w.fetch = (_url, options) => {

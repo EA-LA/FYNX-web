@@ -195,7 +195,7 @@
           return {...result,edition};
         });
       },
-      loadQuotes:settings => load('quotes',settings,REFRESH,DAY,async () => normalizeQuotes(await request({action:'quotes',symbols:instruments.map(item => item.symbol).join(',')}),now())),
+      loadQuotes:settings => load('quotes',settings,REFRESH,3600000,async () => normalizeQuotes(await request({action:'quotes',symbols:instruments.map(item => item.symbol).join(',')}),now())),
       loadHistory:settings => load('history',settings,3600000,DAY,async () => normalizeHistory(await request({action:'history',symbol:'SPY'}),now()))
     });
   }

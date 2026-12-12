@@ -107,14 +107,8 @@ html[data-theme=dark] .rn-title{color:#eef2ef}html[data-theme=dark] :is(.rn-kind
 html[data-theme=dark] .pp-directory a.pp-tile{background:#121714;border-color:#27302b}
 @media(max-width:1100px){.pp-directory .hub-directory-links{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:760px){.pp-directory .hub-directory-links{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}.pp-directory a.pp-tile{padding:13px}.pp-directory a.pp-tile span:not(.pp-icon){display:none}}
-.product-seo-content[data-polished]{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
-.pp-guide{border:1px solid var(--fynx-line,#d9ddd7);border-radius:6px;background:var(--fynx-panel,#fff)}
-.pp-guide>summary{display:flex;flex-direction:column;gap:4px;padding:16px 48px 16px 18px;cursor:pointer;list-style:none;position:relative;min-height:44px}
-.pp-guide>summary::-webkit-details-marker{display:none}
-.pp-guide>summary::after{content:"+";position:absolute;right:18px;top:50%;transform:translateY(-50%);font:400 24px/1 Inter,system-ui,sans-serif;color:var(--fynx-muted,#5f6b64)}
-.pp-guide[open]>summary::after{content:"−"}
-.pp-guide-kicker{font:700 10.5px/1.4 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#1f6b4a}
-.pp-guide-title{font-size:16px;font-weight:750;line-height:1.35;color:var(--fynx-text,#17191c)}
-.pp-guide-body{padding:0 18px 18px}
-.pp-guide-body>h2:first-child{display:none}
-html[data-theme=dark] .pp-guide{background:#121714;border-color:#27302b}html[data-theme=dark] .pp-guide-kicker{color:#7fd3a6}html[data-theme=dark] .pp-guide-title{color:#eef2ef}
+.product-seo-content.pp-compact .pp-extra-guide{display:none!important}
+.product-seo-content.pp-compact.pp-open .pp-extra-guide{display:revert!important}
+.pp-guide-toggle{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;padding:0 16px;border:1px solid var(--fynx-text,#17191c);border-radius:999px;background:transparent;color:var(--fynx-text,#17191c);font:700 13px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.pp-guide-toggle:hover{background:var(--fynx-text,#17191c);color:var(--fynx-bg,#fff)}
+html[data-theme=dark] .pp-guide-toggle{border-color:#eef2ef;color:#eef2ef}
