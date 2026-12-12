@@ -59,10 +59,11 @@
       url: safe(it.link) || safe(it.sourceUrl), brief: readerHref(it), image: safe(it.imageUrl) || ''})).filter(x => x.title && (x.brief || x.url));
   }
 
+  let archiveSection;
   let seq = 0, allNews = [], shown = 0;
   function newsCard(n, lead) {
     const href = n.brief || n.url, external = !n.brief;
-    const original = document.documentElement.dataset.fynxLocalized || (window.FynxTranslate?.language !== 'en' && window.FynxTranslate?.language);
+    const original = document.documentElement.dataset?.fynxLocalized || (window.FynxTranslate?.language !== 'en' && window.FynxTranslate?.language);
     return `<article class="ns-story${lead && n.image ? ' ns-story-lead' : ''}">${lead && n.image ? `<a class="ns-story-img" href="${esc(href)}"${external ? ' target="_blank" rel="noopener"' : ''} tabindex="-1" aria-hidden="true"><img src="${esc(n.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('.ns-story-img').remove()"></a>` : ''}
       <div><p class="ns-story-meta"><b>${esc(n.source)}</b>${original ? '<span class="ns-tag">Original version</span>' : ''}<span>${esc(ago(n.publishedAt))}</span>${n.brief ? '<span class="ns-tag">FYNX brief</span>' : ''}</p>
       <h3><a href="${esc(href)}"${external ? ' target="_blank" rel="noopener"' : ''}>${esc(n.title)}${external ? ' <span aria-hidden="true">↗</span><span class="ns-sr"> (opens publisher site)</span>' : ''}</a></h3></div></article>`;
@@ -130,7 +131,7 @@
   const normalizeQuery = q => String(q || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   let currentQ = '';
   function resetSearch() {
-    root.querySelector('[data-localized-hits]')?.remove();
+    archiveSection?.remove();
     ++seq; currentQ = ''; allNews = []; shown = 0;
     closePlayer();
     el.input.value = ''; el.results.hidden = true; el.intro.hidden = false;
@@ -166,19 +167,19 @@
       time.textContent=new Intl.DateTimeFormat(locale||window.FynxTranslate.language,{dateStyle:'medium',timeZone:'UTC'}).format(new Date(row.publishedAt));
       item.append(link,' · ',time);group.append(item);
     }
-    el.news.parentElement.prepend(group);
+    el.news.parentElement.prepend(group); archiveSection=group;
   }
   async function run(q, {push = true} = {}) {
     q = normalizeQuery(q);
     if (q.length < 2) { el.input.focus(); return; }
     const my = ++seq; currentQ = q; el.input.value = q; remember(q); paintChips(); closePlayer();
     if (push) { const u = new URL(location.href); u.searchParams.set('q', q); history.pushState({q}, '', u); }
-    document.title = document.documentElement.dataset.fynxLocalized ? q+' — '+document.querySelector('h1').textContent+' | FYNX' : `${q} — News, videos and companies | FYNX`;
+    document.title = document.documentElement.dataset?.fynxLocalized ? q+' — '+document.querySelector('h1').textContent+' | FYNX' : `${q} — News, videos and companies | FYNX`;
     el.intro.hidden = true; el.results.hidden = false; root.classList.add('ns-has-results');
     el.status.textContent = `Searching the latest reporting on ${q}…`; el.results.setAttribute('aria-busy', 'true');
     el.profile.hidden = true; el.news.innerHTML = '<div class="ns-skel"></div><div class="ns-skel"></div><div class="ns-skel"></div>'; el.more.hidden = true; el.newsMeta.textContent = '';
     el.videos.innerHTML = '<div class="ns-skel ns-skel-v"></div><div class="ns-skel ns-skel-v"></div><div class="ns-skel ns-skel-v"></div>'; el.videoMeta.textContent = ''; el.companySection.hidden = true;
-    root.querySelector('[data-localized-hits]')?.remove();
+    archiveSection?.remove();
     translatedResults(q,my);
     const clean = feedName(q);
     const [wide, fynx] = await Promise.allSettled([getJSON(SEARCH + '?q=' + encodeURIComponent(q), 25000), clean.length >= 2 ? fynxFeed(clean) : Promise.reject(new Error('skip'))]);
