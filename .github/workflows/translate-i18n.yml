@@ -76,3 +76,9 @@ jobs:
           path: |
             i18n/status.json
             i18n/segments
+
+      - name: Report a blocked Gemini request
+        if: steps.translate.outputs.provider_blocked == 'true'
+        run: |
+          echo "::error::Gemini blocked the request. See the translation summary for the HTTP status."
+          exit 1

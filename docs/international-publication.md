@@ -83,7 +83,9 @@ This review build has **75 eligible translated URLs** including **19 story editi
 | nvidias-10-q-delay-adds-to-investor-anxiety-over-huang-677ce2 | 146.6 hours |
 | snowflake-pops-10-on-q3-revenue-beat-strong-b44b21 | 213.9 hours |
 
-These measurements concern the saved review data. They do not measure Gemini API turnaround. Set the repository Actions secret `GEMINI_API_KEY` using an eligible Google AI Studio project with billing disabled. Run **Translate multilingual pages** with a small request budget. Confirm a real provider request, validated segment and reduced backlog before expanding the budget. The configured model is `gemini-3.5-flash-lite`. Access and free quota still need verification in the owner’s project.
+The table measures the saved review data. On December 11 at 11:01 p.m. Pacific, the manual production workflow submitted one request to `gemini-3.5-flash-lite`. Google returned HTTP 402 and reported depleted prepaid credits. The run stored zero translations. The updated workflow stops on that response, preserves any previously validated translations, and reports the provider failure in GitHub Actions. [Production run](https://github.com/elhamamini1/FYNX-web/actions/runs/48944633616) · [Recorded result](https://github.com/elhamamini1/FYNX-web/blob/547067efe5d7f91216a3fd6027562d2050704083/i18n/status.json)
+
+For free-only operation, use a key from an eligible project with billing disabled and free quota for the configured model. Update the repository Actions secret `GEMINI_API_KEY`, then run **Translate multilingual pages** with a request budget of one. Confirm at least one validated translation before expanding the budget.
 
 ## Verification and release
 

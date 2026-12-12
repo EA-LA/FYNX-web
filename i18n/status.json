@@ -1,15 +1,15 @@
 {
  "schema": 2,
- "updatedAt": "2026-12-12T06:17:29.598Z",
+ "updatedAt": "2026-12-12T07:01:18.257Z",
  "cursor": 0,
  "cursors": {},
- "engine": "not configured",
+ "engine": "Google Gemini API",
  "lastRun": {
-  "model": null,
-  "requests": 0,
+  "requests": 1,
   "translated": 0,
   "rejected": 0,
-  "stopped": "GEMINI_API_KEY is not set; nothing translated."
+  "model": "gemini-3.5-flash-lite",
+  "stopped": "provider HTTP 402: payment required"
  },
  "failures": {},
  "pendingTranslations": 877750,

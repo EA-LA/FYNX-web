@@ -106,6 +106,11 @@ test('pipeline counts real attempts, checkpoints partial keyed responses, resume
   assert.equal(calls,3);assert.equal(failed.counts.pendingTranslations,5);
   assert.doesNotMatch(fs.readFileSync(file,'utf8'),/sensitive fixture message/);
   assert.equal(failed.stats.requests,1);
+  const billing=await main({...opts,key:'fixture',now:()=>1600000,fetcher:async()=>({ok:false,status:402})});
+  assert.equal(billing.stats.requests,1);
+  assert.equal(billing.stats.stopped,'provider HTTP 402: payment required');
+  assert.equal(billing.stats.rejected,0);
+  assert.deepEqual(billing.failures,failed.failures);
 });
 
 test('build: links only to language editions that pass the publication gate', () => {

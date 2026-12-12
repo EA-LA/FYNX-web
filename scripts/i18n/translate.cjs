@@ -78,7 +78,7 @@ async function main({dist=path.resolve(process.argv[2]||path.join(C.ROOT,'dist')
     for (const k of Object.keys(bucket)) if (!all.has(k)||d[k]) delete bucket[k];
   }
   counts.pendingSegments=missingByKey.size;
-  let idle=0;
+  let idle=0, providerBlocked=false;
   while (key && stats.requests<limit && idle<rotation.length && now()-started<25*60000) {
     const l=rotation[cursor++%rotation.length], code=l.code, d=dictionaries[code], errs=failures[code]||={};
     const index=cursors[code]||0, lane=schedule[index%schedule.length];
@@ -99,7 +99,11 @@ async function main({dist=path.resolve(process.argv[2]||path.join(C.ROOT,'dist')
     let result, error;
     try {result=await request(l,items,model,key,fetcher);}
     catch(e) {
-      if ([400,401,403,404,429].includes(e.status)) {stats.stopped=e.message; break;}
+      if ([400,401,402,403,404,429].includes(e.status)) {
+        stats.stopped=e.status===402?'provider HTTP 402: payment required':e.message;
+        providerBlocked=e.status!==429;
+        break;
+      }
       error=e.message;
     }
     const pairs=Object.create(null);
@@ -130,6 +134,7 @@ async function main({dist=path.resolve(process.argv[2]||path.join(C.ROOT,'dist')
   checkpoint();
   console.log(JSON.stringify({requests:stats.requests,stored:stats.translated,pending:counts.pendingTranslations,stopped:stats.stopped}));
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,`Validated translations: ${stats.translated}; provider requests: ${stats.requests}; pending pairs: ${counts.pendingTranslations}. ${stats.stopped||''}\n`);
+  if (providerBlocked && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT,'provider_blocked=true\n');
   return {stats,counts,failures};
 }
 module.exports={main,request,collections};

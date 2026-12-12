@@ -79,6 +79,8 @@
   const VKEY = 'fynx_video_library_v1', LKEY = 'fynx_video_live_v1';
   function cleanVideos(list) { return (Array.isArray(list) ? list : []).filter(v => ytId(v) && v.title && Number.isFinite(Date.parse(v.publishedAt))); }
   async function library() {
+    const recent = cleanVideos(saved(VKEY, 10 * 60000));
+    if (recent.length) return recent;
     const d = await getJSON(FEED + '?kind=library', 15000);
     let items = cleanVideos(d && d.items);
     if (!items.length && window.FynxTV) { const v = await window.FynxTV.load('videos'); items = cleanVideos(v && v.items); }
@@ -87,7 +89,7 @@
   }
   async function liveNow() {
     const d = window.FynxTV ? await window.FynxTV.load('live') : await getJSON(FEED + '?kind=live', 15000);
-    const out = {items: cleanVideos(d && d.items), broadcasts: cleanVideos(d && d.broadcasts)};
+    const out = {items: cleanVideos(d?.items), broadcasts: cleanVideos(d?.broadcasts), fetchedAt: d?.fetchedAt};
     if (out.items.length || out.broadcasts.length) store(LKEY, out);
     return out.items.length || out.broadcasts.length ? out : (saved(LKEY, 6 * 36e5) || {items: [], broadcasts: []});
   }
@@ -100,7 +102,20 @@
   function videoPage() {
     const hero = main.querySelector('[data-video-hero]'), rows = main.querySelector('[data-video-rows]');
     const search = main.querySelector('[data-video-search]'), chips = main.querySelector('[data-video-chips]'), results = main.querySelector('[data-video-results]');
-    let all = [], live = {items: [], broadcasts: []}, slides = [], current = 0, timer = 0, engaged = false;
+    let all = [], live = {items: [], broadcasts: []}, slides = [], current = 0;
+    const savedKey = 'fynx_video_watch_later_v1';
+    function readQueue() {
+      try {
+        const entries = JSON.parse(localStorage.getItem(savedKey));
+        return Array.isArray(entries) ? entries.filter(v => ytId(v) && v.title).slice(0, 100) : [];
+      } catch { return []; }
+    }
+    let queue = readQueue();
+    let librarySignature, liveSignature;
+    const archive = el('div'), onAir = el('div');
+    rows.replaceChildren(onAir, archive);
+    const activeFilters = () => showResults(search.value.trim(), FILTERS[chipIndex][1], FILTERS[chipIndex][0]);
+    const scrollMode = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     const TOPICS = [
       ['Markets', /\b(stocks?|market|s&p|nasdaq|dow|wall street|earnings|shares|rally|sell-?off|trader|ipo)\b/i],
       ['Economy & the Fed', /\b(fed|powell|rates?|inflation|cpi|jobs|payrolls|economy|recession|gdp|central bank|ecb|boj|treasur|yields?|tariffs?)\b/i],
@@ -140,44 +155,61 @@
       nav.append(prev, next); head.append(nav); sec.append(head);
       const track = el('div', 'fxv-track' + (opts && opts.tall ? ' is-tall' : ''));
       list.slice(0, 20).forEach(v => track.append(card(v, {list})));
-      prev.addEventListener('click', () => track.scrollBy({left: -track.clientWidth * 0.9, behavior: 'smooth'}));
-      next.addEventListener('click', () => track.scrollBy({left: track.clientWidth * 0.9, behavior: 'smooth'}));
+      prev.addEventListener('click', () => track.scrollBy({left: -track.clientWidth * 0.9, behavior: scrollMode()}));
+      next.addEventListener('click', () => track.scrollBy({left: track.clientWidth * 0.9, behavior: scrollMode()}));
       sec.append(track);
       return sec;
     }
 
-    /* hero: live (or newest broadcast) playing muted; a 5-slide rotation with progress bars */
-    function paintHero() {
-      if (!slides.length) return;
-      const v = slides[current];
-      hero.querySelectorAll('.fxv-progress i').forEach((bar, i) => { bar.classList.toggle('is-done', i < current); bar.classList.toggle('is-active', i === current); });
-      hero.querySelector('.fxv-hero-kicker').textContent = v.live ? (v.show || v.publisher) + ' · Live' : (v.show || v.publisher) + ' · ' + ago(v.publishedAt);
+    function selectSlide(index) {
+      current = index;
+      const v = slides[index];
+      hero.querySelectorAll('.fxv-progress button').forEach((button, i) => button.setAttribute('aria-current', String(i === index)));
+      hero.querySelector('.fxv-hero-kicker').textContent = [v.show || v.publisher, v.live ? 'Live' : ago(v.publishedAt)].filter(Boolean).join(' · ');
       hero.querySelector('.fxv-hero-live').hidden = !v.live;
       hero.querySelector('.fxv-hero-title').textContent = v.title;
-      hero.querySelector('.fxv-hero-desc').textContent = String(v.description || (v.live ? 'Streaming live now. Sound starts when you press Watch.' : 'Tap Watch to play with sound.')).slice(0, 220);
-      const frame = hero.querySelector('.fxv-hero-player');
-      const iframe = el('iframe'); iframe.src = embed(v, {muted: true}); iframe.title = v.title; iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; iframe.allowFullscreen = true; iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-      frame.replaceChildren(iframe);
+      hero.querySelector('.fxv-hero-desc').textContent = String(v.description || '').slice(0, 220);
+      const poster = hero.querySelector('.fxv-hero-player');
+      poster.setAttribute('aria-label', 'Play ' + v.title);
+      poster.firstChild.src = thumb(v);
     }
-    function schedule() { clearTimeout(timer); if (engaged || slides.length < 2 || document.hidden) return; timer = setTimeout(() => { current = (current + 1) % slides.length; paintHero(); schedule(); }, 12000); }
     function buildHero() {
-      hero.replaceChildren();
-      const prog = el('div', 'fxv-progress'); slides.forEach((_, i) => { const b = el('i'); b.addEventListener('click', () => { current = i; engaged = true; paintHero(); }); prog.append(b); }); hero.append(prog);
-      const text = el('div', 'fxv-hero-text');
-      const live = el('span', 'fxv-hero-live', 'LIVE');
-      text.append(live, el('p', 'fxv-hero-kicker'), el('h1', 'fxv-hero-title'), el('p', 'fxv-hero-desc'));
-      const watch = el('button', 'fxv-watch', 'Watch with sound'); watch.type = 'button'; watch.addEventListener('click', () => openPlayer(slides[current], all));
-      text.append(watch);
-      const prev = el('button', 'fxv-hero-arrow is-prev', '‹'), next = el('button', 'fxv-hero-arrow is-next', '›'); prev.type = next.type = 'button';
-      prev.setAttribute('aria-label', 'Previous featured video'); next.setAttribute('aria-label', 'Next featured video');
-      prev.addEventListener('click', () => { engaged = true; current = (current - 1 + slides.length) % slides.length; paintHero(); });
-      next.addEventListener('click', () => { engaged = true; current = (current + 1) % slides.length; paintHero(); });
-      const player = el('div', 'fxv-hero-player');
-      hero.append(prev, text, player, next);
-      paintHero(); schedule();
-      // Clicking inside the YouTube player moves focus into its frame: stop rotating so the viewer is not interrupted.
-      window.addEventListener('blur', () => { setTimeout(() => { if (document.activeElement && document.activeElement.tagName === 'IFRAME' && hero.contains(document.activeElement)) { engaged = true; clearTimeout(timer); } }, 0); });
-      document.addEventListener('visibilitychange', schedule);
+      const available = unique([...live.items, ...live.broadcasts, ...all]);
+      if (!available.length) return;
+      const previous = slides[current]?.id;
+      slides = available.slice(0, 5);
+      // Keep the visible feature in place when the other feed finishes later.
+      const selected = available.find(v => v.id === previous);
+      if (selected && !slides.some(v => v.id === previous)) slides[slides.length - 1] = selected;
+      if (!hero.querySelector('.fxv-hero-player')) {
+        const progress = el('div', 'fxv-progress');
+        const text = el('div', 'fxv-hero-text');
+        const play = () => openPlayer(slides[current], unique([...slides, ...all]));
+        const watch = el('button', 'fxv-watch', 'Watch video'); watch.type = 'button';
+        watch.addEventListener('click', play);
+        text.append(el('span', 'fxv-hero-live', 'LIVE'), el('p', 'fxv-hero-kicker'), el('h2', 'fxv-hero-title'), el('p', 'fxv-hero-desc'), watch);
+        const poster = el('button', 'fxv-hero-player'); poster.type = 'button';
+        const img = el('img'); img.alt = ''; img.fetchPriority = 'high'; img.referrerPolicy = 'no-referrer';
+        poster.append(img); poster.addEventListener('click', play);
+        const arrow = (label, cls, step) => {
+          const button = el('button', 'fxv-hero-arrow ' + cls, step < 0 ? '‹' : '›');
+          button.type = 'button'; button.setAttribute('aria-label', label);
+          button.addEventListener('click', () => selectSlide((current + step + slides.length) % slides.length));
+          return button;
+        };
+        hero.replaceChildren(progress, arrow('Previous featured video', 'is-prev', -1), text, poster, arrow('Next featured video', 'is-next', 1));
+      }
+      const progress = hero.querySelector('.fxv-progress');
+      while (progress.children.length > slides.length) progress.lastChild.remove();
+      slides.forEach((v, i) => {
+        let button = progress.children[i];
+        if (!button) {
+          button = el('button'); button.type = 'button';
+          button.addEventListener('click', () => selectSlide(i)); progress.append(button);
+        }
+        button.setAttribute('aria-label', 'Feature ' + (i + 1) + ': ' + v.title);
+      });
+      selectSlide(Math.max(0, slides.findIndex(v => v.id === previous)));
     }
 
     /* player: theatre dialog with up-next list */
@@ -191,12 +223,27 @@
       const close = el('button', 'fxv-close', '×'); close.type = 'button'; close.setAttribute('aria-label', 'Close video'); close.addEventListener('click', () => dialog.close());
       const stage = el('div', 'fxv-stage'); const f = el('iframe'); f.src = embed(v); f.title = v.title; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; stage.append(f);
       const info = el('div', 'fxv-info');
-      info.append(el('p', 'fxv-show', (v.show || v.publisher || '') + (v.live ? ' · Live' : ' · ' + ago(v.publishedAt))), el('h2', '', v.title));
+      info.append(el('p', 'fxv-show', [v.show || v.publisher, v.live ? 'Live' : ago(v.publishedAt)].filter(Boolean).join(' · ')), el('h2', '', v.title));
       if (v.description) info.append(el('p', 'fxv-desc', String(v.description).slice(0, 400)));
       const src = el('a', 'fxv-src', 'Open on YouTube ↗'); src.href = https(v.url) || ('https://www.youtube.com/watch?v=' + ytId(v)); src.target = '_blank'; src.rel = 'noopener noreferrer';
       const share = el('button', 'fxv-share', 'Copy link'); share.type = 'button';
       share.addEventListener('click', () => { const u = new URL(location.href); u.searchParams.set('v', ytId(v)); navigator.clipboard?.writeText(u.href).then(() => { share.textContent = 'Link copied'; }, () => {}); });
-      const actions = el('div', 'fxv-actions'); actions.append(share, src); info.append(actions);
+      const save = el('button', 'fxv-share'); save.type = 'button';
+      const savedState = () => {
+        const exists = queue.some(item => item.id === v.id);
+        save.textContent = exists ? 'Saved to Watch later' : 'Watch later';
+        save.setAttribute('aria-pressed', String(exists));
+      };
+      savedState();
+      save.addEventListener('click', () => {
+        queue = readQueue();
+        const next = queue.some(item => item.id === v.id) ? queue.filter(item => item.id !== v.id)
+          : [{...v, live: false}, ...queue].slice(0, 100);
+        try { localStorage.setItem(savedKey, JSON.stringify(next)); } catch { save.textContent = 'Could not save on this device'; return; }
+        queue = next; savedState();
+        if (FILTERS[chipIndex][1] === 'saved') activeFilters();
+      });
+      const actions = el('div', 'fxv-actions'); actions.append(save, share, src); info.append(actions);
       const next = el('div', 'fxv-next'); next.append(el('h3', '', 'Up next'));
       (list || all).filter(x => ytId(x) !== ytId(v)).slice(0, 8).forEach(x => {
         const b = el('button', 'fxv-next-item'); b.type = 'button';
@@ -206,18 +253,12 @@
       });
       shell.append(close, stage, info, next); dialog.append(shell);
       if (!dialog.open) { try { dialog.showModal(); } catch { dialog.setAttribute('open', ''); } }
-      // pause the muted hero while the player is open
-      clearTimeout(timer); engaged = true;
       try { const u = new URL(location.href); u.searchParams.set('v', ytId(v)); history.replaceState(history.state, '', u); } catch {}
     }
 
-    function render() {
-      const liveItems = live.items, broadcasts = live.broadcasts;
-      slides = unique([...liveItems, ...broadcasts, ...all]).slice(0, 5);
-      if (slides.length) buildHero(); else hero.replaceChildren(el('p', 'fxd-empty fxv-empty', 'Videos are loading from the broadcasters. If this stays empty, try again in a minute.'));
-      rows.replaceChildren();
-      const add = node => { if (node) rows.append(node); };
-      add(row('Live now', unique([...liveItems, ...broadcasts]).slice(0, 12)));
+    function renderLibrary() {
+      archive.replaceChildren();
+      const add = node => { if (node) archive.append(node); };
       add(row('Top videos', all.slice(0, 16)));
       TOPICS.forEach(([title, rx]) => add(row(title, all.filter(v => rx.test(v.title + ' ' + (v.description || ''))).slice(0, 16))));
       add(row('Documentaries & reporting', all.filter(v => DOCS.test(v.show || '') || DOCS.test(v.publisher || '')), {tall: true}));
@@ -229,21 +270,22 @@
     function unique(list) { const seen = new Set(); return list.filter(v => { const id = ytId(v); if (!id || seen.has(id)) return false; seen.add(id); return true; }); }
 
     /* search + quick filters */
-    const FILTERS = [['All', null], ['Live', 'live'], ...TOPICS.map(([t, rx]) => [t, rx]), ['Documentaries', DOCS], ['Interviews', INTERVIEW]];
+    const FILTERS = [['All', null], ['Live', 'live'], ['Watch later', 'saved'], ...TOPICS.map(([t, rx]) => [t, rx]), ['Documentaries', DOCS], ['Interviews', INTERVIEW]];
     function showResults(q, rx, label) {
-      const list = rx === 'live' ? unique([...live.items, ...live.broadcasts]) : all.filter(v => {
-        const hay = v.title + ' ' + (v.show || '') + ' ' + (v.publisher || '') + ' ' + (v.description || '');
-        if (rx && !rx.test(hay)) return false;
-        return !q || q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.toLowerCase().includes(w));
+      if (!q && !rx) { results.replaceChildren(); results.hidden = true; rows.hidden = false; return; }
+      const pool = rx === 'live' ? live.items : rx === 'saved' ? queue : unique([...all, ...live.items, ...live.broadcasts]);
+      const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+      const list = pool.filter(v => {
+        const hay = [v.title, v.show, v.publisher, v.description].filter(Boolean).join(' ').toLowerCase();
+        return (!(rx instanceof RegExp) || rx.test(hay)) && terms.every(word => hay.includes(word));
       });
       results.replaceChildren();
-      if (!q && !rx) { results.hidden = true; rows.hidden = false; return; }
       results.hidden = false; rows.hidden = true;
       const head = el('div', 'fxv-row-head'); head.append(el('h2', '', (label || 'Results') + (q ? ' for “' + q + '”' : '') + ' · ' + list.length));
       const clear = el('button', 'fxv-clear', 'Back to all videos'); clear.type = 'button'; clear.addEventListener('click', () => { search.value = ''; setChip(0); showResults('', null); });
       head.append(clear); results.append(head);
       const grid = el('div', 'fxv-grid'); list.slice(0, 60).forEach(v => grid.append(card(v, {list})));
-      if (!list.length) grid.append(el('p', 'fxd-empty', 'No videos match yet. Try a company, a person or a topic such as “Fed”, “Nvidia” or “oil”.'));
+      if (!list.length) grid.append(el('p', 'fxd-empty', rx === 'saved' && !queue.length ? 'Select Watch later in a video player to save it on this device.' : rx === 'live' && !live.items.length ? 'No confirmed live streams right now.' : 'No matching videos. Try another company, show or topic.'));
       results.append(grid);
     }
     let chipIndex = 0;
@@ -253,17 +295,67 @@
     search.addEventListener('input', () => { clearTimeout(debounce); debounce = setTimeout(() => showResults(search.value.trim(), FILTERS[chipIndex][1], FILTERS[chipIndex][0]), 160); });
     main.querySelector('[data-video-form]')?.addEventListener('submit', e => { e.preventDefault(); showResults(search.value.trim(), FILTERS[chipIndex][1], FILTERS[chipIndex][0]); });
 
-    async function load() {
-      const [lib, lv] = await Promise.all([library(), liveNow()]);
-      all = lib; live = lv; render();
-      const want = new URL(location.href).searchParams.get('v');
-      if (want && /^[\w-]{11}$/.test(want)) { const v = unique([...live.items, ...live.broadcasts, ...all]).find(x => x.id === want) || {id: want, title: 'FYNX video', publishedAt: new Date().toISOString()}; openPlayer(v, all); }
+    function updateLive(data) {
+      // Older streams can still be useful as replays, but cannot establish who is on air.
+      const fresh = Date.now() - Date.parse(data?.fetchedAt) < REFRESH;
+      const next = {items: fresh ? cleanVideos(data?.items).filter(v => v.live) : [], broadcasts: cleanVideos(data?.broadcasts)};
+      const signature = JSON.stringify(next);
+      if (signature === liveSignature) return;
+      liveSignature = signature; live = next;
+      onAir.replaceChildren();
+      for (const [title, items] of [['Live now', live.items], ['Latest broadcasts', live.broadcasts]]) {
+        const section = row(title, items.slice(0, 12));
+        if (section) onAir.append(section);
+      }
+      buildHero(); activeFilters();
     }
-    // instant paint from the saved copy, then the network
-    const quick = saved(VKEY, 7 * 864e5), quickLive = saved(LKEY, 6 * 36e5);
-    if (quick && quick.length) { all = quick; live = quickLive || live; render(); } else { skeleton(rows, 3, 'fxv-skel-row'); }
-    load();
-    setInterval(() => { if (!document.hidden && !dialog.open) liveNow().then(lv => { live = lv; }); }, REFRESH);
+    function updateLibrary(items) {
+      const next = cleanVideos(items);
+      const signature = JSON.stringify(next);
+      if (signature === librarySignature) return;
+      librarySignature = signature; all = next;
+      renderLibrary(); buildHero(); activeFilters();
+    }
+    const quick = cleanVideos(saved(VKEY, 7 * 864e5)), quickLive = saved(LKEY, 6 * 36e5);
+    if (quick.length) updateLibrary(quick); else skeleton(archive, 2, 'fxv-skel-row');
+    if (quickLive) updateLive(quickLive);
+    let loading = false;
+    async function refresh() {
+      if (loading) return;
+      loading = true;
+      await Promise.all([library().then(updateLibrary), liveNow().then(updateLive)]);
+      loading = false;
+      if (!all.length && !live.items.length && !live.broadcasts.length) {
+        const retry = el('button', 'fxv-clear', 'Retry video feed');
+        retry.type = 'button'; retry.addEventListener('click', () => { retry.disabled = true; retry.textContent = 'Checking…'; refresh(); });
+        hero.replaceChildren(el('p', 'fxv-empty', 'The video feed is unavailable.'), retry);
+        slides = [];
+      }
+    }
+    const firstRefresh = refresh();
+    const want = new URL(location.href).searchParams.get('v');
+    if (want && /^[\w-]{11}$/.test(want)) {
+      const resolveShared = () => unique([...live.items, ...live.broadcasts, ...all, ...queue]).find(v => v.id === want);
+      const known = resolveShared();
+      if (known) openPlayer(known, all);
+      else firstRefresh.then(() => {
+        if (!dialog.open && new URL(location.href).searchParams.get('v') === want) {
+          openPlayer(resolveShared() || {id: want, title: 'Shared video'}, all);
+        }
+      });
+    }
+    window.addEventListener('storage', e => {
+      if (e.key !== savedKey && e.key !== null) return;
+      queue = readQueue();
+      if (FILTERS[chipIndex][1] === 'saved') activeFilters();
+      const control = dialog.querySelector('[aria-pressed]');
+      if (control) {
+        const saved = queue.some(v => v.id === new URL(location.href).searchParams.get('v'));
+        control.setAttribute('aria-pressed', String(saved));
+        control.textContent = saved ? 'Saved to Watch later' : 'Watch later';
+      }
+    });
+    setInterval(() => { if (!document.hidden && !dialog.open && !loading) liveNow().then(updateLive); }, REFRESH);
   }
 
   /* =====================================================================
@@ -273,6 +365,7 @@
     const TABS = [['All', 'analysis'], ['Business', 'industries'], ['Finance', 'finance'], ['Economics', 'economics'], ['Markets', 'stocks'], ['Politics & Policy', 'politics'], ['Technology & Ideas', 'technology'], ['Culture', 'world']];
     const tabs = main.querySelector('[data-opinion-tabs]'), lead = main.querySelector('[data-opinion-lead]'), more = main.querySelector('[data-opinion-more]');
     const mostRead = main.querySelector('[data-opinion-most]'), videos = main.querySelector('[data-opinion-videos]');
+    let drawId = 0;
     let active = Math.max(0, TABS.findIndex(t => t[0].toLowerCase().replace(/[^a-z]+/g, '-') === new URL(location.href).searchParams.get('topic')));
     TABS.forEach(([label], i) => {
       const b = el('button', 'fxo-tab', label); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(i === active));
@@ -281,7 +374,7 @@
     });
     function paint(list, label) {
       const items = unique(rankOpinion(list));
-      if (!items.length) { empty(lead); more.replaceChildren(); return; }
+      if (!items.length) { empty(lead, 'Coverage is currently unavailable for this topic.'); more.replaceChildren(); mostRead.replaceChildren(); return; }
       lead.replaceChildren();
       const top = story(items[0], {big: true, summary: 260, cls: 'fxo-lead', kicker: label === 'All' ? 'FYNX Opinion' : label});
       lead.append(top);
@@ -289,15 +382,22 @@
       const strip = el('div', 'fxo-strip'); items.slice(3, 6).forEach(i => strip.append(story(i, {cls: 'fxo-mini'}))); lead.append(strip);
       more.replaceChildren(sectionHead('More ' + (label === 'All' ? 'analysis & opinion' : label.toLowerCase() + ' opinion')));
       const grid = el('div', 'fxo-grid'); items.slice(6, 18).forEach(i => grid.append(story(i, {cls: 'fxo-card', summary: 110}))); more.append(grid);
-      mostRead.replaceChildren(el('h2', '', 'Most read'));
+      mostRead.replaceChildren(el('h2', '', 'More to read'));
       const ol = el('ol', 'fxo-most'); items.slice(0, 6).forEach(i => { const li = el('li'); const a = el('a', '', i.title); a.href = storyHref(i); li.append(a, el('small', '', i.source || '')); ol.append(li); }); mostRead.append(ol);
     }
     async function draw() {
+      const request = ++drawId;
       const [label, cat] = TABS[active];
-      const first = cached(cat); if (first.length) paint(first, label); else { skeleton(lead, 3, 'fxo-skel'); more.replaceChildren(); }
+      const first = cached(cat);
+      if (first.length) paint(first, label);
+      else { skeleton(lead, 3, 'fxo-skel'); more.replaceChildren(); mostRead.replaceChildren(); }
       const list = await headlines(cat);
-      if (TABS[active][1] !== cat) return;
-      if (list.length) paint(list, label); else if (!first.length) { const fallback = await headlines('all'); paint(fallback, label); }
+      if (request !== drawId) return;
+      if (list.length) paint(list, label);
+      else if (!first.length) {
+        const fallback = await headlines('all');
+        if (request === drawId) paint(fallback, 'All');
+      }
     }
     draw();
     // a small video rail: newest videos play on the Video page
@@ -331,9 +431,9 @@
       const wrap = el('div', 'bw-cover-card'); wrap.append(c, list);
       return wrap;
     }
-    function paint(all, desks) {
+    function paintCover(all) {
       const items = unique(all.filter(i => i.title));
-      if (!items.length) { empty(cover); return; }
+      if (!items.length) { empty(cover, 'The cover story is currently unavailable.'); grid.replaceChildren(); return; }
       // Lead: the cover story with the biggest picture.
       cover.replaceChildren(story(items[0], {big: true, summary: 280, cls: 'bw-lead', kicker: 'Cover story'}));
       grid.replaceChildren();
@@ -346,15 +446,19 @@
       items.slice(5, 11).forEach(i => { const a = el('a', '', i.title); a.href = storyHref(i); quick.append(a); });
       right.append(quick);
       grid.append(left, right);
-      sections.replaceChildren();
-      desks.forEach(([title, list, href]) => {
-        const rest = unique(list).filter(i => !items.slice(0, 11).some(x => (x.articleId || x.url) === (i.articleId || i.url))).slice(0, 6);
-        if (rest.length < 3) return;
-        const sec = el('section', 'bw-section'); sec.append(sectionHead(title, href, 'All ' + title.toLowerCase()));
-        const g = el('div', 'bw-section-grid'); rest.forEach((i, n) => g.append(story(i, {cls: n === 0 ? 'bw-tile is-first' : 'bw-tile', summary: n === 0 ? 150 : 0}))); sec.append(g);
-        sections.append(sec);
-      });
     }
+    function paintDesk(container, title, list, href, coverItems) {
+      const used = new Set(coverItems.slice(0, 11).map(item => item.articleId || item.url));
+      const rest = unique(list).filter(item => !used.has(item.articleId || item.url)).slice(0, 6);
+      container.replaceChildren();
+      if (!rest.length) return;
+      const sec = el('section', 'bw-section'); sec.append(sectionHead(title, href, 'All ' + title.toLowerCase()));
+      const cards = el('div', 'bw-section-grid');
+      rest.forEach((item, i) => cards.append(story(item, {cls: i ? 'bw-tile' : 'bw-tile is-first', summary: i ? 0 : 150})));
+      sec.append(cards); container.append(sec);
+    }
+    const slots = DESKS.map(() => el('div'));
+    const watch = el('div'); sections.replaceChildren(...slots, watch);
     async function videosRow() {
       const lib = saved(VKEY, 7 * 864e5) || await library();
       const docs = lib.filter(v => /originals|economist|financial times|journal|reuters/i.test(v.show || '')).concat(lib).slice(0, 8);
@@ -362,15 +466,28 @@
       const sec = el('section', 'bw-section bw-videos'); sec.append(sectionHead('Watch: documentaries & reporting', '/video', 'All videos'));
       const track = el('div', 'bw-video-track');
       unique(docs).forEach(v => { const a = el('a', 'bw-video'); a.href = '/video?v=' + encodeURIComponent(ytId(v)); const i = el('img'); i.src = thumb(v); i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; a.append(i, el('b', '', v.title), el('small', '', v.show || v.publisher || '')); track.append(a); });
-      sec.append(track); sections.append(sec);
+      sec.append(track); watch.replaceChildren(sec);
     }
-    async function draw() {
-      const first = cached('all'); if (first.length) paint(first, DESKS.map(([t, c, h]) => [t, cached(c), h])); else skeleton(cover, 1, 'bw-skel');
-      const lists = await Promise.all([headlines('all'), ...DESKS.map(d => headlines(d[1]))]);
-      paint(lists[0].length ? lists[0] : first, DESKS.map(([t, , h], i) => [t, lists[i + 1], h]));
-      videosRow();
+    let drawId = 0;
+    function draw() {
+      const request = ++drawId;
+      let coverItems = cached('all');
+      if (coverItems.length) paintCover(coverItems);
+      else { skeleton(cover, 1, 'bw-skel'); grid.replaceChildren(); }
+      const feeds = DESKS.map(([, category]) => cached(category));
+      const paint = i => paintDesk(slots[i], DESKS[i][0], feeds[i], DESKS[i][2], coverItems);
+      feeds.forEach((_, i) => paint(i));
+      headlines('all').then(items => {
+        if (request !== drawId) return;
+        if (items.length) coverItems = items;
+        paintCover(coverItems); feeds.forEach((_, i) => paint(i));
+      });
+      DESKS.forEach(([, category], i) => headlines(category).then(items => {
+        if (request !== drawId || !items.length) return;
+        feeds[i] = items; paint(i);
+      }));
     }
-    draw();
+    videosRow(); draw();
     setInterval(() => { if (!document.hidden) draw(); }, REFRESH);
     window.addEventListener('fynx:news-updated', () => { if (!document.hidden) draw(); });
     document.addEventListener('fynx:edition-change', draw);

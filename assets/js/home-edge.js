@@ -114,7 +114,7 @@
     const tradeDays = journal.state === 'synced' ? [...new Set(journal.trades.map(t => typeof t?.date === 'string' ? t.date.slice(0, 10) : '').filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))] : [];
     const checklist = desk()?.state?.checklist?.history || [];
     const rows = [
-      ['Journal', journal.state === 'synced' ? streak(tradeDays, {weekdaysOnly:true}) : null, 'trading days in a row with a logged trade', '/journal', journal.state === 'signed-out' ? 'Sign in to count' : 'Loading…'],
+      ['Journal', journal.state === 'synced' ? streak(tradeDays, {weekdaysOnly:true}) : null, 'trading days in a row with a logged trade', '/journal', journal.state === 'signed-out' ? 'Sign in to count' : journal.state === 'unavailable' ? 'Sync unavailable' : 'Loading…'],
       ['Learning', streak(learningDays()), 'days in a row with a lesson or quiz', '#heLessonTitle', ''],
       ['Checklist', streak(checklist, {weekdaysOnly:true}), 'trading days in a row with every rule checked', '#hdCheckTitle', '']
     ];
@@ -287,7 +287,7 @@
     if (!host) return;
     host.replaceChildren();
     if (journal.state === 'signed-out') { host.append(signInNote('to see what your trading costs.')); return; }
-    if (journal.state !== 'synced') { host.append(el('p', 'he-muted', 'Reading your journal…')); return; }
+    if (journal.state !== 'synced') { host.append(el('p', 'he-muted', journal.state === 'unavailable' ? 'Journal sync is unavailable right now.' : 'Reading your journal…')); return; }
     const cost = t => { const f = num(t.fees), s = num(t.swap); return f === null && s === null ? null : {fees:Math.abs(f || 0), swap:s || 0}; };
     const between = (from, to) => journal.trades.filter(t => typeof t?.date === 'string' && t.date.slice(0, 10) >= from && t.date.slice(0, 10) < to);
     const today = shiftDay(dayKey(), 1), recent = between(shiftDay(today, -30), today), prior = between(shiftDay(today, -60), shiftDay(today, -30));
@@ -347,7 +347,19 @@
   function drawAll() { drawMood(); drawStreaks(); drawDiscipline(); drawCoach(); drawCosts(); drawViews(); }
   function init() {
     if (!doc.getElementById('heBand')) return;
-    doc.addEventListener('fynx:home-journal', e => { const d = e.detail || {}; journal = {state:['synced', 'signed-out', 'unavailable', 'waiting'].includes(d.state) ? d.state : 'waiting', trades:Array.isArray(d.trades) ? d.trades : []}; drawStreaks(); drawDiscipline(); drawCoach(); drawCosts(); });
+    let waitTimer;
+    function receiveJournal(snapshot) {
+      clearTimeout(waitTimer);
+      journal = {state: snapshot?.state || 'waiting', trades: Array.isArray(snapshot?.trades) ? snapshot.trades : []};
+      if (journal.state === 'waiting') {
+        // A blocked or slow account SDK can leave the module unable to emit a snapshot.
+        waitTimer = setTimeout(() => receiveJournal({state:'unavailable'}), 15000);
+      }
+      drawStreaks(); drawDiscipline(); drawCoach(); drawCosts();
+    }
+    doc.addEventListener('fynx:home-journal', e => receiveJournal(e.detail));
+    receiveJournal();
+    doc.dispatchEvent?.(new CustomEvent('fynx:request-home-journal'));
     doc.addEventListener('fynx:desk-quotes', drawMood);
     doc.addEventListener('fynx:desk-state', () => { drawStreaks(); drawDiscipline(); });
     doc.addEventListener('fynx:community-poll', e => { poll = e.detail || {available:false}; drawMood(); });

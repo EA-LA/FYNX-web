@@ -5,8 +5,8 @@
   "assets/js/auto-refresh.js": "20261211-polish-1",
   "assets/js/fynx-rail.js": "20261211-polish-1",
   "assets/js/fynx-tv.js": "20261212-international-1",
-  "assets/js/home-desk.js": "20261211-polish-1",
-  "assets/js/home-edge.js": "20261211-polish-1",
+  "assets/js/home-desk.js": "20261211-reader-1",
+  "assets/js/home-edge.js": "20261211-reader-1",
   "assets/js/home-movers.js": "20261211-polish-1",
   "assets/js/live-pulse.js": "20261211-polish-1",
   "assets/js/market-intelligence-data.js": "20261211-polish-1",
@@ -14,12 +14,12 @@
   "assets/js/news-intelligence.js": "20261211-polish-1",
   "assets/js/newsroom-media.js": "20261211-polish-1",
   "assets/js/newsroom-page.js": "20261211-polish-1",
-  "assets/js/site-theme-init.js": "20261212-international-1",
+  "assets/js/site-theme-init.js": "20261212-international-2",
   "assets/js/terminal-landing-live.js": "20261211-polish-1",
   "assets/js/terminal-market-data.js": "20261211-polish-1",
   "assets/js/terminal-market-ui.js": "20261211-polish-1",
   "assets/js/terminal-pages.js": "20261211-polish-1",
   "assets/js/your-news.js": "20261211-polish-1",
-  "assets/js/terminal-header.js": "20261211-desks-1",
-  "assets/css/terminal-header.css": "20261211-desks-2"
+  "assets/js/terminal-header.js": "20261211-reader-1",
+  "assets/css/terminal-header.css": "20261211-reader-1"
 }

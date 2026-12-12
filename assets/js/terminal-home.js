@@ -63,7 +63,7 @@
       const title = node('h2','Your market briefing.'); title.id = 'briefing-title';
       const a = node('a','Explore the News desk →'); a.href = '/news';
       lead.append(title, node('p','No recent verified coverage is available for the '+editionLabel(activeEdition)+' edition. Original source libraries remain available.','nr-empty'),a);
-      latest.append(node('p','Loading the latest stories…','nr-empty'));
+      latest.append(node('p','No recent stories are available for this edition.','nr-empty'));
     } else {
       $('briefingSource').textContent = kind(first);
       const title = node('h2'); title.id = 'briefing-title'; title.append(sourceLink(first)); lead.append(title,time(first));
@@ -95,7 +95,7 @@
       if (topicResults.length) renderTopics();
     } catch (_) {
       if (request !== briefingRequest || code !== edition()) return;
-      if (!briefing) briefing = {items:[],message:'Loading the latest coverage.'};
+      if (!briefing) briefing = {items:[],message:'Coverage is unavailable. Use Refresh to try again.'};
       else briefing = {...briefing, message:'Showing the latest saved coverage.'};
       renderBriefing(briefing);
     } finally {

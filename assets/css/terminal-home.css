@@ -218,3 +218,6 @@ html body[data-fynx-terminal] .fw-live-terminal .fw-live-tools strong { color:va
 }
 /* iPhone: Finance voices links are 44px tap targets on touch screens (site-qa run 71). */
 @media (hover:none) and (pointer:coarse){ .nr-voices .finance-voice-links a { min-height:44px; } }
+
+.nr-briefing-links {display:flex;flex-wrap:wrap;gap:6px 20px;margin:0 0 14px;border-block:1px solid var(--terminal-line)}
+.nr-briefing-links a {display:inline-flex;align-items:center;min-height:44px;color:var(--terminal-green);font-size:13px;font-weight:700}
