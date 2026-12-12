@@ -34,7 +34,7 @@ test('reader preserves source facts and omits generic topic context',async t=>{
  assert.equal(h.q('[data-reader-loaded]').hidden,false);
  assert.equal(h.q('[data-news-reader]').querySelector('meta[name="robots"]'),null); // Metadata lives outside the main reader.
  assert.equal(h.doc.querySelector('meta[name="robots"]').content,'noindex,follow');
- assert.equal(h.calls[0].id,id);assert.equal(h.intervals[0].ms,900000);
+ assert.equal(h.calls[0].id,id);assert.equal(h.intervals[0].ms,300000);
 });
 
 test('canonical publisher preview keeps the exact shared URL and does not claim a Creative Commons license',async t=>{
@@ -87,7 +87,7 @@ test('a successful check withdraws a pending revision without replacing reading 
  assert.equal(h.q('[data-reader-refresh]').hasAttribute('data-reader-update-available'),true);unchanged();
  // Returning to a visible tab is also a successful source check and must
  // withdraw B when the source returns to the currently displayed A.
- next=article();h.w.Date.now=()=>now+900001;
+ next=article();h.w.Date.now=()=>now+300001;
  h.doc.dispatchEvent(new h.w.Event('visibilitychange'));await tick();
  assert.match(h.q('[data-reader-refresh]').textContent,/Check for updates/);
  assert.equal(h.q('[data-reader-refresh]').hasAttribute('data-reader-update-available'),false);

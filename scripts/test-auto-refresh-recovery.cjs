@@ -366,7 +366,7 @@ test('an explicit refresh marker assigned after insertion registers the control'
     assert.equal(button.dataset.fxAuto, undefined);
     button.setAttribute('data-newsroom-refresh', '');
     await new Promise(resolve => app.window.setTimeout(resolve, 0));
-    // News controls refresh silently every 15 minutes: hidden, no countdown chip.
+    // News controls refresh silently every 5 minutes: hidden, no countdown chip.
     assert.equal(button.dataset.fxAuto, 'silent');
     assert.equal(button.classList.contains('fx-auto-silent'), true);
     assert.equal(button.nextElementSibling?.classList.contains('fx-auto') || false, false);

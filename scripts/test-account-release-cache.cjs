@@ -10,6 +10,8 @@ const root = path.resolve(__dirname, '..');
 test('quota-safe account sync refreshes its actual importers and document entry points', () => {
   const pins = {...require('./release-asset-overrides/account-workspace-trader.json'), ...require('./release-asset-overrides/account-home-trader.json')};
   assert.equal(pins['assets/js/account-sync.js'], '20261210-sync-quota-1');
+  // The portfolio importer's pin moved to its own release file (#1103); it must still carry a refreshed identity.
+  Object.assign(pins, {'assets/js/terminal/portfolio.js': require('./release-asset-overrides/portfolio-tick-coverage.json')['assets/js/terminal/portfolio.js']});
   for (const asset of ['fynx-nav.js', 'assets/js/account-system.js', 'assets/js/shared-story.js', 'assets/js/research/app.js', 'assets/js/terminal/portfolio.js']) {
     assert.ok(pins[asset], `Cached importer must refresh: ${asset}`);
     assert.notEqual(pins[asset], VERSION);

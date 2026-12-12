@@ -1,6 +1,6 @@
 /* Page polish (2026-12-11): long text blocks at the end of pages become compact and visual.
    1. "Research resources" directories (.hub-directory) become icon tiles; the first eight show, the rest open on demand.
-   2. Product guides and FAQs (.product-seo-content) fold into one "Guide & FAQ" panel that starts closed.
+   2. Product guides (.product-seo-content) show only their title, intro and FAQ questions until "Show full guide" is pressed.
    Everything stays in the page (links, text and headings are moved, never removed), so readers without JavaScript and
    search engines see the same content. Nothing is tracked or saved. */
 (function () {
@@ -65,18 +65,20 @@
     });
   }
   function guides() {
+    // Compact guide: the title, the one-line intro and the FAQ questions (already folded) stay visible; the longer
+    // prose sections and related links open with "Show full guide".
     document.querySelectorAll('.product-seo-content:not([data-polished])').forEach(section => {
-      if (section.closest('details')) return;
-      section.dataset.polished = '1';
-      const heading = section.querySelector(':scope > h2');
-      const details = document.createElement('details'); details.className = 'pp-guide';
-      const summary = document.createElement('summary');
-      const kicker = document.createElement('span'); kicker.className = 'pp-guide-kicker'; kicker.textContent = 'Guide & FAQ';
-      const title = document.createElement('span'); title.className = 'pp-guide-title'; title.textContent = heading ? heading.textContent : 'How to use this page';
-      summary.append(kicker, title); details.append(summary);
-      const body = document.createElement('div'); body.className = 'pp-guide-body';
-      [...section.childNodes].forEach(node => body.append(node));
-      details.append(body); section.append(details);
+      section.dataset.polished = '1'; section.classList.add('pp-compact');
+      const extra = [...section.children].filter(n => !(n.tagName === 'H2' && n === section.firstElementChild) && !(n.tagName === 'P' && n === section.children[1]) && !n.querySelector('details'));
+      if (!extra.length) return;
+      extra.forEach(n => n.classList.add('pp-extra-guide'));
+      const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'pp-guide-toggle';
+      toggle.setAttribute('aria-expanded', 'false'); toggle.textContent = 'Show full guide';
+      toggle.addEventListener('click', () => {
+        const open = section.classList.toggle('pp-open');
+        toggle.setAttribute('aria-expanded', String(open)); toggle.textContent = open ? 'Show less' : 'Show full guide';
+      });
+      section.append(toggle);
     });
   }
   function run() { try { directories(); } catch (_) {} try { guides(); } catch (_) {} }

@@ -59,7 +59,7 @@
   }
   // Long resource lists and product guides become compact, visual blocks (assets/js/page-polish.js).
   if (typeof document.addEventListener === 'function') {
-    const polish = () => { if (!document.querySelector('.hub-directory, .product-seo-content') || document.querySelector('script[data-page-polish]')) return; const s = document.createElement('script'); s.src = '/assets/js/page-polish.js?v=20261211-polish-1'; s.defer = true; s.dataset.pagePolish = '1'; document.head.appendChild(s); };
+    const polish = () => { if (!document.querySelector('.hub-directory, .product-seo-content') || document.querySelector('script[data-page-polish]')) return; const s = document.createElement('script'); s.src = '/assets/js/page-polish.js?v=20261211-polish-2'; s.defer = true; s.dataset.pagePolish = '1'; document.head.appendChild(s); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', polish, {once: true}); else polish();
   }
   // Saved settings follow the FYNX account (saved-settings.js). Before this page reads any setting, apply the
