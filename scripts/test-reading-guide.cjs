@@ -135,3 +135,25 @@ test('guide pauses on pagehide and refreshes correctly on bfcache restore', asyn
     assert.deepEqual(p.errors, []);
   } finally { p.dom.window.close(); }
 });
+
+test('guide follows Spanish language selection without resetting the article', async () => {
+  const p = page(story);
+  try {
+    p.d.documentElement.lang = 'es-MX';
+    await settle();
+    const guide = p.d.querySelector('.rg-guide');
+    assert.equal(guide.getAttribute('aria-label'), 'Guía de lectura');
+    assert.equal(guide.querySelector('.rg-time').textContent, 'Aprox. 3 min de lectura');
+    assert.match(guide.querySelector('.rg-position').textContent, /^Progreso de lectura/);
+    assert.equal(guide.querySelector('.rg-track').getAttribute('aria-label'), 'Progreso de lectura');
+    assert.match(guide.querySelector('.rg-track').getAttribute('aria-valuetext'), /% del artículo leído$/);
+    assert.equal(guide.querySelector('button[type=submit]').getAttribute('aria-label'), 'Ir a la sección seleccionada');
+    assert.equal(guide.querySelector('.rg-start').textContent, 'Volver al inicio');
+    assert.equal(p.scrolls.length, 0);
+    p.d.documentElement.lang = 'en';
+    await settle();
+    assert.equal(guide.querySelector('.rg-time').textContent, 'About 3 min read');
+    assert.equal(guide.querySelector('.rg-start').textContent, 'Back to start');
+    assert.deepEqual(p.errors, []);
+  } finally { p.dom.window.close(); }
+});

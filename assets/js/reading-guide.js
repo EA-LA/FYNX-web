@@ -10,6 +10,10 @@
       return Array.from(segmenter.segment(text)).filter(part => part.isWordLike).length;
     } catch { return (text.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu) || []).length; }
   };
+  const guideText = {
+    en: {guide:'Article reading guide', estimate:'Approximate reading time for the article sections currently shown.', position:'Article position', jump:'Jump to an article section', section:'Article section', go:'Go', goLabel:'Go to selected section', back:'Back to start', backLabel:'Back to article start', progress:n => Number(n) === 100 ? 'End of the article' : n + '% through the article', time:n => 'About ' + n + ' min read'},
+    es: {guide:'Guía de lectura', estimate:'Tiempo de lectura aproximado de las secciones visibles.', position:'Progreso de lectura', jump:'Ir a una sección del artículo', section:'Sección del artículo', go:'Ir', goLabel:'Ir a la sección seleccionada', back:'Volver al inicio', backLabel:'Volver al inicio del artículo', progress:n => Number(n) === 100 ? 'Fin del artículo' : n + '% del artículo leído', time:n => 'Aprox. ' + n + ' min de lectura'},
+  };
   function shown(el) {
     if (!el || el.closest('[hidden], [aria-hidden="true"]')) return false;
     for (let parent = el; parent; parent = parent.parentElement) {
@@ -71,7 +75,25 @@
     controls.append(form, start);
     guide.append(summary, track, controls);
     let sections = [], readable = [], signature = '', totalWords = -1, raf = null, refreshRaf = null;
-    let lastPercent = -1, activeId = '', stopped = false;
+    let lastPercent = -1, activeId = '', stopped = false, strings;
+    function updateLanguage() {
+      const language = doc.documentElement.lang.toLowerCase().split('-')[0];
+      const next = Object.hasOwn(guideText, language) ? guideText[language] : guideText.en;
+      if (strings === next) return;
+      strings = next;
+      guide.setAttribute('aria-label', next.guide);
+      time.title = next.estimate;
+      track.setAttribute('aria-label', next.position);
+      position.textContent = next.position + ' · ' + (track.getAttribute('aria-valuenow') || '0') + '%';
+      track.setAttribute('aria-valuetext', next.progress(track.getAttribute('aria-valuenow') || '0'));
+      form.setAttribute('aria-label', next.jump);
+      label.textContent = next.section;
+      go.textContent = next.go;
+      go.setAttribute('aria-label', next.goLabel);
+      start.textContent = next.back;
+      start.setAttribute('aria-label', next.backLabel);
+      totalWords = lastPercent = -1;
+    }
 
     function place() {
       const anchor = article.querySelector(':scope > .rt-bar') || article.querySelector(':scope > header') || article.querySelector('h1');
@@ -112,9 +134,9 @@
       const percent = Math.round(Math.max(0, Math.min(100, span > 0 ? (top - first.top) / span * 100 : last.bottom <= window.innerHeight ? 100 : 0)));
       if (lastPercent !== percent) {
         lastPercent = percent;
-        position.textContent = 'Article position · ' + percent + '%';
+        position.textContent = strings.position + ' · ' + percent + '%';
         track.setAttribute('aria-valuenow', String(percent));
-        track.setAttribute('aria-valuetext', percent === 100 ? 'End of the article' : percent + '% through the article');
+        track.setAttribute('aria-valuetext', strings.progress(percent));
         fill.style.transform = 'scaleX(' + percent / 100 + ')';
       }
       let current = '';
@@ -132,6 +154,7 @@
       refreshRaf = null;
       if (stopped) return;
       place();
+      updateLanguage();
       const loaded = reader ? article.querySelector('[data-reader-loaded]') : article;
       const ready = article.getAttribute('aria-busy') !== 'true' && shown(article) && loaded && shown(loaded);
       if (!ready) { guide.hidden = true; return; }
@@ -154,7 +177,7 @@
       const count = words(readable.map(visibleText).join(' '));
       if (count !== totalWords) {
         totalWords = count;
-        time.textContent = 'About ' + Math.max(1, Math.ceil(count / 220)) + ' min read';
+        time.textContent = strings.time(Math.max(1, Math.ceil(count / 220)));
         time.dataset.wordCount = String(count);
       }
       const nextSignature = JSON.stringify(sections.map(item => [item.id, item.label]));
