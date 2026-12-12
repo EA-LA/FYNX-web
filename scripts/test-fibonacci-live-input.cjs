@@ -121,3 +121,13 @@ const html = fs.readFileSync(path.join(__dirname, '../tools/fibonacci.html'), 'u
 assert.match(html, /fibonacci-calculator\.js\?v=20261208-precise-zone-1/);
 assert.doesNotMatch(html.match(/data-scenario-fields="[^"]+"/)[0], /customPullback/);
 console.log('Fibonacci live input: ' + checks + ' browser-controller assertions passed.');
+
+// Both required and optional prices need a decimal keyboard hint on touch
+// screens, without changing the number input's native parsing or step.
+const calculatorPage = fs.readFileSync(path.join(__dirname, '../tools/fibonacci.html'), 'utf8');
+for (const field of ['swingHigh', 'swingLow', 'entryPrice', 'stopPrice']) {
+  const input = calculatorPage.match(new RegExp('<input\\b[^>]*\\bid="' + field + '"[^>]*>'))?.[0];
+  assert.match(input || '', /\btype="number"/, field + ' remains a number input');
+  assert.match(input || '', /\binputmode="decimal"/, field + ' requests a decimal keyboard');
+}
+console.log('Fibonacci: all four price fields request a decimal keyboard.');

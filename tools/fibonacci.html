@@ -543,22 +543,22 @@
 
             <div class="field">
               <label for="swingHigh">Swing High</label>
-              <input id="swingHigh" type="number" min="0" step="0.0001" value="1.1200" />
+              <input id="swingHigh" type="number" inputmode="decimal" min="0" step="0.0001" value="1.1200" />
             </div>
 
             <div class="field">
               <label for="swingLow">Swing Low</label>
-              <input id="swingLow" type="number" min="0" step="0.0001" value="1.1000" />
+              <input id="swingLow" type="number" inputmode="decimal" min="0" step="0.0001" value="1.1000" />
             </div>
 
             <div class="field full">
               <label for="entryPrice">Optional Entry Price</label>
-              <input id="entryPrice" type="number" min="0" step="0.0001" value="1.1124" />
+              <input id="entryPrice" type="number" inputmode="decimal" min="0" step="0.0001" value="1.1124" />
             </div>
 
             <div class="field full">
               <label for="stopPrice">Optional Stop Price</label>
-              <input id="stopPrice" type="number" min="0" step="0.0001" placeholder="Blank = start of the swing" aria-describedby="stopHint" />
+              <input id="stopPrice" type="number" inputmode="decimal" min="0" step="0.0001" placeholder="Blank = start of the swing" aria-describedby="stopHint" />
               <div class="field-note" id="stopHint">Leave blank to use the swing low (uptrend) or swing high (downtrend).</div>
             </div>
 
