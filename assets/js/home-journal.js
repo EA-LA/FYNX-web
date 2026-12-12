@@ -25,9 +25,15 @@ function render(trades,available=false){
  return null;
 }
 // Shares the same snapshot with the Home desk rail so it never opens a second subscription.
-function share(state,trades=[]){
- try{if(typeof CustomEvent==='function'&&document.dispatchEvent)document.dispatchEvent(new CustomEvent('fynx:home-journal',{detail:{state,trades}}));}catch{}
+let latest = {state:'waiting', trades:[]};
+function announce() {
+ if (typeof CustomEvent === 'function') document.dispatchEvent(new CustomEvent('fynx:home-journal',{detail:latest}));
 }
+function share(state,trades=[]){
+ latest = {state,trades};
+ announce();
+}
+document.addEventListener?.('fynx:request-home-journal', announce);
 const retry = document.getElementById('homeJournalRetry');
 let stop, epoch = 0, userForView = null, verifiedUid = null;
 
@@ -50,6 +56,7 @@ function connect(user, manual = false) {
  if (!preserve) {
   render([]);
   verifiedUid = null;
+  if (user) share('waiting');
  }
  if (!user) {
   status.textContent = 'Sign in to load your results.';

@@ -690,12 +690,13 @@
     bindInput('hdStop', () => state.size.stop, v => { state.size.stop = v.slice(0,20); });
     doc.getElementById('hdWatchEdit')?.addEventListener('click', () => { editingWatch = !editingWatch; alertMessage = ''; drawWatchlist(); if (editingWatch) doc.getElementById('hdWatchAdd')?.focus(); });
     doc.getElementById('hdCheckEdit')?.addEventListener('click', () => { editingChecklist = !editingChecklist; drawChecklist(); if (editingChecklist) doc.getElementById('hdCheckNew')?.focus(); });
-    doc.addEventListener('fynx:home-journal', e => {
-      const d = e.detail || {};
+    function receiveJournal(d = {}) {
       journal.state = ['synced','signed-out','unavailable','waiting'].includes(d.state) ? d.state : 'waiting';
       journal.trades = Array.isArray(d.trades) ? d.trades : [];
       drawRisk(); emitDesk();
-    });
+    }
+    doc.addEventListener('fynx:home-journal', e => receiveJournal(e.detail));
+    doc.dispatchEvent?.(new CustomEvent('fynx:request-home-journal'));
     root.addEventListener('storage', e => { if (e.key === STORE) { Object.assign(state, loadState()); syncInputs(); drawWatchlist(); drawRisk(); drawChecklist(); drawEvents(); } });
     restoreQuotes();
     drawWatchlist(); drawRisk(); drawChecklist(); drawTone(); drawEvents(); drawTerm(); drawMap();

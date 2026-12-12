@@ -24,14 +24,14 @@
   const loaded = {};
   function loadScript(src) {
     if (loaded[src]) return loaded[src];
-    loaded[src] = new Promise(resolve => { const s = document.createElement('script'); s.src = src; s.defer = true; s.onload = s.onerror = () => resolve(); document.head.append(s); });
+    loaded[src] = new Promise(resolve => { const s = document.createElement('script'); s.src = src; s.defer = true; s.onload = () => resolve(); s.onerror = () => { delete loaded[src]; s.remove(); resolve(); }; document.head.append(s); });
     return loaded[src];
   }
   function loadCss(href) { if (document.querySelector('link[href^="' + href.split('?')[0] + '"]')) return; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.append(l); }
   const jsonCache = {};
   function getJSON(url) {
     if (!jsonCache[url]) {
-      jsonCache[url] = fetch(url, {credentials: 'omit'}).then(r => r.ok ? r.json() : null).catch(() => null).then(data => {
+      jsonCache[url] = fetch(url, {credentials: 'omit', signal: window.AbortSignal?.timeout?.(8000)}).then(r => r.ok ? r.json() : null).catch(() => null).then(data => {
         // Do not permanently cache a transient network, HTTP or parse failure.
         if (data === null) delete jsonCache[url];
         return data;
@@ -121,7 +121,9 @@
 
   /* ------------------------------------------------------------------ data from FYNX pages */
   async function headlines(filterRe, limit = 4) {
-    if (!window.FYNXMarketIntelligenceData) { await loadScript('/assets/js/market-intelligence-data.js?v=20261211-polish-1'); await loadScript('/assets/js/news-reader-links.js?v=20261206-clean-urls-1'); }
+    if (!window.FYNXMarketIntelligenceData) {
+      await Promise.all([loadScript('/assets/js/market-intelligence-data.js?v=20261211-polish-1'), loadScript('/assets/js/news-reader-links.js?v=20261206-clean-urls-1')]);
+    }
     const D = window.FYNXMarketIntelligenceData; if (!D) return [];
     const edition = window.FynxEdition?.get?.() || 'us';
     const cached = D.getCachedHeadlines?.('all', {edition});
@@ -135,7 +137,7 @@
     return window.FynxCalendar?.load ? await window.FynxCalendar.load().catch(() => null) : null;
   }
   async function videos(filterRe, limit = 2) {
-    if (!window.FynxTV) { loadCss('/assets/css/fynx-tv.css'); await loadScript('/assets/js/fynx-tv.js?v=20261211-polish-1'); }
+    if (!window.FynxTV) { await loadScript('/assets/js/fynx-tv.js?v=20261211-polish-1'); }
     const tv = window.FynxTV; if (!tv) return [];
     const d = tv.cached('videos') || await tv.load('videos');
     return (d?.items || []).filter(v => !filterRe || filterRe.test(v.title)).slice(0, limit);
@@ -155,7 +157,7 @@
   }
   const pageRows = pages => pages.map(p => linkRow(p.url, p.title, p.category)).join('');
   const newsRows = items => items.map(i => linkRow(briefHref(i), i.title, (i.source || '') + (Number.isFinite(Date.parse(i.publishedAt)) ? ' · ' + new Date(i.publishedAt).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : ''))).join('');
-  const videoRows = list => list.map(v => '<button type="button" class="fr-row fr-video" data-ftv-play="videos:' + esc(v.id) + '"><span class="fr-thumb"><img src="https://i.ytimg.com/vi/' + esc(v.id) + '/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"></span><span>' + esc(v.title) + '<small>' + esc(v.show || v.publisher) + '</small></span></button>').join('');
+  const videoRows = list => list.filter(v => /^[\w-]{11}$/.test(v.id)).map(v => '<a class="fr-row fr-video" href="/video?v=' + esc(v.id) + '"><span class="fr-thumb"><img src="https://i.ytimg.com/vi/' + esc(v.id) + '/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"></span><span>' + esc(v.title) + '<small>' + esc(v.show || v.publisher) + '</small></span></a>').join('');
   const eventRows = list => list.map(e => '<a class="fr-row fr-event' + (e.impact === 'high' ? ' is-high' : '') + '" href="/tools/economic-calendar' + (/^[a-f0-9]{64}$/.test(String(e.stableEventID || '')) ? '?event=' + e.stableEventID : '') + '"><span class="fr-when">' + esc(new Date(e.time).toLocaleString([], {weekday: 'short', hour: 'numeric', minute: '2-digit'})) + '</span><span class="fr-what"><b>' + esc(e.currency) + '</b> ' + esc(e.title) + (e.forecast || e.previous ? '<small>' + (e.forecast ? 'Forecast ' + esc(e.forecast) : '') + (e.forecast && e.previous ? ' · ' : '') + (e.previous ? 'Previous ' + esc(e.previous) : '') + '</small>' : '') + '</span></a>').join('');
 
   /* ------------------------------------------------------------------ answering */
@@ -169,14 +171,15 @@
   async function answerLocal(text) {
     const t = norm(text), out = {text: '', blocks: [], chips: [], kind: 'pages', ctx: {}};
     if (!t) return out;
-    await knowledge();
     if (GREET.test(t) && t.split(' ').length <= 4) {
       out.text = /thank/.test(t) ? 'You’re welcome. Ask me anything else about FYNX or the markets.' : 'Hi! I can find any page on FYNX, show the latest price and FYNX headlines for a market, look up the economic calendar, or explain a trading term.';
       out.chips = ['Gold price and news', 'When is the next CPI?', 'Is the forex market open?', 'Where is the position size calculator?'];
       return out;
     }
     const advice = ADVICE.test(t);
-    const asksDefinition = /^(what(?:'s| is| are| does)|define|definition|meaning|explain)\b/.test(t) && !PRICE.test(t) && define(text);
+    const definitionRequest = /^(what(?:'s| is| are| does)|define|definition|meaning|explain)\b/.test(t) && !PRICE.test(t);
+    if (definitionRequest) await knowledge();
+    const asksDefinition = definitionRequest && define(text);
     let markets = asksDefinition ? [] : findMarkets(text);
     const notes = [];
     if (advice) notes.push('FYNX doesn’t give buy, sell or hold advice. Here is the information to help you make your own decision.');
@@ -188,12 +191,16 @@
       if (found) markets = [found];
     }
     if (markets.length) {
-      const d = await market({op: 'quotes', symbols: markets.map(m => m.symbol).join(',')}).catch(() => null);
+      const [d, coverage, library] = await Promise.all([
+        market({op: 'quotes', symbols: markets.map(m => m.symbol).join(',')}).catch(() => null),
+        headlines(null, Infinity).catch(() => []), videos(null, Infinity).catch(() => []), knowledge()
+      ]);
       const rows = d ? quoteRows(d.quotes || {}, markets) : '';
       const label = markets.map(m => m.name !== m.symbol ? m.name : d?.quotes?.[m.symbol]?.name || m.symbol).join(', ');
       const keys = markets.flatMap(m => [m.name, m.symbol.replace(/[=^].*|-USD$|\.\w+$/g, ''), ...(d?.quotes?.[m.symbol]?.name || '').split(/[\s,.]+/).slice(0, 1)]).filter(k => k && k.length > 2);
       const re = keys.length ? new RegExp('\\b(' + [...new Set(keys)].map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', 'i') : null;
-      const [news, vids] = await Promise.all([re ? headlines(re, 4) : [], re ? videos(re, 2).catch(() => []) : []]);
+      const news = re ? coverage.filter(item => re.test(item.title)).slice(0, 4) : [];
+      const vids = re ? library.filter(item => re.test(item.title)).slice(0, 2) : [];
       out.kind = 'market';
       out.ctx.quotes = markets.map(m => { const q = d?.quotes?.[m.symbol]; return q && num(q.price) ? {name: m.name !== m.symbol ? m.name : q.name || m.symbol, price: q.price, changePct: q.changePercent, time: q.asOf || q.time || ''} : null; }).filter(Boolean);
       out.ctx.headlines = news.map(i => ({title: i.title, source: i.source, time: i.publishedAt}));
@@ -260,6 +267,7 @@
     }
     // 6. Site help and page search.
     if (!out.text) {
+      if (!definitionRequest) await knowledge();
       const faq = FAQ.find(f => f.re.test(t));
       let pages = searchPages(text, 5);
       if (!pages.length && !faq) pages = searchPages(text, 5, true);
@@ -279,27 +287,35 @@
   /* ------------------------------------------------------------------ AI explanations (fn/assistant.js) */
   const AI_URL = /(^|\.)vercel\.app$/.test(location.hostname) ? '/fn/assistant.js' : 'https://fynxfinanceworld.vercel.app/fn/assistant.js';
   const EXPLAIN = /^(why|how|explain|teach|help me (understand|with)|tell me (about|how|why)|can you explain|what (happens|would|if|causes|drives|moves|makes|affects)|what does .+ mean|what('s| is) the difference|is it (risky|safe|better|worth)|compare|should)\b|\b(vs\.?|versus|difference between|pros and cons|strateg(y|ies)|how (to|do|does|can|should|much should)|why (is|are|did|do|does|has|have)|impact of|affect(s|ed)? (the )?(market|price|stocks?|dollar|gold|rates?))\b/;
-  let aiState = null; // null = unknown, true/false after the first check
+  let aiState = null, retryAiAfter = 0, aiProbe;
   function aiEnabled() {
-    if (aiState !== null) return Promise.resolve(aiState);
-    try { const v = sessionStorage.getItem('fynx_ai_enabled'); if (v) { aiState = v === '1'; return Promise.resolve(aiState); } } catch {}
-    return fetch(AI_URL, {credentials: 'omit'}).then(r => r.ok ? r.json() : null).then(d => { aiState = !!d?.enabled; try { sessionStorage.setItem('fynx_ai_enabled', aiState ? '1' : '0'); } catch {} return aiState; }).catch(() => (aiState = false));
+    if (aiState === true || Date.now() < retryAiAfter) return Promise.resolve(aiState === true);
+    try { if (sessionStorage.getItem('fynx_ai_enabled') === '1') return Promise.resolve(true); } catch {}
+    if (!aiProbe) {
+      aiProbe = fetch(AI_URL, {credentials:'omit', signal:window.AbortSignal?.timeout?.(4000)})
+        .then(r => r.ok ? r.json() : null).catch(() => null).then(data => {
+          aiState = !!data?.enabled;
+          if (aiState) { try { sessionStorage.setItem('fynx_ai_enabled', '1'); } catch {} }
+          else retryAiAfter = Date.now() + 60000;
+          return aiState;
+        }).finally(() => { aiProbe = null; });
+    }
+    return aiProbe;
   }
-  async function askAI(question, ctx) {
-    const history = log.slice(-7, -1).map(m => ({role: m.who === 'you' ? 'user' : 'assistant', text: m.text})).filter(m => m.text);
+  async function askAI(question, ctx, history) {
     const ctl = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(25000) : undefined;
     const r = await fetch(AI_URL, {method: 'POST', credentials: 'omit', headers: {'Content-Type': 'application/json'}, signal: ctl,
       body: JSON.stringify({question, history, context: {...(ctx || {}), page: document.title.replace(/\s*\|.*$/, '')}})});
-    if (r.status === 503) { aiState = false; try { sessionStorage.setItem('fynx_ai_enabled', '0'); } catch {} }
+    if (r.status === 503) { aiState = false; retryAiAfter = Date.now() + 60000; try { sessionStorage.removeItem('fynx_ai_enabled'); } catch {} }
     if (!r.ok) return null;
     const d = await r.json().catch(() => null);
     return d?.text ? String(d.text) : null;
   }
-  async function answer(text) {
+  async function answer(text, history = [], current = () => true) {
     const local = await answerLocal(text), t = norm(text);
-    const wants = local.kind === 'miss' || EXPLAIN.test(t) || (local.kind === 'pages' && t.split(' ').length > 4) || (local.advice && local.kind === 'market');
-    if (!wants || ['hours'].includes(local.kind) || !(await aiEnabled())) return local;
-    const ai = await askAI(text, local.ctx).catch(() => null);
+    const wants = local.kind === 'miss' || EXPLAIN.test(t) || (local.advice && local.kind === 'market');
+    if (!wants || local.kind === 'hours' || !current() || !(await aiEnabled()) || !current()) return local;
+    const ai = await askAI(text, local.ctx, history).catch(() => null);
     if (!ai) return local;
     const out = {...local, text: ai, ai: true};
     if (local.kind === 'miss') { out.blocks = []; out.chips = ['Explain it more simply', 'Which FYNX tool helps with this?', 'What are the risks?']; }
@@ -324,7 +340,26 @@
   let log = [];
   try { log = JSON.parse(sessionStorage.getItem(KEY) || '[]').slice(-20); } catch {}
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(log.slice(-20))); } catch {} };
-  let root, body, input, busy = false;
+  let root, body, input, sendButton, openPanel, turn = 0, busy = false;
+  function syncSend() {
+    sendButton.disabled = busy || !input.value.trim();
+  }
+  function welcome() {
+    const path = location.pathname;
+    const prompts = path.startsWith('/news') || path === '/video'
+      ? ['Latest market news', 'When is the next CPI?', 'Why do rate cuts move stocks?']
+      : /calculator|journal|learn/.test(path)
+        ? ['Where is the position size calculator?', 'What is leverage?', 'Market hours']
+        : ['Gold price and news', 'When is the next CPI?', 'Where is the position size calculator?'];
+    const intro = document.createElement('div'); intro.className = 'fa-welcome';
+    const heading = document.createElement('h2'); heading.textContent = 'What would you like to explore?';
+    const choices = document.createElement('div'); choices.className = 'fa-chips';
+    for (const prompt of prompts) {
+      const button = document.createElement('button'); button.type = 'button';
+      button.dataset.faAsk = prompt; button.textContent = prompt; choices.append(button);
+    }
+    intro.append(heading, choices); body.append(intro);
+  }
   function bubble(m) {
     const html = m.who === 'you' ? '<div class="fa-msg fa-you">' + esc(m.text) + '</div>'
       : '<div class="fa-msg fa-bot' + (m.ai ? ' fa-ai' : '') + '">' + (m.ai ? '<span class="fa-ai-tag">✦ FYNX AI</span><div class="fa-rich">' + rich(m.text) + '</div><div class="fa-ai-foot"><span>AI answer · check important facts</span><button type="button" class="fa-copy" data-fa-copy>Copy</button></div>' : '<p>' + esc(m.text) + '</p>') + (m.blocks?.length ? '<div class="fr-rail fa-blocks">' + m.blocks.join('') + '</div>' : '') + (m.chips?.length ? '<div class="fa-chips">' + m.chips.map(c => '<button type="button" data-fa-ask="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>' : '') + '</div>';
@@ -333,29 +368,68 @@
   function scrollEnd() { body.scrollTop = body.scrollHeight; }
   async function ask(q) {
     q = String(q || '').trim().slice(0, 500); if (!q || busy) return;
-    busy = true; input.value = '';
+    const request = ++turn;
+    busy = true; input.value = ''; syncSend(); body.querySelector('.fa-welcome')?.remove();
+    const history = log.slice(-6).map(m => ({role: m.who === 'you' ? 'user' : 'assistant', text: m.text}));
     const you = {who: 'you', text: q}; log.push(you); bubble(you);
     body.insertAdjacentHTML('beforeend', '<div class="fa-msg fa-bot fa-typing" aria-label="Thinking"><i></i><i></i><i></i><span>Checking FYNX data…</span></div>'); scrollEnd();
     let a;
-    try { a = await answer(q); } catch { a = {text: 'Something went wrong while searching FYNX. Please try again.', blocks: [], chips: []}; }
+    try { a = await answer(q, history, () => turn === request); } catch { a = {text: 'Something went wrong while searching FYNX. Please try again.', blocks: [], chips: []}; }
+    if (turn !== request) return;
     body.querySelector('.fa-typing')?.remove();
     const bot = {who: 'bot', ...a}; log.push(bot); bubble(bot); save();
-    const last = body.querySelectorAll('.fa-you'); last[last.length - 1]?.scrollIntoView({block: 'start'});
-    busy = false; input.focus();
+    const reply = body.lastElementChild;
+    if (reply && root.classList.contains('is-open')) {
+      body.scrollTop += reply.getBoundingClientRect().top - body.getBoundingClientRect().top - 12;
+    }
+    busy = false; syncSend();
   }
   function build() {
-    loadCss('/assets/css/fynx-rail.css?v=20261204-rail-3');
-    loadCss('/assets/css/fynx-assistant.css?v=20261205-assistant-3');
+    if (root) return;
+    loadCss('/assets/css/fynx-assistant.css?v=20261211-reader-1');
     root = document.createElement('div'); root.className = 'fa-root';
     root.innerHTML = '<button type="button" class="fa-launch" aria-expanded="false" aria-controls="fa-panel"><span aria-hidden="true">✦</span> Ask FYNX</button>'
-      + '<section id="fa-panel" class="fa-panel" role="dialog" aria-label="FYNX Assistant" hidden><div class="fa-head"><div><strong>FYNX Assistant</strong><small>Site help and market information from FYNX</small></div><div class="fa-head-actions"><button type="button" class="fa-new" aria-label="Start a new chat" title="New chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="fa-close" aria-label="Close assistant" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></div>'
-      + '<div class="fa-body" aria-live="polite"></div>'
+      + '<dialog id="fa-panel" class="fa-panel" aria-labelledby="fa-title" hidden><div class="fa-head"><div><strong id="fa-title">FYNX Assistant</strong><small>Markets, news and site help</small></div><div class="fa-head-actions"><button type="button" class="fa-new" aria-label="Start a new chat" title="New chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="fa-close" aria-label="Close assistant" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></div>'
+      + '<div class="fa-body" role="log" aria-label="Conversation" aria-live="polite"></div>'
       + '<form class="fa-form"><label class="fa-sr" for="fa-input">Ask FYNX</label><input id="fa-input" autocomplete="off" maxlength="500" placeholder="Ask about markets, finance or FYNX…" enterkeyhint="send"><button type="submit" aria-label="Send">↑</button></form>'
-      + '<p class="fa-foot">Information only, not financial advice. Uses FYNX data; AI answers can be wrong.</p></section>';
+      + '<p class="fa-foot">For information only. Check AI answers against their sources.</p></dialog>';
     document.body.append(root);
     body = root.querySelector('.fa-body'); input = root.querySelector('#fa-input');
     const panel = root.querySelector('.fa-panel'), launch = root.querySelector('.fa-launch');
-    const open = v => { panel.hidden = !v; launch.setAttribute('aria-expanded', String(v)); root.classList.toggle('is-open', v); if (v) { if (!body.childElementCount) { if (log.length) log.forEach(bubble); else bubble({who: 'bot', text: 'Hi, I’m the FYNX Assistant. Ask me about any market, a trading idea you want explained, or where to find something on FYNX.', chips: ['Gold price and news', 'Why do rate cuts move stocks?', 'When is the next CPI?', 'Is the forex market open?']}); } knowledge(); scrollEnd(); input.focus(); } else launch.focus(); };
+    const phone = window.matchMedia?.('(max-width:560px)');
+    const closeButton = panel.querySelector('.fa-close');
+    const viewport = window.visualViewport;
+    function fitViewport() {
+      if (!phone?.matches || !root.classList.contains('is-open') || !viewport) return;
+      panel.style.setProperty('--fa-visible-height', viewport.height + 'px');
+      panel.style.setProperty('--fa-visible-top', viewport.offsetTop + 'px');
+    }
+    function open() {
+      if (panel.open) return;
+      loadCss('/assets/css/fynx-rail.css?v=20261204-rail-3');
+      panel.hidden = false; root.classList.add('is-open'); launch.setAttribute('aria-expanded', 'true');
+      if (!body.childElementCount) { if (log.length) log.forEach(bubble); else welcome(); }
+      if (phone?.matches) {
+        closeButton.autofocus = true; input.autofocus = false; panel.showModal();
+      } else {
+        closeButton.autofocus = false; input.autofocus = true; panel.show();
+        input.focus({preventScroll: true});
+      }
+      fitViewport(); scrollEnd();
+    }
+    openPanel = open;
+    sendButton = root.querySelector('.fa-form button');
+    input.addEventListener('input', syncSend); syncSend();
+    viewport?.addEventListener('resize', fitViewport);
+    viewport?.addEventListener('scroll', fitViewport);
+    panel.addEventListener('close', () => {
+      if (panel.open) return;
+      root.classList.remove('is-open'); launch.setAttribute('aria-expanded', 'false'); panel.hidden = true;
+      launch.focus({preventScroll: true});
+    });
+    phone?.addEventListener('change', () => {
+      if (panel.open) { panel.close(); open(); }
+    });
     // Never sit on top of the floating "Download FYNX" app card: lift the launcher just above it while it is showing.
     const lift = () => {
       const d = document.getElementById('fynxDownload');
@@ -364,10 +438,10 @@
     };
     const card = document.getElementById('fynxDownload');
     if (card) { new MutationObserver(lift).observe(card, {attributes: true, attributeFilter: ['class', 'style']}); window.addEventListener('resize', lift, {passive: true}); lift(); setTimeout(lift, 1500); }
-    launch.addEventListener('click', () => open(panel.hidden));
-    root.querySelector('.fa-close').addEventListener('click', () => open(false));
-    root.querySelector('.fa-new').addEventListener('click', () => { if (busy) return; log = []; save(); body.replaceChildren(); open(true); });
-    root.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) open(false); });
+    launch.addEventListener('click', open);
+    closeButton.addEventListener('click', () => panel.close());
+    root.querySelector('.fa-new').addEventListener('click', () => { ++turn; busy = false; input.value = ''; syncSend(); log = []; save(); body.replaceChildren(); welcome(); });
+    root.addEventListener('keydown', e => { if (e.key === 'Escape' && panel.open) { e.preventDefault(); panel.close(); } });
     root.querySelector('.fa-form').addEventListener('submit', e => { e.preventDefault(); ask(input.value); });
     body.addEventListener('click', e => {
       const c = e.target.closest('[data-fa-ask]'); if (c) return ask(c.dataset.faAsk);
@@ -375,6 +449,6 @@
       if (cp) { const txt = cp.closest('.fa-msg')?.querySelector('.fa-rich')?.innerText || ''; navigator.clipboard?.writeText(txt).then(() => { cp.textContent = 'Copied'; setTimeout(() => { cp.textContent = 'Copy'; }, 1500); }).catch(() => {}); }
     });
   }
-  window.FynxAssistant = {answer, answerLocal, rich, findMarkets, searchPages: (t, n) => searchPages(t, n), ask: q => { if (!root) build(); root.querySelector('.fa-launch').click(); return ask(q); }, _advice: ADVICE};
+  window.FynxAssistant = {answer, answerLocal, rich, findMarkets, searchPages: (t, n) => searchPages(t, n), ask: q => { if (!root) build(); openPanel(); return ask(q); }, _advice: ADVICE};
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build, {once: true}); else build();
 })();
