@@ -173,6 +173,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.296Z"
  },
+ "188d8a699c03d044": {
+  "en": "Next featured video",
+  "t": "Nächstes empfohlenes Video",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.321Z"
+ },
  "197101e9db29b481": {
   "en": "Open menu",
   "t": "Menü öffnen",
@@ -611,6 +617,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.296Z"
  },
+ "567bfc4dad37a671": {
+  "en": "Up next",
+  "t": "Als Nächstes",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.321Z"
+ },
  "569bbd757e1bb8bb": {
   "en": "Market",
   "t": "Markt",
@@ -935,6 +947,18 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.296Z"
  },
+ "7ba73ebdd14a05b9": {
+  "en": "Open on YouTube ↗",
+  "t": "Auf YouTube öffnen ↗",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.321Z"
+ },
+ "7c183bb31f0fb1b3": {
+  "en": "Previous featured video",
+  "t": "Vorheriges empfohlenes Video",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.321Z"
+ },
  "7cb6854618c06afb": {
   "en": "No AI narrative",
   "t": "Kein KI-generierter Berichtstext",
@@ -1072,6 +1096,12 @@
   "t": "Tag",
   "src": "machine",
   "at": "2026-12-12T05:48:02.328Z"
+ },
+ "98b2b10a65d2015b": {
+  "en": "Watch with sound",
+  "t": "Mit Ton ansehen",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.321Z"
  },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
@@ -1313,6 +1343,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.858Z"
  },
+ "b75aaa30df1dc596": {
+  "en": "Opinion",
+  "t": "Meinung",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.321Z"
+ },
  "b7c4bde8113d4210": {
   "en": "See how gold, the S&P 500, the Nasdaq, currencies and crypto moved after every Federal Reserve decision and major economic release since 2016, compared with ordinary days. Source-linked, with sample sizes.",
   "t": "Sehen Sie, wie sich Gold, der S&P 500, der Nasdaq, Währungen und Kryptowährungen seit 2016 nach jeder Entscheidung der Federal Reserve und jeder wichtigen Konjunkturveröffentlichung bewegt haben – im Vergleich zu normalen Tagen. Mit Quellen und Stichprobengröße.",
@@ -1342,6 +1378,12 @@
   "t": "Nutzen Sie es, um das heutige Ereignis einzuordnen: wie groß die Bewegungen üblicherweise waren, wie oft der Markt gestiegen ist und wie das im Vergleich zu einem normalen Tag aussieht. Es beschreibt, was in der vergangenen Stichprobe geschah; es ist keine Prognose und belegt nicht, dass das Ereignis die Bewegung verursacht hat.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.296Z"
+ },
+ "bc17c1f0179a888f": {
+  "en": "Video",
+  "t": "Video",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.321Z"
  },
  "bc912c808c9219f5": {
   "en": "each market’s observation time",

@@ -353,6 +353,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
  },
+ "188d8a699c03d044": {
+  "en": "Next featured video",
+  "t": "Siguiente vídeo destacado",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.258Z"
+ },
  "18f7baaa432fbe0a": {
   "en": "Enter values and tap Calculate",
   "t": "Introduce los valores y pulsa Calcular",
@@ -1151,6 +1157,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "567bfc4dad37a671": {
+  "en": "Up next",
+  "t": "A continuación",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.258Z"
+ },
  "569bbd757e1bb8bb": {
   "en": "Market",
   "t": "Mercado",
@@ -1709,6 +1721,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
  },
+ "7ba73ebdd14a05b9": {
+  "en": "Open on YouTube ↗",
+  "t": "Abrir en YouTube ↗",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.258Z"
+ },
  "7c1575b4188d6156": {
   "en": "Build an execution checklist",
   "t": "Prepara una lista de comprobación para ejecutar órdenes",
@@ -1720,6 +1738,12 @@
   "t": "Ayuda de conexión y navegación ligera",
   "src": "machine",
   "at": "2026-12-12T05:45:27.082Z"
+ },
+ "7c183bb31f0fb1b3": {
+  "en": "Previous featured video",
+  "t": "Vídeo destacado anterior",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.258Z"
  },
  "7c1c7048ceba1e0c": {
   "en": "Dec 2, 2026, 9:37 PM UTC",
@@ -2044,6 +2068,12 @@
   "t": "Sesión",
   "src": "machine",
   "at": "2026-12-12T05:37:45.894Z"
+ },
+ "98b2b10a65d2015b": {
+  "en": "Watch with sound",
+  "t": "Ver con sonido",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.258Z"
  },
  "99a2eea7fca5c3ae": {
   "en": "CC BY-SA 4.0",
@@ -2453,6 +2483,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "b75aaa30df1dc596": {
+  "en": "Opinion",
+  "t": "Opinión",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.258Z"
+ },
  "b7c4bde8113d4210": {
   "en": "See how gold, the S&P 500, the Nasdaq, currencies and crypto moved after every Federal Reserve decision and major economic release since 2016, compared with ordinary days. Source-linked, with sample sizes.",
   "t": "Descubre cómo se movieron el oro, el S&P 500, el Nasdaq, las divisas y las criptomonedas tras cada decisión de la Reserva Federal y cada dato económico importante desde 2016, frente a los días normales. Con fuentes enlazadas y tamaño de la muestra.",
@@ -2518,6 +2554,12 @@
   "t": "Fuente de la imagen",
   "src": "machine",
   "at": "2026-12-12T05:54:41.327Z"
+ },
+ "bc17c1f0179a888f": {
+  "en": "Video",
+  "t": "Vídeo",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.258Z"
  },
  "bc7136d89898f2de": {
   "en": "Observe one liquid and one less liquid stock at the same time. Record bid, ask and displayed size. Explain which order would be more exposed to slippage and why.",

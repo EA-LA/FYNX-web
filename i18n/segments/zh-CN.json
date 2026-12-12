@@ -173,6 +173,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "188d8a699c03d044": {
+  "en": "Next featured video",
+  "t": "下一个精选视频",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.365Z"
+ },
  "197101e9db29b481": {
   "en": "Open menu",
   "t": "打开菜单",
@@ -611,6 +617,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "567bfc4dad37a671": {
+  "en": "Up next",
+  "t": "接下来播放",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.365Z"
+ },
  "569bbd757e1bb8bb": {
   "en": "Market",
   "t": "市场",
@@ -935,6 +947,18 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
  },
+ "7ba73ebdd14a05b9": {
+  "en": "Open on YouTube ↗",
+  "t": "在 YouTube 上打开 ↗",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.365Z"
+ },
+ "7c183bb31f0fb1b3": {
+  "en": "Previous featured video",
+  "t": "上一个精选视频",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.365Z"
+ },
  "7cb6854618c06afb": {
   "en": "No AI narrative",
   "t": "没有 AI 生成的叙述",
@@ -1072,6 +1096,12 @@
   "t": "当日",
   "src": "machine",
   "at": "2026-12-12T05:48:02.484Z"
+ },
+ "98b2b10a65d2015b": {
+  "en": "Watch with sound",
+  "t": "开启声音观看",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.365Z"
  },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
@@ -1313,6 +1343,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.871Z"
  },
+ "b75aaa30df1dc596": {
+  "en": "Opinion",
+  "t": "观点",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.365Z"
+ },
  "b7c4bde8113d4210": {
   "en": "See how gold, the S&P 500, the Nasdaq, currencies and crypto moved after every Federal Reserve decision and major economic release since 2016, compared with ordinary days. Source-linked, with sample sizes.",
   "t": "查看自 2016 年以来，每次美联储决议和重要经济数据公布后，黄金、S&P 500、纳斯达克、外汇和加密货币的走势，并与普通交易日对比。附来源链接和样本数量。",
@@ -1342,6 +1378,12 @@
   "t": "用它为今天的事件提供背景：通常的波动幅度、市场上涨的频率，以及与普通交易日的对比。它描述的是过去样本中发生的情况；这不是预测，也不能证明该事件导致了价格变动。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.308Z"
+ },
+ "bc17c1f0179a888f": {
+  "en": "Video",
+  "t": "视频",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.365Z"
  },
  "bc912c808c9219f5": {
   "en": "each market’s observation time",

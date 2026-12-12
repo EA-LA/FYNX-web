@@ -173,6 +173,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.294Z"
  },
+ "188d8a699c03d044": {
+  "en": "Next featured video",
+  "t": "Vidéo à la une suivante",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.279Z"
+ },
  "197101e9db29b481": {
   "en": "Open menu",
   "t": "Ouvrir le menu",
@@ -647,6 +653,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.294Z"
  },
+ "567bfc4dad37a671": {
+  "en": "Up next",
+  "t": "À suivre",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.279Z"
+ },
  "569bbd757e1bb8bb": {
   "en": "Market",
   "t": "Marché",
@@ -977,6 +989,18 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.294Z"
  },
+ "7ba73ebdd14a05b9": {
+  "en": "Open on YouTube ↗",
+  "t": "Ouvrir sur YouTube ↗",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.279Z"
+ },
+ "7c183bb31f0fb1b3": {
+  "en": "Previous featured video",
+  "t": "Vidéo à la une précédente",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.279Z"
+ },
  "7c1c7048ceba1e0c": {
   "en": "Dec 2, 2026, 9:37 PM UTC",
   "t": "2 décembre 2026, 9:37 du soir UTC",
@@ -1132,6 +1156,12 @@
   "t": "Séance",
   "src": "machine",
   "at": "2026-12-12T05:37:46.063Z"
+ },
+ "98b2b10a65d2015b": {
+  "en": "Watch with sound",
+  "t": "Regarder avec le son",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.279Z"
  },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
@@ -1385,6 +1415,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.856Z"
  },
+ "b75aaa30df1dc596": {
+  "en": "Opinion",
+  "t": "Opinion",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.279Z"
+ },
  "b7c4bde8113d4210": {
   "en": "See how gold, the S&P 500, the Nasdaq, currencies and crypto moved after every Federal Reserve decision and major economic release since 2016, compared with ordinary days. Source-linked, with sample sizes.",
   "t": "Découvrez comment l’or, le S&P 500, le Nasdaq, les devises et les cryptomonnaies ont évolué après chaque décision de la Réserve fédérale et chaque publication économique majeure depuis 2016, par rapport aux jours ordinaires. Sources citées, taille d’échantillon indiquée.",
@@ -1420,6 +1456,12 @@
   "t": "Utilisez-la pour replacer l’événement du jour dans son contexte : l’ampleur habituelle des mouvements, la fréquence des hausses du marché et la comparaison avec un jour ordinaire. Elle décrit ce qui s’est passé dans l’échantillon passé ; ce n’est pas une prévision et elle ne prouve pas que l’événement a causé le mouvement.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.294Z"
+ },
+ "bc17c1f0179a888f": {
+  "en": "Video",
+  "t": "Vidéo",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.279Z"
  },
  "bc912c808c9219f5": {
   "en": "each market’s observation time",

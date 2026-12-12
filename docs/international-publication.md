@@ -11,54 +11,54 @@ The catalogue scanned 158 general English routes and 660 persistent Intelligence
 | Language (URL prefix) | UI | Live pages before | Pages | Stories | Dynamic news | HTML | Images | Visual text | Audio | Pending pairs |
 |---|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|
 | English (/) | source | source | 158 | 660 | original feed | English | source | 2 / 2 | original | — |
-| Spanish (es) | 129/129 | 3 | 8 | 3 | archive + originals | 11 | 2 | 2 / 2 | 0 | 17812 |
-| French (fr) | 110/129 | 3 | 4 | 2 | archive + originals | 6 | 0 | 2 / 2 | 0 | 18063 |
-| German (de) | 110/129 | 3 | 4 | 1 | archive + originals | 5 | 0 | 2 / 2 | 0 | 18084 |
-| Italian (it) | 110/129 | 3 | 4 | 1 | archive + originals | 5 | 0 | 2 / 2 | 0 | 18084 |
-| Portuguese (Brazil) (pt) | 110/129 | 3 | 4 | 1 | archive + originals | 5 | 0 | 2 / 2 | 0 | 18084 |
-| Dutch (nl) | 19/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18350 |
-| Swedish (sv) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Norwegian (no) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Danish (da) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Finnish (fi) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Polish (pl) | 20/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18348 |
-| Czech (cs) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Slovak (sk) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Hungarian (hu) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Romanian (ro) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Bulgarian (bg) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Greek (el) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Turkish (tr) | 110/129 | 3 | 4 | 1 | archive + originals | 5 | 0 | 2 / 2 | 0 | 18083 |
-| Russian (ru) | 110/129 | 3 | 4 | 1 | archive + originals | 5 | 0 | 2 / 2 | 0 | 18083 |
-| Ukrainian (uk) | 20/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18347 |
-| Arabic (Modern Standard) (ar) | 110/129 | 3 | 4 | 2 | archive + originals | 6 | 0 | 2 / 2 | 0 | 18063 |
-| Hebrew (he) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Persian (Farsi) (fa) | 110/129 | 3 | 4 | 2 | archive + originals | 6 | 0 | 2 / 2 | 0 | 18063 |
-| Hindi (hi) | 110/129 | 3 | 4 | 1 | archive + originals | 5 | 0 | 2 / 2 | 0 | 18083 |
-| Urdu (ur) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Bangla (bn) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Tamil (ta) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Telugu (te) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Marathi (mr) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Punjabi (pa) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Gujarati (gu) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Vietnamese (vi) | 20/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18347 |
-| Thai (th) | 20/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18347 |
-| Indonesian (id) | 20/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18347 |
-| Malay (ms) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Filipino (fil) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Simplified Chinese (zh) | 110/129 | 3 | 4 | 1 | archive + originals | 5 | 0 | 2 / 2 | 0 | 18083 |
-| Traditional Chinese (zh-hant) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Japanese (ja) | 110/129 | 3 | 4 | 2 | archive + originals | 6 | 0 | 2 / 2 | 0 | 18063 |
-| Korean (ko) | 54/129 | 0 | 4 | 1 | archive + originals | 5 | 0 | 2 / 2 | 0 | 18135 |
-| Swahili (sw) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Zulu (zu) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Afrikaans (af) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Amharic (am) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Hausa (ha) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Yoruba (yo) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Igbo (ig) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
-| Somali (so) | 10/129 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18371 |
+| Spanish (es) | 136/136 | 3 | 8 | 3 | archive + originals | 11 | 2 | 2 / 2 | 0 | 17811 |
+| French (fr) | 117/136 | 3 | 4 | 2 | archive + originals | 6 | 0 | 2 / 2 | 0 | 18062 |
+| German (de) | 117/136 | 3 | 4 | 1 | archive + originals | 5 | 0 | 2 / 2 | 0 | 18083 |
+| Italian (it) | 117/136 | 3 | 4 | 1 | archive + originals | 5 | 0 | 2 / 2 | 0 | 18083 |
+| Portuguese (Brazil) (pt) | 117/136 | 3 | 4 | 1 | archive + originals | 5 | 0 | 2 / 2 | 0 | 18083 |
+| Dutch (nl) | 19/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18356 |
+| Swedish (sv) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Norwegian (no) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Danish (da) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Finnish (fi) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Polish (pl) | 20/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18354 |
+| Czech (cs) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Slovak (sk) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Hungarian (hu) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Romanian (ro) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Bulgarian (bg) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Greek (el) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Turkish (tr) | 117/136 | 3 | 4 | 1 | archive + originals | 5 | 0 | 2 / 2 | 0 | 18082 |
+| Russian (ru) | 117/136 | 3 | 4 | 1 | archive + originals | 5 | 0 | 2 / 2 | 0 | 18082 |
+| Ukrainian (uk) | 20/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18353 |
+| Arabic (Modern Standard) (ar) | 117/136 | 3 | 4 | 2 | archive + originals | 6 | 0 | 2 / 2 | 0 | 18062 |
+| Hebrew (he) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Persian (Farsi) (fa) | 117/136 | 3 | 4 | 2 | archive + originals | 6 | 0 | 2 / 2 | 0 | 18062 |
+| Hindi (hi) | 117/136 | 3 | 4 | 1 | archive + originals | 5 | 0 | 2 / 2 | 0 | 18082 |
+| Urdu (ur) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Bangla (bn) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Tamil (ta) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Telugu (te) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Marathi (mr) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Punjabi (pa) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Gujarati (gu) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Vietnamese (vi) | 20/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18353 |
+| Thai (th) | 20/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18353 |
+| Indonesian (id) | 20/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18353 |
+| Malay (ms) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Filipino (fil) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Simplified Chinese (zh) | 117/136 | 3 | 4 | 1 | archive + originals | 5 | 0 | 2 / 2 | 0 | 18082 |
+| Traditional Chinese (zh-hant) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Japanese (ja) | 117/136 | 3 | 4 | 2 | archive + originals | 6 | 0 | 2 / 2 | 0 | 18062 |
+| Korean (ko) | 136/136 | 0 | 4 | 1 | archive + originals | 5 | 0 | 2 / 2 | 0 | 18059 |
+| Swahili (sw) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Zulu (zu) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Afrikaans (af) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Amharic (am) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Hausa (ha) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Yoruba (yo) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Igbo (ig) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
+| Somali (so) | 10/136 | 0 | 0 | 0 | originals | 0 | 0 | 0 / 2 | 0 | 18377 |
 
 ## Reading journeys
 
@@ -75,7 +75,7 @@ The English catalogue combines the public route inventory with the durable Intel
 
 Source hashes and separate language/segment retry state drive the queue. Shared UI, fresh news, public pages and the older archive have rotating capacity. The publisher checks the English source again before a non-forced push. An interrupted worker saves locally after each request and attempts an Actions checkpoint for the same checked-out revision. A forcibly terminated runner can repeat its last uncommitted work. Scheduled recovery runs every two hours. The time budget, request budget, provider availability and backlog determine actual latency.
 
-This review build has **75 eligible translated URLs** including **19 story editions**. The missing-key run made **0 provider requests**, stored **0 translations** and recorded **877,628 pending language/segment pairs** across **18,371 distinct source segments**. Zero recorded provider rejections in this run reflects zero requests. Old segments can remain cached after source corrections, but a page needs matches for its current source. Cache provenance distinguishes pre-existing editorial entries, reused app strings and machine-assisted work.
+This review build has **75 eligible translated URLs** including **19 story editions**. The missing-key run made **0 provider requests**, stored **0 translations** and recorded **877,750 pending language/segment pairs** across **18,377 distinct source segments**. Zero recorded provider rejections in this run reflects zero requests. Old segments can remain cached after source corrections, but a page needs matches for its current source. Cache provenance distinguishes pre-existing editorial entries, reused app strings and machine-assisted work.
 
 | Source article | Latest required segment saved after original publication, Spanish |
 |---|---:|

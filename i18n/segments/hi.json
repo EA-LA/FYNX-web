@@ -173,6 +173,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "188d8a699c03d044": {
+  "en": "Next featured video",
+  "t": "अगला चुनिंदा वीडियो",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.375Z"
+ },
  "197101e9db29b481": {
   "en": "Open menu",
   "t": "मेन्यू खोलें",
@@ -611,6 +617,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "567bfc4dad37a671": {
+  "en": "Up next",
+  "t": "अगला वीडियो",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.375Z"
+ },
  "569bbd757e1bb8bb": {
   "en": "Market",
   "t": "बाज़ार",
@@ -935,6 +947,18 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "7ba73ebdd14a05b9": {
+  "en": "Open on YouTube ↗",
+  "t": "YouTube पर खोलें ↗",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.375Z"
+ },
+ "7c183bb31f0fb1b3": {
+  "en": "Previous featured video",
+  "t": "पिछला चुनिंदा वीडियो",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.375Z"
+ },
  "7cb6854618c06afb": {
   "en": "No AI narrative",
   "t": "एआई से तैयार विवरण नहीं है",
@@ -1072,6 +1096,12 @@
   "t": "दिन",
   "src": "machine",
   "at": "2026-12-12T05:48:02.496Z"
+ },
+ "98b2b10a65d2015b": {
+  "en": "Watch with sound",
+  "t": "आवाज़ के साथ देखें",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.375Z"
  },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
@@ -1313,6 +1343,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "b75aaa30df1dc596": {
+  "en": "Opinion",
+  "t": "राय",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.375Z"
+ },
  "b7c4bde8113d4210": {
   "en": "See how gold, the S&P 500, the Nasdaq, currencies and crypto moved after every Federal Reserve decision and major economic release since 2016, compared with ordinary days. Source-linked, with sample sizes.",
   "t": "देखें कि 2016 से हर फ़ेडरल रिज़र्व फ़ैसले और हर बड़े आर्थिक आँकड़े के बाद सोना, S&P 500, नैस्डैक, मुद्राएँ और क्रिप्टो सामान्य दिनों की तुलना में कैसे चले। स्रोतों और सैंपल साइज़ के साथ।",
@@ -1342,6 +1378,12 @@
   "t": "आज की घटना को संदर्भ में समझने के लिए इसका उपयोग करें: आम तौर पर उतार-चढ़ाव कितना बड़ा रहा, बाज़ार कितनी बार ऊपर गया और यह एक सामान्य दिन से कैसे अलग है। यह बताता है कि पिछले सैंपल में क्या हुआ; यह कोई भविष्यवाणी नहीं है और यह साबित नहीं करता कि घटना के कारण ही कीमत बदली।",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "bc17c1f0179a888f": {
+  "en": "Video",
+  "t": "वीडियो",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.375Z"
  },
  "bc912c808c9219f5": {
   "en": "each market’s observation time",

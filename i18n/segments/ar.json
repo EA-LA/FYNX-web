@@ -173,6 +173,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.301Z"
  },
+ "188d8a699c03d044": {
+  "en": "Next featured video",
+  "t": "الفيديو المميز التالي",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.347Z"
+ },
  "197101e9db29b481": {
   "en": "Open menu",
   "t": "افتح القائمة",
@@ -647,6 +653,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.301Z"
  },
+ "567bfc4dad37a671": {
+  "en": "Up next",
+  "t": "التالي",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.347Z"
+ },
  "569bbd757e1bb8bb": {
   "en": "Market",
   "t": "السوق",
@@ -977,6 +989,18 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.301Z"
  },
+ "7ba73ebdd14a05b9": {
+  "en": "Open on YouTube ↗",
+  "t": "فتح على YouTube ↗",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.347Z"
+ },
+ "7c183bb31f0fb1b3": {
+  "en": "Previous featured video",
+  "t": "الفيديو المميز السابق",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.347Z"
+ },
  "7c1c7048ceba1e0c": {
   "en": "Dec 2, 2026, 9:37 PM UTC",
   "t": "2 ديسمبر 2026، 9:37 مساءً UTC",
@@ -1132,6 +1156,12 @@
   "t": "الجلسة",
   "src": "machine",
   "at": "2026-12-12T05:37:46.089Z"
+ },
+ "98b2b10a65d2015b": {
+  "en": "Watch with sound",
+  "t": "شاهد مع الصوت",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.347Z"
  },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
@@ -1385,6 +1415,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.863Z"
  },
+ "b75aaa30df1dc596": {
+  "en": "Opinion",
+  "t": "رأي",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.347Z"
+ },
  "b7c4bde8113d4210": {
   "en": "See how gold, the S&P 500, the Nasdaq, currencies and crypto moved after every Federal Reserve decision and major economic release since 2016, compared with ordinary days. Source-linked, with sample sizes.",
   "t": "اطّلع على تحركات الذهب ومؤشر S&P 500 وناسداك والعملات والعملات المشفرة بعد كل قرار للاحتياطي الفيدرالي وكل إصدار اقتصادي مهم منذ 2016، مقارنة بالأيام العادية. مع المصادر وحجم العيّنة.",
@@ -1420,6 +1456,12 @@
   "t": "استخدمها لوضع حدث اليوم في سياقه: حجم التحركات المعتاد، وعدد مرات صعود السوق، وكيف يقارن ذلك بيوم عادي. إنها تصف ما حدث في العيّنة السابقة؛ وليست توقعاً ولا تثبت أن الحدث تسبّب في التحرك.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.301Z"
+ },
+ "bc17c1f0179a888f": {
+  "en": "Video",
+  "t": "فيديو",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.347Z"
  },
  "bc912c808c9219f5": {
   "en": "each market’s observation time",

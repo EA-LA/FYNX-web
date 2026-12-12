@@ -173,6 +173,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "188d8a699c03d044": {
+  "en": "Next featured video",
+  "t": "Video in evidenza successivo",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.339Z"
+ },
  "197101e9db29b481": {
   "en": "Open menu",
   "t": "Apri menu",
@@ -611,6 +617,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "567bfc4dad37a671": {
+  "en": "Up next",
+  "t": "A seguire",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.339Z"
+ },
  "569bbd757e1bb8bb": {
   "en": "Market",
   "t": "Mercato",
@@ -929,6 +941,18 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "7ba73ebdd14a05b9": {
+  "en": "Open on YouTube ↗",
+  "t": "Apri su YouTube ↗",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.339Z"
+ },
+ "7c183bb31f0fb1b3": {
+  "en": "Previous featured video",
+  "t": "Video in evidenza precedente",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.339Z"
+ },
  "7cb6854618c06afb": {
   "en": "No AI narrative",
   "t": "Nessun testo narrativo generato da IA",
@@ -1066,6 +1090,12 @@
   "t": "Giorno",
   "src": "machine",
   "at": "2026-12-12T05:48:02.450Z"
+ },
+ "98b2b10a65d2015b": {
+  "en": "Watch with sound",
+  "t": "Guarda con audio",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.339Z"
  },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
@@ -1307,6 +1337,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
  },
+ "b75aaa30df1dc596": {
+  "en": "Opinion",
+  "t": "Opinioni",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.339Z"
+ },
  "b7c4bde8113d4210": {
   "en": "See how gold, the S&P 500, the Nasdaq, currencies and crypto moved after every Federal Reserve decision and major economic release since 2016, compared with ordinary days. Source-linked, with sample sizes.",
   "t": "Scopri come si sono mossi oro, S&P 500, Nasdaq, valute e criptovalute dopo ogni decisione della Federal Reserve e ogni dato economico importante dal 2016, rispetto ai giorni normali. Con fonti e dimensione del campione.",
@@ -1336,6 +1372,12 @@
   "t": "Usala per inquadrare l’evento di oggi: l’ampiezza abituale dei movimenti, quanto spesso il mercato è salito e come si confronta con un giorno normale. Descrive cosa è successo nel campione passato; non è una previsione e non dimostra che l’evento abbia causato il movimento.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
+ },
+ "bc17c1f0179a888f": {
+  "en": "Video",
+  "t": "Video",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.339Z"
  },
  "bc912c808c9219f5": {
   "en": "each market’s observation time",

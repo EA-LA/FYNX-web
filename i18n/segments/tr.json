@@ -173,6 +173,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "188d8a699c03d044": {
+  "en": "Next featured video",
+  "t": "Öne çıkan sonraki video",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.356Z"
+ },
  "197101e9db29b481": {
   "en": "Open menu",
   "t": "Menüyü aç",
@@ -611,6 +617,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "567bfc4dad37a671": {
+  "en": "Up next",
+  "t": "Sıradaki",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.356Z"
+ },
  "569bbd757e1bb8bb": {
   "en": "Market",
   "t": "Piyasa",
@@ -935,6 +947,18 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "7ba73ebdd14a05b9": {
+  "en": "Open on YouTube ↗",
+  "t": "YouTube’da aç ↗",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.356Z"
+ },
+ "7c183bb31f0fb1b3": {
+  "en": "Previous featured video",
+  "t": "Öne çıkan önceki video",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.356Z"
+ },
  "7cb6854618c06afb": {
   "en": "No AI narrative",
   "t": "Yapay zekâ anlatımı yok",
@@ -1072,6 +1096,12 @@
   "t": "Gün",
   "src": "machine",
   "at": "2026-12-12T05:48:02.462Z"
+ },
+ "98b2b10a65d2015b": {
+  "en": "Watch with sound",
+  "t": "Sesli izle",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.356Z"
  },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
@@ -1313,6 +1343,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "b75aaa30df1dc596": {
+  "en": "Opinion",
+  "t": "Görüş",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.356Z"
+ },
  "b7c4bde8113d4210": {
   "en": "See how gold, the S&P 500, the Nasdaq, currencies and crypto moved after every Federal Reserve decision and major economic release since 2016, compared with ordinary days. Source-linked, with sample sizes.",
   "t": "Altının, S&P 500’ün, Nasdaq’ın, döviz kurlarının ve kripto paraların 2016’dan bu yana her Federal Reserve kararından ve her önemli ekonomik veriden sonra olağan günlere kıyasla nasıl hareket ettiğini görün. Kaynaklı ve örneklem büyüklüğüyle.",
@@ -1342,6 +1378,12 @@
   "t": "Bugünkü olayı bağlamına oturtmak için kullanın: hareketlerin genellikle ne kadar büyük olduğu, piyasanın ne sıklıkla yükseldiği ve bunun olağan bir günle karşılaştırması. Geçmiş örneklemde olanı anlatır; bir tahmin değildir ve olayın hareketi yarattığını kanıtlamaz.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "bc17c1f0179a888f": {
+  "en": "Video",
+  "t": "Video",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.356Z"
  },
  "bc912c808c9219f5": {
   "en": "each market’s observation time",

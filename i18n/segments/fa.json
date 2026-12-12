@@ -173,6 +173,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.303Z"
  },
+ "188d8a699c03d044": {
+  "en": "Next featured video",
+  "t": "ویدیوی منتخب بعدی",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.352Z"
+ },
  "197101e9db29b481": {
   "en": "Open menu",
   "t": "باز کردن منو",
@@ -647,6 +653,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.303Z"
  },
+ "567bfc4dad37a671": {
+  "en": "Up next",
+  "t": "ویدیوی بعدی",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.352Z"
+ },
  "569bbd757e1bb8bb": {
   "en": "Market",
   "t": "بازار",
@@ -977,6 +989,18 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.303Z"
  },
+ "7ba73ebdd14a05b9": {
+  "en": "Open on YouTube ↗",
+  "t": "باز کردن در YouTube ↗",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.352Z"
+ },
+ "7c183bb31f0fb1b3": {
+  "en": "Previous featured video",
+  "t": "ویدیوی منتخب قبلی",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.352Z"
+ },
  "7c1c7048ceba1e0c": {
   "en": "Dec 2, 2026, 9:37 PM UTC",
   "t": "2 دسامبر 2026، ساعت 9:37 شب UTC",
@@ -1132,6 +1156,12 @@
   "t": "روز",
   "src": "machine",
   "at": "2026-12-12T05:37:46.108Z"
+ },
+ "98b2b10a65d2015b": {
+  "en": "Watch with sound",
+  "t": "تماشا با صدا",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.352Z"
  },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
@@ -1385,6 +1415,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.866Z"
  },
+ "b75aaa30df1dc596": {
+  "en": "Opinion",
+  "t": "دیدگاه",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.352Z"
+ },
  "b7c4bde8113d4210": {
   "en": "See how gold, the S&P 500, the Nasdaq, currencies and crypto moved after every Federal Reserve decision and major economic release since 2016, compared with ordinary days. Source-linked, with sample sizes.",
   "t": "ببینید طلا، S&P 500، نزدک، ارزها و رمزارزها پس از هر تصمیم فدرال رزرو و هر انتشار مهم اقتصادی از 2016 تاکنون چگونه حرکت کرده‌اند، در مقایسه با روزهای عادی. همراه با منبع و اندازه نمونه.",
@@ -1420,6 +1456,12 @@
   "t": "از آن برای قرار دادن رویداد امروز در بستر خود استفاده کنید: اندازه معمول حرکت‌ها، اینکه بازار چند بار بالا رفته و مقایسه آن با یک روز عادی. این ابزار آنچه را در نمونه گذشته رخ داده توصیف می‌کند؛ پیش‌بینی نیست و ثابت نمی‌کند که رویداد عامل حرکت بوده است.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.303Z"
+ },
+ "bc17c1f0179a888f": {
+  "en": "Video",
+  "t": "ویدیو",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.352Z"
  },
  "bc912c808c9219f5": {
   "en": "each market’s observation time",

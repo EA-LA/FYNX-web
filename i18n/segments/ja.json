@@ -173,6 +173,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "188d8a699c03d044": {
+  "en": "Next featured video",
+  "t": "次のおすすめ動画",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.370Z"
+ },
  "197101e9db29b481": {
   "en": "Open menu",
   "t": "メニューを開く",
@@ -647,6 +653,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "567bfc4dad37a671": {
+  "en": "Up next",
+  "t": "次の動画",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.370Z"
+ },
  "569bbd757e1bb8bb": {
   "en": "Market",
   "t": "市場",
@@ -977,6 +989,18 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
  },
+ "7ba73ebdd14a05b9": {
+  "en": "Open on YouTube ↗",
+  "t": "YouTubeで開く ↗",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.370Z"
+ },
+ "7c183bb31f0fb1b3": {
+  "en": "Previous featured video",
+  "t": "前のおすすめ動画",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.370Z"
+ },
  "7c1c7048ceba1e0c": {
   "en": "Dec 2, 2026, 9:37 PM UTC",
   "t": "2026年十二月2日 午後9:37 UTC",
@@ -1132,6 +1156,12 @@
   "t": "当日",
   "src": "machine",
   "at": "2026-12-12T05:37:46.127Z"
+ },
+ "98b2b10a65d2015b": {
+  "en": "Watch with sound",
+  "t": "音声付きで視聴",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.370Z"
  },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
@@ -1385,6 +1415,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "b75aaa30df1dc596": {
+  "en": "Opinion",
+  "t": "オピニオン",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.370Z"
+ },
  "b7c4bde8113d4210": {
   "en": "See how gold, the S&P 500, the Nasdaq, currencies and crypto moved after every Federal Reserve decision and major economic release since 2016, compared with ordinary days. Source-linked, with sample sizes.",
   "t": "2016 年以降の FRB の各決定と主要な経済指標の発表後に、金、S&P 500、ナスダック、為替、暗号資産がどう動いたかを、通常の日と比較して確認できます。情報源とサンプル数付き。",
@@ -1420,6 +1456,12 @@
   "t": "今日のイベントを文脈の中で捉えるために使ってください。値動きの通常の大きさ、市場が上昇した頻度、通常の日との比較がわかります。これは過去のサンプルで起きたことの記述であり、予測ではなく、そのイベントが値動きの原因だと証明するものでもありません。",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.309Z"
+ },
+ "bc17c1f0179a888f": {
+  "en": "Video",
+  "t": "動画",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.370Z"
  },
  "bc912c808c9219f5": {
   "en": "each market’s observation time",

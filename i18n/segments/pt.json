@@ -173,6 +173,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.298Z"
  },
+ "188d8a699c03d044": {
+  "en": "Next featured video",
+  "t": "Próximo vídeo em destaque",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.330Z"
+ },
  "197101e9db29b481": {
   "en": "Open menu",
   "t": "Abrir menu",
@@ -611,6 +617,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.298Z"
  },
+ "567bfc4dad37a671": {
+  "en": "Up next",
+  "t": "A seguir",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.330Z"
+ },
  "569bbd757e1bb8bb": {
   "en": "Market",
   "t": "Mercado",
@@ -929,6 +941,18 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.298Z"
  },
+ "7ba73ebdd14a05b9": {
+  "en": "Open on YouTube ↗",
+  "t": "Abrir no YouTube ↗",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.330Z"
+ },
+ "7c183bb31f0fb1b3": {
+  "en": "Previous featured video",
+  "t": "Vídeo em destaque anterior",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.330Z"
+ },
  "7cb6854618c06afb": {
   "en": "No AI narrative",
   "t": "Sem narrativa gerada por IA",
@@ -1066,6 +1090,12 @@
   "t": "Dia",
   "src": "machine",
   "at": "2026-12-12T05:48:02.435Z"
+ },
+ "98b2b10a65d2015b": {
+  "en": "Watch with sound",
+  "t": "Assistir com som",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.330Z"
  },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
@@ -1307,6 +1337,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.860Z"
  },
+ "b75aaa30df1dc596": {
+  "en": "Opinion",
+  "t": "Opinião",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.330Z"
+ },
  "b7c4bde8113d4210": {
   "en": "See how gold, the S&P 500, the Nasdaq, currencies and crypto moved after every Federal Reserve decision and major economic release since 2016, compared with ordinary days. Source-linked, with sample sizes.",
   "t": "Veja como o ouro, o S&P 500, a Nasdaq, as moedas e as criptomoedas se movimentaram após cada decisão do Federal Reserve e cada divulgação econômica importante desde 2016, em comparação com dias comuns. Com fontes e tamanho da amostra.",
@@ -1336,6 +1372,12 @@
   "t": "Use-a para colocar o evento de hoje em contexto: o tamanho habitual dos movimentos, com que frequência o mercado subiu e como isso se compara a um dia comum. Ela descreve o que aconteceu na amostra passada; não é uma previsão e não prova que o evento causou o movimento.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.298Z"
+ },
+ "bc17c1f0179a888f": {
+  "en": "Video",
+  "t": "Vídeo",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.330Z"
  },
  "bc912c808c9219f5": {
   "en": "each market’s observation time",

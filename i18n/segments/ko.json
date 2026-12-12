@@ -1,4 +1,10 @@
 {
+ "00ad3699a80ee5ab": {
+  "en": "Remove from saved stories",
+  "t": "저장한 기사에서 삭제",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "0299d25a5da5b6b5": {
   "en": "FYNX: Company & Products",
   "t": "FYNX 회사 및 제품",
@@ -11,6 +17,12 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "07040d9b13dbb91c": {
+  "en": "Middle East edition",
+  "t": "중동판",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "077cbb701c1cfa64": {
   "en": "Skip to video content",
   "t": "동영상으로 건너뛰기",
@@ -22,6 +34,12 @@
   "t": "검색 범위",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "09685bf89ca1d496": {
+  "en": "{pips} pips up.",
+  "t": "{pips}핍 상승.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "09728c3098bd302d": {
   "en": "Featured and live video",
@@ -46,6 +64,12 @@
   "t": "질문 예시",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "0c55b41b72b2a68f": {
+  "en": "Industries",
+  "t": "산업",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "0c700a5bbfa8dc32": {
   "en": "Linked markets",
@@ -89,6 +113,12 @@
   "src": "shared-app",
   "at": "2026-12-12T05:48:24.269Z"
  },
+ "0fefd9e9c82c45ee": {
+  "en": "FYNX Terminal",
+  "t": "FYNX 터미널",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "1009ff86750b8733": {
   "en": "A silver figure crouches on a board against a dark, starry background.",
   "t": "어둡고 별이 빛나는 배경을 뒤로 은빛 형상이 보드 위에 웅크리고 있다.",
@@ -131,6 +161,18 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "1492cf87baf0feb0": {
+  "en": "Politics & Policy",
+  "t": "정치와 정책",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "1647913fc13ae579": {
+  "en": "India edition",
+  "t": "인도판",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "16b6e0c696afc500": {
   "en": "Calculator",
   "t": "계산기",
@@ -143,11 +185,41 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "17ef8063fa78ebd2": {
+  "en": "Reference rate is loading. You can enter your broker’s rate instead.",
+  "t": "기준 환율을 불러오는 중입니다. 거래 중개업체의 환율을 직접 입력할 수도 있습니다.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "188d8a699c03d044": {
+  "en": "Next featured video",
+  "t": "다음 추천 동영상",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.379Z"
+ },
+ "197101e9db29b481": {
+  "en": "Open menu",
+  "t": "메뉴 열기",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "1b1783139635e3a6": {
   "en": "Stock Market Holiday and Early Close Calendar",
   "t": "주식시장 휴장일 및 조기 폐장 캘린더",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "1b48d3f014245f7c": {
+  "en": "Finance",
+  "t": "금융",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "1d345158979d750c": {
+  "en": "Macro Desk",
+  "t": "거시경제 데스크",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "1dfb62c0ecb16b7c": {
   "en": "FYNX Finance World — Market Calendar and Session Planning Tools",
@@ -160,6 +232,18 @@
   "t": "위험 고지",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "1fb0316435473385": {
+  "en": "Latin America edition",
+  "t": "중남미판",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "1ffbe4284a59d471": {
+  "en": "Same currency: {quote} quote, {acct} account. Rate is exactly 1.",
+  "t": "같은 통화: 호가 통화 {quote}, 계좌 통화 {acct}. 환율은 정확히 1입니다.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "236068684111a14c": {
   "en": "Using Market Calendar and Session Planning Tools",
@@ -178,6 +262,12 @@
   "t": "오늘",
   "src": "shared-app",
   "at": "2026-12-12T05:48:24.269Z"
+ },
+ "261c501b258cb630": {
+  "en": "Information only, not financial advice. Uses FYNX data; AI answers can be wrong.",
+  "t": "정보 제공용이며 금융 조언이 아닙니다. FYNX 데이터를 사용하며 AI의 답변에는 오류가 있을 수 있습니다.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "26a39ec7324a501e": {
   "en": "Latest reporting",
@@ -269,6 +359,18 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "2fddf966e602f631": {
+  "en": "Africa edition",
+  "t": "아프리카판",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "305f171790beee78": {
+  "en": "Download App",
+  "t": "앱 다운로드",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "30d3687303a849bc": {
   "en": "Full translation unavailable.",
   "t": "전체 번역은 아직 제공되지 않습니다.",
@@ -292,6 +394,12 @@
   "t": "충전...",
   "src": "shared-app",
   "at": "2026-12-12T05:48:24.269Z"
+ },
+ "341e84a7833a7e12": {
+  "en": "© 2026 FYNX. All rights reserved.",
+  "t": "© 2026 FYNX. 모든 권리 보유.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "3455a476b5f2e556": {
   "en": "Verified data",
@@ -317,11 +425,29 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "387e9d915cf5ecb6": {
+  "en": "Asia edition",
+  "t": "아시아판",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "39a942761c9e3375": {
+  "en": "Global markets",
+  "t": "세계 시장",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "3a35935aa0932bd1": {
   "en": "Your News",
   "t": "나의 뉴스",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "3ab0d73100de748c": {
+  "en": "Updating…",
+  "t": "업데이트 중…",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "3c5665e3c0e3f2e9": {
   "en": "Search videos, shows, companies or topics",
@@ -377,6 +503,18 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "416933b4d736c8cc": {
+  "en": "UK edition",
+  "t": "영국판",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "4299ed26f3f3b4b5": {
+  "en": "Market data may be delayed or indicative and comes from third parties including Yahoo Finance, Nasdaq, Coinbase, FRED and SEC EDGAR. News stories credit and link their original publishers.",
+  "t": "시장 데이터는 Yahoo Finance, Nasdaq, Coinbase, FRED, SEC EDGAR 등 제삼자가 제공하며 지연되거나 참고용일 수 있습니다. 뉴스에는 원문 매체의 이름과 링크를 표시합니다.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "42fa50c1524a3953": {
   "en": "1 month",
   "t": "1개월",
@@ -419,6 +557,12 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "48354edac935d70e": {
+  "en": "Quant Analyst",
+  "t": "퀀트 분석가",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "483bf2075c12023a": {
   "en": "Published",
   "t": "발행",
@@ -430,6 +574,18 @@
   "t": "FYNX Finance World — 스위스 중앙은행, 높은 물가상승률과 완만한 세계 경제 성장 전망",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "49187f610d21a8ac": {
+  "en": "Canada edition",
+  "t": "캐나다판",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "4bab2d8fe13fa6ab": {
+  "en": "More",
+  "t": "더 보기",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "4fa8cc860c52b268": {
   "en": "Tools",
@@ -448,6 +604,12 @@
   "t": "마켓 메모리",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "524cf50b5df5f291": {
+  "en": "Cookies",
+  "t": "쿠키",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "529d54c6875801b4": {
   "en": "Bitcoin Fear & Greed and Market Sentiment",
@@ -473,11 +635,23 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "55413eb540e77dca": {
+  "en": "{pips} pip down.",
+  "t": "{pips}핍 하락.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "5673b82a63fb34fb": {
   "en": "Plan a market research schedule with economic releases, exchange holidays, trading hours and reminder tools.",
   "t": "경제지표 발표, 거래소 휴장일, 거래 시간과 알림 도구를 활용해 시장 조사 일정을 계획하세요.",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "567bfc4dad37a671": {
+  "en": "Up next",
+  "t": "다음 영상",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.379Z"
  },
  "569bbd757e1bb8bb": {
   "en": "Market",
@@ -521,6 +695,12 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "59da7eb6135c4dd7": {
+  "en": "Official sources",
+  "t": "공식 출처",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "5bdf847f5c881ed4": {
   "en": "Related tools and resources",
   "t": "관련 도구 및 자료",
@@ -532,6 +712,18 @@
   "t": "연초 이후",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "5e6333f9380eddfc": {
+  "en": "Europe edition",
+  "t": "유럽판",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "5ec71e472de4c3d4": {
+  "en": "Switch to dark theme",
+  "t": "어두운 테마로 전환",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "5feb8a67a535c242": {
   "en": "Original version",
@@ -545,6 +737,12 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "62d01b7e6bd97e00": {
+  "en": "Enter a pip move of at least 0.1, or leave it blank",
+  "t": "최소 0.1핍의 변동폭을 입력하거나 비워 두세요.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "6337ded30b6b3765": {
   "en": "Financial risk disclosure",
   "t": "금융 위험 고지",
@@ -556,6 +754,12 @@
   "t": "최근 7일 · FYNX 시장 뉴스 피드",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "640898fe2727b809": {
+  "en": "Select a pip size.",
+  "t": "핍 크기를 선택하세요.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "64dd60fe1a049fe6": {
   "en": "Background",
@@ -569,11 +773,23 @@
   "src": "shared-app",
   "at": "2026-12-12T05:48:24.269Z"
  },
+ "66aabd91fc41cc46": {
+  "en": "NEW",
+  "t": "신규",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "68d07abe2983b86e": {
   "en": "SNB sees elevated inflation ahead, moderate global growth",
   "t": "스위스 중앙은행, 높은 물가상승률과 완만한 세계 경제 성장 전망",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "69150a308b782623": {
+  "en": "Economics",
+  "t": "경제",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "69bd4ef9fbd0894a": {
   "en": "View",
@@ -599,6 +815,12 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "6b21fb791ac05170": {
+  "en": "About",
+  "t": "소개",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "6c2dfe2312730294": {
   "en": "Newsroom",
   "t": "뉴스룸",
@@ -622,6 +844,18 @@
   "t": "경제 캘린더",
   "src": "shared-app",
   "at": "2026-12-12T05:48:24.269Z"
+ },
+ "6fdb93e61bd61af7": {
+  "en": "Australia edition",
+  "t": "호주판",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "70c07ec18ef89c53": {
+  "en": "World",
+  "t": "세계",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "70f8bb9a8a5393ef": {
   "en": "Home",
@@ -670,6 +904,12 @@
   "t": "보도 내용",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "741c1a0bdf2c5339": {
+  "en": "Enter plain positive prices with a decimal point and up to eight digits after it.",
+  "t": "양수 가격을 입력하세요. 마침표를 소수점으로 사용하고 소수점 이하는 여덟 자리까지 입력할 수 있습니다.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "744cf2376c28e33a": {
   "en": "The story names Switzerland. Market context; this does not measure a response to the report or event. USD/CHF (+0.13%; Dec 10, 2026, 8:33 AM UTC) moved less than its typical daily swing.",
@@ -731,6 +971,12 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "781961bc81c25697": {
+  "en": "Pause",
+  "t": "일시 정지",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "79488736c07f5497": {
   "en": "Plan reminders for economic events such as inflation releases, employment reports and central bank decisions.",
   "t": "물가지표, 고용 보고서, 중앙은행 결정 등 경제 이벤트의 알림을 계획하세요.",
@@ -749,11 +995,29 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "7ba73ebdd14a05b9": {
+  "en": "Open on YouTube ↗",
+  "t": "YouTube에서 열기 ↗",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.379Z"
+ },
+ "7c183bb31f0fb1b3": {
+  "en": "Previous featured video",
+  "t": "이전 추천 동영상",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.379Z"
+ },
  "7cb6854618c06afb": {
   "en": "No AI narrative",
   "t": "AI 생성 해설 없음",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "810cdd37bd2effd5": {
+  "en": "Enter a positive number of lots, e.g. 1 or 0.1",
+  "t": "양수인 거래량(랏)을 입력하세요. 예: 1 또는 0.1",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "811ee5a032b6598d": {
   "en": "Search the news.",
@@ -803,6 +1067,12 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "89ecfcad8139391a": {
+  "en": "FYNX Finance World is operated by Elham Amini, Idaho, USA ·",
+  "t": "FYNX Finance World 운영자: Elham Amini, 미국 아이다호주 ·",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "8a801c35255632e8": {
   "en": "Company coverage",
   "t": "기업별 보도",
@@ -832,6 +1102,12 @@
   "t": "2026년 12월 10일 오전 8:33 UTC",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "8e3df45a49dba2b2": {
+  "en": "Copied",
+  "t": "복사됨",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "8f9ff315288eaf52": {
   "en": "CONTINUE YOUR RESEARCH",
@@ -887,6 +1163,12 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "98b2b10a65d2015b": {
+  "en": "Watch with sound",
+  "t": "소리 켜고 시청",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.379Z"
+ },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
   "t": "캘린더 자료",
@@ -917,6 +1199,18 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "9e253470c876ee6d": {
+  "en": "Stop",
+  "t": "정지",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "9e5ba0f0f6b52d08": {
+  "en": "Light theme",
+  "t": "밝은 테마",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "9edd5a5649a4337d": {
   "en": "Market context by asset class",
   "t": "자산군별 시장 상황",
@@ -929,6 +1223,12 @@
   "src": "shared-app",
   "at": "2026-12-12T05:48:24.269Z"
  },
+ "a0455d0acafcdcdd": {
+  "en": "My workspace",
+  "t": "내 작업 공간",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "a32be1fda569f8b9": {
   "en": "FYNX sign-up animation",
   "t": "FYNX 가입 애니메이션",
@@ -940,6 +1240,30 @@
   "t": "Yahoo Finance (지연 시세)",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "a545db2218d7578c": {
+  "en": "{pips} pip up.",
+  "t": "{pips}핍 상승.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "a55a275aa676930d": {
+  "en": "Terms",
+  "t": "이용약관",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "a611aded1f99e97d": {
+  "en": "About FYNX",
+  "t": "FYNX 소개",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "a68898efa4d2e2d8": {
+  "en": "Currencies",
+  "t": "통화",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "ace181b75dd129d2": {
   "en": "Try Elon Musk, Nvidia, Jerome Powell…",
@@ -958,6 +1282,12 @@
   "t": "달력",
   "src": "machine",
   "at": "2026-12-12T05:40:36.663Z"
+ },
+ "adac8ad6b9248f92": {
+  "en": "Risk warning:",
+  "t": "위험 경고:",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "adc7ac2ae5c83cc9": {
   "en": "Faster",
@@ -1019,11 +1349,23 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "b0e85c812ac2885b": {
+  "en": "Japan edition",
+  "t": "일본판",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "b11a13391c776ddf": {
   "en": "▶ Listen",
   "t": "▶ 듣기",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "b187a5796f6d7940": {
+  "en": "Search tools, lessons, market topics",
+  "t": "도구, 강의, 시장 주제 검색",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "b192a7b7683dd93d": {
   "en": "FYNX Finance World | SNB sees elevated inflation ahead, moderate global growth",
@@ -1037,6 +1379,12 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "b268f184e0dac1d8": {
+  "en": "Search Finance World",
+  "t": "Finance World 검색",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "b33f9dc8f49ec74f": {
   "en": "Original reporting by Investing.com Nigeria",
   "t": "원문 보도: Investing.com Nigeria",
@@ -1049,11 +1397,41 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "b3bd0b5a70497bec": {
+  "en": "Resume",
+  "t": "계속하기",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "b51e43c510785eed": {
+  "en": "{pips} pips down.",
+  "t": "{pips}핍 하락.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "b54746f4a8767c7d": {
   "en": "▶ Resume",
   "t": "▶ 계속",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "b63a9c508cc06a6b": {
+  "en": "Enter a positive quote-to-account conversion rate",
+  "t": "호가 통화에서 계좌 통화로의 환산율을 양수로 입력하세요.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "b694bec4c6f17ded": {
+  "en": "Trading forex, CFDs, futures, options, crypto and stocks carries a high risk of loss and is not suitable for everyone. Leveraged products can lose money quickly. FYNX provides education, research and tools only. Nothing on this site is financial, investment or tax advice, and FYNX is not a broker or a registered investment adviser.",
+  "t": "외환, 차액결제거래(CFD), 선물, 옵션, 암호화폐 및 주식 거래에는 큰 손실 위험이 있으며 모든 사람에게 적합하지 않습니다. 레버리지 상품은 단기간에 큰 손실을 일으킬 수 있습니다. FYNX는 교육, 연구 자료 및 도구만 제공합니다. 이 사이트는 금융, 투자 또는 세무 조언을 제공하지 않으며 FYNX는 중개업체나 등록 투자자문사가 아닙니다.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "b75aaa30df1dc596": {
+  "en": "Opinion",
+  "t": "오피니언",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.379Z"
  },
  "b7c4bde8113d4210": {
   "en": "See how gold, the S&P 500, the Nasdaq, currencies and crypto moved after every Federal Reserve decision and major economic release since 2016, compared with ordinary days. Source-linked, with sample sizes.",
@@ -1085,6 +1463,12 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "bc17c1f0179a888f": {
+  "en": "Video",
+  "t": "동영상",
+  "src": "machine",
+  "at": "2026-12-12T06:17:24.379Z"
+ },
  "bc912c808c9219f5": {
   "en": "each market’s observation time",
   "t": "각 시장의 관측 시각",
@@ -1115,6 +1499,12 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "be504f616fd1d37b": {
+  "en": "Skip to main content",
+  "t": "본문으로 건너뛰기",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "be601df25eea91ea": {
   "en": "Research",
   "t": "리서치",
@@ -1139,6 +1529,18 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "c284585f2adfd97c": {
+  "en": "Watch & listen",
+  "t": "시청 및 청취",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "c2e98476efb5e35f": {
+  "en": "Link copied",
+  "t": "링크가 복사되었습니다",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "c3328c39b0e29f78": {
   "en": "Text",
   "t": "글자",
@@ -1150,6 +1552,12 @@
   "t": "시장",
   "src": "shared-app",
   "at": "2026-12-12T05:48:24.269Z"
+ },
+ "c3d7518da1546caa": {
+  "en": "Bookmarked",
+  "t": "북마크에 저장됨",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "c518fb067439705f": {
   "en": "Listen",
@@ -1193,6 +1601,12 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "cb58121b85bcebb2": {
+  "en": "Reconnecting to market quotes…",
+  "t": "시장 시세에 다시 연결하는 중…",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "cb8378b519c61354": {
   "en": "SNB sees elevated inflation ahead, moderate global growth By Investing.com",
   "t": "스위스 중앙은행, 높은 물가상승률과 완만한 세계 경제 성장 전망 — Investing.com 보도",
@@ -1204,6 +1618,12 @@
   "t": "동영상과 생중계는 각 방송사의 YouTube 채널에서 제공하며 YouTube의 개인정보 보호 강화 플레이어로 재생됩니다. FYNX는 영상을 호스팅하거나 편집하지 않습니다.",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "cf01481f626d5127": {
+  "en": "Privacy",
+  "t": "개인정보 보호",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "cf117e11e4b4a052": {
   "en": "Published Dec 10, 2026, 10:29 AM UTC · analysed Dec 10, 2026, 10:29 AM UTC · updated Dec 10, 2026, 10:29 AM UTC.",
@@ -1229,6 +1649,12 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "d018b082e8a372d9": {
+  "en": "Technology",
+  "t": "기술",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "d14d2ea885689050": {
   "en": "FYNX briefs first, then reporting from original publishers over the past 7 days.",
   "t": "FYNX 브리핑을 먼저 보여 주고 최근 7일간 원문 매체의 보도를 이어서 표시합니다.",
@@ -1252,6 +1678,18 @@
   "t": "어두운 테마",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "d540814c96a257af": {
+  "en": "+ Quick Add",
+  "t": "+ 빠르게 추가",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
+ "d5d8beb0ed085f2d": {
+  "en": "Enter plain positive prices with a comma or decimal point and up to eight digits after it.",
+  "t": "양수 가격을 입력하세요. 쉼표 또는 마침표를 소수점으로 사용하고 소수점 이하는 여덟 자리까지 입력할 수 있습니다.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "d6c0e6a25009a01e": {
   "en": "Read the English original",
@@ -1277,17 +1715,35 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "d93d10ff0fbef1b4": {
+  "en": "API",
+  "t": "API",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "d9b8720a81ad49f3": {
   "en": "Open Market Memory in FYNX Terminal →",
   "t": "FYNX 터미널에서 마켓 메모리 열기 →",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "da349798a8903d64": {
+  "en": "Ask FYNX",
+  "t": "FYNX에 질문하기",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "da65f747cff066f0": {
   "en": "Risk Disclosure",
   "t": "위험 고지",
   "src": "shared-app",
   "at": "2026-12-12T05:48:24.269Z"
+ },
+ "dadd6ac5ba02e2f7": {
+  "en": "Data sources",
+  "t": "데이터 출처",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "db47a8080b3dd436": {
   "en": "FYNX Video",
@@ -1373,6 +1829,12 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "e7311b730d1c8494": {
+  "en": "0 pips: prices match.",
+  "t": "0핍: 두 가격이 같습니다.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "e73fa6e13eb5b53b": {
   "en": "About Market Memory",
   "t": "마켓 메모리 소개",
@@ -1427,17 +1889,35 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "ed5687dfbc07dcd0": {
+  "en": "These inputs are outside the supported calculation range. Use a more typical rate, lot size or risk amount.",
+  "t": "지원되는 계산 범위를 벗어났습니다. 일반적인 범위의 환율, 거래량(랏) 또는 위험 금액을 입력하세요.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "eeac5aa323987d6c": {
   "en": "Energy News & Research",
   "t": "에너지 뉴스 및 리서치",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "eef4e7fd70a7b887": {
+  "en": "Global edition",
+  "t": "글로벌판",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "ef4ecf9bda45e881": {
   "en": "Explore the full library →",
   "t": "전체 자료실 둘러보기 →",
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
+ },
+ "f0808941dd4faf5c": {
+  "en": "US edition",
+  "t": "미국판",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "f3e689a0bb7bbdc0": {
   "en": "Market Holiday Planning Reference",
@@ -1469,11 +1949,23 @@
   "src": "machine",
   "at": "2026-12-12T06:09:21.087Z"
  },
+ "fa3e73dcf1619772": {
+  "en": "Pro tools & plans",
+  "t": "Pro 도구 및 요금제",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
+ },
  "fcf29f6cad323270": {
   "en": "Japan",
   "t": "일본",
   "src": "shared-app",
   "at": "2026-12-12T05:48:24.269Z"
+ },
+ "fd1cdb7a393f717e": {
+  "en": "Enter both prices.",
+  "t": "두 가격을 모두 입력하세요.",
+  "src": "machine",
+  "at": "2026-12-12T06:17:23.886Z"
  },
  "fe0a091fdbfb3e9c": {
   "en": "Products",
