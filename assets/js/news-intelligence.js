@@ -17,7 +17,7 @@
   const date = value => { const d = new Date(value); return Number.isFinite(d.getTime()) ? d.toLocaleString(undefined, {month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}) : 'Date unavailable'; };
   const link = value => D?.safeURL(value);
   const bookmark = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4V4Z"/></svg>';
-  const REFRESH_MS = 300000;
+  const REFRESH_MS = 900000;
   let edition = window.FynxEdition?.get() || 'us';
   let fallbackNote = '';
   const TOPIC = {forex:/\b(dollar|euro|yen|sterling|pound|currenc\w*|forex|FX|yuan|franc|peso|rupee|won|lira)\b/i, crypto:/\b(bitcoin|crypto\w*|ether|ethereum|stablecoins?|blockchain|solana|XRP|tokens?|Coinbase|Binance|BTC|ETH)\b/i, stocks:/\b(stocks?|shares|equit\w+|Nasdaq|S&P|Dow|earnings|IPO|Wall Street)\b/i, macro:/\b(inflation|Fed|central banks?|rates?|GDP|jobs|payrolls?|CPI|econom\w+|recession|ECB|BoE|BoJ|yields?|tariffs?)\b/i, commodities:/\b(oil|crude|gold|silver|copper|gas|OPEC|wheat|corn|commodit\w+|metals?)\b/i, world:/./};
@@ -106,7 +106,7 @@
   }
   function status(result, target) {
     const prefix = result.status === 'cached' ? 'Latest coverage' : result.status === 'unavailable' ? 'Updating' : result.coverage === 'official-releases' ? 'Official releases' : result.stale || result.partial ? 'Partly refreshed' : 'Updated';
-    target.textContent = prefix + (result.fetchedAt ? ' · retrieved '+date(result.fetchedAt) : '') + (result.status !== 'fresh' || result.stale || result.partial ? '. '+result.message : ' · Updates automatically every 5 minutes · Publication times shown.');
+    target.textContent = prefix + (result.fetchedAt ? ' · retrieved '+date(result.fetchedAt) : '') + (result.status !== 'fresh' || result.stale || result.partial ? '. '+result.message : ' · Updates automatically every 15 minutes · Publication times shown.');
   }
   async function loadNews(force=false) {
     const run = ++newsRun, requested = category, code = edition;
@@ -310,4 +310,5 @@
   window.addEventListener('pagehide',()=>{pageActive=false;window.clearTimeout(refreshTimer);refreshTimer=null;});
   window.addEventListener('pageshow',()=>{pageActive=true;refreshVisible();});
   window.setInterval(() => {if(document.visibilityState==='visible') pruneExpired();},60000);
+  window.addEventListener('fynx:news-updated', () => { if (document.visibilityState === 'visible') loadNews(); });
 })();

@@ -175,9 +175,9 @@
     const refresh = () => { if (!document.hidden) need.forEach(k => load(k)); };
     // Wait until the rows are near the screen so the first paint of the page is never slowed down.
     if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); refresh(); setInterval(refresh, 120000); } }, {rootMargin: '600px'});
+      const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); refresh(); setInterval(refresh, 15 * 60000); } }, {rootMargin: '600px'});
       rows.forEach(r => io.observe(r));
-    } else { refresh(); setInterval(refresh, 120000); }
+    } else { refresh(); setInterval(refresh, 15 * 60000); }
     document.addEventListener('fynx:tv-update', draw);
   }
   window.FynxTV = {load, grid, play, cached};

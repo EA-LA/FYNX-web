@@ -45,6 +45,7 @@ function setup(t,{html='<!doctype html><body></body>',url='https://www.fynxfinan
   run('assets/js/market-intelligence-data.js');
   return {w,doc:w.document,requests,images,run,setPayload:value=>{current=value;},load:()=>w.FYNXMarketIntelligenceData.loadHeadlines('all',{force:true}),loaded:()=>images.forEach(img=>img.dispatchEvent(new w.Event('load')))};
 }
+const story=h=>h.images.filter(img=>!img.dataset.contextPhoto);
 const fields=['id','title','source','category','url','publishedAt','imageUrl','imageWidth','imageHeight','summary'];
 const project=item=>Object.fromEntries(fields.map(key=>[key,item[key]]));
 
@@ -76,20 +77,21 @@ test('invalid refresh retains the complete dated cache and a valid empty snapsho
   h.setPayload(envelope([]));const empty=await h.load();assert.equal(empty.status,'fresh');assert.equal(empty.items.length,0);
 });
 
-test('canonical images use the exact shared URL for every card, even repeated photos, and null never starts preview lookup',t=>{
+test('canonical images use the exact shared URL for every card, even repeated photos, and null shows a credited context photo without preview lookup',t=>{
   const h=setup(t);h.run('assets/js/newsroom-media.js');
   const api=h.w.FYNXNewsroomMedia;
   const first=api.cardImage(row(1)),second=api.cardImage(row(2)),thumb=api.thumb(row(4));
   const absent=api.createFigure('markets',{story:row(0,{image:{url:'https://other.example/old.jpg'}})});
   const absentThumb=api.thumb(row(0));
   h.doc.body.append(first,second,thumb,absent,absentThumb);h.loaded();
-  assert.deepEqual(h.images.map(img=>img.getAttribute('src')),[photo,photo,photo]);
-  assert.equal(h.doc.querySelectorAll('img').length,3);assert.equal(absent.querySelector('img'),null);
+  assert.deepEqual(story(h).map(img=>img.getAttribute('src')),[photo,photo,photo]);
+  assert.equal(h.doc.querySelectorAll('img:not([data-context-photo])').length,3);assert.equal(absent.querySelector('img:not([data-context-photo])'),null);
+  assert(absent.querySelector('img[data-context-photo]'),'A story without a photo still shows a credited context photo');assert.match(absent.querySelector('.fx-context-credit').textContent,/Context photo/);
   assert.equal(h.requests.length,0);assert.equal(absent.querySelector('.fx-cardimg-wait'),null);
-  assert.equal(absentThumb.querySelector('img'),null);assert.equal(absentThumb.classList.contains('fx-thumb-wait'),false);
+  assert(absentThumb.querySelector('img[data-context-photo]'));assert.equal(absentThumb.classList.contains('fx-thumb-wait'),false);
   const lead=api.canonicalFigure(row(1));h.doc.body.append(lead);h.loaded();
   assert(lead.querySelector('.fx-cardimg-figure[data-story-image="publisher"]'));
-  assert.equal(h.w.getComputedStyle(lead.querySelector('img')).position,'static');
+  assert.equal(h.w.getComputedStyle(lead.querySelector('img')).position,'absolute');
 });
 
 test('legacy context fallback retains credit, loads without hover and removes its tile only after a real load',t=>{
@@ -113,7 +115,7 @@ test('failed canonical image requests only the shared selection and retains plac
   const h=setup(t);h.run('assets/js/newsroom-media.js');
   const card=h.w.FYNXNewsroomMedia.cardImage(row(1));h.doc.body.append(card);
   h.images[0].dispatchEvent(new h.w.Event('error'));await tick();await tick();
-  assert.equal(card.querySelector('img'),null);assert.match(card.textContent,/Publisher/);assert.equal(card.classList.contains('fx-cardimg-wait'),false);assert.equal(h.requests.length,1);const request=new URL(h.requests[0]);assert.equal(request.searchParams.get('kind'),'preview');assert.equal(request.searchParams.get('imageFailed'),photo);
+  assert.equal(card.querySelector('img:not([data-context-photo])'),null);assert(card.querySelector('img[data-context-photo]'));assert.equal(card.classList.contains('fx-cardimg-wait'),false);assert.equal(h.requests.length,1);const request=new URL(h.requests[0]);assert.equal(request.searchParams.get('kind'),'preview');assert.equal(request.searchParams.get('imageFailed'),photo);
 });
 
 test('actual landing primary Latest grid renders the first nine canonical IDs and keeps a separate first-story workspace preview',async t=>{
@@ -125,7 +127,7 @@ test('actual landing primary Latest grid renders the first nine canonical IDs an
   const rendered=[...h.doc.querySelectorAll('#landingHeadlineGrid .fw-headline')];
   assert.deepEqual(rendered.map(node=>node.dataset.articleId),items.slice(0,9).map(item=>item.id));
   assert.equal(h.doc.querySelectorAll('.fw-live-story').length,1);assert.equal(h.doc.querySelector('.fw-live-story').dataset.articleId,items[0].id);assert.equal(h.doc.querySelectorAll('.fw-headline').length,9);assert.equal(fallbackCalls,0);
-  assert.deepEqual(h.images.map(img=>img.getAttribute('src')),items.slice(0,9).filter(item=>item.imageUrl).map(item=>item.imageUrl));
+  assert.deepEqual(story(h).map(img=>img.getAttribute('src')),items.slice(0,9).filter(item=>item.imageUrl).map(item=>item.imageUrl));
 });
 
 test('both News entry routes render first twenty IDs unchanged and keep search and pagination usable',async t=>{
@@ -144,7 +146,7 @@ test('both News entry routes render first twenty IDs unchanged and keep search a
 test('topic lead preserves canonical order and explicit null defeats a legacy licensed image',async t=>{
   const h=setup(t,{html:read('news/markets.html'),payload:envelope([row(0),row(1)],{category:'stocks'})});
   h.run('assets/js/newsroom-media.js');h.run('assets/js/newsroom-page.js');await tick();await tick();
-  const lead=h.doc.querySelector('.newsroom-story-lead');assert.equal(lead.dataset.articleId,row(0).id);assert.equal(lead.querySelector('img'),null);
+  const lead=h.doc.querySelector('.newsroom-story-lead');assert.equal(lead.dataset.articleId,row(0).id);assert.equal(lead.querySelector('img:not([data-context-photo])'),null);
   assert.equal(h.doc.querySelector('.newsroom-story-secondary').dataset.articleId,row(1).id);
 });
 
@@ -235,7 +237,7 @@ test('pending canonical cards coalesce exact shared preview and preserve returne
 test('shared preview rejects identity changes and bounds page requests to thirty per five minutes',async t=>{
  const h=setup(t,{previewResponse:u=>({...row(1),id:u.searchParams.get('id'),url:'https://unrelated.example/story',imageCheckedAt:new Date(NOW).toISOString()})});h.run('assets/js/newsroom-media.js');
  for(let i=0;i<35;i++)h.doc.body.append(h.w.FYNXNewsroomMedia.cardImage(row(i,{imageUrl:null,imageWidth:null,imageHeight:null,imageError:'resolution_pending'})));
- for(let i=0;i<20;i++)await tick();h.loaded();assert.equal(h.requests.length,30);assert.equal(h.images.length,0);assert.equal(h.doc.querySelectorAll('.fx-cardimg-wait').length,0);
+ for(let i=0;i<20;i++)await tick();h.loaded();assert.equal(h.requests.length,30);assert.equal(story(h).length,0);assert.equal(h.doc.querySelectorAll('.fx-cardimg-wait').length,0);
 });
 test('repaired illustrative card updates visible attribution without changing the article title',async t=>{
  const fixture=JSON.parse(read('backend/fixtures/news-illustrative-contract.json')).items[0];const pending={...fixture,imageUrl:null,imageWidth:null,imageHeight:null,imageKind:null,imageProvider:null,imageCredit:null,imageError:'resolution_pending'};

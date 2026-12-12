@@ -214,7 +214,7 @@
       load(host);
     });
     render(host); load(host);
-    setInterval(() => { if (!document.hidden) load(host); }, 5 * 60 * 1000);
+    setInterval(() => { if (!document.hidden) load(host); }, 15 * 60 * 1000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

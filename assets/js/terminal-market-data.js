@@ -7,6 +7,8 @@
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
   const DAY = 86400000;
+  // One site-wide refresh window: data loads when a page opens, then every 15 minutes while it stays open.
+  const REFRESH = 15 * 60000;
   const instruments = Object.freeze([
     Object.freeze({symbol:'SPY', name:'S&P 500 ETF', shortName:'SPY', group:'ETF'}),
     Object.freeze({symbol:'QQQ', name:'Nasdaq 100 ETF', shortName:'QQQ', group:'ETF'}),
@@ -119,6 +121,12 @@
   }
   function createTerminalData(environment, options = {}) {
     const now = options.now || (() => Date.now()), cache = new Map(), pending = new Map();
+    // Saved copy between pages and visits: the ticker, quotes and briefing paint instantly from the last good
+    // response (each keeps its own dated "fetched at" label), and the network is only asked again once that copy
+    // is older than its refresh window (15 minutes for quotes and coverage).
+    const STORE = 'fynx_terminal_data_v1', storage = (() => { try { return options.storage !== undefined ? options.storage : environment.localStorage || null; } catch { return null; } })();
+    try { const saved = storage && JSON.parse(storage.getItem(STORE) || 'null'); if (saved && typeof saved === 'object') for (const [key, entry] of Object.entries(saved)) if (entry && Number.isFinite(entry.at) && entry.value && typeof entry.value === 'object' && now() - entry.at < DAY) cache.set(key, {at: entry.at, value: frozen(entry.value)}); } catch {}
+    function persist() { if (!storage) return; try { const out = {}; cache.forEach((entry, key) => { if (now() - entry.at < DAY) out[key] = entry; }); const text = JSON.stringify(out); if (text.length < 1500000) storage.setItem(STORE, text); } catch {} }
     const endpoint = ['localhost','127.0.0.1'].includes(environment.location?.hostname) ? '/api/research' : 'https://us-central1-fynx-c7a28.cloudfunctions.net/webResearchData';
     async function request(params) {
       const Controller = environment.AbortController || AbortController, controller = new Controller();
@@ -130,7 +138,7 @@
           const raw = await response.text();
           if (raw.length > 2000000) throw new Error('Market response is too large.');
           return JSON.parse(raw);
-        })(), new Promise((_,reject) => { timer = setTimeout(() => {controller.abort(); reject(new Error('The market source took too long to respond.'));}, 25000); })]);
+        })(), new Promise((_,reject) => { timer = setTimeout(() => {controller.abort(); reject(new Error('The market source took too long to respond.'));}, options.timeoutMs || 9000); })]);
       } finally { clearTimeout(timer); }
     }
     function unavailable(key) {
@@ -154,7 +162,7 @@
         try {
           const value = await fetcher();
           if (value.status === 'unavailable') throw new Error('No valid records.');
-          const result = frozen(value); cache.set(key,{at:key.startsWith('briefing') ? Math.min(now(),Date.parse(result.fetchedAt) || now()) : now(),value:result}); return result;
+          const result = frozen(value); cache.set(key,{at:key.startsWith('briefing') ? Math.min(now(),Date.parse(result.fetchedAt) || now()) : now(),value:result}); persist(); return result;
         } catch {
           if (old && now() - old.at < (old.value.schemaVersion===2 ? 7*DAY : staleMs)) {
             const value = {...old.value,status:'cached',stale:true,message:'Refresh unavailable. Showing dated saved ' + (key.startsWith('briefing') ? 'coverage' : key === 'quotes' ? 'quotes' : 'daily prices') + '.'};
@@ -173,7 +181,7 @@
     return Object.freeze({instruments,
       loadBriefing:(settings={}) => {
         const edition=settings.edition || environment.FynxEdition?.get() || 'us';
-        return load('briefing:'+edition,settings,300000,DAY,async () => {
+        return load('briefing:'+edition,settings,REFRESH,DAY,async () => {
           const D = environment.FYNXMarketIntelligenceData;
           if (!D) throw new Error('Coverage service is unavailable.');
           const results = await Promise.allSettled([D.loadHeadlines('all',{edition,force:settings.force === true,timeoutMs:6500}),D.loadOfficialReleases({edition,force:settings.force === true,timeoutMs:6500})]);
@@ -187,7 +195,7 @@
           return {...result,edition};
         });
       },
-      loadQuotes:settings => load('quotes',settings,60000,900000,async () => normalizeQuotes(await request({action:'quotes',symbols:instruments.map(item => item.symbol).join(',')}),now())),
+      loadQuotes:settings => load('quotes',settings,REFRESH,DAY,async () => normalizeQuotes(await request({action:'quotes',symbols:instruments.map(item => item.symbol).join(',')}),now())),
       loadHistory:settings => load('history',settings,3600000,DAY,async () => normalizeHistory(await request({action:'history',symbol:'SPY'}),now()))
     });
   }

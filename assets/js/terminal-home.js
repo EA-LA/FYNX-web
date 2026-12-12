@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const node = (tag, text, className) => {const el = document.createElement(tag); if (text !== undefined) el.textContent = text; if (className) el.className = className; return el;};
-  const cadence = 300000, day = 86400000;
+  const cadence = 900000, day = 86400000;
   let briefingRequest = 0, topicRequest = 0, briefingPending = '', topicPending = '', lastAttempt = 0, activeEdition = '', briefing = null, topicResults = [], calendarCleanup = () => {}, briefingSignature = '', topicSignature = '';
   const DESK = {finance:/\b(banks?|lending|credit|bonds?|yields?|Treasur\w+|Fed|ECB|central bank|rates?)\b/i, economics:/\b(econom\w+|GDP|jobs|payrolls|unemployment|inflation|tariffs?|trade|wages|recession|consumer)\b/i, technology:/\b(AI|chips?|semiconductor\w*|Nvidia|software|tech\w*|Apple|Microsoft|Google|Amazon|Meta|Tesla|OpenAI|Anthropic|cyber|quantum)\b/i, politics:/\b(Trump|president|election|Congress|Senate|government|minister|parliament|policy|court|lawmakers?|White House)\b/i, industries:/\b(airlines?|autos?|carmakers?|retail\w*|shipping|steel|mining|pharma\w*|drug\w*|manufactur\w+|merger|acquisition|deal|SpaceX|Boeing|Delta)\b/i, energy:/\b(oil|crude|OPEC|natural gas|LNG|energy|power|electric\w*|solar|wind|nuclear|pipeline|utilit\w+)\b/i};
   const topics = [ ['finance','Finance'], ['economics','Economics'], ['technology','Technology'], ['politics','Politics & Policy'], ['industries','Industries'], ['energy','Energy'] ];
@@ -77,7 +77,7 @@
       });
       if (items.length <= 3) latest.append(node('p','You’re up to date with the available coverage.','nr-empty'));
     }
-    $('homeBriefingStatus').textContent = editionLabel(activeEdition)+' edition · '+(result.message || (items.length ? 'Dated source coverage.' : 'Loading the latest coverage.'))+(result.fetchedAt?' Retrieved '+date(result.fetchedAt)+'.':'')+' Newest reporting first. Updates automatically every 5 minutes.';
+    $('homeBriefingStatus').textContent = editionLabel(activeEdition)+' edition · '+(result.message || (items.length ? 'Dated source coverage.' : 'Loading the latest coverage.'))+(result.fetchedAt?' Retrieved '+date(result.fetchedAt)+'.':'')+' Newest reporting first. Updates automatically every 15 minutes.';
     $('homeEditionStatus').textContent = editionLabel(activeEdition)+' edition';
   }
   async function refreshBriefing(force = false) {
@@ -234,6 +234,7 @@
       if(Date.now()-lastAttempt>=cadence){refreshBriefing();refreshTopics();}
     }
     setInterval(checkCoverage,60000);
+    window.addEventListener('fynx:news-updated',()=>{if(!document.hidden){refreshBriefing();refreshTopics();}});
     setInterval(()=>{if(!document.hidden){refreshQuotes();mirrorSessions();}},60000);
     setInterval(()=>{if(!document.hidden)mirrorSessions();},20000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkCoverage();refreshQuotes();mirrorSessions();}});

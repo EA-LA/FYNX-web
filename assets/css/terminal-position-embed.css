@@ -125,3 +125,10 @@ body.terminal-position-embedded .shell > .note { margin: 10px 0 0 !important; fo
   body.terminal-position-embedded .streakTable th { padding: 6px 4px; }
   body.terminal-position-embedded :is(.field, select, .primary, .ghost, #manualModeBtn) { min-height: 40px; }
 }
+/* 2026-12-11: the embedded sizing tool shows only the calculator and its results. The product guide, FAQ, notes,
+   products bar and assistant button belong to the full tool page ("Open full tool"), not this compact box. */
+body.terminal-position-embedded :is(.product-seo-content, .fp-launch, #fynx-products-launch, .fa-root, #notes, .note, .discovery-footer, .site-footer) { display: none !important; }
+body.terminal-position-embedded .streakBox { padding: 10px 12px; }
+body.terminal-position-embedded .streakTable td, body.terminal-position-embedded .streakTable th { padding: 5px 6px; font-size: 12px; }
+html:has(body.terminal-position-embedded), body.terminal-position-embedded { overflow: hidden !important; }
+body.terminal-position-embedded .streakTable { width: 100% !important; }

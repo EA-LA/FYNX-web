@@ -17,7 +17,7 @@
     politics:/\b(Trump|president|election|Congress|Senate|House|government|minister|parliament|policy|court|lawmakers?|White House|administration)\b/i,
     industries:/\b(airlines?|autos?|carmakers?|retail\w*|shipping|steel|mining|pharma\w*|drug\w*|factor(y|ies)|manufactur\w+|merger|acquisition|deal|SpaceX|Boeing|Delta)\b/i,
     energy:/\b(oil|crude|OPEC|natural gas|LNG|energy|power|electric\w*|solar|wind|nuclear|pipeline|refiner\w*|utilit\w+|coal)\b/i,analysis:/\b(analysis|outlook|explainer|what to expect|why|how)\b/i};
-  const FRESH_MS=300000, MAX_WAIT_MS=55000, HEADLINE_CACHE_MS=86400000, RELEASE_CACHE_MS=7*86400000;
+  const FRESH_MS=900000,QUICK_MS=2500, MAX_WAIT_MS=55000, HEADLINE_CACHE_MS=86400000, RELEASE_CACHE_MS=7*86400000;
   const categories=['all','forex','crypto','stocks','macro','commodities','world','finance','economics','technology','politics','industries','energy','analysis'];
   const editionCodes=['global','us','uk','canada','europe','asia','india','middle-east','africa','latin-america','japan','australia'];
   function editionID(value){const id=value||root.FynxEdition?.get()||'us';if(!editionCodes.includes(id))throw new Error('Unknown edition');return id;}
@@ -222,7 +222,13 @@
         if(!official){const lent=await borrow({edition,category,kind:'headlines',items:[],fetchedAt:null,publishedAt:null,status:'unavailable',stale:true,sources:[],message:''},category,edition);if(lent.items.length)return lent;}
         return {edition,category:official?'all':category,kind:official?'official-releases':'headlines',items:[],fetchedAt:null,publishedAt:null,status:'unavailable',stale:true,message:official?'Official feeds are temporarily unavailable. Their original websites remain available below.':'Headlines could not be refreshed. Try again or open an official publisher below.',sources:official?sourcesFor(edition).map(source=>({id:source.id,name:source.name,status:'unavailable',fetchedAt:null,message:'Open the official source'})):[]};
       }finally{pending.delete(key);}
-    })();pending.set(key,task);return task;
+    })();pending.set(key,task);
+    // Fast first paint: with a saved copy on hand, wait at most 2.5 s for the network, then show the saved stories
+    // and let the refresh finish in the background; pages redraw on "fynx:news-updated" when it lands.
+    if(options.force||!cached||(Number.isFinite(options.timeoutMs)&&options.timeoutMs<1000))return task;
+    let late=false;
+    task.then(value=>{if(late&&value&&value.fetchedAt&&value.status!=='unavailable'&&value.fetchedAt!==cached.fetchedAt)try{root.dispatchEvent?.(new root.CustomEvent('fynx:news-updated',{detail:{official,category,edition}}));}catch{}},()=>{});
+    return Promise.race([task,new Promise(resolve=>setTimeout(()=>{late=true;resolve({...cached,stale:true,message:'Showing saved '+(official?'releases':'headlines')+' while the latest load.'});},QUICK_MS))]);
   }
   root.FYNXMarketIntelligenceData=Object.freeze({publishers,institutions,officialSources,topics,categories,
     getCachedHeadlines:(category='all',options={})=>categories.includes(category)?readCache(false,category,editionID(options.edition)):null,

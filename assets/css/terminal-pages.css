@@ -274,3 +274,32 @@ html body[data-fynx-terminal][data-terminal-page=landing] .fw-tool { min-height:
   html body[data-fynx-terminal][data-terminal-page=learn] .learning-grid,
   html body[data-fynx-terminal][data-terminal-page=landing] .fw-benefit-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 2026-12-11 Learning centre: illustrated topic cards (assets/img/learn/*.svg) and a cleaner card rhythm. */
+html body[data-fynx-terminal][data-terminal-page=learn] .learning-grid { gap: 14px; border: 0; }
+html body[data-fynx-terminal][data-terminal-page=learn] .learning-card { display: flex; flex-direction: column; padding: 0 0 16px; min-height: 0; overflow: hidden; border: 1px solid var(--terminal-line); border-radius: 6px; background: var(--terminal-panel, #fff); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+html body[data-fynx-terminal][data-terminal-page=learn] .learning-card:hover { transform: translateY(-3px); border-color: var(--terminal-text); box-shadow: 0 14px 30px rgba(10, 16, 13, .12); }
+html body[data-fynx-terminal][data-terminal-page=learn] .learning-card > :not(.learning-art) { margin-left: 18px; margin-right: 18px; }
+html body[data-fynx-terminal][data-terminal-page=learn] .learning-art { display: block; width: 100%; height: auto; aspect-ratio: 640 / 300; object-fit: cover; margin: 0 0 14px; background: #0d1311; }
+html body[data-fynx-terminal][data-terminal-page=learn] .learning-card .eyebrow { margin-bottom: 6px; }
+html body[data-fynx-terminal][data-terminal-page=learn] .learning-card > a { align-self: flex-start; margin-top: auto; }
+@media (max-width: 600px) {
+  html body[data-fynx-terminal][data-terminal-page=learn] .learning-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  html body[data-fynx-terminal][data-terminal-page=learn] .learning-card { padding: 0 0 12px; min-height: 0; }
+  html body[data-fynx-terminal][data-terminal-page=learn] .learning-card > :not(.learning-art) { margin-left: 12px; margin-right: 12px; }
+  html body[data-fynx-terminal][data-terminal-page=learn] .learning-art { aspect-ratio: 4 / 3; object-position: 70% 50%; margin-bottom: 10px; }
+  html body[data-fynx-terminal][data-terminal-page=learn] .learning-card .eyebrow { margin-bottom: 2px; }
+  html body[data-fynx-terminal][data-terminal-page=learn] .learning-card h2 { font-size: 18px; margin-bottom: 4px; }
+  html body[data-fynx-terminal][data-terminal-page=learn] .learning-card p { margin-bottom: 10px; font-size: 12.5px; line-height: 1.45; }
+  html body[data-fynx-terminal][data-terminal-page=learn] .learning-card > a { min-height: 40px; width: calc(100% - 24px); justify-content: center; }
+  html body[data-fynx-terminal][data-terminal-page=learn] .learning-links { margin-top: 8px; }
+  html body[data-fynx-terminal][data-terminal-page=learn] .learning-links a { display: inline-flex; align-items: center; min-height: 32px; font-size: 12px; }
+  html body[data-fynx-terminal][data-terminal-page=learn] .learning-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  html body[data-fynx-terminal][data-terminal-page=learn] .learning-card:last-child:nth-child(odd) .learning-art { aspect-ratio: 640 / 260; }
+}
+html[data-theme=dark] body[data-fynx-terminal][data-terminal-page=learn] .learning-card { background: #121714; }
+
+/* 2026-12-11 Calculator: helper text under the basic calculator stays small instead of inheriting headline size. */
+html body[data-fynx-terminal][data-terminal-page=calculator] .quick-calc p { margin: 10px 2px 0 !important; font-size: 12px !important; font-weight: 400 !important; line-height: 1.5 !important; color: var(--terminal-muted) !important; opacity: 1 !important; }
+html body[data-fynx-terminal][data-terminal-page=calculator] .terminal-position-sizing { border: 1px solid var(--terminal-line); border-radius: 6px; padding: 0 16px 14px; background: var(--terminal-panel, #fff); }
+html body[data-fynx-terminal][data-terminal-page=calculator] .terminal-position-sizing > .terminal-section-heading { margin: 0 -16px 14px; padding: 12px 16px; border-bottom: 1px solid var(--terminal-line); }

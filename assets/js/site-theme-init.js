@@ -57,6 +57,11 @@
     const nextSteps = () => { if (!document.querySelector('.resource-related') || document.querySelector('script[data-related-next]')) return; const s = document.createElement('script'); s.src = '/assets/js/related-next.js?v=20261210-account-home-trader-1'; s.defer = true; s.dataset.relatedNext = '1'; document.head.appendChild(s); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', nextSteps, {once: true}); else nextSteps();
   }
+  // Long resource lists and product guides become compact, visual blocks (assets/js/page-polish.js).
+  if (typeof document.addEventListener === 'function') {
+    const polish = () => { if (!document.querySelector('.hub-directory, .product-seo-content') || document.querySelector('script[data-page-polish]')) return; const s = document.createElement('script'); s.src = '/assets/js/page-polish.js?v=20261211-polish-1'; s.defer = true; s.dataset.pagePolish = '1'; document.head.appendChild(s); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', polish, {once: true}); else polish();
+  }
   // Saved settings follow the FYNX account (saved-settings.js). Before this page reads any setting, apply the
   // account's copy cached on this device, so the first render already matches the user's other devices.
   // Rules: a value from the account is applied when it is newer than what this device last confirmed and this

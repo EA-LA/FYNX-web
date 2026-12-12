@@ -7,7 +7,7 @@
   const doc = root.document;
   const STORE = 'fynx.homeDesk.v1';
   const MAX_WATCH = 8;
-  const QUOTE_MS = 60000;
+  const QUOTE_MS = 15 * 60000;
   const DAY = 86400000;
   const SYMBOLS = Object.freeze([
     ['AAPL','Apple','Stocks'],['MSFT','Microsoft','Stocks'],['NVDA','NVIDIA','Stocks'],['AMZN','Amazon','Stocks'],['GOOGL','Alphabet','Stocks'],
@@ -285,7 +285,7 @@
     const parts = [];
     if (alertMessage) parts.push(alertMessage);
     if (quotes.message) parts.push(quotes.message);
-    else if (quotes.fetchedAt) parts.push('Updated ' + clock(quotes.fetchedAt) + ' · indicative, refreshes every minute');
+    else if (quotes.fetchedAt) parts.push('Updated ' + clock(quotes.fetchedAt) + ' · indicative, refreshes every 15 minutes');
     if (saveNote) parts.push(saveNote);
     note.textContent = parts.join(' ');
     host.append(note);
@@ -700,10 +700,11 @@
     restoreQuotes();
     drawWatchlist(); drawRisk(); drawChecklist(); drawTone(); drawEvents(); drawTerm(); drawMap();
     setTimeout(loadNews, 1200);
-    setInterval(() => { if (doc.visibilityState !== 'hidden') loadNews(); }, 5 * 60000);
+    setInterval(() => { if (doc.visibilityState !== 'hidden') loadNews(); }, 15 * 60000);
+    window.addEventListener('fynx:news-updated', () => { if (doc.visibilityState !== 'hidden') loadNews(); });
     loadQuotes(); scheduleQuotes(); loadCalendar(false); restoreFromIndexedDB();
     setInterval(() => { if (doc.visibilityState !== 'hidden') { drawEvents(); if (state.checklist.day !== localDay()) drawChecklist(); } }, 30000);
-    setInterval(() => { if (doc.visibilityState !== 'hidden') loadCalendar(false); }, 10 * 60000);
+    setInterval(() => { if (doc.visibilityState !== 'hidden') loadCalendar(false); }, 15 * 60000);
     doc.addEventListener('visibilitychange', () => {
       if (doc.visibilityState === 'visible' && (!quotes.fetchedAt || Date.now() - Date.parse(quotes.fetchedAt) > QUOTE_MS)) loadQuotes();
     });

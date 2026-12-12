@@ -339,7 +339,7 @@
     box.textContent = monogram(item && item.source);
     let done = false; const settle = img => {
       if (done) return; done = true; box.classList.remove('fx-thumb-wait');
-      const pic = img || (!canonical(item) && contextImage(item, {onFail: () => { box.classList.remove('fx-thumb-photo'); box.textContent = monogram(item && item.source); }}));
+      const pic = img || (contextImage(item, {onFail: () => { box.classList.remove('fx-thumb-photo'); box.textContent = monogram(item && item.source); }}));
       if (pic) { box.classList.add('fx-thumb-photo'); box.replaceChildren(pic); box.dataset.storyImage = img ? 'publisher' : 'context'; }
     };
     if (canonical(item)) { box.dataset.imageContract = 'shared-v2'; loadCanonical(item, settle); return box; }
@@ -422,8 +422,8 @@
     const st = doc.createElement('style'); st.id = 'fynx-cardimg-style';
     st.textContent = '.fx-cardimg{position:relative;display:block;margin:0 0 14px;aspect-ratio:16/9;overflow:hidden;border-radius:6px;background:#11161a}'
       + '.fx-cardimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;animation:fx-thumb-in .35s ease;transition:transform .35s ease}'
-      + '.fx-cardimg-figure[data-story-image]{aspect-ratio:auto;background:transparent}'
-      + '.fx-cardimg-figure[data-story-image] img{position:static;height:auto;object-fit:contain}'
+      // Every lead photo sits in the same 16:9 frame (portrait photos used to stretch a card to twice its neighbours).
+      + '.fx-cardimg-figure[data-story-image] img{object-position:50% 30%}'
       + 'a:hover .fx-cardimg img,.fx-cardimg:hover img,article:hover .fx-cardimg img{transform:scale(1.03)}'
       + '.fx-cardimg-tile{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:12px 14px;color:#fff;overflow:hidden}'
       + '.fx-cardimg-tile::after{content:"";position:absolute;right:-18%;bottom:-40%;width:75%;aspect-ratio:1;border-radius:50%;border:1px solid rgba(255,255,255,.14);box-shadow:0 0 0 22px rgba(255,255,255,.04),0 0 0 48px rgba(255,255,255,.03)}'
@@ -447,9 +447,8 @@
     let done = false; const settle = img => {
       if (done) return; done = true; fig.classList.remove('fx-cardimg-wait');
       if (img) { tile.remove(); fig.append(img); fig.dataset.storyImage = 'publisher'; return; }
-      // A shared selection that is null, invalid or unavailable stays absent.
-      // Independent publisher/context fallbacks belong only to legacy stories.
-      if (canonical(item)) return;
+      // No story photo (shared selection null or unavailable, or a legacy story without one): show a credited topic
+      // photograph so every card has a picture. It is labelled "Context photo", never presented as the story's own.
       // The topic tile stays underneath until the photo has really loaded, then it is removed so it can never
       // show through; if the photo fails the tile remains as the honest fallback.
       const ctx = contextImage(item, {credit: true, eager: true, onLoad: () => { tile.remove(); fig.dataset.photoLoaded = '1'; }, onFail: () => { fig.querySelectorAll('[data-context-photo],.fx-context-credit').forEach(n => n.remove()); delete fig.dataset.storyImage; }});

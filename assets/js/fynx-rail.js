@@ -201,7 +201,7 @@
       document.getElementById('headlines')?.scrollIntoView({behavior: 'smooth', block: 'start'});
     });
     if (mounts.length === 1) {
-      refresh(); setInterval(refresh, 60000);
+      refresh(); setInterval(refresh, 15 * 60000);
       document.addEventListener('visibilitychange', refresh);
       document.addEventListener('fynx:tv-update', () => mounts.forEach(draw));
     } else refresh();

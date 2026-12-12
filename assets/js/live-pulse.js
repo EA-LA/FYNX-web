@@ -75,7 +75,7 @@
     // A newly generated feed is not proof that each underlying market price is current.
     // Reject unverifiable or future-dated observations, preserving other sourced quotes.
     const quoteTime = i => typeof i?.asOf === 'string' ? Date.parse(i.asOf) : NaN;
-    // One canonical quote per instrument: when the page's market ticker (FynxTerminalData, refreshed every minute)
+    // One canonical quote per instrument: when the page's market ticker (FynxTerminalData, refreshed every 15 minutes)
     // has a newer quote for the same symbol, the strip shows that one instead of its 15-minute snapshot, so the
     // same page never shows two different EUR/USD prices.
     const canon = canonical?.quotes || {};
@@ -203,7 +203,7 @@
     if (host) host.prepend(strip); else if (crumb) crumb.after(strip); else main.prepend(strip);
     strip.querySelector('.lp-retry').addEventListener('click', () => load(strip));
     load(strip);
-    setInterval(() => { if (!document.hidden && strip.isConnected) load(strip); }, 5 * 60 * 1000);
+    setInterval(() => { if (!document.hidden && strip.isConnected) load(strip); }, 15 * 60 * 1000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
