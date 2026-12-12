@@ -107,6 +107,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
  },
+ "1009ff86750b8733": {
+  "en": "A silver figure crouches on a board against a dark, starry background.",
+  "t": "暗い星空を背景に、銀色の人影がボードの上にしゃがんでいる。",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.420Z"
+ },
  "101a32ed85ec86f4": {
   "en": "From 12-mo high",
   "t": "12カ月高値からの変動",
@@ -538,6 +544,12 @@
   "t": "市場データには遅延があり、この報道への反応を測ったものではありません。次の項目を参照してください。",
   "src": "machine",
   "at": "2026-12-12T05:37:46.127Z"
+ },
+ "459f296bb212f00e": {
+  "en": "The figure straightens as the board leaves a bright trail.",
+  "t": "人影が体を起こし、ボードが明るい光の軌跡を残す。",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.420Z"
  },
  "45e118d0563ea858": {
   "en": "Normal",
@@ -1109,6 +1121,12 @@
   "src": "machine",
   "at": "2026-12-12T05:37:46.127Z"
  },
+ "97ddca6cc40c4e6e": {
+  "en": "FYNX board animation",
+  "t": "FYNXのボードアニメーション",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.420Z"
+ },
  "987b9ced08d4ac5d": {
   "en": "Day",
   "t": "当日",
@@ -1180,6 +1198,12 @@
   "t": "マイワークスペース",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.872Z"
+ },
+ "a32be1fda569f8b9": {
+  "en": "FYNX sign-up animation",
+  "t": "FYNXの登録用アニメーション",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.420Z"
  },
  "a4d454db1f937767": {
   "en": "Yahoo Finance (delayed)",

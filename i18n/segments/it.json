@@ -107,6 +107,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
  },
+ "1009ff86750b8733": {
+  "en": "A silver figure crouches on a board against a dark, starry background.",
+  "t": "Una figura argentata si accovaccia su una tavola davanti a uno sfondo scuro e stellato.",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.394Z"
+ },
  "101a32ed85ec86f4": {
   "en": "From 12-mo high",
   "t": "Dal massimo a 12 mesi",
@@ -508,6 +514,12 @@
   "t": "I dati di mercato sono differiti e non misurano la reazione alla notizia. Vedi",
   "src": "machine",
   "at": "2026-12-12T05:48:02.450Z"
+ },
+ "459f296bb212f00e": {
+  "en": "The figure straightens as the board leaves a bright trail.",
+  "t": "La figura si raddrizza mentre la tavola lascia una scia luminosa.",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.394Z"
  },
  "45e118d0563ea858": {
   "en": "Normal",
@@ -1043,6 +1055,12 @@
   "src": "machine",
   "at": "2026-12-12T05:48:02.450Z"
  },
+ "97ddca6cc40c4e6e": {
+  "en": "FYNX board animation",
+  "t": "Animazione FYNX con tavola",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.394Z"
+ },
  "987b9ced08d4ac5d": {
   "en": "Day",
   "t": "Giorno",
@@ -1108,6 +1126,12 @@
   "t": "Il mio spazio di lavoro",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
+ },
+ "a32be1fda569f8b9": {
+  "en": "FYNX sign-up animation",
+  "t": "Animazione di registrazione FYNX",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.394Z"
  },
  "a4d454db1f937767": {
   "en": "Yahoo Finance (delayed)",

@@ -12,7 +12,7 @@ const base=C.CONFIG.site;
 const read=filename=>fs.readFileSync(path.join(dist,filename),'utf8');
 const doc=file=>new JSDOM(read(file)).window.document;
 const xml=file=>new JSDOM(read(file),{contentType:'application/xml'}).window.document;
-const metric=require(path.join(dist,'assets/i18n/build.json')).metrics;
+const {metrics:metric,generatedAt}=require(path.join(dist,'assets/i18n/build.json'));
 const mapped=new Map(metric.map(m=>[C.localUrl(C.lang(m.code),m.route),m]));
 function locations(filename) {
   const root=xml(filename);
@@ -51,9 +51,31 @@ for(const node of urls) {
   images+=page.querySelectorAll('article img[src][alt]').length;
 }
 for(const url of mapped.keys()) assert.ok(listed.has(url),url);
-for(const node of locations('news-sitemap-languages.xml')) {
+const newsRows=locations('news-sitemap-languages.xml');
+const buildTime=Date.parse(generatedAt);
+assert.ok(Number.isFinite(buildTime));
+const expectedNews=metric.filter(m=>m.kind==='story' && buildTime>=Date.parse(m.publishedAt) && buildTime-Date.parse(m.publishedAt)<2*86400000);
+assert.deepEqual(newsRows.map(node=>node.querySelector('loc').textContent).sort(),expectedNews.map(m=>C.localUrl(C.lang(m.code),m.route)).sort());
+for(const node of newsRows) {
   const m=mapped.get(node.querySelector('loc').textContent);
   assert.equal(m?.kind,'story');assert.equal(node.getElementsByTagName('news:language')[0].textContent,C.lang(m.code).news);
   assert.equal(node.getElementsByTagName('news:publication_date')[0].textContent,m.publishedAt);
 }
-console.log(JSON.stringify({validatedTranslations:metric.length,canonicalUrls:urls.length,stories:metric.filter(m=>m.kind==='story').length,initialArticleImages:images,newsEntries:locations('news-sitemap-languages.xml').length}));
+const clips=require('../i18n/media.json');
+const mediaDir='assets/video/accessible';
+let descriptionTracks=0;
+for (const slug of fs.readdirSync(path.join(dist,mediaDir))) {
+  const page=doc(path.join(mediaDir,slug,'index.html'));
+  assert.match(page.querySelector('meta[name=robots]').content,/noindex/);
+  for (const clip of clips) {
+    const player=page.getElementById(clip.file).querySelector('video[controls]');
+    assert.equal(player.getAttribute('src'),'/assets/video/'+clip.file+'.mp4');
+    const track=player.querySelector('track[default]');
+    assert.equal(track.kind,'descriptions');
+    const vtt=read(track.getAttribute('src').slice(1));
+    assert.ok(vtt.startsWith('WEBVTT'));
+    for (const [start,end] of clip.cues) assert.ok(vtt.includes(start+' --> '+end));
+    descriptionTracks++;
+  }
+}
+console.log(JSON.stringify({validatedTranslations:metric.length,canonicalUrls:urls.length,stories:metric.filter(m=>m.kind==='story').length,initialArticleImages:images,newsEntries:newsRows.length,descriptionTracks}));

@@ -16,6 +16,18 @@ function quantities(text, locale) {
   }));
 }
 function sameQuantities(en, t, locale) {
+  // Korean numeric dates express the month as a number where English uses a name.
+  if (locale==='ko' && /\d{4}년\s*\d{1,2}월\s*\d{1,2}일/u.test(t)) {
+    const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+    const sourceDates=[], translatedDates=[];
+    en=en.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{1,2}), (\d{4})\b/gi,(_,m,d,y)=>{
+      sourceDates.push([y,months.indexOf(m.toLowerCase())+1,Number(d)].join('-'));return ' ';
+    });
+    t=t.replace(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/gu,(_,y,m,d)=>{
+      translatedDates.push([y,Number(m),Number(d)].join('-'));return ' ';
+    });
+    if (sourceDates.sort().join('|')!==translatedDates.sort().join('|')) return false;
+  }
   const expected = quantities(en,'en'), actual = quantities(t,locale);
   if (expected.length !== actual.length) return false;
   return expected.every(a => {
@@ -27,7 +39,7 @@ function sameQuantities(en, t, locale) {
 const placeholders = /\$?\{\{?[\w.-]+\}?\}|%\d*\$?[sdif]/g;
 function meaningChecks(en,t,locale) {
   const errors = [];
-  const script={ar:'Arabic',fa:'Arabic',ur:'Arabic',he:'Hebrew',ru:'Cyrillic',uk:'Cyrillic',bg:'Cyrillic',hi:'Devanagari',mr:'Devanagari',bn:'Bengali',el:'Greek',gu:'Gujarati',pa:'Gurmukhi',ta:'Tamil',te:'Telugu',th:'Thai',am:'Ethiopic','zh-CN':'Han','zh-TW':'Han'};
+  const script={ko:'Hangul',ar:'Arabic',fa:'Arabic',ur:'Arabic',he:'Hebrew',ru:'Cyrillic',uk:'Cyrillic',bg:'Cyrillic',hi:'Devanagari',mr:'Devanagari',bn:'Bengali',el:'Greek',gu:'Gujarati',pa:'Gurmukhi',ta:'Tamil',te:'Telugu',th:'Thai',am:'Ethiopic','zh-CN':'Han','zh-TW':'Han'};
   const target=script[locale];
   const retainedLegalNotice = /^© \d{4} FYNX\. All rights reserved\.$/.test(en) && t===en;
   if (!retainedLegalNotice && en.split(/\s+/).length>=6 && (t===en || (target && !new RegExp('\\p{Script='+target+'}','u').test(t)) ||

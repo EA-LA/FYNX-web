@@ -93,7 +93,8 @@ function build(dist=path.join(C.ROOT,'dist'),{log=console.log,now=Date.now()}={}
     fs.writeFileSync(path.join(output,l.code+'.json'),JSON.stringify({labels,routes:[...routes[l.code]],stories:indexes.get(l.code)}));
   }
   fs.writeFileSync(path.join(output,'languages.json'),JSON.stringify(locales));
-  C.writeJson(manifest,{files,metrics});
+  require('./i18n/media.cjs').writeMedia(dist,C,dicts);
+  C.writeJson(manifest,{generatedAt:new Date(now).toISOString(),files,metrics});
   sitemap('sitemap-languages.xml',urls,'xmlns:xhtml="http://www.w3.org/1999/xhtml"',50000,dist);
   sitemap('news-sitemap-languages.xml',news,'xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"',1000,dist);
   const robots=path.join(dist,'robots.txt');

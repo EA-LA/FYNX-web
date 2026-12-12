@@ -71,7 +71,7 @@ test('build: writes /<lang>/ pages, hreflang on the English page, sitemaps and r
     const out = B.build(dist, {log: () => {}});
     assert.deepEqual(out.published.get('/news'), ['fa']);
     assert.ok(fs.existsSync(path.join(dist, 'fa', 'news.html')));
-    assert.ok(!fs.existsSync(path.join(dist, 'fa', 'intelligence', 'gold-story-abcdef', 'index.html')), 'story below 90% coverage stays English only');
+    assert.ok(!fs.existsSync(path.join(dist, 'fa', 'intelligence', 'gold-story-abcdef', 'index.html')), 'story missing required content stays English only');
     assert.match(fs.readFileSync(path.join(dist, 'news.html'), 'utf8'), /hreflang="fa"/);
     const sm = fs.readFileSync(path.join(dist, 'sitemap-languages.xml'), 'utf8');
     assert.match(sm, /<loc>https:\/\/www\.fynxfinanceworld\.com\/fa\/news<\/loc>/);
@@ -158,4 +158,11 @@ test('splits news sitemaps at 1000 entries and preserves signed quantities, scal
   assert.match(fs.readFileSync(path.join(dist,'news.xml'),'utf8'),/<sitemapindex/);
   assert.equal((fs.readFileSync(path.join(dist,'news-1.xml'),'utf8').match(/<url\/>/g)||[]).length,1000);
   for (const [en,t] of [['Down -1.25%','Baja +1.25%'],['Value 215','Valor 2,15'],['Value 1.25','Valor 125'],['Step {x}','Paso {y}'],['Up 50 basis points','Sube 50 por ciento']]) assert.ok(C.validate(en,t,'es').length,en);
+});
+
+
+test('numeric Korean dates preserve the day, month and year in market observations', () => {
+  const source='USD/CHF at 0.8569 on Dec 10, 2026.';
+  assert.deepEqual(C.validate(source,'2026년 12월 10일 USD/CHF는 0.8569였다.','ko'),[]);
+  assert.match(C.validate(source,'2026년 10월 12일 USD/CHF는 0.8569였다.','ko').join(),/numbers changed/);
 });

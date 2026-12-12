@@ -215,6 +215,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "1009ff86750b8733": {
+  "en": "A silver figure crouches on a board against a dark, starry background.",
+  "t": "Una figura plateada se agacha sobre una tabla ante un fondo oscuro y estrellado.",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.282Z"
+ },
  "101a32ed85ec86f4": {
   "en": "From 12-mo high",
   "t": "Desde el máximo de 12 meses",
@@ -910,6 +916,12 @@
   "t": "Importe que se arriesga",
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
+ },
+ "459f296bb212f00e": {
+  "en": "The figure straightens as the board leaves a bright trail.",
+  "t": "La figura se endereza mientras la tabla deja una estela luminosa.",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.282Z"
  },
  "45e118d0563ea858": {
   "en": "Normal",
@@ -2021,6 +2033,12 @@
   "src": "machine",
   "at": "2026-12-12T05:37:45.894Z"
  },
+ "97ddca6cc40c4e6e": {
+  "en": "FYNX board animation",
+  "t": "Animación de la tabla de FYNX",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.282Z"
+ },
  "987b9ced08d4ac5d": {
   "en": "Day",
   "t": "Sesión",
@@ -2128,6 +2146,12 @@
   "t": "Variación en pips",
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
+ },
+ "a32be1fda569f8b9": {
+  "en": "FYNX sign-up animation",
+  "t": "Animación de registro de FYNX",
+  "src": "machine",
+  "at": "2026-12-12T06:06:48.282Z"
  },
  "a3e78b4bb754b88c": {
   "en": "Dec 5, 2026, 9:18 PM UTC",

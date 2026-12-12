@@ -10,6 +10,7 @@ const sleep = ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 function collections(dist,now) {
   const lanes = {ui:new Map(ui.map(t=>[C.key(t),t])),recent:new Map(),archive:new Map(),pages:new Map()};
+  for (const text of require('./media.cjs').strings) lanes.pages.set(C.key(text),text);
   const work = sources(dist).sort((a,b)=>(Date.parse(b.meta?.publishedAt)||0)-(Date.parse(a.meta?.publishedAt)||0));
   for (const p of work) {
     const html=fs.readFileSync(p.file,'utf8');

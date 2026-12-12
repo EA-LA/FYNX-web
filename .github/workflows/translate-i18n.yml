@@ -9,7 +9,14 @@ on:
     branches: [main]
   push:
     branches: [main]
-    paths: ['intelligence/data/articles.json', 'intelligence/data/archive.json']
+    paths:
+      - '**/*.html'
+      - 'intelligence/data/articles.json'
+      - 'intelligence/data/archive*.json'
+      - 'i18n/config.json'
+      - 'i18n/ui.json'
+      - 'i18n/glossary.json'
+      - 'scripts/i18n/**'
   schedule:
     - cron: '51 */2 * * *'
   workflow_dispatch:
