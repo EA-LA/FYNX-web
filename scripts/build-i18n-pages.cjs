@@ -45,23 +45,28 @@ function build(dist = path.join(C.ROOT, 'dist'), {log = console.log} = {}) {
     // A story is only parsed when some language already has its headline (keeps the build fast with 600+ stories).
     if (p.kind === 'story') { const h1 = (src.match(/<h1[^>]*>([^<]+)<\/h1>/) || [])[1]; if (!h1 || !anyHas(C.key(h1.replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"')))) continue; }
     html.set(p.route, src);
-    const segs = C.segments(src);
+    const {entries, title, description} = C.pageSegments(src);
     for (const l of cfg.languages) {
-      const d = dicts[l.code]; if (!Object.keys(d).length) continue;
-      let total = 0, done = 0; for (const [k, en] of segs) { total += en.length; if (d[k]) done += en.length; }
+      const d = dicts[l.code];
+      // A high-coverage draft is not a link target if its required metadata
+      // is missing. Use the same parsed segments as the renderer.
+      if (![...title].some(k => d[k]) || ![...description].some(k => d[k])) continue;
+      let total = 0, done = 0; for (const [k, en] of entries) { total += en.length; if (d[k]) done += en.length; }
       const cov = total ? done / total : 0;
       if (p.kind === 'story' && cov < cfg.stories.minCoverage) continue;
       if (p.kind === 'page' && cov < cfg.pageMinCoverage) continue;
       (available.get(p.route) || available.set(p.route, []).get(p.route)).push(l.code);
     }
   }
-  // Pass 2: write localized pages (core metadata must be translated too), then hreflang on the English originals.
+  // Pass 2: render links against the complete set of publishable routes.
+  const routesByCode = new Map(cfg.languages.map(({code}) => [code, new Set()]));
+  for (const [route, codes] of available) for (const code of codes) routesByCode.get(code).add(route);
   const published = new Map();   // route -> [codes actually written]
   for (const p of all) {
     if (!html.has(p.route)) continue;
     const langs = available.get(p.route) || [];
     for (const code of langs) {
-      const l = C.lang(code), routes = new Set([...available].filter(([, ls]) => ls.includes(code)).map(([r]) => r));
+      const l = C.lang(code), routes = routesByCode.get(code);
       const r = C.localize(html.get(p.route), {code, route: p.route, available: langs, routes, dict: dicts[code]});
       if (!(r.core.title && r.core.description)) continue;
       const out = routeFile(path.join(dist, l.path), p.route);

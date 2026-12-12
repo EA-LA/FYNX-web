@@ -112,3 +112,25 @@ test('pipeline: without a key nothing is sent; with a key, valid translations ar
     assert.equal(st.coverage['/tiny'].es, 1);
   } finally { global.fetch = realFetch; cfg.pages = savedPages; delete process.env.GEMINI_API_KEY; }
 });
+
+test('build: links only to language editions that pass the publication gate', () => {
+  const dist = path.join(tmp, 'language-links');
+  fs.mkdirSync(dist, {recursive: true});
+  const cfg = C.CONFIG, previous = cfg.pages;
+  cfg.pages = ['/news', '/calendar', '/markets'].map(route => ({file: route.slice(1) + '.html', route}));
+  fs.writeFileSync(path.join(dist, 'news.html'), PAGE.replace('href="/calendar"', 'href="/calendar?day=friday#events"').replace('href="/journal">Journal', 'href="/markets?sort=latest#open">Economic calendar'));
+  // Nearly all text is translated, but this description is not. The route must
+  // stay English, even though it clears the aggregate coverage requirement.
+  fs.writeFileSync(path.join(dist, 'calendar.html'), PAGE.replace('Markets, economy and world headlines.', 'New.').replace('<body>', '<body id="events">'));
+  fs.writeFileSync(path.join(dist, 'markets.html'), PAGE.replace('<body>', '<body id="open">'));
+  try {
+    const out = require('./build-i18n-pages.cjs').build(dist, {log: () => {}});
+    assert.deepEqual(out.published.get('/news'), ['fa']);
+    assert.equal(out.published.has('/calendar'), false);
+    assert.deepEqual(out.published.get('/markets'), ['fa']);
+    const localized = fs.readFileSync(path.join(dist, 'fa', 'news.html'), 'utf8');
+    assert.match(localized, /href="\/calendar\?day=friday#events"/);
+    assert.match(localized, /href="\/fa\/markets\?sort=latest#open"/);
+    assert.doesNotMatch(fs.readFileSync(path.join(dist, 'sitemap-languages.xml'), 'utf8'), /\/fa\/calendar/);
+  } finally { cfg.pages = previous; }
+});
