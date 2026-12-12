@@ -288,6 +288,6 @@ module.exports = {
   '/learn/lessons/forex/top-down-multi-timeframe-setup.html': {
     toc: ['mtBox', 'Try it'],
     html: mtfPlanHTML,
-    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261212-site-qa-155"><script src="/assets/js/mtf-plan.js?v=20261212-site-qa-155" defer></script>',
+    head: '<link rel="stylesheet" href="/assets/css/lesson-tool.css?v=20261212-site-qa-155"><script src="/assets/js/mtf-plan.js?v=20261212-mtf-range-1" defer></script>',
   },
 };

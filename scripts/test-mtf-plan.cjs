@@ -106,3 +106,29 @@ test('lesson page contains the generator html and head for this box', () => {
   const src = fs.readFileSync(path.join(__dirname, '../assets/js/mtf-plan.js'), 'utf8');
   assert.ok(!/location\.(search|hash)\s*=|history\.(replace|push)State/.test(src));
 });
+
+test('range labels distinguish targets inside, at, and outside the daily range', () => {
+  const base = { ...M.PRESETS.fits, atrD1: '500' };
+  const cases = [
+    [{ entry: '1.0930', stop: '1.0910', target: '1.0970' }, 'above'],
+    [{ entry: '1.0740', stop: '1.0720', target: '1.0760' }, 'below'],
+    [{ side: 'short', entry: '1.0770', stop: '1.0790', target: '1.0730' }, 'below'],
+    [{ side: 'short', entry: '1.0960', stop: '1.0980', target: '1.0940' }, 'above'],
+    [{ target: '1.0920' }, 'at the daily range high'],
+    [{ side: 'short', stop: '1.0870', target: '1.0780' }, 'at the daily range low'],
+    [{ target: '1.0890' }, 'inside'],
+  ];
+  for (const [input, location] of cases) {
+    const r = M.analyse({ ...base, ...input });
+    assert.equal(r.error, undefined);
+    assert.equal(r.issues, 0);
+    const label = location.startsWith('at ') ? 'target ' + location : 'target ' + location + ' the daily range';
+    assert.equal(M.targetRangeText(r), label);
+    assert.ok(M.explain(r).includes(label));
+    assert.ok(M.explain(r).includes('selected ATR limits'));
+    if (location.startsWith('at ')) assert.match(M.rangeText(r), /, at the target\.$/);
+  }
+  const boundary = M.analyse({ ...base, entry: '1.0920', stop: '1.0900', target: '1.0960' });
+  assert.match(M.rangeText(boundary), /Entry is at the daily range high/);
+  assert.equal(M.targetRangeText(boundary), 'target above the daily range');
+});
