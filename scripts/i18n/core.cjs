@@ -262,7 +262,9 @@ function localize(html, {code, route, available = [], routes = new Set(), dict =
   let out = parse5.serialize(doc);
   const ui = uiStrings(code, dict);
   const uiTag = Object.keys(ui).length ? `\n<script type="application/json" id="fynx-ui-strings">${JSON.stringify(ui).replace(/</g, '\\u003c')}</script>` : '';
-  const tags = `${hreflangLinks(route, available)}\n<meta name="fynx-page-language" content="${l.code}">${uiTag}`;
+  // A physical left:-9999px skip link creates a 10,000px scroll range in RTL.
+  const rtlStyle = l.dir === 'rtl' ? '<style>html[dir=rtl] .fx-skip:not(:focus),html[dir=rtl] .fx-sr{left:auto;right:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}html[dir=rtl] .fx-skip:focus{left:auto;right:12px}</style>' : '';
+  const tags = `${rtlStyle}${hreflangLinks(route, available)}\n<meta name="fynx-page-language" content="${l.code}">${uiTag}`;
   out = out.replace(/<\/head>/i, tags + '\n</head>');
   return {html: '<!DOCTYPE html>' + out.replace(/^<!DOCTYPE html>/i, ''), coverage: total ? done / total : 0, chars: total, done, missing: [...missing], core};
 }

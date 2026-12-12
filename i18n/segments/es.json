@@ -53,11 +53,23 @@
   "src": "machine",
   "at": "2026-12-12T05:45:00.359Z"
  },
+ "05794e5e3d89c1c6": {
+  "en": "FYNX Finance World | Finance News & Research",
+  "t": "FYNX Finance World | Noticias financieras e investigación",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "07040d9b13dbb91c": {
   "en": "Middle East edition",
   "t": "Edición Oriente Medio",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "073009a65ee637d2": {
+  "en": "FYNX READING GUIDE",
+  "t": "GUÍA DE LECTURA DE FYNX",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "073b4bacb76dd7b9": {
   "en": "Dec 6, 2026, 1:37 PM UTC",
@@ -76,6 +88,12 @@
   "t": "Qué incluye la búsqueda",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "07a0680121eb4391": {
+  "en": "Context for your own research.",
+  "t": "Contexto para tu propia investigación.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "09685bf89ca1d496": {
   "en": "{pips} pips up.",
@@ -101,11 +119,23 @@
   "src": "machine",
   "at": "2026-12-12T05:45:27.082Z"
  },
+ "0a7fc92afa188fc0": {
+  "en": "All news →",
+  "t": "Todas las noticias →",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "0a8b8af7e5fc5727": {
   "en": "Review scheduled economic releases, inflation data and central bank events with the embedded economic calendar.",
   "t": "Consulta las publicaciones económicas programadas, los datos de inflación y los eventos de bancos centrales con el calendario económico integrado.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "0ab2d1d8e2be2a7a": {
+  "en": "Compare like periods",
+  "t": "Compara períodos equivalentes",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "0c367824b47ad9a5": {
   "en": "Try a question",
@@ -167,6 +197,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "0f417ac6891146e3": {
+  "en": "Company screener",
+  "t": "Buscador de empresas",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "0f94441e7953a29e": {
   "en": "CNBC reported this story on Dec 5, 2026, 9:18 PM UTC. Market context as of Dec 4, 2026, 9:00 PM UTC: Nvidia was at 138.81, -7.81% on the session.",
   "t": "CNBC publicó esta noticia el 5 de diciembre de 2026 a las 9:18 p. m. UTC. A las 9:00 p. m. UTC del 4 de diciembre de 2026, Nvidia cotizaba a 138.81, con una variación del -7.81% en la sesión.",
@@ -184,6 +220,12 @@
   "t": "Desde el máximo de 12 meses",
   "src": "machine",
   "at": "2026-12-12T05:37:45.894Z"
+ },
+ "1056792abbb309dc": {
+  "en": "Checking sources",
+  "t": "Comprobando las fuentes",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "106dc38102f8bd3f": {
   "en": "Economic Event Reminder Planner",
@@ -341,6 +383,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "1bd7cccd2128ee62": {
+  "en": "Look through the financial headline.",
+  "t": "Cómo interpretar un titular financiero.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "1d345158979d750c": {
   "en": "Macro Desk",
   "t": "Macro Desk",
@@ -418,6 +466,12 @@
   "t": "Calculadora de margen y apalancamiento en divisas",
   "src": "machine",
   "at": "2026-12-12T05:45:26.982Z"
+ },
+ "22b0182e0b27f6ca": {
+  "en": "Featured coverage",
+  "t": "Noticias destacadas",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "236068684111a14c": {
   "en": "Using Market Calendar and Session Planning Tools",
@@ -551,6 +605,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
  },
+ "2f1e3876f098f183": {
+  "en": "Check reporting dates, accounting definitions and one-off items before comparing profitability, capital or credit performance.",
+  "t": "Antes de comparar la rentabilidad, el capital o la calidad crediticia, revisa las fechas de los informes, los criterios contables y las partidas extraordinarias.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "2f527838702b913c": {
   "en": "FYNX Analysis",
   "t": "Análisis de FYNX",
@@ -635,6 +695,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:26.982Z"
  },
+ "35e81d833ca6565a": {
+  "en": "Follow the connections",
+  "t": "Explora los temas relacionados",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "37f638f26af27206": {
   "en": "The latest reporting on each connected company, side by side.",
   "t": "Las últimas noticias de cada empresa relacionada, una al lado de la otra.",
@@ -653,6 +719,18 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "38ed850b6669689f": {
+  "en": "Government decisions, trade and regulation through an economic lens. Follow what is proposed, what is adopted and when it takes effect.",
+  "t": "Decisiones gubernamentales, comercio y regulación desde una perspectiva económica. Comprueba qué se propone, qué se aprueba y cuándo entra en vigor.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
+ "3915513e15108ce9": {
+  "en": "Retrieval time and publication time are different. Saved or partly refreshed coverage is identified in the status above. FYNX reading guides are original educational context, separate from the publisher headlines. Story photographs use the image selected for that exact report by the shared FYNX news feed. Publisher previews are identified as previews, and source links remain available. When no image is available, the card retains its source label without substituting another story’s photograph.",
+  "t": "La hora de consulta y la hora de publicación son distintas. El estado que aparece arriba indica si la cobertura se ha recuperado de una copia guardada o si solo se ha actualizado en parte. Las guías de lectura son material educativo original de FYNX. Los titulares proceden de los medios citados. Las fotografías de las noticias son las que el servicio compartido de FYNX seleccionó para ese artículo. Las vistas previas del medio se identifican como tales y los enlaces a las fuentes siguen disponibles. Si falta una imagen, la tarjeta conserva el nombre de la fuente sin usar la foto de otra noticia.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "39a942761c9e3375": {
   "en": "Global markets",
   "t": "Mercados globales",
@@ -670,6 +748,12 @@
   "t": "Informe de archivo. Las fuentes, observaciones de mercado y fechas de eventos que figuran a continuación corresponden al periodo de publicación y no son información actual del mercado.",
   "src": "machine",
   "at": "2026-12-12T05:50:56.200Z"
+ },
+ "3a5da4fd700e39f1": {
+  "en": "Loading current finance reporting.",
+  "t": "Cargando las últimas noticias financieras.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "3ab0d73100de748c": {
   "en": "Updating…",
@@ -779,6 +863,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
  },
+ "4229a750e8d712f0": {
+  "en": "Inflation & employment",
+  "t": "Inflación y empleo",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "4299ed26f3f3b4b5": {
   "en": "Market data may be delayed or indicative and comes from third parties including Yahoo Finance, Nasdaq, Coinbase, FRED and SEC EDGAR. News stories credit and link their original publishers.",
   "t": "Los datos de mercado pueden tener retraso o ser indicativos y proceden de terceros como Yahoo Finance, Nasdaq, Coinbase, FRED y SEC EDGAR. Las noticias citan y enlazan a sus medios originales.",
@@ -827,6 +917,18 @@
   "src": "machine",
   "at": "2026-12-12T05:59:31.085Z"
  },
+ "466f4bcfa0db5dca": {
+  "en": "Federal Reserve",
+  "t": "Reserva Federal",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
+ "472ccfae3fcd5ff3": {
+  "en": "Public policy",
+  "t": "Políticas públicas",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "48354edac935d70e": {
   "en": "Quant Analyst",
   "t": "Quant Analyst",
@@ -857,6 +959,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:26.982Z"
  },
+ "4a2595a027d81d7f": {
+  "en": "Source-attributed reporting.",
+  "t": "Cada noticia identifica su fuente.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "4ad63b96f652151f": {
   "en": "For 10,000 units of EUR/USD, a 0.0001 pip is $1. A 25-pip move is $25 before spread, fees and financing. A yen pair normally uses a different pip size.",
   "t": "Para 10,000 unidades de EUR/USD, un pip de 0.0001 vale $1. Una variación de 25 pips equivale a $25 antes de diferenciales, comisiones y financiación. En un par cotizado en yenes suele utilizarse otro tamaño de pip.",
@@ -868,6 +976,12 @@
   "t": "Planifica tu operación en divisas con las calculadoras de tamaño de posición y de pips.",
   "src": "machine",
   "at": "2026-12-12T05:45:26.982Z"
+ },
+ "4b986e0d5a30967b": {
+  "en": "Context: Canary Wharf viewed from Limehouse, London.",
+  "t": "Imagen de contexto: Canary Wharf visto desde Limehouse, Londres.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "4bab2d8fe13fa6ab": {
   "en": "More",
@@ -977,11 +1091,29 @@
   "src": "machine",
   "at": "2026-12-12T05:45:26.982Z"
  },
+ "53beae4949d23377": {
+  "en": "Securities regulation, enforcement and company-disclosure announcements.",
+  "t": "Anuncios sobre regulación de valores, medidas sancionadoras e información pública de las empresas.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
+ "53ee978aebe868ea": {
+  "en": "King of Hearts",
+  "t": "King of Hearts",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "545eacd6877f6dd3": {
   "en": "Calculate pip value in account currency and compare the cash effect of an entered forex price move.",
   "t": "Calcula el valor del pip en la moneda de tu cuenta y compara el efecto monetario de una variación del precio que introduzcas.",
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
+ },
+ "54cef131bf9f3494": {
+  "en": "Economic Calendar & Market Event Tools",
+  "t": "Calendario económico y herramientas de seguimiento de eventos",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "551c4e9e782c4419": {
   "en": "Economic Calendar",
@@ -1109,6 +1241,18 @@
   "src": "machine",
   "at": "2026-12-12T05:45:27.082Z"
  },
+ "5f679b5b1dafdad4": {
+  "en": "Banking, capital markets and the business of money. Connect the reporting with balance sheets, disclosures and policy.",
+  "t": "Banca, mercados de capitales y el negocio del dinero. Contrasta las noticias con balances, información pública y decisiones de política económica.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
+ "5f71ae30d0907bdb": {
+  "en": "SEC newsroom",
+  "t": "Sala de prensa de la SEC",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "5faa59d4bc375604": {
   "en": "Result",
   "t": "Resultado",
@@ -1163,11 +1307,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "655f8ecfdd3e5f2e": {
+  "en": "Identify the exposure",
+  "t": "Identifica quién asume el riesgo",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "65e0495e30e8cff5": {
   "en": "Indices",
   "t": "Índices",
   "src": "shared-app",
   "at": "2026-12-12T05:48:23.750Z"
+ },
+ "66762e8511f21d6d": {
+  "en": "Policy rate comparison",
+  "t": "Comparación de tipos de interés oficiales",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "66aabd91fc41cc46": {
   "en": "NEW",
@@ -1186,6 +1342,18 @@
   "t": "Herramienta pública gratuita.",
   "src": "machine",
   "at": "2026-12-12T05:45:26.982Z"
+ },
+ "678a24d68007132a": {
+  "en": "Publication dates and publishers appear with every report.",
+  "t": "Cada noticia indica la fecha de publicación y el medio.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
+ "681e64c3f4ed2b57": {
+  "en": "Compare the financials of companies you select.",
+  "t": "Compara los estados financieros de las empresas que elijas.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "68d07abe2983b86e": {
   "en": "SNB sees elevated inflation ahead, moderate global growth",
@@ -1259,6 +1427,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "6c923061469f7b4b": {
+  "en": "Separate a lender, borrower, adviser and investor. The same transaction can affect each participant in a different way.",
+  "t": "Distingue entre prestamista, prestatario, asesor e inversor. Una misma operación puede afectar de manera distinta a cada participante.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "6ca3b847afce79d0": {
   "en": "Yes. Plan the reminder relative to the actual release and then check whether the relevant instrument’s venue is in its regular session. Neither implies the other.",
   "t": "Sí. Programa el recordatorio según la publicación real y luego comprueba si el mercado del instrumento está en su sesión habitual. Una cosa no implica la otra.",
@@ -1294,6 +1468,12 @@
   "t": "Supuestos ilustrativos. No son cotizaciones en tiempo real ni resultados garantizados.",
   "src": "machine",
   "at": "2026-12-12T05:45:27.082Z"
+ },
+ "6f7b1e448fc09cc3": {
+  "en": "Stocks, currencies and the forces moving capital. Follow current reporting, then examine the data behind the move.",
+  "t": "Acciones, divisas y factores que mueven los capitales. Sigue las noticias y examina los datos que explican cada movimiento.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "6fdb93e61bd61af7": {
   "en": "Australia edition",
@@ -1445,6 +1625,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
  },
+ "77ac4b905c8f9910": {
+  "en": "Take the next step.",
+  "t": "Profundiza en el tema.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "77dcd849e550afec": {
   "en": "Switzerland",
   "t": "Suiza",
@@ -1529,6 +1715,12 @@
   "src": "machine",
   "at": "2026-12-12T05:37:45.894Z"
  },
+ "7c235cd90f6d458b": {
+  "en": "About this coverage",
+  "t": "Acerca de esta cobertura",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "7c2c9731cf504334": {
   "en": "FYNX Finance World — Snowflake pops 10% on Q3 revenue beat, strong forecast",
   "t": "FYNX Finance World — Snowflake sube un 10% tras superar las previsiones de ingresos del tercer trimestre (T3) y presentar unas perspectivas sólidas",
@@ -1540,6 +1732,12 @@
   "t": "Sin texto narrativo generado por IA",
   "src": "machine",
   "at": "2026-12-12T05:37:45.894Z"
+ },
+ "7dd732fd659b6561": {
+  "en": "Read published policy-rate observations and their dates.",
+  "t": "Consulta los valores publicados de los tipos oficiales y sus fechas.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "7e439c353ec807e1": {
   "en": "On this page",
@@ -1553,11 +1751,23 @@
   "src": "machine",
   "at": "2026-12-12T05:45:26.982Z"
  },
+ "7e6271f24418e626": {
+  "en": "Headlines and publication dates come from the named sources. Stories open a FYNX brief first, with reported facts separated from explanatory context and the original source at the end. Coverage includes the past 24 hours and is checked every five minutes while this page is visible and when you change edition. The selected edition guides the source query and may include international reporting.",
+  "t": "Los titulares y las fechas de publicación proceden de las fuentes indicadas. Cada noticia abre primero un resumen de FYNX que distingue los hechos publicados del contexto explicativo e incluye la fuente original al final. La cobertura abarca las últimas 24 horas y se actualiza cada cinco minutos mientras la página está visible y al cambiar de edición. La edición elegida orienta la consulta a las fuentes y puede incluir noticias internacionales.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "7f36248149397345": {
   "en": "Match the units or lot size to the broker contract. Select the appropriate pip convention and account-currency conversion, then compare the result with your platform. Add an optional pip move or amount to risk to see what that move is worth and the stop or lot size your risk allows.",
   "t": "Ajusta las unidades o el tamaño del lote al contrato de tu intermediario. Selecciona el tamaño del pip y el tipo de cambio a la moneda de tu cuenta. Compara el resultado con el de tu plataforma. Si introduces una variación en pips o un importe que arriesgar, podrás ver el valor de ese movimiento y qué distancia al stop o qué tamaño de lote permite ese riesgo.",
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
+ },
+ "806310ec304a5a9f": {
+  "en": "FYNX Finance World — Finance News & Research",
+  "t": "FYNX Finance World — Noticias financieras e investigación",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "810cdd37bd2effd5": {
   "en": "Enter a positive number of lots, e.g. 1 or 0.1",
@@ -1595,6 +1805,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:26.982Z"
  },
+ "84113cb9cf81f604": {
+  "en": "Show more reporting",
+  "t": "Mostrar más noticias",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "846f33147ccc8e4e": {
   "en": "Standard text",
   "t": "Texto normal",
@@ -1618,6 +1834,18 @@
   "t": "Cuenta",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "85e91cd380699f34": {
+  "en": "Central banking, financial stability and international banking research.",
+  "t": "Investigación sobre banca central, estabilidad financiera y banca internacional.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
+ "86c0f9276b74bb6a": {
+  "en": "In focus",
+  "t": "En el foco",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "87e36b5d9d980c50": {
   "en": "Original sources",
@@ -1673,6 +1901,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "8b63896370ac3d06": {
+  "en": "Company financials",
+  "t": "Estados financieros de empresas",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "8cc0a31c59017041": {
   "en": "Economic Calendar for Releases and Central Bank Events",
   "t": "Calendario económico de publicaciones y eventos de bancos centrales",
@@ -1702,6 +1936,18 @@
   "t": "Calcular",
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
+ },
+ "8e5e2658c78eaa4d": {
+  "en": "For a financing or acquisition, locate the announcement and distinguish proposed terms, agreed terms and completed transactions.",
+  "t": "Ante una financiación o adquisición, busca el anuncio y distingue entre las condiciones propuestas, las acordadas y las operaciones ya cerradas.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
+ "8f8a2d5fd20cc8a0": {
+  "en": "Read the terms",
+  "t": "Lee las condiciones",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "8f908c1aa6c550c1": {
   "en": "Educational example",
@@ -1738,6 +1984,12 @@
   "t": "Navegación del espacio de trabajo",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "93e8a8e74f620559": {
+  "en": "A FYNX reading guide to the institutions, documents and time horizons behind finance reporting.",
+  "t": "Guía de lectura de FYNX sobre las instituciones, los documentos y los plazos que dan contexto a las noticias financieras.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "94579fa20359a839": {
   "en": "Any person, company or topic. The latest reporting, recent videos, who they are and the companies they run, on one page.",
@@ -1919,11 +2171,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "a72b25267283a790": {
+  "en": "Go to the source",
+  "t": "Consultar la fuente",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "ab78b67de68e128b": {
   "en": "CNBC reported this story on Dec 5, 2026, 9:18 PM UTC. Market context as of Dec 4, 2026, 9:00 PM UTC: Nvidia was at 138.81, -7.81% on the…",
   "t": "CNBC publicó esta noticia el 5 de diciembre de 2026 a las 9:18 p. m. UTC. A las 9:00 p. m. UTC del 4 de diciembre de 2026, Nvidia cotizaba a 138.81, con una variación del -7.81%…",
   "src": "machine",
   "at": "2026-12-12T05:54:41.327Z"
+ },
+ "ab9f456426ebeb97": {
+  "en": "YOUR RESEARCH WORKSPACE",
+  "t": "TU ESPACIO DE INVESTIGACIÓN",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "ac39b38e9214a51f": {
   "en": "FYNX Finance World — Forex Trade Planning Calculators",
@@ -2105,6 +2369,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "b3a3da69d90f87bf": {
+  "en": "Browse economic calendar tools, event reminders, market hours and holiday references to prepare for scheduled market events.",
+  "t": "Consulta calendarios económicos, recordatorios de eventos, horarios de mercados y festivos para preparar tu seguimiento de las próximas citas.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "b3bd0b5a70497bec": {
   "en": "Resume",
   "t": "Reanudar",
@@ -2165,6 +2435,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "b8302f013ebaea20": {
+  "en": "Skip to finance coverage",
+  "t": "Ir a las noticias financieras",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "b94804c720cdcb70": {
   "en": "Original reporting: CNBC · Dec 2, 2026, 9:37 PM UTC",
   "t": "Información original de CNBC · 2 de diciembre de 2026, 9:37 p. m. UTC",
@@ -2182,6 +2458,12 @@
   "t": "Verificación opcional con la API de riesgo",
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
+ },
+ "bb30080faa7be1f1": {
+  "en": "Coverage focus",
+  "t": "Temas de cobertura",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "bb5e6f686a8cc545": {
   "en": "News overview",
@@ -2284,6 +2566,12 @@
   "t": "Investing.com Nigeria (10 de diciembre de 2026, 9:07 a. m. UTC) · El Banco Nacional Suizo prevé inflación elevada y crecimiento mundial moderado — Investing.com",
   "src": "machine",
   "at": "2026-12-12T05:45:00.359Z"
+ },
+ "bf29756624de27aa": {
+  "en": "Bank for International Settlements",
+  "t": "Banco de Pagos Internacionales",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "c02f772a756cdd9e": {
   "en": "Account and appearance",
@@ -2410,6 +2698,12 @@
   "t": "Calendario de mercado y herramientas para planificar sesiones",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "c780b9fec77a3c2c": {
+  "en": "Use the original record alongside the reporting.",
+  "t": "Consulta el documento original junto con la noticia.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "c84cb7894cf48828": {
   "en": "FYNX MARKET MEMORY",
@@ -2555,6 +2849,12 @@
   "src": "machine",
   "at": "2026-12-12T05:54:41.327Z"
  },
+ "d493b92c5109fc6d": {
+  "en": "Open reported facts and the original SEC filings.",
+  "t": "Consulta las cifras declaradas y los documentos originales presentados ante la SEC.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "d4fba55e096bb16a": {
   "en": "Find a resource",
   "t": "Buscar un recurso",
@@ -2633,6 +2933,12 @@
   "src": "shared-app",
   "at": "2026-12-12T05:48:23.750Z"
  },
+ "da9f92b2f32beedd": {
+  "en": "Financial regulation",
+  "t": "Regulación financiera",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "dabb1f5ba5bb2a12": {
   "en": "FYNX Finance World · Tools for your own research.",
   "t": "FYNX Finance World · Herramientas para tu propia investigación.",
@@ -2644,6 +2950,12 @@
   "t": "Fuentes de datos",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "db20036218e30d11": {
+  "en": "Refresh coverage",
+  "t": "Actualizar la cobertura",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "db47a8080b3dd436": {
   "en": "FYNX Video",
@@ -2861,6 +3173,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "ecc8101f6ebd2c28": {
+  "en": "Sources and research tools",
+  "t": "Fuentes y herramientas de investigación",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "ed5687dfbc07dcd0": {
   "en": "These inputs are outside the supported calculation range. Use a more typical rate, lot size or risk amount.",
   "t": "Los datos quedan fuera del intervalo admitido. Usa un tipo de cambio, un tamaño de lote o un importe de riesgo más habitual.",
@@ -2872,6 +3190,18 @@
   "t": "¿Es el pip el último decimal de mi plataforma?",
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
+ },
+ "ee2a51b446359bdf": {
+  "en": "FYNX / FINANCE",
+  "t": "FYNX / FINANZAS",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
+ "ee7b72aba30a55a9": {
+  "en": "Primary documents",
+  "t": "Documentos originales",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "eeac5aa323987d6c": {
   "en": "Energy News & Research",
@@ -2909,6 +3239,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "f09b7ea7c4e60037": {
+  "en": "The Canary Wharf skyline across the River Thames from Limehouse, London",
+  "t": "Los edificios de Canary Wharf al otro lado del río Támesis, vistos desde Limehouse, Londres",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "f149b4864687f607": {
   "en": "Try it in your research",
   "t": "Pruébalo en tu investigación",
@@ -2926,6 +3262,12 @@
   "t": "Misma moneda: cotización en USD y cuenta en USD. El tipo de cambio es exactamente 1.",
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
+ },
+ "f202dcf1f4350dc3": {
+  "en": "Capital markets",
+  "t": "Mercados de capitales",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "f2387660a5073b55": {
   "en": "Semiconductors",
@@ -2957,6 +3299,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:00.359Z"
  },
+ "f5cbe85ce3e78954": {
+  "en": "Market structure",
+  "t": "Estructura del mercado",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "f6684c59d3246b02": {
   "en": "Skip to Market Memory",
   "t": "Ir a Memoria del mercado",
@@ -2987,6 +3335,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "fa4f7876a80acede": {
+  "en": "U.S. policy decisions, statements, minutes and official announcements.",
+  "t": "Decisiones de política monetaria de Estados Unidos, comunicados, actas y anuncios oficiales.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
  "fcf29f6cad323270": {
   "en": "Japan",
   "t": "Japón",
@@ -2998,6 +3352,18 @@
   "t": "Introduce ambos precios.",
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
+ },
+ "fd84f045bb49e4d0": {
+  "en": "Follow Finance",
+  "t": "Seguir Finanzas",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
+ },
+ "fd96a2868e239af3": {
+  "en": "Checking the latest coverage.",
+  "t": "Buscando las últimas noticias.",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  },
  "fda76b0bcc1e87cf": {
   "en": "Snowflake",
@@ -3028,5 +3394,11 @@
   "t": "Perfil",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "fff5a7e212e948c4": {
+  "en": "Banking",
+  "t": "Banca",
+  "src": "machine",
+  "at": "2026-12-12T06:01:30.562Z"
  }
 }

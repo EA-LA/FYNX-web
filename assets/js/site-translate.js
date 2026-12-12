@@ -203,6 +203,12 @@ html:is([lang^="ar"],[lang^="fa"]) body *{letter-spacing:normal!important}`;
       if (!routes.has(path) && (path==='/news/article' || /^\/intelligence\/[^/]+-[a-f0-9]{6}\/$/.test(path)) && el.textContent.trim() && !el.closest('.fx-actions')) {
         el.dataset.sourceLanguageLabel=dict['Original version']||'Original version';
       }
+      // A shared edition can differ from the saved account preference. Carry the
+      // current reading language to an English fallback until the reader changes it.
+      if (!routes.has(path) && !u.searchParams.has('lang') && /^\/(?:$|home$|video$|about$|news(?:\/|$)|intelligence\/|calendar$|market-memory$|learn(?:\/|$)|tools\/|markets(?:\/|$))/.test(path)) {
+        u.searchParams.set('lang',lang);
+        el.setAttribute('href',u.pathname+u.search+u.hash);
+      }
       if(routes.has(path)){
         el.setAttribute('href','/'+l.path+path+u.search+u.hash);
         const story=stories.get(path);
