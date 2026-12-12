@@ -625,7 +625,9 @@
     .fx-overlap-fields :is(select,input){width:100%;min-width:0;min-height:44px;font:inherit;padding:.55rem;color:inherit;background:var(--panel);border:1px solid var(--border);border-radius:.6rem}
     .fx-overlap-fields :is(select,input):focus-visible{outline:2px solid currentColor;outline-offset:3px}
     #fx-overlap-result{margin-top:.8rem;line-height:1.5;min-height:1.5em}
-    #fx-overlap-calendar:disabled{opacity:.6;cursor:not-allowed}
+    #fx-overlap-calendar:disabled,#fx-overlap-copy:disabled{opacity:.6;cursor:not-allowed}
+    #fx-overlap-copy{min-height:44px}
+    #fx-overlap-copy-text{width:100%;max-width:100%;box-sizing:border-box;padding:.55rem;font:inherit;color:inherit;background:var(--panel);border:1px solid var(--border);border-radius:.6rem}
     @media(max-width:560px){.fx-overlap-fields{grid-template-columns:minmax(0,1fr)}}
   </style>
   <link rel="stylesheet" href="../assets/css/mobile-fixes.css">
@@ -802,6 +804,9 @@
     <button class="btn" id="fx-overlap-calendar" type="button" aria-describedby="fx-overlap-calendar-note" disabled>Download overlap (.ics)</button>
     <p id="fx-overlap-calendar-note">Find an overlap to download its hours as a one-time calendar event. Open the file with your calendar app to import it.</p>
     <p id="fx-overlap-calendar-status" role="status" aria-atomic="true"></p>
+    <button class="btn" id="fx-overlap-copy" type="button" disabled>Copy overlap as text</button>
+    <p id="fx-overlap-copy-status" role="status" aria-atomic="true"></p>
+    <textarea id="fx-overlap-copy-text" aria-label="Overlap text to copy manually" rows="4" readonly hidden></textarea>
     <noscript><p>The session planner requires JavaScript.</p></noscript>
   </section>
   <!-- tool-guide:start --><section class="tool-explainer" aria-labelledby="tool-guide-title"><div class="discovery-kicker">HOW TO USE THIS TOOL</div><h2 id="tool-guide-title">Check sessions in the correct timezone</h2><div class="tool-explainer-grid"><div><h3>Start with your inputs</h3><p>Choose your timezone, identify the venue or currency session, and cross-check holiday exceptions before scheduling work.</p><h3>The calculation or concept</h3><p>Exchange hours and indicative forex sessions are different; holidays and daylight-saving changes affect them.</p></div><div class="tool-example"><h3>Worked example</h3><p>New York and London change daylight-saving time on different dates. Their overlap can shift during the intervening weeks.</p><small>Hypothetical example, not a current quote.</small></div></div><details><summary>Assumptions and limitations</summary><p>A session label does not confirm that a particular instrument is tradable. Broker maintenance and venue interruptions can still apply.</p></details></section><!-- tool-guide:end -->
@@ -1741,7 +1746,7 @@ setInterval(tickClock, 15000);
 setInterval(tickMain, 30000);
 </script>
 
-<script src="/assets/js/fx-session-overlap.js?v=20261205-submit-1"></script>
+<script src="/assets/js/fx-session-overlap.js?v=20261212-copy-1"></script>
 <footer></footer><script type="module" src="/assets/js/account-sync.js?v=20261210-sync-quota-1"></script>
 </body>
 </html>
