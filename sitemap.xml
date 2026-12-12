@@ -19,6 +19,7 @@
   <url><loc>https://www.fynxfinanceworld.com/api/risk</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/api/status</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/api/strategy-lab</loc></url>
+  <url><loc>https://www.fynxfinanceworld.com/businessweek</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/calculator</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/calendar</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/contact</loc></url>
@@ -147,6 +148,7 @@
   <url><loc>https://www.fynxfinanceworld.com/news/technology</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/news/world</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/news</loc></url>
+  <url><loc>https://www.fynxfinanceworld.com/opinion</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/partners</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/partnerships</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/privacy</loc></url>
@@ -205,4 +207,5 @@
   <url><loc>https://www.fynxfinanceworld.com/trading-glossary</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/trading-psychology</loc></url>
   <url><loc>https://www.fynxfinanceworld.com/trading-quizzes</loc></url>
+  <url><loc>https://www.fynxfinanceworld.com/video</loc></url>
 </urlset>
