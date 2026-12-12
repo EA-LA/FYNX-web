@@ -7,10 +7,10 @@
 (function () {
   'use strict';
   if (window.__fynxAutoRefresh) return; window.__fynxAutoRefresh = true;
-  const EVERY = 10 * 60 * 1000;
-  // News sections refresh by themselves every 5 minutes (the feeds' own cadence) with no button or countdown:
+  const EVERY = 15 * 60 * 1000;
+  // News sections refresh by themselves every 15 minutes (the feeds' own cadence) with no button or countdown:
   // a reader should never have to press Refresh to see the latest stories.
-  const NEWS_EVERY = 5 * 60 * 1000;
+  const NEWS_EVERY = 15 * 60 * 1000;
   const SILENT = '[data-newsroom-refresh],[data-news-refresh],[data-release-refresh],[data-your-refresh],[data-reader-refresh],#homeBriefingRefresh,#refreshNewsBtn,#landingNewsRefresh';
   let nextNews = Date.now() + NEWS_EVERY, lastNews = Date.now();
   const SELECT = [
@@ -146,6 +146,8 @@
         'data-release-refresh', 'data-your-refresh', 'data-reader-refresh']
     });
     setInterval(() => { if (document.hidden) return; if (Date.now() >= nextNews) run(true); if (Date.now() >= next) run(); else paint(); }, 1000);
+    // A background news refresh finished after the page painted from its saved copy: redraw the news sections once.
+    let redraw = 0; window.addEventListener('fynx:news-updated', () => { clearTimeout(redraw); redraw = setTimeout(() => { if (!document.hidden) run(true); }, 400); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (Date.now() - lastNews >= NEWS_EVERY) run(true); if (Date.now() - last >= EVERY) run(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

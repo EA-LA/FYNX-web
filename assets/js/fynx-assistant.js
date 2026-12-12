@@ -121,7 +121,7 @@
 
   /* ------------------------------------------------------------------ data from FYNX pages */
   async function headlines(filterRe, limit = 4) {
-    if (!window.FYNXMarketIntelligenceData) { await loadScript('/assets/js/market-intelligence-data.js?v=20261206-clean-urls-1'); await loadScript('/assets/js/news-reader-links.js?v=20261206-clean-urls-1'); }
+    if (!window.FYNXMarketIntelligenceData) { await loadScript('/assets/js/market-intelligence-data.js?v=20261211-polish-1'); await loadScript('/assets/js/news-reader-links.js?v=20261206-clean-urls-1'); }
     const D = window.FYNXMarketIntelligenceData; if (!D) return [];
     const edition = window.FynxEdition?.get?.() || 'us';
     const cached = D.getCachedHeadlines?.('all', {edition});
@@ -135,7 +135,7 @@
     return window.FynxCalendar?.load ? await window.FynxCalendar.load().catch(() => null) : null;
   }
   async function videos(filterRe, limit = 2) {
-    if (!window.FynxTV) { loadCss('/assets/css/fynx-tv.css'); await loadScript('/assets/js/fynx-tv.js?v=20261206-clean-urls-1'); }
+    if (!window.FynxTV) { loadCss('/assets/css/fynx-tv.css'); await loadScript('/assets/js/fynx-tv.js?v=20261211-polish-1'); }
     const tv = window.FynxTV; if (!tv) return [];
     const d = tv.cached('videos') || await tv.load('videos');
     return (d?.items || []).filter(v => !filterRe || filterRe.test(v.title)).slice(0, limit);

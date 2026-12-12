@@ -400,32 +400,32 @@ test('mismatched edition responses never render even when a faulty data service 
   assert.equal(h.all('.fn-story').length,0);assert.equal(h.all('.fn-release').length,0);assert.match(h.query('[data-news-status]').textContent,/could not be refreshed/);
 });
 
-test('visible refresh runs at five minutes, pauses while hidden and catches up once on return', async t => {
+test('visible refresh runs at fifteen minutes, pauses while hidden and catches up once on return', async t => {
   const h=harness(t);await tick();const start=Date.parse('2026-10-20T10:10:00Z');
-  assert.equal([...h.timeouts.values()][0].at,start+300000);
-  await h.advanceTo(start+299999);assert.equal(h.calls.headlines.length,1);assert.equal(h.calls.releases.length,1);
+  assert.equal([...h.timeouts.values()][0].at,start+900000);
+  await h.advanceTo(start+899999);assert.equal(h.calls.headlines.length,1);assert.equal(h.calls.releases.length,1);
   h.setVisibility('hidden');assert.equal(h.timeouts.size,0);
-  await h.advanceTo(start+420000);assert.equal(h.calls.headlines.length,1);
+  await h.advanceTo(start+1260000);assert.equal(h.calls.headlines.length,1);
   h.setVisibility('visible');await tick();assert.equal(h.calls.headlines.length,2);assert.equal(h.calls.releases.length,2);
   h.doc.dispatchEvent(new h.win.Event('visibilitychange'));await tick();assert.equal(h.calls.headlines.length,2);assert.equal(h.calls.releases.length,2);
-  assert.equal([...h.timeouts.values()][0].at,start+720000);
+  assert.equal([...h.timeouts.values()][0].at,start+2160000);
 });
 
-test('a category changed at minute two refreshes at minute seven, independently of release deadlines',async t=>{
+test('a category changed at minute two refreshes at minute seventeen, independently of release deadlines',async t=>{
   const h=harness(t);await tick();const start=Date.parse('2026-10-20T10:10:00Z');
   await h.advanceTo(start+120000);h.click('[data-news-category="stocks"]');await tick();
   assert.equal(h.calls.headlines.length,2);assert.equal(h.calls.headlines.at(-1).category,'stocks');
-  await h.advanceTo(start+300000);assert.equal(h.calls.headlines.length,2);assert.equal(h.calls.releases.length,2);
-  await h.advanceTo(start+419999);assert.equal(h.calls.headlines.length,2);
-  await h.advanceTo(start+420000);assert.equal(h.calls.headlines.length,3);assert.equal(h.calls.headlines.at(-1).category,'stocks');
+  await h.advanceTo(start+900000);assert.equal(h.calls.headlines.length,2);assert.equal(h.calls.releases.length,2);
+  await h.advanceTo(start+1019999);assert.equal(h.calls.headlines.length,2);
+  await h.advanceTo(start+1020000);assert.equal(h.calls.headlines.length,3);assert.equal(h.calls.headlines.at(-1).category,'stocks');
   assert.equal(h.calls.releases.length,2);
 });
 
-test('an edition changed at minute two gives both selected feeds a minute-seven deadline',async t=>{
+test('an edition changed at minute two gives both selected feeds a minute-seventeen deadline',async t=>{
   const h=harness(t,{edition:'us'});await tick();const start=Date.parse('2026-10-20T10:10:00Z');
   await h.advanceTo(start+120000);h.win.FynxEdition.set('uk');await tick();
-  await h.advanceTo(start+419999);assert.equal(h.calls.headlines.length,2);assert.equal(h.calls.releases.length,2);
-  await h.advanceTo(start+420000);assert.equal(h.calls.headlines.length,3);assert.equal(h.calls.releases.length,3);
+  await h.advanceTo(start+1019999);assert.equal(h.calls.headlines.length,2);assert.equal(h.calls.releases.length,2);
+  await h.advanceTo(start+1020000);assert.equal(h.calls.headlines.length,3);assert.equal(h.calls.releases.length,3);
   assert.equal(h.calls.headlines.at(-1).edition,'uk');assert.equal(h.calls.releases.at(-1).edition,'uk');
 });
 
@@ -433,10 +433,10 @@ test('page suspension cancels the request timer and restoring catches up without
   const next=deferred();let count=0;
   const h=harness(t,{headlines:()=>++count===1?Promise.resolve(result([story('a')])):next.promise});await tick();
   const start=Date.parse('2026-10-20T10:10:00Z');h.win.dispatchEvent(new h.win.Event('pagehide'));assert.equal(h.timeouts.size,0);
-  await h.advanceTo(start+420000);assert.equal(h.calls.headlines.length,1);
+  await h.advanceTo(start+1260000);assert.equal(h.calls.headlines.length,1);
   h.win.dispatchEvent(new h.win.Event('pageshow'));await tick();assert.equal(h.calls.headlines.length,2);
   h.doc.dispatchEvent(new h.win.Event('visibilitychange'));await tick();assert.equal(h.calls.headlines.length,2);
-  next.resolve(result([story('b')]));await tick();assert.equal([...h.timeouts.values()][0].at,start+720000);
+  next.resolve(result([story('b')]));await tick();assert.equal([...h.timeouts.values()][0].at,start+2160000);
 });
 
 test('open pages prune expired 24-hour headlines and analysis, plus thirty-day official releases without waiting for a provider', async t => {

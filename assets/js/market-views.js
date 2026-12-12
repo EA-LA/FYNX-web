@@ -252,7 +252,7 @@
     doc.addEventListener('fynx:market-views', () => refreshData());
     drawList(); refreshData(true);
     if (location.hash === '#new') openEditor();
-    setInterval(() => { if (!doc.hidden) refreshData(true); }, 120000);
+    setInterval(() => { if (!doc.hidden) refreshData(true); }, 15 * 60000);
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })(window);

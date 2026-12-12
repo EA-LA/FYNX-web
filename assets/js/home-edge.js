@@ -357,7 +357,8 @@
     root.FYNXPlan?.onChange?.(() => { plan = {tier:root.FYNXPlan.tier, owner:root.FYNXPlan.owner, known:true}; drawCoach(); });
     drawAll(); drawLesson();
     setTimeout(loadHeadlines, 800);
-    setInterval(() => { if (doc.visibilityState !== 'hidden') loadHeadlines(); }, 5 * 60000);
+    setInterval(() => { if (doc.visibilityState !== 'hidden') loadHeadlines(); }, 15 * 60000);
+    window.addEventListener('fynx:news-updated', () => { if (doc.visibilityState !== 'hidden') loadHeadlines(); });
     // A new day resets the lesson and streak views for anyone who keeps the page open overnight.
     let shown = dayKey();
     setInterval(() => { if (dayKey() !== shown) { shown = dayKey(); drawLesson(); drawStreaks(); } }, 60000);

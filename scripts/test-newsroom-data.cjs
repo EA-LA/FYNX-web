@@ -108,15 +108,15 @@ test('headline and analysis publication retention is 24 hours; dedicated officia
   assert.equal(h.D.getCachedHeadlines('all'),null);assert.equal(h.D.getCachedHeadlines('analysis'),null);assert.equal(h.D.getCachedOfficialReleases(),null);
 });
 
-test('five-minute cache freshness refreshes at expiry, with dated stale fallback and bounded retrieval age',async t=>{
+test('fifteen-minute cache freshness refreshes at expiry, with dated stale fallback and bounded retrieval age',async t=>{
   let offline=false,h;
   h=harness(t,{fetcher:()=>offline?Promise.reject(Error('Offline')):response(headlines('us','all',{fetchedAt:new Date(h.now).toISOString(),sources:states(['reuters'],{fetchedAt:new Date(h.now).toISOString()})}))});
-  await h.D.loadHeadlines();h.setNow(NOW+299999);await h.D.loadHeadlines();assert.equal(h.calls.length,1);
-  h.setNow(NOW+300000);await h.D.loadHeadlines();assert.equal(h.calls.length,2);
-  offline=true;h.setNow(NOW+600000);
-  const saved=await h.D.loadHeadlines();assert.equal(saved.status,'cached');assert.equal(saved.stale,true);assert.equal(saved.fetchedAt,iso(300000));
+  await h.D.loadHeadlines();h.setNow(NOW+899999);await h.D.loadHeadlines();assert.equal(h.calls.length,1);
+  h.setNow(NOW+900000);await h.D.loadHeadlines();assert.equal(h.calls.length,2);
+  offline=true;h.setNow(NOW+1800000);
+  const saved=await h.D.loadHeadlines();assert.equal(saved.status,'cached');assert.equal(saved.stale,true);assert.equal(saved.fetchedAt,iso(900000));
   assert.equal(saved.items[0].publishedAt,iso(-HOUR));assert.equal(saved.sources[0].status,'cached');
-  h.setNow(NOW+DAY+300001);const expired=await h.D.loadHeadlines();assert.equal(expired.status,'unavailable');assert.equal(expired.items.length,0);
+  h.setNow(NOW+DAY+900001);const expired=await h.D.loadHeadlines();assert.equal(expired.status,'unavailable');assert.equal(expired.items.length,0);
 });
 
 test('a forced refresh failure marks a still-young browser cache as saved, never fresh',async t=>{
@@ -129,7 +129,7 @@ test('a forced refresh failure marks a still-young browser cache as saved, never
 
 const terminalFeed=(edition,items,extra={})=>({edition,items,status:'fresh',stale:false,fetchedAt:iso(0),sources:states([edition==='uk'?'boe':'fed']),...extra});
 const terminalStory=(edition,extra={})=>({edition,title:edition+' terminal fixture',url:'https://www.reuters.com/'+edition+'-terminal',source:'Reuters',sourceId:'reuters',publishedAt:iso(-HOUR),...extra});
-test('terminal pending and five-minute memory caches stay separate across edition switches',async()=>{
+test('terminal pending and fifteen-minute caches stay separate across edition switches',async()=>{
   const waits=new Map(),calls=[];let edition='us',clock=NOW;
   const D={loadHeadlines(category,options){calls.push(['headlines',options.edition]);const wait=deferred();waits.set(options.edition,wait);return wait.promise;},loadOfficialReleases:async options=>terminalFeed(options.edition,[])};
   const data=createTerminalData({FynxEdition:{get:()=>edition},FYNXMarketIntelligenceData:D},{now:()=>clock});
@@ -138,8 +138,8 @@ test('terminal pending and five-minute memory caches stay separate across editio
   waits.get('uk').resolve(terminalFeed('uk',[terminalStory('uk')]));const ukResult=await uk;
   waits.get('us').resolve(terminalFeed('us',[terminalStory('us')]));const usResult=await us;
   assert.equal(ukResult.edition,'uk');assert.equal(usResult.edition,'us');assert.equal(ukResult.items[0].edition,'uk');
-  clock=NOW+299999;assert.equal(await data.loadBriefing(),ukResult);assert.equal(calls.length,2);
-  clock=NOW+300000;const refreshed=data.loadBriefing();assert.equal(calls.length,3);waits.get('uk').resolve(terminalFeed('uk',[terminalStory('uk')],{fetchedAt:iso(300000)}));await refreshed;
+  clock=NOW+899999;assert.equal(await data.loadBriefing(),ukResult);assert.equal(calls.length,2);
+  clock=NOW+900000;const refreshed=data.loadBriefing();assert.equal(calls.length,3);waits.get('uk').resolve(terminalFeed('uk',[terminalStory('uk')],{fetchedAt:iso(900000)}));await refreshed;
 });
 
 test('terminal refuses a wrong-edition feed and a wrong-edition record in the requested edition',async()=>{
@@ -247,7 +247,7 @@ test('the actual topic page outage state never invents a retrieval date and keep
   assert.equal(w.document.querySelector('[data-newsroom-stories]').getAttribute('aria-busy'),'false');
 });
 
-test('topic pages retain ranked leads, open verified internal readers, expire old coverage and refresh after five minutes',async t=>{
+test('topic pages retain ranked leads, open verified internal readers, expire old coverage and refresh after fifteen minutes',async t=>{
   const dom=new JSDOM(read('news/markets.html'),{url:'https://www.fynxfinanceworld.com/news/markets.html',runScripts:'outside-only',virtualConsole:new VirtualConsole()});
   t.after(()=>dom.window.close());const w=dom.window,intervals=[],calls=[];let clock=NOW;
   w.Date.now=()=>clock;w.setInterval=(callback,ms)=>{intervals.push({callback,ms});return intervals.length;};
@@ -264,6 +264,6 @@ test('topic pages retain ranked leads, open verified internal readers, expire ol
   clock=NOW+60000;intervals[0].callback();
   assert.match(w.document.querySelector('.newsroom-story-lead h2 a').textContent,/Recent fixture update/);
   assert.equal(w.document.querySelector('.newsroom-story-secondary'),null);assert.equal(calls.length,1);
-  clock=NOW+300000;intervals[0].callback();await tick();assert.equal(calls.length,2);
-  assert.equal(calls[1].edition,'us');assert.match(w.document.querySelector('[data-newsroom-status]').textContent,/Past 24 hours.*every 5 minutes/);
+  clock=NOW+900000;intervals[0].callback();await tick();assert.equal(calls.length,2);
+  assert.equal(calls[1].edition,'us');assert.match(w.document.querySelector('[data-newsroom-status]').textContent,/Past 24 hours.*every 15 minutes/);
 });

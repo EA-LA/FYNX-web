@@ -4,7 +4,7 @@
   const app=document.querySelector('[data-your-news]'), preferences=window.FYNXYourNews;
   if(!app||!preferences||app.dataset.ready)return;
   app.dataset.ready='true';
-  const $=selector=>app.querySelector(selector), CADENCE=300000, MAX_AGE=86400000;
+  const $=selector=>app.querySelector(selector), CADENCE=900000, MAX_AGE=86400000;
   let generation=0, rows=[], resultState=[], lastAttempt=0, timer=null, displayLimit=18, busy=false, activeScope='', showingPrevious=false;
   const queue=[];let active=0;
   const node=(tag,text,className)=>{const element=document.createElement(tag);if(text!==undefined)element.textContent=text;if(className)element.className=className;return element;};
@@ -101,7 +101,7 @@
     $('[data-your-status-title]').textContent=state;
     const checked=resultState.map(item=>Date.parse(item.fetchedAt)).filter(Number.isFinite),oldest=checked.length?Math.min(...checked):null;
     $('[data-your-status]').textContent=!chosen.length?'Follow one or more topics to create your front page.':[
-      editionLabel()+' edition','Past 24 hours',oldest?'Oldest desk check '+time(oldest):'Checking source availability','Refreshes every 5 minutes while visible',failed?failed+' topic feed'+(failed===1?' is':'s are')+' temporarily unavailable':partial?'Some sources are temporarily unavailable':'',saved?'Some reports are from dated saved coverage':'',showingPrevious?'Earlier sourced reports remain visible while affected feeds are unavailable. Check publication times.':''
+      editionLabel()+' edition','Past 24 hours',oldest?'Oldest desk check '+time(oldest):'Checking source availability','Refreshes every 15 minutes while visible',failed?failed+' topic feed'+(failed===1?' is':'s are')+' temporarily unavailable':partial?'Some sources are temporarily unavailable':'',saved?'Some reports are from dated saved coverage':'',showingPrevious?'Earlier sourced reports remain visible while affected feeds are unavailable. Check publication times.':''
     ].filter(Boolean).join(' · ');
   }
   function render() {

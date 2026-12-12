@@ -57,7 +57,7 @@
     if(focusedSlot!==-1)host.querySelectorAll(focusSelector)[focusedSlot]?.focus({preventScroll:true});
   }
   function start(){if(document.hidden||!window.FynxTerminalData||!document.body.hasAttribute('data-fynx-terminal'))return;window.FynxTerminalData.loadQuotes().then(data=>{latest=data;render(data);document.dispatchEvent(new CustomEvent('fynx:terminal-quotes',{detail:data}));}).catch(()=>{const status=document.querySelector('.terminal-ticker-status');if(status)status.textContent='Quote refresh unavailable · Previous source times still apply';});}
-  function timers(){if(!refresh)refresh=setInterval(start,60000);if(!motion)motion=setInterval(()=>{const host=document.querySelector('[data-terminal-ticker]');if(!document.hidden&&!reduced?.matches&&host&&!host.contains(document.activeElement))move();},5000);}
+  function timers(){if(!refresh)refresh=setInterval(start,15*60000);if(!motion)motion=setInterval(()=>{const host=document.querySelector('[data-terminal-ticker]');if(!document.hidden&&!reduced?.matches&&host&&!host.contains(document.activeElement))move();},5000);}
   document.addEventListener('fynx:terminal-header',()=>{if(latest)render(latest);});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)start();});
   window.addEventListener('pagehide',()=>{clearInterval(refresh);clearInterval(motion);refresh=motion=null;});

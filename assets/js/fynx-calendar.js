@@ -9,7 +9,7 @@
   const URLS = ['https://raw.githubusercontent.com/EA-LA/FYNX-web/research-data/assets/data/research/calendar.json', '/assets/data/research/calendar.json'];
   const DAY_MS = 86400000;
   const isGlobal = e => e.currency === 'All'; // exact publisher marker; distinct from uppercase currency codes
-  const REFRESH_MS = 60000; // the file changes hourly; checking every minute picks up a new copy quickly
+  const REFRESH_MS = 15 * 60000; // the file changes hourly; a 15-minute check keeps the page current without constant reloads
   const CCY = {USD: ['United States', '#3b6fd8'], EUR: ['Euro area', '#2f5fbf'], GBP: ['United Kingdom', '#c8423b'], JPY: ['Japan', '#d0394a'], CNY: ['China', '#d6402f'], AUD: ['Australia', '#1f7a5c'],
     NZD: ['New Zealand', '#2b4f8f'], CAD: ['Canada', '#d23c3c'], CHF: ['Switzerland', '#d43a3a'], INR: ['India', '#e08a2c'], All: ['Global', '#6b7280'], ALL: ['All', '#6b7280']};
   // Issuer's dated notice lists only the day for this release. Do not infer the rule from the feed's minute.
