@@ -1,0 +1,218 @@
+{
+ "0c8a9a95e21aeb40": {
+  "en": "Terms of Service",
+  "t": "서비스 조건",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "0f0362b31947b394": {
+  "en": "Forex",
+  "t": "외환",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "16b6e0c696afc500": {
+  "en": "Calculator",
+  "t": "계산기",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.663Z"
+ },
+ "24345a14377fd821": {
+  "en": "Today",
+  "t": "오늘",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "30d3687303a849bc": {
+  "en": "Full translation unavailable.",
+  "t": "전체 번역은 아직 제공되지 않습니다.",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.663Z"
+ },
+ "33ce417454bfd838": {
+  "en": "Loading…",
+  "t": "충전...",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "34c808d0a63f277e": {
+  "en": "News",
+  "t": "뉴스",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.663Z"
+ },
+ "4fa8cc860c52b268": {
+  "en": "Tools",
+  "t": "도구",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "5301648dcf6b53ce": {
+  "en": "Edit",
+  "t": "에디트",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "56e3badc4e6c5cc9": {
+  "en": "Refresh",
+  "t": "냉정",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "57d7f743bbd1a285": {
+  "en": "Journal",
+  "t": "매매일지",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "57f5f5efbc5990f5": {
+  "en": "Menu",
+  "t": "메뉴",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "5feb8a67a535c242": {
+  "en": "Original version",
+  "t": "원문",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.663Z"
+ },
+ "65e0495e30e8cff5": {
+  "en": "Indices",
+  "t": "지수",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "6a72085653e4c5be": {
+  "en": "All",
+  "t": "전체",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "6abb1b41c4c775c3": {
+  "en": "Commodities",
+  "t": "원자재",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "6d68264bb46b642b": {
+  "en": "Economic calendar",
+  "t": "경제 캘린더",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "70f8bb9a8a5393ef": {
+  "en": "Home",
+  "t": "홈",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.663Z"
+ },
+ "753a22b2eb617204": {
+  "en": "Notifications",
+  "t": "알림",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "75fbc50cab844f6b": {
+  "en": "Translated articles",
+  "t": "한국어 기사",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.663Z"
+ },
+ "768685ca582abd0a": {
+  "en": "United States",
+  "t": "미국",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "79bcb3dd18f9edc8": {
+  "en": "Win rate",
+  "t": "승리율",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "85dfa32c97d8618d": {
+  "en": "Account",
+  "t": "계좌",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "9db108ba6b7f6571": {
+  "en": "Privacy Policy",
+  "t": "개인정보 정책",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "a037c2c3c807780f": {
+  "en": "Stocks",
+  "t": "주식",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "ada2e9e96fa9ce85": {
+  "en": "Sign in",
+  "t": "로그인",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "adab5090ac6a1b7b": {
+  "en": "Calendar",
+  "t": "달력",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.663Z"
+ },
+ "b048378ee8f5a029": {
+  "en": "Learn",
+  "t": "학습",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.663Z"
+ },
+ "bce06414177f72ab": {
+  "en": "Search",
+  "t": "검색",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.663Z"
+ },
+ "c3c49d3e838c8fe8": {
+  "en": "Markets",
+  "t": "시장",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "d6c0e6a25009a01e": {
+  "en": "Read the English original",
+  "t": "영어 원문 읽기",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.663Z"
+ },
+ "da65f747cff066f0": {
+  "en": "Risk Disclosure",
+  "t": "위험 고지",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "e070de224434a2ac": {
+  "en": "Currency",
+  "t": "통화",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "e849494484ed2e3c": {
+  "en": "Crypto",
+  "t": "크립트",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "fcf29f6cad323270": {
+  "en": "Japan",
+  "t": "일본",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ },
+ "ff4fc0276e960c34": {
+  "en": "Profile",
+  "t": "프로필",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.269Z"
+ }
+}

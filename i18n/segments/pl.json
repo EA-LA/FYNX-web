@@ -1,0 +1,212 @@
+{
+ "0c8a9a95e21aeb40": {
+  "en": "Terms of Service",
+  "t": "Warunki usługi",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "0f0362b31947b394": {
+  "en": "Forex",
+  "t": "Waluty",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "16b6e0c696afc500": {
+  "en": "Calculator",
+  "t": "Kalkulator",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.555Z"
+ },
+ "24345a14377fd821": {
+  "en": "Today",
+  "t": "Dzisiaj",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "30d3687303a849bc": {
+  "en": "Full translation unavailable.",
+  "t": "Pełne tłumaczenie nie jest jeszcze dostępne.",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.555Z"
+ },
+ "33ce417454bfd838": {
+  "en": "Loading…",
+  "t": "ładowanie...",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "34c808d0a63f277e": {
+  "en": "News",
+  "t": "Wiadomości",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.555Z"
+ },
+ "4fa8cc860c52b268": {
+  "en": "Tools",
+  "t": "Narzędzia",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "5301648dcf6b53ce": {
+  "en": "Edit",
+  "t": "Edytuj",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "56e3badc4e6c5cc9": {
+  "en": "Refresh",
+  "t": "Odświeżanie",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "57d7f743bbd1a285": {
+  "en": "Journal",
+  "t": "Dziennik",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "5feb8a67a535c242": {
+  "en": "Original version",
+  "t": "Wersja oryginalna",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.555Z"
+ },
+ "65e0495e30e8cff5": {
+  "en": "Indices",
+  "t": "Indeksy",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "6a72085653e4c5be": {
+  "en": "All",
+  "t": "Wszystkie",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "6abb1b41c4c775c3": {
+  "en": "Commodities",
+  "t": "Surowce",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "6d68264bb46b642b": {
+  "en": "Economic calendar",
+  "t": "Kalendarz ekonomiczny",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "70f8bb9a8a5393ef": {
+  "en": "Home",
+  "t": "Strona główna",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.555Z"
+ },
+ "753a22b2eb617204": {
+  "en": "Notifications",
+  "t": "Powiadomienia",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "75fbc50cab844f6b": {
+  "en": "Translated articles",
+  "t": "Artykuły po polsku",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.555Z"
+ },
+ "768685ca582abd0a": {
+  "en": "United States",
+  "t": "Stany Zjednoczone",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "79bcb3dd18f9edc8": {
+  "en": "Win rate",
+  "t": "Zwycięstwo w Ratach",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "85dfa32c97d8618d": {
+  "en": "Account",
+  "t": "Konto",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "9db108ba6b7f6571": {
+  "en": "Privacy Policy",
+  "t": "Polityka prywatności",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "a037c2c3c807780f": {
+  "en": "Stocks",
+  "t": "Akcje",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "ada2e9e96fa9ce85": {
+  "en": "Sign in",
+  "t": "Zaloguj się",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "adab5090ac6a1b7b": {
+  "en": "Calendar",
+  "t": "Kalendarz",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.555Z"
+ },
+ "b048378ee8f5a029": {
+  "en": "Learn",
+  "t": "Nauka",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.555Z"
+ },
+ "bce06414177f72ab": {
+  "en": "Search",
+  "t": "Szukaj",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.555Z"
+ },
+ "c3c49d3e838c8fe8": {
+  "en": "Markets",
+  "t": "Rynki",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "d6c0e6a25009a01e": {
+  "en": "Read the English original",
+  "t": "Przeczytaj angielski oryginał",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.555Z"
+ },
+ "da65f747cff066f0": {
+  "en": "Risk Disclosure",
+  "t": "Informacja o ryzyku",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "e070de224434a2ac": {
+  "en": "Currency",
+  "t": "waluta",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "e849494484ed2e3c": {
+  "en": "Crypto",
+  "t": "Krypto",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "fcf29f6cad323270": {
+  "en": "Japan",
+  "t": "Japonia",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ },
+ "ff4fc0276e960c34": {
+  "en": "Profile",
+  "t": "Profil",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.948Z"
+ }
+}

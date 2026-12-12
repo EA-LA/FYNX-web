@@ -92,7 +92,7 @@
     return out.items.length || out.broadcasts.length ? out : (saved(LKEY, 6 * 36e5) || {items: [], broadcasts: []});
   }
   const thumb = v => https(v.thumbnail) || ('https://i.ytimg.com/vi/' + ytId(v) + '/hqdefault.jpg');
-  const embed = (v, o) => 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(ytId(v)) + '?' + new URLSearchParams({autoplay: '1', mute: o && o.muted ? '1' : '0', playsinline: '1', rel: '0', modestbranding: '1'});
+  const embed = (v, o) => 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(ytId(v)) + '?' + new URLSearchParams({autoplay: '1', mute: o && o.muted ? '1' : '0', playsinline: '1', rel: '0', modestbranding: '1', ...(window.FynxTranslate?.videoParams?.()||{})});
 
   /* =====================================================================
      VIDEO

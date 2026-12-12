@@ -35,7 +35,7 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startAssistant, {once: true}); else startAssistant();
   }
   // One language choice translates every page (assets/js/site-translate.js; same picker and saved key as FYNX Funded).
-  if (typeof document.createElement === 'function' && !window.FynxTranslate && !document.querySelector('script[data-site-translate]')) { const t = document.createElement('script'); t.src = '/assets/js/site-translate.js?v=20261211-i18n-1'; t.dataset.siteTranslate = '1'; (document.head || document.documentElement).appendChild(t); }
+  if (typeof document.createElement === 'function' && !window.FynxTranslate && !document.querySelector('script[data-site-translate]')) { const t = document.createElement('script'); t.src = '/assets/js/site-translate.js?v=20261212-international-1'; t.dataset.siteTranslate = '1'; (document.head || document.documentElement).appendChild(t); }
   // Reading tools on news stories: listen, text size, simple/full view, "How this affects you" (assets/js/reading-tools.js).
   if (typeof document.addEventListener === 'function') {
     const readingTools = () => {

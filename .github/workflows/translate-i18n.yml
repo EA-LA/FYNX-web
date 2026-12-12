@@ -3,6 +3,13 @@ name: Translate multilingual pages
 # Engine: Google Gemini API free tier. Add the repository secret GEMINI_API_KEY (from a Google AI Studio project
 # WITHOUT billing, so it cannot be charged). Without the secret the run only refreshes i18n/status.json.
 on:
+  workflow_run:
+    workflows: ['Publish FYNX Intelligence']
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['intelligence/data/articles.json', 'intelligence/data/archive.json']
   schedule:
     - cron: '51 */2 * * *'
   workflow_dispatch:
@@ -18,10 +25,13 @@ concurrency:
   cancel-in-progress: false
 jobs:
   translate:
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -39,14 +49,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Only the translation cache and its status are committed; the site build above is discarded.
-          git stash push --include-untracked -- i18n >/dev/null
-          git reset --hard -q && git clean -fdq
-          git stash pop -q
           git add -- i18n/segments i18n/status.json
-          if git diff --cached --quiet; then echo 'No new translations.'; exit 0; fi
+          if git diff --cached --quiet; then exit 0; fi
           git config user.name 'FYNX translation publisher'
           git config user.email 'actions@users.noreply.github.com'
-          git commit -q -m "Update translations $(date -u +%F' '%H:%M) UTC"
-          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
-          exit 1
+          git commit -qm "Refresh validated translations and backlog"
+          # A normal fast-forward push is a compare-and-swap on our source revision.
+          # Accept unrelated changes only if our inputs (including the generator) still match.
+          git fetch -q origin main
+          if ! git diff --quiet HEAD^ origin/main -- '*.html' 'intelligence/data' 'scripts' 'i18n' 'assets' 'sitemap.xml'; then
+            echo "::warning::Source changed during translation. Recovery will rebuild from current main."
+            exit 1
+          fi
+          checkpoint=$(git rev-parse HEAD)
+          git switch --discard-changes --detach origin/main
+          git cherry-pick "$checkpoint"
+          git push origin HEAD:main

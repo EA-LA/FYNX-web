@@ -60,6 +60,7 @@ test('localize: language, direction, canonical, social URL, structured data, hre
 });
 
 test('build: writes /<lang>/ pages, hreflang on the English page, sitemaps and robots lines; incomplete stories are not published', () => {
+  C.addTranslations('fa',{'Journal':'دفتر معاملات','Untranslated line here':'متن دیگری در این بخش'},'editorial');
   const dist = path.join(tmp, 'dist'); fs.mkdirSync(path.join(dist, 'intelligence', 'gold-story-abcdef'), {recursive: true});
   fs.writeFileSync(path.join(dist, 'robots.txt'), 'User-agent: *\nAllow: /\n');
   const cfg = C.CONFIG, savedPages = cfg.pages; cfg.pages = [{file: 'news.html', route: '/news'}];
@@ -78,39 +79,32 @@ test('build: writes /<lang>/ pages, hreflang on the English page, sitemaps and r
   } finally { cfg.pages = savedPages; }
 });
 
-test('pipeline: without a key nothing is sent; with a key, valid translations are stored and invalid ones rejected', async () => {
-  const dist = path.join(tmp, 'dist2'); fs.mkdirSync(dist, {recursive: true});
-  const cfg = C.CONFIG, savedPages = cfg.pages; cfg.pages = [{file: 'tiny.html', route: '/tiny'}];
-  fs.writeFileSync(path.join(dist, 'tiny.html'), '<html><head><title>Market hours</title><meta name="description" content="Trading sessions in 3 regions."></head><body><h1>Market hours</h1></body></html>');
-  process.argv[2] = dist;
-  const realFetch = global.fetch;
-  try {
-    delete process.env.GEMINI_API_KEY;
-    delete require.cache[require.resolve('./i18n/translate.cjs')];
-    let calls = 0; global.fetch = async () => { calls++; throw new Error('should not be called'); };
-    await require('./i18n/translate.cjs').main();
-    assert.equal(calls, 0);
-    assert.match(JSON.parse(fs.readFileSync(process.env.I18N_STATUS_FILE, 'utf8')).lastRun.stopped, /GEMINI_API_KEY/);
-    process.env.GEMINI_API_KEY = 'test'; process.env.I18N_MAX_REQUESTS = '2';
-    delete require.cache[require.resolve('./i18n/translate.cjs')];
-    global.fetch = async (url, init) => {
-      calls++;
-      assert.match(url, /\/models\/gemini-3\.5-flash-lite:generateContent$/);
-      const body = JSON.parse(init.body); const items = JSON.parse(body.contents[0].parts[0].text.split('Items:\n')[1]);
-      assert.ok(!('temperature' in body.generationConfig), 'new models must not receive deprecated sampling parameters');
-      const langs = Object.keys(body.generationConfig.responseSchema.items.properties);
-      const arr = items.map(en => Object.fromEntries(langs.map(l => [l, en === 'Trading sessions in 3 regions.' && l === 'de' ? 'Handelssitzungen in 4 Regionen.' : `[${l}] ${en}`])));
-      return {ok: true, status: 200, json: async () => ({candidates: [{content: {parts: [{text: JSON.stringify(arr)}]}}]})};
-    };
-    await require('./i18n/translate.cjs').main();
-    assert.equal(calls, 1, 'all pending text in one request for all languages');
-    assert.equal(C.loadSegments('es')[C.key('Market hours')].t, '[es] Market hours');
-    assert.equal(C.loadSegments('es')[C.key('Market hours')].src, 'machine');
-    assert.equal(C.loadSegments('de')[C.key('Trading sessions in 3 regions.')], undefined, 'a changed number is rejected');
-    const st = JSON.parse(fs.readFileSync(process.env.I18N_STATUS_FILE, 'utf8'));
-    assert.equal(st.failures[C.key('Trading sessions in 3 regions.')].lang, 'de');
-    assert.equal(st.coverage['/tiny'].es, 1);
-  } finally { global.fetch = realFetch; cfg.pages = savedPages; delete process.env.GEMINI_API_KEY; }
+test('pipeline counts real attempts, checkpoints partial keyed responses, resumes and retains rejected pairs', async () => {
+  const {main}=require('./i18n/translate.cjs'), file=path.join(tmp,'queue-status.json');
+  const lines=['Quarterly earnings rose','A loss of -2.5%','Read the market report'];
+  const collect=()=>({ui:new Map(lines.map(t=>[C.key(t),t])),pages:new Map(),archive:new Map(),recent:new Map()});
+  const opts={dist:tmp,statusFile:file,langs:[C.lang('es'),C.lang('it')],limit:2,gap:0,collect,now:()=>100000};
+  let calls=0;
+  const fetcher=async (url, init)=>{
+    calls++; assert.match(url,/gemini-3\.5-flash-lite:generateContent$/);
+    const body=JSON.parse(init.body);
+    const items=JSON.parse(body.contents[0].parts[0].text.split('Items:\n')[1]);
+    assert.ok(!body.generationConfig.temperature);
+    if(calls===2) return {ok:false,status:429};
+    const rows=[{id:items[1].id,translation:'Una pérdida del +2.5%'},{id:items[0].id,translation:'Subieron los beneficios trimestrales'}];
+    return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify(rows)}]}}]})};
+  };
+  const absent=await main({...opts,key:'',fetcher});assert.equal(calls,0);assert.equal(absent.counts.pendingTranslations,6);
+  const first=await main({...opts,key:'fixture',fetcher});assert.equal(calls,2);
+  assert.equal(first.stats.requests,2);assert.equal(first.stats.translated,1);assert.equal(first.counts.pendingTranslations,5);
+  assert.equal(first.failures.es[C.key(lines[2])].attempts,1);
+  assert.equal(first.failures.it[C.key(lines[2])],undefined);
+  assert.equal(first.stats.stopped,'provider HTTP 429');
+  assert.ok(C.loadSegments('es')[C.key(lines[0])]);
+  const failed=await main({...opts,key:'fixture',limit:1,now:()=>800000,fetcher:async()=>{calls++;throw Error('sensitive fixture message');}});
+  assert.equal(calls,3);assert.equal(failed.counts.pendingTranslations,5);
+  assert.doesNotMatch(fs.readFileSync(file,'utf8'),/sensitive fixture message/);
+  assert.equal(failed.stats.requests,1);
 });
 
 test('build: links only to language editions that pass the publication gate', () => {
@@ -133,4 +127,34 @@ test('build: links only to language editions that pass the publication gate', ()
     assert.match(localized, /href="\/fa\/markets\?sort=latest#open"/);
     assert.doesNotMatch(fs.readFileSync(path.join(dist, 'sitemap-languages.xml'), 'utf8'), /\/fa\/calendar/);
   } finally { cfg.pages = previous; }
+});
+
+test('publishes complete archive records, excludes future/old news and withdraws a corrected body until ready',()=>{
+  const B=require('./build-i18n-pages.cjs'), dist=path.join(tmp,'archive-case'), slug='archive-fixture-12abcd',route='/intelligence/'+slug+'/';
+  const file=B.routeFile(dist,route), translated=B.routeFile(path.join(dist,'es'),route), index=path.join(dist,'intelligence/data');
+  fs.mkdirSync(path.dirname(file),{recursive:true});fs.mkdirSync(index,{recursive:true});
+  const publishedAt='2026-01-01T01:00:00.000Z',origin=C.CONFIG.site+route;
+  const record={slug,url:origin,publishedAt,updatedAt:publishedAt,headline:'Editorial fixture title',description:'Archived fixture description.'};
+  fs.writeFileSync(path.join(index,'archive-index.json'),JSON.stringify({articles:[record]}));
+  const main='A fixture paragraph describing the historical figures and their provenance.';
+  const html='<html><head><title>'+record.headline+'</title><meta name="description" content="'+record.description+'"><link rel="canonical" href="'+origin+'"></head><body><article><h1>'+record.headline+'</h1><p>'+main+'</p></article></body></html>';
+  fs.writeFileSync(file,html);
+  const pairs={[record.headline]:'Título de prueba editorial',[record.description]:'Descripción de archivo.',[main]:'Un párrafo de prueba explica los datos históricos y su procedencia.'};
+  C.addTranslations('es',pairs,'editorial');
+  B.build(dist,{now:Date.parse(publishedAt)+3600000,log:()=>{}});
+  assert.match(fs.readFileSync(path.join(dist,'news-sitemap-languages.xml'),'utf8'),/2026-01-01T01:00:00/);
+  B.build(dist,{now:Date.parse(publishedAt)+9*86400000,log:()=>{}});
+  assert.match(fs.readFileSync(translated,'utf8'),/procedencia/);assert.doesNotMatch(fs.readFileSync(path.join(dist,'news-sitemap-languages.xml'),'utf8'),/<news:news>/);
+  fs.writeFileSync(file,html.replace(main,'The corrected text must have a fresh translation.'));
+  C.addTranslations('es',{[main]:'Los datos históricos proceden de esta fuente.'},'machine');
+  B.build(dist,{log:()=>{}});
+  assert.equal(C.loadSegments('es')[C.key(main)].t,pairs[main]);assert.equal(fs.existsSync(translated),false);
+  assert.doesNotMatch(fs.readFileSync(file,'utf8'),/hreflang="es"/);
+});
+test('splits news sitemaps at 1000 entries and preserves signed quantities, scale and placeholders',()=>{
+  const dist=fs.mkdtempSync(path.join(tmp,'split-')),B=require('./build-i18n-pages.cjs');
+  B.sitemap('news.xml',Array.from({length:1001},()=>'<url/>'),'xmlns:news="urn:test"',1000,dist);
+  assert.match(fs.readFileSync(path.join(dist,'news.xml'),'utf8'),/<sitemapindex/);
+  assert.equal((fs.readFileSync(path.join(dist,'news-1.xml'),'utf8').match(/<url\/>/g)||[]).length,1000);
+  for (const [en,t] of [['Down -1.25%','Baja +1.25%'],['Value 215','Valor 2,15'],['Value 1.25','Valor 125'],['Step {x}','Paso {y}'],['Up 50 basis points','Sube 50 por ciento']]) assert.ok(C.validate(en,t,'es').length,en);
 });

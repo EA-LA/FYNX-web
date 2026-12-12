@@ -1,9 +1,57 @@
 {
+ "00ad3699a80ee5ab": {
+  "en": "Remove from saved stories",
+  "t": "Quitar de los artículos guardados",
+  "src": "machine",
+  "at": "2026-12-12T05:49:19.983Z"
+ },
+ "027b53b8168fc167": {
+  "en": "More lessons",
+  "t": "Más lecciones",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "028b42711081f6c7": {
+  "en": "Assumptions and limitations",
+  "t": "Supuestos y limitaciones",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
  "0299d25a5da5b6b5": {
   "en": "FYNX: Company & Products",
   "t": "FYNX: Empresa y productos",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "030be4588d4db35f": {
+  "en": "Currency Conversion Calculator: Manual Rates",
+  "t": "Calculadora de conversión de divisas con tipos manuales",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "03837140cc39c8aa": {
+  "en": "When to use this tool",
+  "t": "Cuándo utilizar esta herramienta",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "0539509a856a723c": {
+  "en": "FYNX Finance World — Forex Pip Value and Price Move Calculator",
+  "t": "FYNX Finance World — Calculadora del valor del pip y de variaciones del precio",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "055c86eaf9e859c3": {
+  "en": "Institutional Footprints in Equities",
+  "t": "Huellas de los inversores institucionales en la bolsa",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "0565587c64af8274": {
+  "en": "Investing.com reported this story on Dec 10, 2026, 9:07 AM UTC, and 1 other outlet (Investing.com Nigeria) covered the same development. Market context as of Dec 10, 2026, 8:33 AM UTC: USD/CHF was at 0.8569, +0.13% on the session.",
+  "t": "Investing.com publicó la noticia el 10 de diciembre de 2026, 9:07 a. m. UTC y 1 medio más (Investing.com Nigeria) informó sobre el mismo hecho. A las 10 de diciembre de 2026, 8:33 a. m. UTC, el USD/CHF cotizaba a 0.8569, con una variación de +0.13% en la sesión.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
  },
  "07040d9b13dbb91c": {
   "en": "Middle East edition",
@@ -11,11 +59,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "077cbb701c1cfa64": {
+  "en": "Skip to video content",
+  "t": "Ir al contenido de vídeo",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.072Z"
+ },
  "0784b529f901d6bb": {
   "en": "What search covers",
   "t": "Qué incluye la búsqueda",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "09685bf89ca1d496": {
+  "en": "{pips} pips up.",
+  "t": "Subida de {pips} pips.",
+  "src": "machine",
+  "at": "2026-12-12T05:49:19.983Z"
+ },
+ "09728c3098bd302d": {
+  "en": "Featured and live video",
+  "t": "Vídeos destacados y en directo",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.072Z"
+ },
+ "09ca55ca52d207f2": {
+  "en": "Share",
+  "t": "Compartir",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "0a4470d64e9d3259": {
+  "en": "Skip to content",
+  "t": "Saltar al contenido",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
  },
  "0a8b8af7e5fc5727": {
   "en": "Review scheduled economic releases, inflation data and central bank events with the embedded economic calendar.",
@@ -35,11 +113,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "0c700a5bbfa8dc32": {
+  "en": "Linked markets",
+  "t": "Mercados relacionados",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "0c8309d1f4d0300b": {
+  "en": "Download PNG",
+  "t": "Descargar PNG",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "0c88e5e06f3169ab": {
+  "en": "Investing.com reported this story on Dec 10, 2026, 9:07 AM UTC, and 1 other outlet (Investing.com Nigeria) covered the same development. Market context as…",
+  "t": "Investing.com publicó la noticia el 10 de diciembre de 2026, 9:07 a. m. UTC y 1 medio más (Investing.com Nigeria) informó sobre el mismo hecho. Datos de mercado…",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
+ "0c8a9a95e21aeb40": {
+  "en": "Terms of Service",
+  "t": "Condiciones de servicio",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.750Z"
+ },
  "0c911c3431837732": {
   "en": "News & events",
   "t": "Noticias y eventos",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "0ca9720031758c68": {
+  "en": "Analysis for education and research. Not investment advice. Publishers are credited and linked; FYNX is not affiliated with or endorsed by them.",
+  "t": "Análisis con fines educativos y de investigación. No constituye asesoramiento de inversión. Se citan y enlazan las fuentes. FYNX no está afiliada a estos medios ni cuenta con su respaldo.",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
  },
  "0de7d6b3b9874daa": {
   "en": "Gold after Fed cuts",
@@ -59,11 +167,47 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "101a32ed85ec86f4": {
+  "en": "From 12-mo high",
+  "t": "Desde el máximo de 12 meses",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
  "106dc38102f8bd3f": {
   "en": "Economic Event Reminder Planner",
   "t": "Planificador de recordatorios de eventos económicos",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "10dfc9b5f53766ed": {
+  "en": "FYNX INTELLIGENCE · DATA BRIEF · 2 SOURCES",
+  "t": "FYNX INTELLIGENCE · INFORME DE DATOS · 2 FUENTES",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
+ "11a22efc01a89c6e": {
+  "en": "Use the contract specifications and account currency provided by your broker.",
+  "t": "Usa las especificaciones del contrato y la moneda de cuenta indicadas por tu intermediario.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "1251d031f37f0194": {
+  "en": "FYNX Finance World | Stocks: A Beginner’s Guide to Stock Market Structure",
+  "t": "FYNX Finance World | Acciones: guía de la estructura del mercado para principiantes",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "12e92e255e40eabd": {
+  "en": "Position Sizing Without Guesswork →",
+  "t": "Cómo calcular el tamaño de una posición →",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "1339594268ec0f6d": {
+  "en": "Original reporting by Investing.com",
+  "t": "Información original de Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
  },
  "134b914426de7c27": {
   "en": "Show more reports",
@@ -71,17 +215,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "13ced73e7c990cc7": {
+  "en": "Use pip value to connect a chart distance with money. Check whether the platform displays full pips, fractional pips or another point convention before applying the result to position sizing.",
+  "t": "Usa el valor del pip para asociar una distancia en el gráfico con un importe monetario. Comprueba si la plataforma muestra pips enteros, fracciones de pip u otra convención antes de calcular el tamaño de la posición.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
  "1492cf87baf0feb0": {
   "en": "Politics & Policy",
   "t": "Política y gobierno",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "15cea0a10dcedbd1": {
+  "en": "Price distance",
+  "t": "Distancia entre precios",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "163d511057ec2730": {
+  "en": "for JPY quotes. Choose the pip size, enter lots, and supply the quote-to-account conversion rate. Results are in your account currency.",
+  "t": "para los pares cotizados en JPY. Elige el tamaño del pip, introduce los lotes y el tipo de cambio de la moneda de cotización a la de la cuenta. Los resultados se expresan en la moneda de tu cuenta.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
  "1647913fc13ae579": {
   "en": "India edition",
   "t": "Edición India",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "1686b0438351db6c": {
+  "en": "Hypothetical example, not a current quote.",
+  "t": "Ejemplo hipotético. No es una cotización actual.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
  },
  "16b6e0c696afc500": {
   "en": "Calculator",
@@ -95,11 +263,47 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "17ef8063fa78ebd2": {
+  "en": "Reference rate is loading. You can enter your broker’s rate instead.",
+  "t": "Se está cargando el tipo de referencia. Puedes introducir el tipo de tu intermediario.",
+  "src": "machine",
+  "at": "2026-12-12T05:49:19.983Z"
+ },
+ "1800660b0086de33": {
+  "en": "Plan a forex trade in order: pip value, stop distance, position size, risk-reward and margin requirements.",
+  "t": "Planifica una operación en divisas paso a paso: valor del pip, distancia al stop, tamaño de la posición, relación riesgo-beneficio y margen necesario.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "186e362bf126a16d": {
+  "en": "A pip is not always the smallest displayed price increment. Do not treat a fractional pip, exchange tick or point as interchangeable.",
+  "t": "El pip no siempre es la menor variación de precio que muestra la pantalla. Un pip fraccionario, un tick de bolsa y un punto son conceptos diferentes.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "18f7baaa432fbe0a": {
+  "en": "Enter values and tap Calculate",
+  "t": "Introduce los valores y pulsa Calcular",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
  "197101e9db29b481": {
   "en": "Open menu",
   "t": "Abrir menú",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "1af3969453b23149": {
+  "en": "Currency pair",
+  "t": "Par de divisas",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "1b0760b94d15ae92": {
+  "en": "Put the idea into numbers",
+  "t": "Expresa la idea en cifras",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
  },
  "1b1783139635e3a6": {
   "en": "Stock Market Holiday and Early Close Calendar",
@@ -125,17 +329,71 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "1e43e3d4878d8280": {
+  "en": "The calculation or concept",
+  "t": "El cálculo y su significado",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
  "1e981c9710e64f23": {
   "en": "Risk disclosure",
   "t": "Aviso de riesgo",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "1faf6c07a1e26ed8": {
+  "en": "HOW TO USE THIS TOOL",
+  "t": "CÓMO USAR ESTA HERRAMIENTA",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
  "1fb0316435473385": {
   "en": "Latin America edition",
   "t": "Edición Latinoamérica",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "1fc4aa4811aac7ee": {
+  "en": "Before studying an entry, identify the ticker, listing venue, session and upcoming company events. Compare the spread with the price move your idea depends on. A market order prioritizes execution but can fill at several prices. A limit order sets a price constraint but may remain unfilled. Trading halts and overnight gaps can interrupt either plan.",
+  "t": "Antes de estudiar una entrada, identifica el símbolo, la bolsa de cotización, la sesión y los próximos eventos de la empresa. Compara el diferencial con el movimiento de precio que requiere tu hipótesis. Una orden de mercado prioriza la ejecución y puede cruzarse a varios precios. Una orden limitada fija un límite de precio y puede quedar sin ejecutar. Las suspensiones de negociación y los saltos de precio entre sesiones pueden afectar a ambos planes.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "1ffbe4284a59d471": {
+  "en": "Same currency: {quote} quote, {acct} account. Rate is exactly 1.",
+  "t": "Misma moneda: cotización en {quote} y cuenta en {acct}. El tipo de cambio es exactamente 1.",
+  "src": "machine",
+  "at": "2026-12-12T05:49:19.983Z"
+ },
+ "204bd17f4202efae": {
+  "en": "Ending price",
+  "t": "Precio final",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "208feacaaf87fcb7": {
+  "en": "Open the glossary →",
+  "t": "Abrir el glosario →",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "20cfac72e69d40c8": {
+  "en": "Forex Calculator",
+  "t": "Calculadora de divisas",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "20cffeafe6cc6cce": {
+  "en": "Background reading from the publisher. This guide is educational and does not recommend a position or allocation.",
+  "t": "Lectura de referencia del editor. Esta guía es educativa y no recomienda ninguna posición ni distribución de activos.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "22249be29fee8532": {
+  "en": "Forex Margin & Leverage Calculator",
+  "t": "Calculadora de margen y apalancamiento en divisas",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
  },
  "236068684111a14c": {
   "en": "Using Market Calendar and Session Planning Tools",
@@ -149,11 +407,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "24345a14377fd821": {
+  "en": "Today",
+  "t": "Hoy",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.750Z"
+ },
  "261c501b258cb630": {
   "en": "Information only, not financial advice. Uses FYNX data; AI answers can be wrong.",
   "t": "Solo información, no asesoramiento financiero. Usa datos de FYNX; las respuestas de la IA pueden contener errores.",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "26386e779fbfaef4": {
+  "en": "units. Pip size is",
+  "t": "unidades. El tamaño del pip es",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "26776093779bb7e0": {
+  "en": "FYNX Finance World | Snowflake pops 10% on Q3 revenue beat, strong forecast",
+  "t": "FYNX Finance World | Snowflake sube un 10% tras superar las previsiones de ingresos del tercer trimestre (T3) y presentar unas perspectivas sólidas",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
  },
  "26a39ec7324a501e": {
   "en": "Latest reporting",
@@ -179,17 +455,71 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "278fe28fa586d019": {
+  "en": "— this page shows the reported headlines and FYNX's own computed market data only.",
+  "t": "— esta página muestra únicamente los titulares publicados y los datos de mercado calculados por FYNX.",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
  "2a59ca5fa8bb0356": {
   "en": "Which calendar page should I use for a central bank announcement?",
   "t": "¿Qué página del calendario debo usar para un anuncio de un banco central?",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "2a92348b07b80d5a": {
+  "en": "Original reporting: Investing.com · Dec 10, 2026, 9:07 AM UTC · also Investing.com Nigeria",
+  "t": "Información original de Investing.com · 10 de diciembre de 2026, 9:07 a. m. UTC · también en Investing.com Nigeria",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
+ "2bb39762fe9f4323": {
+  "en": "Manual Currency Conversion and Exchange Rate Calculator",
+  "t": "Calculadora manual de conversión de divisas y tipos de cambio",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "2bc8f8c9c5d1f781": {
+  "en": "The Switzerland policy rate is 0% (observed Dec 1, 2026), against 3.875% in the US — a gap of 388 bp.",
+  "t": "El tipo oficial de Suiza era del 0% (dato del 1 de diciembre de 2026), frente al 3.875% en Estados Unidos, una diferencia de 388 puntos básicos.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
+ "2bea03ee74987746": {
+  "en": "How Intelligence works",
+  "t": "Cómo funciona FYNX Intelligence",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "2d544c0ae5bf6f7d": {
+  "en": "FYNX Finance World | Video: Live Markets TV, Shows and Documentaries",
+  "t": "FYNX Finance World | Vídeos de mercados en directo, programas y documentales",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.072Z"
+ },
  "2dd9641f7dc51de7": {
   "en": "Choose Economic Calendar for release dates, Market Holidays for exchange exceptions, and Market Hours for sessions in your timezone. Keep the original publisher or exchange as the reference when a date is time-sensitive.",
   "t": "Elige Calendario económico para las fechas de publicación, Festivos de mercado para las excepciones bursátiles y Horarios de mercado para las sesiones en tu zona horaria. Toma como referencia al editor original o a la bolsa cuando una fecha sea sensible al tiempo.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "2e6fc7d5441b5750": {
+  "en": "Copy scenario link",
+  "t": "Copiar enlace al escenario",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "2f527838702b913c": {
+  "en": "FYNX Analysis",
+  "t": "Análisis de FYNX",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "2f9a39230541ed71": {
+  "en": "How this page was made",
+  "t": "Cómo se elaboró esta página",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
  },
  "2fddf966e602f631": {
   "en": "Africa edition",
@@ -203,11 +533,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "30d3687303a849bc": {
+  "en": "Full translation unavailable.",
+  "t": "La traducción completa aún no está disponible.",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.393Z"
+ },
  "31598ea8e69b4143": {
   "en": "Their companies in the news",
   "t": "Sus empresas en las noticias",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "32609dcdd208e734": {
+  "en": "A Beginner’s Guide to Stock Market Structure",
+  "t": "Guía de la estructura del mercado de acciones para principiantes",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
  },
  "32637bd37a960fd7": {
   "en": "A short background with photo, and for a person, the companies they own or run.",
@@ -215,11 +557,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "33ce417454bfd838": {
+  "en": "Loading…",
+  "t": "La carga...",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.750Z"
+ },
  "341e84a7833a7e12": {
   "en": "© 2026 FYNX. All rights reserved.",
   "t": "© 2026 FYNX. Todos los derechos reservados.",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "3455a476b5f2e556": {
+  "en": "Verified data",
+  "t": "Datos verificados",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
  },
  "34c808d0a63f277e": {
   "en": "News",
@@ -232,6 +586,12 @@
   "t": "Guía del producto",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "354208fa7dced09a": {
+  "en": "Open pip calculator",
+  "t": "Abrir la calculadora de pips",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
  },
  "37f638f26af27206": {
   "en": "The latest reporting on each connected company, side by side.",
@@ -257,11 +617,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "3a58c0011705b39f": {
+  "en": "Archived brief. The sources, market observations and event dates below describe the publication period and are not current market information.",
+  "t": "Informe de archivo. Las fuentes, observaciones de mercado y fechas de eventos que figuran a continuación corresponden al periodo de publicación y no son información actual del mercado.",
+  "src": "machine",
+  "at": "2026-12-12T05:50:56.200Z"
+ },
  "3ab0d73100de748c": {
   "en": "Updating…",
   "t": "Actualizando…",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "3be91f3a66696a6e": {
+  "en": "CNBC (Dec 2, 2026, 9:37 PM UTC): Snowflake pops 10% on Q3 revenue beat, strong forecast",
+  "t": "CNBC (2 de diciembre de 2026, 9:37 p. m. UTC) · Snowflake sube un 10% tras superar las previsiones de ingresos del tercer trimestre (T3) y presentar unas perspectivas sólidas",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "3c5665e3c0e3f2e9": {
+  "en": "Search videos, shows, companies or topics",
+  "t": "Buscar vídeos, programas, empresas o temas",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.072Z"
  },
  "3cc739f062dbc791": {
   "en": "Forex Trading Sessions & Market Hours",
@@ -269,11 +647,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "3ddaf160232ff508": {
+  "en": "Original reporting by CNBC",
+  "t": "Información original de CNBC",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "3e15ac7882aa8da5": {
+  "en": "Practice",
+  "t": "Práctica",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
  "3e8e54a0927e6f63": {
   "en": "Market Memory is FYNX's record of how markets behaved around scheduled events. It keeps growing: the hourly FYNX research job adds every new Fed decision, jobless claims release and high-importance economic release as it happens, with the published actual and forecast values.",
   "t": "Memoria del mercado es el registro de FYNX sobre cómo se comportaron los mercados en torno a eventos programados. Crece sin parar: el proceso horario de investigación de FYNX añade cada nueva decisión de la Fed, cada dato de solicitudes de desempleo y cada publicación económica de alta importancia en cuanto se produce, con los valores reales y previstos publicados.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "3f809a7a90f06506": {
+  "en": "For education and research only — not investment advice. Markets can move against any analysis.",
+  "t": "Solo para educación e investigación. No constituye asesoramiento de inversión. Los mercados pueden evolucionar en contra de cualquier análisis.",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "3fd40f8cad65a17f": {
+  "en": "Open position size calculator",
+  "t": "Abrir la calculadora de tamaño de posición",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
  },
  "40035e5d4cee64ab": {
   "en": "Use the Economic Calendar and check the specific release publisher. A stock-exchange holiday schedule answers a different question.",
@@ -281,11 +683,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "402cc2df9b9b020a": {
+  "en": "Investing.com (Dec 10, 2026, 9:07 AM UTC): SNB sees elevated inflation ahead, moderate global growth",
+  "t": "Investing.com (10 de diciembre de 2026, 9:07 a. m. UTC) · El Banco Nacional Suizo prevé inflación elevada y crecimiento mundial moderado",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
+ "40837d06655adf72": {
+  "en": "Convert currencies using a verified exchange rate you enter. The calculator does not provide live exchange rates.",
+  "t": "Convierte divisas introduciendo un tipo de cambio verificado. La calculadora no proporciona tipos en tiempo real.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
  "40c1f8a4d024f739": {
   "en": "Save resource",
   "t": "Guardar recurso",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "40cb29a0bc191b0e": {
+  "en": "Snowflake -0.32% (298.75)",
+  "t": "Snowflake -0.32% (298.75)",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
  },
  "41249fc98b416491": {
   "en": "Use this resource in context",
@@ -299,11 +719,53 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "419c3d355538ceb0": {
+  "en": "What a move is worth",
+  "t": "Valor monetario de una variación",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
  "4299ed26f3f3b4b5": {
   "en": "Market data may be delayed or indicative and comes from third parties including Yahoo Finance, Nasdaq, Coinbase, FRED and SEC EDGAR. News stories credit and link their original publishers.",
   "t": "Los datos de mercado pueden tener retraso o ser indicativos y proceden de terceros como Yahoo Finance, Nasdaq, Coinbase, FRED y SEC EDGAR. Las noticias citan y enlazan a sus medios originales.",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "42b0492452c47ba4": {
+  "en": "CNBC reported this story on Dec 2, 2026, 9:37 PM UTC. Market context as of Dec 2, 2026, 9:00 PM UTC: Snowflake was at 298.75, -0.32% on the session.",
+  "t": "CNBC publicó la noticia el 2 de diciembre de 2026, 9:37 p. m. UTC. Datos de mercado del 2 de diciembre de 2026, 9:00 p. m. UTC: Snowflake cotizaba a 298.75, con una variación del -0.32% en la sesión.",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "42fa50c1524a3953": {
+  "en": "1 month",
+  "t": "1 mes",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "4399b81593f36150": {
+  "en": "FYNX Finance World — Video: Live Markets TV, Shows and Documentaries",
+  "t": "FYNX Finance World — Vídeos de mercados en directo, programas y documentales",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.072Z"
+ },
+ "441da1bf0eb8dcac": {
+  "en": "Bookmark",
+  "t": "Guardar",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "445f98ba5a4ba4bd": {
+  "en": "Delayed market context, not a measured response to this story. See",
+  "t": "Datos de mercado con retraso. No miden la reacción a esta noticia. Consulte",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "44fe0d56c945f44b": {
+  "en": "Amount to risk",
+  "t": "Importe que se arriesga",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
  },
  "48354edac935d70e": {
   "en": "Quant Analyst",
@@ -311,17 +773,77 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "483bf2075c12023a": {
+  "en": "Published",
+  "t": "Publicado",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "49129b457fba8aba": {
+  "en": "FYNX Finance World — SNB sees elevated inflation ahead, moderate global growth",
+  "t": "FYNX Finance World — El Banco Nacional Suizo prevé inflación elevada y crecimiento mundial moderado",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
  "49187f610d21a8ac": {
   "en": "Canada edition",
   "t": "Edición Canadá",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "499fd5c18a9ca1bc": {
+  "en": "Available leverage is not a target position size. Spreads can widen around announcements and rollover.",
+  "t": "El apalancamiento disponible no determina el tamaño de posición adecuado. El diferencial puede ampliarse al publicarse noticias o durante la renovación diaria.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "4ad63b96f652151f": {
+  "en": "For 10,000 units of EUR/USD, a 0.0001 pip is $1. A 25-pip move is $25 before spread, fees and financing. A yen pair normally uses a different pip size.",
+  "t": "Para 10,000 unidades de EUR/USD, un pip de 0.0001 vale $1. Una variación de 25 pips equivale a $25 antes de diferenciales, comisiones y financiación. En un par cotizado en yenes suele utilizarse otro tamaño de pip.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "4b80f9b9e0760f99": {
+  "en": "Plan your forex trade with the position size and pip calculators.",
+  "t": "Planifica tu operación en divisas con las calculadoras de tamaño de posición y de pips.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
  "4bab2d8fe13fa6ab": {
   "en": "More",
   "t": "Más",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "4c9d665aa741f0bb": {
+  "en": "Snowflake moved -0.32%, within one typical daily swing (20-day σ 3.74%). Over about a month it has moved +2.8%, and +37.9% since Jan 2, 2026; it sits 19.0% below its 12-month high of 368.89 (Oct 9, 2026).",
+  "t": "Snowflake varió un -0.32%, dentro de su oscilación diaria habitual (σ de 20 días del 3.74%). En aproximadamente un mes acumula un +2.8%, y desde el 2 de enero de 2026 un +37.9%. Cotiza un 19.0% por debajo de su máximo de 12 meses de 368.89, registrado el 9 de octubre de 2026.",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "4d23c3157d920161": {
+  "en": "Put a tool to work →",
+  "t": "Aplicar una herramienta →",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "4dcdeb485a7c88dd": {
+  "en": "Convert two prices to pips",
+  "t": "Calcular los pips entre dos precios",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "4f4840a823994823": {
+  "en": "Continue reading",
+  "t": "Sigue leyendo",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "4fa8cc860c52b268": {
+  "en": "Tools",
+  "t": "Herramientas",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
  },
  "509a65741f23f190": {
   "en": "Economic Calendar: Releases & Central Bank Events",
@@ -335,17 +857,59 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "50ac34fbdea72065": {
+  "en": "FYNX learning guide",
+  "t": "Guía de aprendizaje de FYNX",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "50cdf35319c20615": {
+  "en": "Pip size",
+  "t": "Tamaño del pip",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "51ec2af52f26f767": {
+  "en": "Forex Trade Planning Calculators",
+  "t": "Calculadoras para planificar operaciones en divisas",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
  "524cf50b5df5f291": {
   "en": "Cookies",
   "t": "Cookies",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "527bf083b8cc047f": {
+  "en": "Estimate forex pip value using the currency pair, position size and account currency inputs for trade planning.",
+  "t": "Estima el valor del pip según el par, el tamaño de la posición y la moneda de la cuenta para planificar una operación.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
  "529d54c6875801b4": {
   "en": "Bitcoin Fear & Greed and Market Sentiment",
   "t": "Índice de miedo y codicia de Bitcoin y sentimiento del mercado",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "5301648dcf6b53ce": {
+  "en": "Edit",
+  "t": "Editar",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.750Z"
+ },
+ "536fd34cf8c019a2": {
+  "en": "Skip to forex calculators",
+  "t": "Ir a las calculadoras de divisas",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "545eacd6877f6dd3": {
+  "en": "Calculate pip value in account currency and compare the cash effect of an entered forex price move.",
+  "t": "Calcula el valor del pip en la moneda de tu cuenta y compara el efecto monetario de una variación del precio que introduzcas.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
  },
  "551c4e9e782c4419": {
   "en": "Economic Calendar",
@@ -359,11 +923,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "55413eb540e77dca": {
+  "en": "{pips} pip down.",
+  "t": "Bajada de {pips} pip.",
+  "src": "machine",
+  "at": "2026-12-12T05:49:19.983Z"
+ },
  "5673b82a63fb34fb": {
   "en": "Plan a market research schedule with economic releases, exchange holidays, trading hours and reminder tools.",
   "t": "Planifica tu investigación de mercado con publicaciones económicas, festivos bursátiles, horarios de negociación y recordatorios.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "569bbd757e1bb8bb": {
+  "en": "Market",
+  "t": "Mercado",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
  },
  "56b71e89fb1079ca": {
   "en": "Videos",
@@ -371,11 +947,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "56e3badc4e6c5cc9": {
+  "en": "Refresh",
+  "t": "Refrescar",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.750Z"
+ },
+ "572ea497fabac325": {
+  "en": "FYNX Intelligence",
+  "t": "FYNX Intelligence",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
  "57d7f743bbd1a285": {
   "en": "Journal",
   "t": "Diario",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "57f5f5efbc5990f5": {
+  "en": "Menu",
+  "t": "Menú",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.750Z"
+ },
+ "5844c1cdbbfebacb": {
+  "en": "Account currency",
+  "t": "Moneda de la cuenta",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
  },
  "595c8c95feacd8ad": {
   "en": "Suggested searches",
@@ -383,17 +983,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "59852cf3fb42bc79": {
+  "en": "Estimate required margin, notional position size, free margin and margin level for a leveraged forex trade.",
+  "t": "Estima el margen requerido, el valor nominal de la posición, el margen libre y el nivel de margen de una operación apalancada en divisas.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
  "59da7eb6135c4dd7": {
   "en": "Official sources",
   "t": "Fuentes oficiales",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "5a28f9fb758986b3": {
+  "en": "Forex learners organizing the separate calculations behind one hypothetical trade.",
+  "t": "Para quienes aprenden a operar en divisas y desean ordenar los cálculos de una operación hipotética.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
  "5bdf847f5c881ed4": {
   "en": "Related tools and resources",
   "t": "Herramientas y recursos relacionados",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "5c6c935276e79462": {
+  "en": "YOUR STOCKS PATH",
+  "t": "TU ITINERARIO SOBRE ACCIONES",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "5e27c709624b4d01": {
+  "en": "Year to date",
+  "t": "Desde comienzos de año",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
  },
  "5e6333f9380eddfc": {
   "en": "Europe edition",
@@ -407,11 +1031,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "5ed1c2fea032910e": {
+  "en": "Next lesson",
+  "t": "Lección siguiente",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "5faa59d4bc375604": {
+  "en": "Result",
+  "t": "Resultado",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "5feb8a67a535c242": {
+  "en": "Original version",
+  "t": "Versión original",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.393Z"
+ },
  "60d61590a833ef53": {
   "en": "Economics News & Research",
   "t": "Noticias e investigación de economía",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "62d01b7e6bd97e00": {
+  "en": "Enter a pip move of at least 0.1, or leave it blank",
+  "t": "Introduce una variación de al menos 0.1 pips o deja el campo vacío",
+  "src": "machine",
+  "at": "2026-12-12T05:49:19.983Z"
  },
  "6337ded30b6b3765": {
   "en": "Financial risk disclosure",
@@ -425,11 +1073,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "640898fe2727b809": {
+  "en": "Select a pip size.",
+  "t": "Selecciona un tamaño de pip.",
+  "src": "machine",
+  "at": "2026-12-12T05:49:19.983Z"
+ },
  "64dd60fe1a049fe6": {
   "en": "Background",
   "t": "Contexto",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "65e0495e30e8cff5": {
+  "en": "Indices",
+  "t": "Índices",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.750Z"
  },
  "66aabd91fc41cc46": {
   "en": "NEW",
@@ -437,11 +1097,59 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "66ad5b85759bcf8e": {
+  "en": "Forex Pip Value Calculator",
+  "t": "Calculadora del valor del pip en divisas",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "6774bdd2e8ddd69a": {
+  "en": "Free public tool.",
+  "t": "Herramienta pública gratuita.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "68d07abe2983b86e": {
+  "en": "SNB sees elevated inflation ahead, moderate global growth",
+  "t": "El Banco Nacional Suizo prevé inflación elevada y crecimiento mundial moderado",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
+ "68d6e46c5b220399": {
+  "en": "Optional: one successful request uses your free test allowance. Your inputs are sent to your FYNX developer workspace only when you select Check. No trade is placed.",
+  "t": "Opcional: una solicitud completada consume tu prueba gratuita. Los datos se envían a tu espacio de desarrollo de FYNX solo al pulsar Verificar. No se realiza ninguna operación.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
  "69150a308b782623": {
   "en": "Economics",
   "t": "Economía",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "6a026acb1373647d": {
+  "en": "Snowflake pops 10% on Q3 revenue beat, strong forecast",
+  "t": "Snowflake sube un 10% tras superar las previsiones de ingresos del tercer trimestre (T3) y presentar unas perspectivas sólidas",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "6a0bdf6ffe1690db": {
+  "en": "A listed share can trade on several venues even though it has a primary listing exchange. Quotes show a bid and an ask; the difference is the spread. Displayed size describes the quantity available at a quoted price, not a promise that all of your order will fill there. Regular sessions, opening auctions and extended hours can have very different liquidity.",
+  "t": "Una acción puede negociarse en varios centros aunque cotice principalmente en una bolsa. La cotización muestra un precio comprador y otro vendedor. La diferencia es el diferencial. El volumen mostrado indica cuántas acciones hay disponibles a ese precio, sin garantizar que toda la orden se ejecute allí. La liquidez puede variar mucho entre la sesión regular, las subastas de apertura y el horario ampliado.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "6a72085653e4c5be": {
+  "en": "All",
+  "t": "Todos",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.750Z"
+ },
+ "6abb1b41c4c775c3": {
+  "en": "Commodities",
+  "t": "Materias primas",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.750Z"
  },
  "6afe0210022cfede": {
   "en": "Can I combine reminders with exchange hours?",
@@ -454,6 +1162,12 @@
   "t": "Acerca de",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "6b2d725aa82fb0f9": {
+  "en": "Plan a forex trade with links to position sizing and pip value calculators using your account and risk inputs.",
+  "t": "Planifica una operación en divisas con las calculadoras de tamaño de posición y de valor del pip, usando los datos de tu cuenta y tu nivel de riesgo.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
  },
  "6c2dfe2312730294": {
   "en": "Newsroom",
@@ -479,6 +1193,18 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "6e60834adf4de481": {
+  "en": "A complete forex plan separates pip value, stop distance, position size and margin collateral.",
+  "t": "Un plan completo distingue entre el valor del pip, la distancia al stop, el tamaño de la posición y la garantía exigida como margen.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "6efcc43cd973198a": {
+  "en": "Illustrative assumptions; no live quote or promised outcome.",
+  "t": "Supuestos ilustrativos. No son cotizaciones en tiempo real ni resultados garantizados.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
  "6fdb93e61bd61af7": {
   "en": "Australia edition",
   "t": "Edición Australia",
@@ -503,11 +1229,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "719ea396ad92e01b": {
+  "en": "Clear",
+  "t": "Borrar",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
  "71cfc9740d69a8c6": {
   "en": "Background from Wikipedia and Wikidata. Reporting from the FYNX market feed and Google News; videos from YouTube. FYNX links to every original source.",
   "t": "Contexto de Wikipedia y Wikidata. Noticias de la fuente de mercado de FYNX y Google News; vídeos de YouTube. FYNX enlaza siempre la fuente original.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "7266f15385d889fa": {
+  "en": "Watch live market TV, interviews, documentaries and the latest business videos from CNBC, Bloomberg, Yahoo Finance and more, playing inside FYNX.",
+  "t": "Ve televisión financiera en directo, entrevistas, documentales y vídeos de actualidad empresarial de CNBC, Bloomberg, Yahoo Finance y otros medios dentro de FYNX.",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.072Z"
+ },
+ "72f02b88742b8612": {
+  "en": "Forex Position Size and Lot Size Calculator",
+  "t": "Calculadora del tamaño de posición y de lotes en divisas",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
  },
  "7323fefcb69b50c6": {
   "en": "Data sources and limitations",
@@ -521,11 +1265,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "73c20ded5edce7ee": {
+  "en": "Reported",
+  "t": "Según la fuente",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "741c1a0bdf2c5339": {
+  "en": "Enter plain positive prices with a decimal point and up to eight digits after it.",
+  "t": "Introduce precios positivos con punto decimal y hasta ocho decimales.",
+  "src": "machine",
+  "at": "2026-12-12T05:49:19.983Z"
+ },
+ "744cf2376c28e33a": {
+  "en": "The story names Switzerland. Market context; this does not measure a response to the report or event. USD/CHF (+0.13%; Dec 10, 2026, 8:33 AM UTC) moved less than its typical daily swing.",
+  "t": "La noticia menciona a Suiza. Estos datos no miden la reacción al informe o al suceso. La variación del USD/CHF (+0.13%, 10 de diciembre de 2026, 8:33 a. m. UTC) fue menor que su oscilación diaria habitual.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
+ "750c2096f3be1a8d": {
+  "en": "Why it matters",
+  "t": "Por qué importa",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
  "753a22b2eb617204": {
   "en": "Notifications",
   "t": "Notificaciones",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "755bb6d032b9ec33": {
+  "en": "FYNX Tools",
+  "t": "FYNX Tools",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
  },
  "7590205f928daa61": {
   "en": "Related FYNX products",
@@ -533,17 +1307,149 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "75e03edbb11d5c9c": {
+  "en": "Market context for linked instruments",
+  "t": "Datos de mercado de los instrumentos relacionados",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "75fbc50cab844f6b": {
+  "en": "Translated articles",
+  "t": "Artículos en español",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.393Z"
+ },
+ "7661e6591fd9aacf": {
+  "en": "What happened",
+  "t": "Qué ocurrió",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "768685ca582abd0a": {
+  "en": "United States",
+  "t": "Estados Unidos",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.750Z"
+ },
+ "76aac7fece2a6659": {
+  "en": "Download moves CSV",
+  "t": "Descargar variaciones en CSV",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "76cdb950721642b6": {
+  "en": "Move",
+  "t": "Variación",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "77dcd849e550afec": {
+  "en": "Switzerland",
+  "t": "Suiza",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
+ "79029175a3c37045": {
+  "en": "Lots",
+  "t": "Lotes",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
  "79488736c07f5497": {
   "en": "Plan reminders for economic events such as inflation releases, employment reports and central bank decisions.",
   "t": "Planifica recordatorios para eventos económicos como datos de inflación, informes de empleo y decisiones de bancos centrales.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "79bcb3dd18f9edc8": {
+  "en": "Win rate",
+  "t": "Rata de ganancias",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.750Z"
+ },
+ "79cf2093f6ef05ea": {
+  "en": "Uses this calculator’s 100,000-unit Forex lot, USD account and supplied conversion rate. The model label is not a verified broker symbol.",
+  "t": "Usa el lote de divisas de 100,000 unidades de esta calculadora, una cuenta en USD y el tipo de cambio indicado. La etiqueta del modelo no es un símbolo verificado por tu intermediario.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "7a36d2abd13ea9c7": {
+  "en": "Pip value in quote currency = units × pip size. Convert that result into the account currency.",
+  "t": "Valor del pip en la moneda de cotización = unidades × tamaño del pip. Convierte este resultado a la moneda de la cuenta.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "7a37e5ab1e510bf2": {
+  "en": "Developer sign in",
+  "t": "Acceso para desarrolladores",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
  "7b4e0ccf45d68c08": {
   "en": "Every Federal Reserve decision since 2016 and every major release FYNX records, measured against the same market on ordinary days. Real prices, linked sources, sample sizes shown.",
   "t": "Cada decisión de la Reserva Federal desde 2016 y cada dato importante que registra FYNX, comparados con el mismo mercado en días normales. Precios reales, fuentes enlazadas y tamaño de la muestra.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "7b61213aeed6fab6": {
+  "en": "Quote-to-account rate",
+  "t": "Tipo de cambio a la moneda de la cuenta",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "7c1575b4188d6156": {
+  "en": "Build an execution checklist",
+  "t": "Prepara una lista de comprobación para ejecutar órdenes",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "7c15ccb4dc403557": {
+  "en": "Connection help & light browsing",
+  "t": "Ayuda de conexión y navegación ligera",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "7c1c7048ceba1e0c": {
+  "en": "Dec 2, 2026, 9:37 PM UTC",
+  "t": "2 de diciembre de 2026, 9:37 p. m. UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "7c2c9731cf504334": {
+  "en": "FYNX Finance World — Snowflake pops 10% on Q3 revenue beat, strong forecast",
+  "t": "FYNX Finance World — Snowflake sube un 10% tras superar las previsiones de ingresos del tercer trimestre (T3) y presentar unas perspectivas sólidas",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "7cb6854618c06afb": {
+  "en": "No AI narrative",
+  "t": "Sin texto narrativo generado por IA",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "7e439c353ec807e1": {
+  "en": "On this page",
+  "t": "En esta página",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "7e518dcc423f170e": {
+  "en": "No. Pip value measures the cash effect of a price increment. Margin estimates collateral required for the position under a leverage assumption.",
+  "t": "No. El valor del pip mide el efecto monetario de un incremento de precio. El margen estima la garantía necesaria para mantener la posición con el apalancamiento supuesto.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "7f36248149397345": {
+  "en": "Match the units or lot size to the broker contract. Select the appropriate pip convention and account-currency conversion, then compare the result with your platform. Add an optional pip move or amount to risk to see what that move is worth and the stop or lot size your risk allows.",
+  "t": "Ajusta las unidades o el tamaño del lote al contrato de tu intermediario. Selecciona el tamaño del pip y el tipo de cambio a la moneda de tu cuenta. Compara el resultado con el de tu plataforma. Si introduces una variación en pips o un importe que arriesgar, podrás ver el valor de ese movimiento y qué distancia al stop o qué tamaño de lote permite ese riesgo.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "810cdd37bd2effd5": {
+  "en": "Enter a positive number of lots, e.g. 1 or 0.1",
+  "t": "Introduce un número positivo de lotes, por ejemplo 1 o 0.1",
+  "src": "machine",
+  "at": "2026-12-12T05:49:19.983Z"
  },
  "811ee5a032b6598d": {
   "en": "Search the news.",
@@ -557,11 +1463,47 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "81f4decaf051072c": {
+  "en": "Investing.com Nigeria",
+  "t": "Investing.com Nigeria",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
+ "830ce47fb8011814": {
+  "en": "How the market is organized",
+  "t": "Cómo se organiza el mercado",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "83c6195d9e938705": {
+  "en": "If a position has a $1 pip value and a 30-pip stop, the planned price risk is $30 before costs. Its margin requirement is a separate calculation.",
+  "t": "Si el valor del pip es $1 y el stop está a 30 pips, el riesgo de precio previsto es $30 antes de gastos. El margen exigido se calcula por separado.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "84c85b92055552e4": {
+  "en": "your lots",
+  "t": "tus lotes",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "855301bf091013e0": {
+  "en": "Pip value = 100,000 × lots × pip size × quote-to-account conversion rate. Verify the contract size and conversion rate with your broker.",
+  "t": "Valor del pip = 100,000 × lotes × tamaño del pip × tipo de cambio a la moneda de la cuenta. Verifica el tamaño del contrato y el tipo de cambio con tu intermediario.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
  "85dfa32c97d8618d": {
   "en": "Account",
   "t": "Cuenta",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "87e36b5d9d980c50": {
+  "en": "Original sources",
+  "t": "Fuentes originales",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
  },
  "883b56923fe78066": {
   "en": "FYNX Finance World home",
@@ -569,17 +1511,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "89bd1baddeb6af86": {
+  "en": "Published Dec 3, 2026, 7:41 AM UTC · analysed Dec 3, 2026, 7:41 AM UTC · updated Dec 3, 2026, 7:41 AM UTC.",
+  "t": "Publicado el 3 de diciembre de 2026, 7:41 a. m. UTC · analizado el 3 de diciembre de 2026, 7:41 a. m. UTC · actualizado el 3 de diciembre de 2026, 7:41 a. m. UTC.",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
  "89ecfcad8139391a": {
   "en": "FYNX Finance World is operated by Elham Amini, Idaho, USA ·",
   "t": "FYNX Finance World está gestionado por Elham Amini, Idaho, EE. UU. ·",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "8a3bfd912331ed5c": {
+  "en": "Forex Pip Value and Price Move Calculator",
+  "t": "Calculadora del valor del pip y de variaciones del precio",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
  "8a801c35255632e8": {
   "en": "Company coverage",
   "t": "Cobertura de empresas",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "8ae2c7dc4833a4cb": {
+  "en": "Dec 10, 2026, 10:29 AM UTC",
+  "t": "10 de diciembre de 2026, 10:29 a. m. UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
+ "8b23311bbdc00c2f": {
+  "en": "Open workspace",
+  "t": "Abrir el espacio de trabajo",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
  },
  "8b4f399de33a6481": {
   "en": "Stock Market Hours and Forex Trading Sessions",
@@ -593,17 +1559,59 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "8ccb400a4a6f5f7a": {
+  "en": "FYNX Finance World — Stocks: A Beginner’s Guide to Stock Market Structure",
+  "t": "FYNX Finance World — Acciones: guía de la estructura del mercado para principiantes",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "8d044269d665b6cb": {
+  "en": "Dec 10, 2026, 8:33 AM UTC",
+  "t": "10 de diciembre de 2026, 8:33 a. m. UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
+ "8e3df45a49dba2b2": {
+  "en": "Copied",
+  "t": "Copiado",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "8e5903a8e4db846e": {
+  "en": "Calculate",
+  "t": "Calcular",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "8f908c1aa6c550c1": {
+  "en": "Educational example",
+  "t": "Ejemplo educativo",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
  "8f9ff315288eaf52": {
   "en": "CONTINUE YOUR RESEARCH",
   "t": "SIGUE INVESTIGANDO",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "91b71ec376072adc": {
+  "en": "Build a forex plan in a useful order",
+  "t": "En qué orden planificar una operación en divisas",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
  "91ed7887554e0046": {
   "en": "Search the news for any person, company or topic. See the latest reporting, recent videos, who they are and the companies they run, from FYNX briefs and original publishers.",
   "t": "Busca noticias sobre cualquier persona, empresa o tema. Consulta la información más reciente, vídeos recientes, quién es y qué empresas dirige, con resúmenes de FYNX y medios originales.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "91f593c22779955c": {
+  "en": "Related intelligence",
+  "t": "Análisis relacionados",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
  },
  "921a5e6b6c0a14ea": {
   "en": "Workspace navigation",
@@ -617,11 +1625,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "9652631552830fd7": {
+  "en": "Pip value",
+  "t": "Valor del pip",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
  "96aafa98d5bb4c68": {
   "en": "Growth, inflation, jobs and central banks. Read the release, check the revision and keep the timeline in view.",
   "t": "Crecimiento, inflación, empleo y bancos centrales. Lee la publicación, revisa la corrección y no pierdas de vista la cronología.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "97399612458d1f6e": {
+  "en": "— prices, moves, yields, policy rates, futures pricing and event dates are computed by FYNX from the dated public sources named beside them.",
+  "t": "— FYNX calcula precios, variaciones, rendimientos, tipos oficiales, precios de futuros y fechas de eventos a partir de las fuentes públicas fechadas que se citan junto a cada dato.",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "987b9ced08d4ac5d": {
+  "en": "Day",
+  "t": "Sesión",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
  },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
@@ -629,11 +1655,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "9ad052271e0186ed": {
+  "en": "Software",
+  "t": "Software",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
  "9c9e0e375788148f": {
   "en": "Oil, gas, power and the energy transition. Connect supply, demand, infrastructure and policy with their original data.",
   "t": "Petróleo, gas, electricidad y transición energética. Relaciona oferta, demanda, infraestructura y política con sus datos originales.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "9cc79566de9e7691": {
+  "en": "for most pairs and",
+  "t": "para la mayoría de los pares y",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "9d6edcc4a4fa0cb5": {
+  "en": "Calculate forex position size using account balance, risk percentage and stop distance to plan risk before entering a trade.",
+  "t": "Calcula el tamaño de la posición a partir del saldo, el porcentaje de riesgo y la distancia al stop antes de abrir una operación.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "9db108ba6b7f6571": {
+  "en": "Privacy Policy",
+  "t": "Política de privacidad",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.750Z"
  },
  "9db5020840976b1e": {
   "en": "Symbol news",
@@ -641,11 +1691,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "9deebeeef3c28d64": {
+  "en": "No. Cash value changes with units, pip size and account-currency conversion. Doubling the units doubles the modeled value of the same move before costs.",
+  "t": "No. El valor monetario depende de las unidades, el tamaño del pip y el tipo de cambio a la moneda de la cuenta. Duplicar las unidades duplica el valor calculado para el mismo movimiento antes de costes.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
  "9e5ba0f0f6b52d08": {
   "en": "Light theme",
   "t": "Tema claro",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "9edd5a5649a4337d": {
+  "en": "Market context by asset class",
+  "t": "Mercados por clase de activo",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
  },
  "a037c2c3c807780f": {
   "en": "Stocks",
@@ -658,6 +1720,36 @@
   "t": "Mi espacio de trabajo",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "a15b28f44390cc45": {
+  "en": "Framework for pre-earnings preparation and post-print execution.",
+  "t": "Cómo prepararse antes de la publicación de resultados y ejecutar órdenes después.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "a1e630fd27784690": {
+  "en": "Pip move",
+  "t": "Variación en pips",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "a4d454db1f937767": {
+  "en": "Yahoo Finance (delayed)",
+  "t": "Yahoo Finance (con retraso)",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "a4e9394c09657a63": {
+  "en": "Start with your inputs",
+  "t": "Empieza por tus datos",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "a545db2218d7578c": {
+  "en": "{pips} pip up.",
+  "t": "Subida de {pips} pip.",
+  "src": "machine",
+  "at": "2026-12-12T05:49:19.983Z"
  },
  "a55a275aa676930d": {
   "en": "Terms",
@@ -676,6 +1768,12 @@
   "t": "Divisas",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "ac39b38e9214a51f": {
+  "en": "FYNX Finance World — Forex Trade Planning Calculators",
+  "t": "FYNX Finance World — Calculadoras para planificar operaciones en divisas",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
  },
  "ace181b75dd129d2": {
   "en": "Try Elon Musk, Nvidia, Jerome Powell…",
@@ -707,11 +1805,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "ae8217239a79439c": {
+  "en": "Skip to the analysis",
+  "t": "Saltar al análisis",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
  "af37119e89ab5e67": {
   "en": "Related resources",
   "t": "Recursos relacionados",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "af729f64492427d8": {
+  "en": "Original reporting",
+  "t": "La información original",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "af74f7c5362aaee9": {
+  "en": "Copy",
+  "t": "Copiar",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "af7c3b1bbb3c202f": {
+  "en": "Which tool should I use first?",
+  "t": "¿Qué herramienta debo usar primero?",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
  },
  "af90cef80988974d": {
   "en": "Frequently asked questions",
@@ -725,11 +1847,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "b079634868dbaa89": {
+  "en": "Bank for International Settlements central bank policy rates",
+  "t": "Tipos oficiales de los bancos centrales según el Banco de Pagos Internacionales",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
  "b0bfccb65e602893": {
   "en": "Public information.",
   "t": "Información pública.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "b0d2262dd5f8275d": {
+  "en": "Search videos",
+  "t": "Buscar vídeos",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.072Z"
  },
  "b0e85c812ac2885b": {
   "en": "Japan edition",
@@ -737,11 +1871,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "b16c7ac6faff07d7": {
+  "en": "(optional)",
+  "t": "(opcional)",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
  "b187a5796f6d7940": {
   "en": "Search tools, lessons, market topics",
   "t": "Busca herramientas, lecciones y temas de mercado",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "b192a7b7683dd93d": {
+  "en": "FYNX Finance World | SNB sees elevated inflation ahead, moderate global growth",
+  "t": "FYNX Finance World | El Banco Nacional Suizo prevé inflación elevada y crecimiento mundial moderado",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
+ "b235823d099598b4": {
+  "en": "0.0001 or 0.01",
+  "t": "0.0001 o 0.01",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "b2374ec822e7c011": {
+  "en": "WORKED EXAMPLE",
+  "t": "EJEMPLO RESUELTO",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
  },
  "b25d14b4b1d904a3": {
   "en": "Market Calendar and Session Planning Tools | FYNX",
@@ -755,11 +1913,53 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "b291fb0a20b7d686": {
+  "en": "Starting price",
+  "t": "Precio inicial",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "b33f9dc8f49ec74f": {
+  "en": "Original reporting by Investing.com Nigeria",
+  "t": "Información original de Investing.com Nigeria",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
  "b37456c4530be810": {
   "en": "Contact",
   "t": "Contacto",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "b4dcbc70d682295b": {
+  "en": "Dec 3, 2026, 7:41 AM UTC",
+  "t": "3 de diciembre de 2026, 7:41 a. m. UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "b51e43c510785eed": {
+  "en": "{pips} pips down.",
+  "t": "Bajada de {pips} pips.",
+  "src": "machine",
+  "at": "2026-12-12T05:49:19.983Z"
+ },
+ "b52b36b7269fbfc5": {
+  "en": "Back",
+  "t": "Volver",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "b63a9c508cc06a6b": {
+  "en": "Enter a positive quote-to-account conversion rate",
+  "t": "Introduce un tipo de cambio positivo a la moneda de la cuenta",
+  "src": "machine",
+  "at": "2026-12-12T05:49:19.983Z"
+ },
+ "b656ddef037fd335": {
+  "en": "Forex Position Size & Risk Calculator",
+  "t": "Calculadora de tamaño de posición y riesgo en divisas",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
  },
  "b694bec4c6f17ded": {
   "en": "Trading forex, CFDs, futures, options, crypto and stocks carries a high risk of loss and is not suitable for everyone. Leveraged products can lose money quickly. FYNX provides education, research and tools only. Nothing on this site is financial, investment or tax advice, and FYNX is not a broker or a registered investment adviser.",
@@ -773,11 +1973,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "b94804c720cdcb70": {
+  "en": "Original reporting: CNBC · Dec 2, 2026, 9:37 PM UTC",
+  "t": "Información original de CNBC · 2 de diciembre de 2026, 9:37 p. m. UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
  "b965ae66fcc42dd6": {
   "en": "Explore",
   "t": "Explorar",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "bad440212f1af0ee": {
+  "en": "Optional Risk API verification",
+  "t": "Verificación opcional con la API de riesgo",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "bb5e6f686a8cc545": {
+  "en": "News overview",
+  "t": "Resumen de la noticia",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
  },
  "bb6872cec5af9692": {
   "en": "Readers finding and interpreting the relevant market research or learning resource.",
@@ -791,11 +2009,47 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "bbcf64a3a280c2e2": {
+  "en": "Inputs",
+  "t": "Datos de entrada",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "bc7136d89898f2de": {
+  "en": "Observe one liquid and one less liquid stock at the same time. Record bid, ask and displayed size. Explain which order would be more exposed to slippage and why.",
+  "t": "Observa al mismo tiempo una acción líquida y otra menos líquida. Anota los precios comprador y vendedor y el volumen visible. Explica qué orden estaría más expuesta al deslizamiento y por qué.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "bc8d7dbeee4037d6": {
+  "en": "Pick the pair and your account currency. FYNX fills the quote-to-account rate: exactly 1 when the quote currency is your account currency, otherwise the latest ECB daily reference rate (not a live price). You can type your broker’s rate instead. Lots examples:",
+  "t": "Elige el par y la moneda de tu cuenta. FYNX rellena el tipo de cambio: exactamente 1 si la moneda de cotización coincide con la de la cuenta y, en otro caso, el último tipo de referencia diario del BCE (no es una cotización en tiempo real). También puedes introducir el tipo de tu intermediario. Ejemplos de lotes:",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "bc912c808c9219f5": {
+  "en": "each market’s observation time",
+  "t": "la hora de observación de cada mercado",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
  "bce06414177f72ab": {
   "en": "Search",
   "t": "Buscar",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "bce094fed918ab22": {
+  "en": "USD/CHF +0.13% (0.8569)",
+  "t": "USD/CHF +0.13% (0.8569)",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
+ "be22b98038821ddd": {
+  "en": "Video topics",
+  "t": "Temas de vídeo",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.072Z"
  },
  "be504f616fd1d37b": {
   "en": "Skip to main content",
@@ -809,11 +2063,47 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "be79cc83f91cdd47": {
+  "en": "All resources",
+  "t": "Todos los recursos",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "beb208169de46024": {
+  "en": "Earnings Trading: Gap, Fade, or Continuation?",
+  "t": "Operar tras los resultados: ¿salto, reversión o continuación?",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "bef1962fd25ec045": {
+  "en": "Investing.com Nigeria (Dec 10, 2026, 9:07 AM UTC): SNB sees elevated inflation ahead, moderate global growth By Investing.com",
+  "t": "Investing.com Nigeria (10 de diciembre de 2026, 9:07 a. m. UTC) · El Banco Nacional Suizo prevé inflación elevada y crecimiento mundial moderado — Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
  "c02f772a756cdd9e": {
   "en": "Account and appearance",
   "t": "Cuenta y apariencia",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "c07e75d4b15353ff": {
+  "en": "Estimate the value of a pip for your currency pair, position size and account currency.",
+  "t": "Estima el valor de un pip según el par de divisas, el tamaño de la posición y la moneda de la cuenta.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "c1a8d5497d2d18b9": {
+  "en": "Using Forex Pip Value and Price Move Calculator",
+  "t": "Cómo usar la calculadora del valor del pip y de variaciones del precio",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "c1b196920369b709": {
+  "en": "Dec 2, 2026, 9:00 PM UTC",
+  "t": "2 de diciembre de 2026, 9:00 p. m. UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
  },
  "c1de96a72e945126": {
   "en": "FYNX Finance World | Market Memory: How Markets Reacted to Fed Decisions and Economic Releases",
@@ -821,17 +2111,47 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "c2355eb4b9b15e91": {
+  "en": "The story names Snowflake (SNOW). Market context; this does not measure a response to the report or event. Snowflake (-0.32%; Dec 2, 2026, 9:00 PM UTC) moved less than its typical daily swing.",
+  "t": "La noticia menciona a Snowflake (SNOW). Estos datos de mercado no miden la reacción al informe o al suceso. La variación de Snowflake (-0.32%, 2 de diciembre de 2026, 9:00 p. m. UTC) fue menor que su oscilación diaria habitual.",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
  "c284585f2adfd97c": {
   "en": "Watch & listen",
   "t": "Ver y escuchar",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "c2c0231bda885d50": {
+  "en": "Forex Trade Planning Calculators | FYNX",
+  "t": "Calculadoras para planificar operaciones en divisas | FYNX",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "c2e98476efb5e35f": {
+  "en": "Link copied",
+  "t": "Enlace copiado",
+  "src": "machine",
+  "at": "2026-12-12T05:49:19.983Z"
+ },
+ "c34b64d8e89cc66f": {
+  "en": "Forex Margin and Leverage Calculator",
+  "t": "Calculadora de margen y apalancamiento en divisas",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
  "c3c49d3e838c8fe8": {
   "en": "Markets",
   "t": "Mercados",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "c3d7518da1546caa": {
+  "en": "Bookmarked",
+  "t": "Guardado",
+  "src": "machine",
+  "at": "2026-12-12T05:49:19.983Z"
  },
  "c57d0bb6661c8669": {
   "en": "FYNX Finance World | News Search: Any Person, Company or Topic",
@@ -857,6 +2177,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "c76d8f07f6c1bc93": {
+  "en": "Uses the selected pip size. Enter two prices for the same pair, without thousands separators. This does not change the calculation above.",
+  "t": "Se usa el tamaño del pip seleccionado. Introduce dos precios del mismo par sin separadores de miles. El cálculo anterior se conserva.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
  "c770230d86864cee": {
   "en": "Market Calendar and Session Planning Tools",
   "t": "Calendario de mercado y herramientas para planificar sesiones",
@@ -869,11 +2195,59 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "c9d2ae35405a46d2": {
+  "en": "· Software",
+  "t": "· Software",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "ca45c294f2317e23": {
+  "en": "Does a 25-pip move have the same cash value for every position?",
+  "t": "¿Vale lo mismo una variación de 25 pips para cualquier posición?",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
  "cb58121b85bcebb2": {
   "en": "Reconnecting to market quotes…",
   "t": "Reconectando con las cotizaciones…",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "cb71874543dc9e91": {
+  "en": "↗︎ FYNX",
+  "t": "↗︎ FYNX",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "cb8378b519c61354": {
+  "en": "SNB sees elevated inflation ahead, moderate global growth By Investing.com",
+  "t": "El Banco Nacional Suizo prevé inflación elevada y crecimiento mundial moderado — Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
+ "cb95daad10a85dbe": {
+  "en": "Suppose a stock is quoted at $49.98 bid and $50.02 ask. Buying and immediately selling 100 shares at those prices costs $4 in spread alone, before commissions or price movement.",
+  "t": "Supongamos que una acción tiene un precio comprador de $49.98 y un precio vendedor de $50.02. Comprar 100 acciones y venderlas de inmediato a esos precios cuesta $4 solo por el diferencial, antes de comisiones o variaciones del precio.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "cbbab6acea1499de": {
+  "en": "Forex traders translating pips into the currency used by their account.",
+  "t": "Para operadores de divisas que necesitan expresar una variación en pips en la moneda de su cuenta.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "cd2c8580c4f44c6b": {
+  "en": "Videos and live streams come from each broadcaster's YouTube channel and play in YouTube's privacy-enhanced player. FYNX does not host or edit them.",
+  "t": "Los vídeos y las emisiones proceden del canal de YouTube de cada medio y se reproducen en el reproductor con privacidad mejorada de YouTube. FYNX no los aloja ni los edita.",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.072Z"
+ },
+ "cea10f8d6cf3ad39": {
+  "en": "Sector Rotation Playbook",
+  "t": "Guía de rotación sectorial",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
  },
  "cf01481f626d5127": {
   "en": "Privacy",
@@ -881,17 +2255,59 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "cf117e11e4b4a052": {
+  "en": "Published Dec 10, 2026, 10:29 AM UTC · analysed Dec 10, 2026, 10:29 AM UTC · updated Dec 10, 2026, 10:29 AM UTC.",
+  "t": "Publicado el 10 de diciembre de 2026, 10:29 a. m. UTC · analizado el 10 de diciembre de 2026, 10:29 a. m. UTC · actualizado el 10 de diciembre de 2026, 10:29 a. m. UTC.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
+ "cfadbd7a57713304": {
+  "en": "By",
+  "t": "Por",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "d001e1148bd74aa1": {
+  "en": "Value at your lots (account units)",
+  "t": "Valor para tus lotes (en la moneda de la cuenta)",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
  "d018b082e8a372d9": {
   "en": "Technology",
   "t": "Tecnología",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "d09041e9458d8f8d": {
+  "en": "Begin with the contract and account currency, then calculate pip value and risk-sized quantity. Check margin only after the position is defined, because available leverage does not decide the appropriate risk budget.",
+  "t": "Empieza por el contrato y la moneda de la cuenta. Después calcula el valor del pip y la cantidad que corresponde al riesgo elegido. Comprueba el margen una vez definida la posición: el apalancamiento disponible no determina cuánto riesgo conviene asumir.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "d0f5a2cffb3eea88": {
+  "en": "Position size",
+  "t": "Tamaño de la posición",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
  "d14d2ea885689050": {
   "en": "FYNX briefs first, then reporting from original publishers over the past 7 days.",
   "t": "Primero los resúmenes de FYNX y después la información de los medios originales de los últimos 7 días.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "d167e9a509be2b93": {
+  "en": "Worked example",
+  "t": "Ejemplo resuelto",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "d1c69a859a9638b2": {
+  "en": "Last",
+  "t": "Último",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
  },
  "d4fba55e096bb16a": {
   "en": "Find a resource",
@@ -911,11 +2327,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "d5d8beb0ed085f2d": {
+  "en": "Enter plain positive prices with a comma or decimal point and up to eight digits after it.",
+  "t": "Introduce precios positivos con coma o punto decimal y hasta ocho decimales.",
+  "src": "machine",
+  "at": "2026-12-12T05:49:19.983Z"
+ },
+ "d6c0e6a25009a01e": {
+  "en": "Read the English original",
+  "t": "Leer el original en inglés",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.393Z"
+ },
  "d6c5a0fec4326277": {
   "en": "Edge Radar",
   "t": "Edge Radar",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "d7d9ef11ac64764d": {
+  "en": "Investing.com",
+  "t": "Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
+ "d833c727c97ebafb": {
+  "en": "Sources (1)",
+  "t": "Fuentes (1)",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
  },
  "d93d10ff0fbef1b4": {
   "en": "API",
@@ -935,11 +2375,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "da65f747cff066f0": {
+  "en": "Risk Disclosure",
+  "t": "Divulgación de riesgos",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.750Z"
+ },
+ "dabb1f5ba5bb2a12": {
+  "en": "FYNX Finance World · Tools for your own research.",
+  "t": "FYNX Finance World · Herramientas para tu propia investigación.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
  "dadd6ac5ba02e2f7": {
   "en": "Data sources",
   "t": "Fuentes de datos",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "db47a8080b3dd436": {
+  "en": "FYNX Video",
+  "t": "FYNX Video",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.072Z"
  },
  "dccb9cc8ec405a71": {
   "en": "Useful next steps.",
@@ -947,11 +2405,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "dd87410cc5c25790": {
+  "en": "USD/CHF moved +0.13%, within one typical daily swing (20-day σ 0.4%). Over about a month it has moved +3.9%, and +8.2% since Jan 2, 2026; it sits at its 12-month high of 0.8569.",
+  "t": "El USD/CHF varió un +0.13%, dentro de su oscilación diaria habitual (σ de 20 días del 0.4%). Acumula un +3.9% en aproximadamente un mes y un +8.2% desde el 2 de enero de 2026. Se sitúa en el máximo de 12 meses de 0.8569.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
  "ddf792b22e86a03b": {
   "en": "FYNX NEWS SEARCH",
   "t": "BUSCADOR DE NOTICIAS FYNX",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "de3908c34f1d320a": {
+  "en": "How to size by stop distance and fixed account risk.",
+  "t": "Cómo calcular el tamaño de una posición a partir de la distancia al stop y un riesgo fijo para la cuenta.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "debc3e839f814a56": {
+  "en": "per 1.00 lot",
+  "t": "por 1.00 lote",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
  },
  "dfce39ad06c7ef0b": {
   "en": "Reporting, sources and tools for your own research.",
@@ -959,11 +2435,65 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "dfed06cdf248653a": {
+  "en": "Confirm the contract and currency conversion, then use Pip Value and Position Size. Risk/Reward and Margin answer the next questions about exits and collateral.",
+  "t": "Confirma el contrato y la conversión de monedas. Usa primero Valor del pip y Tamaño de la posición. Riesgo-beneficio y Margen ayudan después a estudiar las salidas y la garantía.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "e070de224434a2ac": {
+  "en": "Currency",
+  "t": "Moneda",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.750Z"
+ },
+ "e0b36c8770bfe947": {
+  "en": "Estimate trade size from your account balance, risk and stop distance.",
+  "t": "Estima el tamaño de la operación a partir del saldo, el riesgo y la distancia al stop.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "e1165cc39f9c5cc7": {
+  "en": "Investor.gov: Stocks ↗︎",
+  "t": "Investor.gov: Acciones ↗︎",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "e14c192dcfce6a86": {
+  "en": "Verified market data",
+  "t": "Datos de mercado verificados",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "e151fc6d484523ac": {
+  "en": "Test your stocks knowledge →",
+  "t": "Pon a prueba lo que sabes de acciones →",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "e1cf8389d8b86e55": {
+  "en": "Forex Pip Value and Price Move Calculator | FYNX",
+  "t": "Calculadora del valor del pip y de variaciones del precio en divisas | FYNX",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "e2fb24c18a93b689": {
+  "en": "Rates and policy context",
+  "t": "Tipos de interés y política monetaria",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
+ },
  "e30073943de66364": {
   "en": "FYNX Finance World — News Search: Any Person, Company or Topic",
   "t": "FYNX Finance World — Buscador de noticias: cualquier persona, empresa o tema",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "e32e5760d710406e": {
+  "en": "Dec 10, 2026, 9:07 AM UTC",
+  "t": "10 de diciembre de 2026, 9:07 a. m. UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
  },
  "e3dd56c5adbf6cf8": {
   "en": "Market Hours",
@@ -971,11 +2501,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "e5620306151b7005": {
+  "en": "Read volume profile, VWAP reactions, and auction context.",
+  "t": "Interpreta el perfil de volumen, la reacción al precio medio ponderado por volumen (VWAP) y el contexto de la subasta.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
  "e71ae276ce73fbf0": {
   "en": "Open any resource directly. Each page has its own link, explanation and related tools.",
   "t": "Abre cualquier recurso directamente. Cada página tiene su propio enlace, explicación y herramientas relacionadas.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "e72c5ebd141865a2": {
+  "en": "Begin with the pair and account currency. Calculate pip value, choose a stop from your plan, size the position, and then verify margin.",
+  "t": "Empieza por el par y la moneda de la cuenta. Calcula el valor del pip, elige el stop según tu plan, determina el tamaño de la posición y comprueba el margen.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "e7311b730d1c8494": {
+  "en": "0 pips: prices match.",
+  "t": "0 pips: los precios coinciden.",
+  "src": "machine",
+  "at": "2026-12-12T05:49:19.983Z"
  },
  "e73fa6e13eb5b53b": {
   "en": "About Market Memory",
@@ -983,17 +2531,59 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "e7e1177d39241dfc": {
+  "en": "FYNX INTELLIGENCE · DATA BRIEF",
+  "t": "FYNX INTELLIGENCE · INFORME DE DATOS",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "e80a44f5015e08ee": {
+  "en": "Are pip value and margin the same calculation?",
+  "t": "¿Se calculan igual el valor del pip y el margen?",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
  "e849494484ed2e3c": {
   "en": "Crypto",
   "t": "Cripto",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "e857a4d189b83fc6": {
+  "en": "belongs to the publishers credited above. FYNX does not reproduce their articles: this page is FYNX’s own summary and market data, so you can follow the story without leaving FYNX.",
+  "t": "pertenece a los medios citados. FYNX no reproduce sus artículos. Esta página reúne el resumen y los datos de mercado de FYNX para que pueda seguir la noticia en FYNX.",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
+ "e8fa99ad26143f8f": {
+  "en": "Translate a forex price move into account currency",
+  "t": "Expresar una variación del precio en la moneda de la cuenta",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "e9f3f66dcaa6c471": {
+  "en": "Position Sizing Without Guesswork",
+  "t": "Cómo calcular el tamaño de una posición",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "ea3173c7d9db3e18": {
+  "en": "Scrollable market observations",
+  "t": "Tabla desplazable de observaciones del mercado",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
  "ea567246cd6d8f90": {
   "en": "EUR/USD on US jobless claims days",
   "t": "EUR/USD los días de solicitudes de desempleo en EE. UU.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "ea772765f5945352": {
+  "en": "How exchanges, sessions, and liquidity windows shape your entries.",
+  "t": "Cómo influyen las bolsas, las sesiones y los periodos de liquidez en tus órdenes de entrada.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
  },
  "eabb6f17c24f0bd8": {
   "en": "S&P 500 after Fed hikes",
@@ -1007,11 +2597,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "ed5687dfbc07dcd0": {
+  "en": "These inputs are outside the supported calculation range. Use a more typical rate, lot size or risk amount.",
+  "t": "Los datos quedan fuera del intervalo admitido. Usa un tipo de cambio, un tamaño de lote o un importe de riesgo más habitual.",
+  "src": "machine",
+  "at": "2026-12-12T05:49:19.983Z"
+ },
+ "edcb6a4297234cb5": {
+  "en": "Is a pip the last decimal on my trading platform?",
+  "t": "¿Es el pip el último decimal de mi plataforma?",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
  "eeac5aa323987d6c": {
   "en": "Energy News & Research",
   "t": "Noticias e investigación de energía",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "eec8a438f95d01e7": {
+  "en": "Assumes standard lot =",
+  "t": "Se supone que un lote estándar equivale a",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
  },
  "eef4e7fd70a7b887": {
   "en": "Global edition",
@@ -1025,17 +2633,59 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "efd197f3fce45011": {
+  "en": "Main navigation",
+  "t": "Navegación principal",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
  "f0808941dd4faf5c": {
   "en": "US edition",
   "t": "Edición EE. UU.",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "f149b4864687f607": {
+  "en": "Try it in your research",
+  "t": "Pruébalo en tu investigación",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
+ "f1c4a81bd141fa08": {
+  "en": "Using Forex Trade Planning Calculators",
+  "t": "Cómo usar las calculadoras de planificación de divisas",
+  "src": "machine",
+  "at": "2026-12-12T05:45:26.982Z"
+ },
+ "f1c6533ce9f0625c": {
+  "en": "Same currency: USD quote, USD account. Rate is exactly 1.",
+  "t": "Misma moneda: cotización en USD y cuenta en USD. El tipo de cambio es exactamente 1.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "f37ede63beae8160": {
+  "en": "Stocks / Beginner",
+  "t": "Acciones / Nivel inicial",
+  "src": "machine",
+  "at": "2026-12-12T05:45:27.082Z"
+ },
  "f3e689a0bb7bbdc0": {
   "en": "Market Holiday Planning Reference",
   "t": "Guía de festivos de mercado",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "f474bfd3c3b0d659": {
+  "en": "Not necessarily. Many platforms quote fractional pips. The pip size used in the calculation must match the currency pair and contract convention.",
+  "t": "No necesariamente. Muchas plataformas muestran fracciones de pip. El tamaño utilizado debe corresponder al par de divisas y a la convención del contrato.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "f59806fe1c0bcbaf": {
+  "en": "Sources (2)",
+  "t": "Fuentes (2)",
+  "src": "machine",
+  "at": "2026-12-12T05:45:00.359Z"
  },
  "f6684c59d3246b02": {
   "en": "Skip to Market Memory",
@@ -1049,17 +2699,53 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "f80a940656d5aeb3": {
+  "en": "CNBC reported this story on Dec 2, 2026, 9:37 PM UTC. Market context as of Dec 2, 2026, 9:00 PM UTC: Snowflake was at 298.75, -0.32% on the…",
+  "t": "CNBC publicó la noticia el 2 de diciembre de 2026, 9:37 p. m. UTC. Datos de mercado del 2 de diciembre de 2026, 9:00 p. m. UTC: Snowflake cotizaba a 298.75, con una variación del -0.32% en la sesión.",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
  "fa3e73dcf1619772": {
   "en": "Pro tools & plans",
   "t": "Herramientas Pro y planes",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "fcf29f6cad323270": {
+  "en": "Japan",
+  "t": "Japón",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.750Z"
+ },
+ "fd1cdb7a393f717e": {
+  "en": "Enter both prices.",
+  "t": "Introduce ambos precios.",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "fda76b0bcc1e87cf": {
+  "en": "Snowflake",
+  "t": "Snowflake",
+  "src": "machine",
+  "at": "2026-12-12T05:37:45.894Z"
+ },
  "fe0a091fdbfb3e9c": {
   "en": "Products",
   "t": "Productos",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "fe34e173c9a0a62c": {
+  "en": "Check this calculation with FYNX Risk API",
+  "t": "Verificar este cálculo con FYNX Risk API",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
+ },
+ "fee70cfec3f79c53": {
+  "en": "Check with FYNX Risk API",
+  "t": "Verificar con FYNX Risk API",
+  "src": "machine",
+  "at": "2026-12-12T05:45:47.726Z"
  },
  "ff4fc0276e960c34": {
   "en": "Profile",

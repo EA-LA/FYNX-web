@@ -143,7 +143,7 @@
     } else {
       if (!ytId(item)) return;
       const f = document.createElement('iframe');
-      f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(item.id) + '?autoplay=1&rel=0&playsinline=1';
+      f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(item.id) + '?' + new URLSearchParams({autoplay:'1',rel:'0',playsinline:'1',...(window.FynxTranslate?.videoParams?.()||{})});
       f.title = item.title; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
       frame.replaceChildren(f);
       dlg.querySelector('.ftv-dialog-meta').textContent = (item.show || item.publisher) + ' · ' + (kind === 'live' && item.live ? 'Live now' : new Date(item.publishedAt).toLocaleString(undefined, {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'}));

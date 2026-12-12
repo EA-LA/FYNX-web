@@ -5,17 +5,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "0565587c64af8274": {
+  "en": "Investing.com reported this story on Dec 10, 2026, 9:07 AM UTC, and 1 other outlet (Investing.com Nigeria) covered the same development. Market context as of Dec 10, 2026, 8:33 AM UTC: USD/CHF was at 0.8569, +0.13% on the session.",
+  "t": "Investing.com ha dato la notizia il 10 dicembre 2026, 9:07 UTC. Anche 1 altra testata (Investing.com Nigeria) ha seguito la vicenda. Al 10 dicembre 2026, 8:33 UTC, USD/CHF quotava 0.8569, con una variazione del +0.13% nella seduta.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "07040d9b13dbb91c": {
   "en": "Middle East edition",
   "t": "Edizione Medio Oriente",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
  },
+ "077cbb701c1cfa64": {
+  "en": "Skip to video content",
+  "t": "Vai ai video",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.211Z"
+ },
  "0784b529f901d6bb": {
   "en": "What search covers",
   "t": "Cosa include la ricerca",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
+ },
+ "09728c3098bd302d": {
+  "en": "Featured and live video",
+  "t": "Video in primo piano e dirette",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.211Z"
+ },
+ "09ca55ca52d207f2": {
+  "en": "Share",
+  "t": "Condividi",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "0a8b8af7e5fc5727": {
   "en": "Review scheduled economic releases, inflation data and central bank events with the embedded economic calendar.",
@@ -35,11 +59,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
  },
+ "0c700a5bbfa8dc32": {
+  "en": "Linked markets",
+  "t": "Mercati collegati",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "0c88e5e06f3169ab": {
+  "en": "Investing.com reported this story on Dec 10, 2026, 9:07 AM UTC, and 1 other outlet (Investing.com Nigeria) covered the same development. Market context as…",
+  "t": "Investing.com ha dato la notizia il 10 dicembre 2026, 9:07 UTC. Anche 1 altra testata (Investing.com Nigeria) ha seguito la vicenda. Dati di mercato…",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "0c8a9a95e21aeb40": {
+  "en": "Terms of Service",
+  "t": "Termini di servizio",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.846Z"
+ },
  "0c911c3431837732": {
   "en": "News & events",
   "t": "Notizie ed eventi",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
+ },
+ "0ca9720031758c68": {
+  "en": "Analysis for education and research. Not investment advice. Publishers are credited and linked; FYNX is not affiliated with or endorsed by them.",
+  "t": "Analisi per formazione e ricerca. Non è consulenza in materia di investimenti. Sono indicati gli editori con i relativi link. FYNX non è affiliato né approvato da tali editori.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "0de7d6b3b9874daa": {
   "en": "Gold after Fed cuts",
@@ -59,11 +107,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
  },
+ "101a32ed85ec86f4": {
+  "en": "From 12-mo high",
+  "t": "Dal massimo a 12 mesi",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "106dc38102f8bd3f": {
   "en": "Economic Event Reminder Planner",
   "t": "Pianificatore di promemoria per eventi economici",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
+ },
+ "10dfc9b5f53766ed": {
+  "en": "FYNX INTELLIGENCE · DATA BRIEF · 2 SOURCES",
+  "t": "FYNX INTELLIGENCE · SCHEDA DATI · 2 FONTI",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "1339594268ec0f6d": {
+  "en": "Original reporting by Investing.com",
+  "t": "Notizia originale di Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "134b914426de7c27": {
   "en": "Show more reports",
@@ -149,6 +215,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "24345a14377fd821": {
+  "en": "Today",
+  "t": "Oggi",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.846Z"
+ },
  "261c501b258cb630": {
   "en": "Information only, not financial advice. Uses FYNX data; AI answers can be wrong.",
   "t": "Solo a scopo informativo, non è consulenza finanziaria. Usa i dati FYNX; le risposte dell’IA possono essere errate.",
@@ -179,17 +251,59 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "278fe28fa586d019": {
+  "en": "— this page shows the reported headlines and FYNX's own computed market data only.",
+  "t": "— questa pagina mostra solo i titoli riportati e i dati di mercato calcolati da FYNX.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "2a59ca5fa8bb0356": {
   "en": "Which calendar page should I use for a central bank announcement?",
   "t": "Quale pagina del calendario devo usare per un annuncio di una banca centrale?",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "2a92348b07b80d5a": {
+  "en": "Original reporting: Investing.com · Dec 10, 2026, 9:07 AM UTC · also Investing.com Nigeria",
+  "t": "Notizia originale di Investing.com · 10 dicembre 2026, 9:07 UTC · anche su Investing.com Nigeria",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "2bc8f8c9c5d1f781": {
+  "en": "The Switzerland policy rate is 0% (observed Dec 1, 2026), against 3.875% in the US — a gap of 388 bp.",
+  "t": "Il tasso ufficiale svizzero era allo 0% il 1 dicembre 2026, contro il 3.875% negli Stati Uniti: uno scarto di 388 punti base.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "2bea03ee74987746": {
+  "en": "How Intelligence works",
+  "t": "Come funziona FYNX Intelligence",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "2d544c0ae5bf6f7d": {
+  "en": "FYNX Finance World | Video: Live Markets TV, Shows and Documentaries",
+  "t": "FYNX Finance World | Mercati in diretta, programmi e documentari in video",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.211Z"
+ },
  "2dd9641f7dc51de7": {
   "en": "Choose Economic Calendar for release dates, Market Holidays for exchange exceptions, and Market Hours for sessions in your timezone. Keep the original publisher or exchange as the reference when a date is time-sensitive.",
   "t": "Scegli Calendario economico per le date di pubblicazione, Festività di borsa per le eccezioni delle borse e Orari dei mercati per le sessioni nel tuo fuso orario. Usa come riferimento l’editore originale o la borsa quando una data è importante.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
+ },
+ "2f527838702b913c": {
+  "en": "FYNX Analysis",
+  "t": "Analisi FYNX",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "2f9a39230541ed71": {
+  "en": "How this page was made",
+  "t": "Come è stata realizzata questa pagina",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "2fddf966e602f631": {
   "en": "Africa edition",
@@ -203,6 +317,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
  },
+ "30d3687303a849bc": {
+  "en": "Full translation unavailable.",
+  "t": "La traduzione completa non è ancora disponibile.",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.528Z"
+ },
  "31598ea8e69b4143": {
   "en": "Their companies in the news",
   "t": "Le sue aziende nelle notizie",
@@ -215,11 +335,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "33ce417454bfd838": {
+  "en": "Loading…",
+  "t": "Carico...",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.846Z"
+ },
  "341e84a7833a7e12": {
   "en": "© 2026 FYNX. All rights reserved.",
   "t": "© 2026 FYNX. Tutti i diritti riservati.",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
+ },
+ "3455a476b5f2e556": {
+  "en": "Verified data",
+  "t": "Dati verificati",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "34c808d0a63f277e": {
   "en": "News",
@@ -257,11 +389,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
  },
+ "3a58c0011705b39f": {
+  "en": "Archived brief. The sources, market observations and event dates below describe the publication period and are not current market information.",
+  "t": "Scheda d’archivio. Le fonti, le osservazioni di mercato e le date degli eventi si riferiscono al periodo di pubblicazione e non rappresentano informazioni di mercato attuali.",
+  "src": "machine",
+  "at": "2026-12-12T05:50:56.295Z"
+ },
  "3ab0d73100de748c": {
   "en": "Updating…",
   "t": "Aggiornamento…",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
+ },
+ "3c5665e3c0e3f2e9": {
+  "en": "Search videos, shows, companies or topics",
+  "t": "Cerca video, programmi, aziende o argomenti",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.211Z"
  },
  "3cc739f062dbc791": {
   "en": "Forex Trading Sessions & Market Hours",
@@ -275,11 +419,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "3f809a7a90f06506": {
+  "en": "For education and research only — not investment advice. Markets can move against any analysis.",
+  "t": "Solo per formazione e ricerca. Non è consulenza in materia di investimenti. I mercati possono muoversi in senso contrario a qualsiasi analisi.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "40035e5d4cee64ab": {
   "en": "Use the Economic Calendar and check the specific release publisher. A stock-exchange holiday schedule answers a different question.",
   "t": "Usa il Calendario economico e verifica presso l’editore di quel dato. Il calendario delle festività di una borsa risponde a un’altra domanda.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
+ },
+ "402cc2df9b9b020a": {
+  "en": "Investing.com (Dec 10, 2026, 9:07 AM UTC): SNB sees elevated inflation ahead, moderate global growth",
+  "t": "Investing.com (10 dicembre 2026, 9:07 UTC) · La banca centrale svizzera prevede inflazione elevata e crescita globale moderata",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "40c1f8a4d024f739": {
   "en": "Save resource",
@@ -305,11 +461,47 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
  },
+ "42fa50c1524a3953": {
+  "en": "1 month",
+  "t": "1 mese",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "4399b81593f36150": {
+  "en": "FYNX Finance World — Video: Live Markets TV, Shows and Documentaries",
+  "t": "FYNX Finance World — Mercati in diretta, programmi e documentari in video",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.211Z"
+ },
+ "441da1bf0eb8dcac": {
+  "en": "Bookmark",
+  "t": "Salva",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "445f98ba5a4ba4bd": {
+  "en": "Delayed market context, not a measured response to this story. See",
+  "t": "I dati di mercato sono differiti e non misurano la reazione alla notizia. Vedi",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "48354edac935d70e": {
   "en": "Quant Analyst",
   "t": "Quant Analyst",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
+ },
+ "483bf2075c12023a": {
+  "en": "Published",
+  "t": "Pubblicato",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "49129b457fba8aba": {
+  "en": "FYNX Finance World — SNB sees elevated inflation ahead, moderate global growth",
+  "t": "FYNX Finance World — La banca centrale svizzera prevede inflazione elevata e crescita globale moderata",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "49187f610d21a8ac": {
   "en": "Canada edition",
@@ -322,6 +514,12 @@
   "t": "Altro",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
+ },
+ "4fa8cc860c52b268": {
+  "en": "Tools",
+  "t": "Strumenti",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.846Z"
  },
  "509a65741f23f190": {
   "en": "Economic Calendar: Releases & Central Bank Events",
@@ -347,6 +545,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "5301648dcf6b53ce": {
+  "en": "Edit",
+  "t": "Edito",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.846Z"
+ },
  "551c4e9e782c4419": {
   "en": "Economic Calendar",
   "t": "Calendario economico",
@@ -365,11 +569,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "569bbd757e1bb8bb": {
+  "en": "Market",
+  "t": "Mercato",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "56b71e89fb1079ca": {
   "en": "Videos",
   "t": "Video",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
+ },
+ "56e3badc4e6c5cc9": {
+  "en": "Refresh",
+  "t": "Rifresco",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.846Z"
+ },
+ "572ea497fabac325": {
+  "en": "FYNX Intelligence",
+  "t": "FYNX Intelligence",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "57d7f743bbd1a285": {
   "en": "Journal",
@@ -395,6 +617,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "5e27c709624b4d01": {
+  "en": "Year to date",
+  "t": "Da inizio anno",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "5e6333f9380eddfc": {
   "en": "Europe edition",
   "t": "Edizione Europa",
@@ -406,6 +634,12 @@
   "t": "Passa al tema scuro",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
+ },
+ "5feb8a67a535c242": {
+  "en": "Original version",
+  "t": "Versione originale",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.528Z"
  },
  "60d61590a833ef53": {
   "en": "Economics News & Research",
@@ -431,17 +665,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "65e0495e30e8cff5": {
+  "en": "Indices",
+  "t": "Indici",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.846Z"
+ },
  "66aabd91fc41cc46": {
   "en": "NEW",
   "t": "NUOVO",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
  },
+ "68d07abe2983b86e": {
+  "en": "SNB sees elevated inflation ahead, moderate global growth",
+  "t": "La banca centrale svizzera prevede inflazione elevata e crescita globale moderata",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "69150a308b782623": {
   "en": "Economics",
   "t": "Economia",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
+ },
+ "6a72085653e4c5be": {
+  "en": "All",
+  "t": "Tutti",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.846Z"
+ },
+ "6abb1b41c4c775c3": {
+  "en": "Commodities",
+  "t": "Materie prime",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.846Z"
  },
  "6afe0210022cfede": {
   "en": "Can I combine reminders with exchange hours?",
@@ -509,6 +767,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "7266f15385d889fa": {
+  "en": "Watch live market TV, interviews, documentaries and the latest business videos from CNBC, Bloomberg, Yahoo Finance and more, playing inside FYNX.",
+  "t": "Guarda su FYNX la TV finanziaria in diretta, le interviste, i documentari e gli ultimi video di economia di CNBC, Bloomberg, Yahoo Finance e altre emittenti.",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.211Z"
+ },
  "7323fefcb69b50c6": {
   "en": "Data sources and limitations",
   "t": "Fonti dei dati e limiti",
@@ -520,6 +784,24 @@
   "t": "FYNX Finance World — Memoria dei mercati: come hanno reagito i mercati alle decisioni della Fed e ai dati economici",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
+ },
+ "73c20ded5edce7ee": {
+  "en": "Reported",
+  "t": "Dalle fonti",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "744cf2376c28e33a": {
+  "en": "The story names Switzerland. Market context; this does not measure a response to the report or event. USD/CHF (+0.13%; Dec 10, 2026, 8:33 AM UTC) moved less than its typical daily swing.",
+  "t": "La notizia cita la Svizzera. I dati di mercato non misurano una reazione al rapporto o all’evento. La variazione di USD/CHF (+0.13% al 10 dicembre 2026, 8:33 UTC) è stata inferiore alla sua oscillazione giornaliera tipica.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "750c2096f3be1a8d": {
+  "en": "Why it matters",
+  "t": "Perché conta",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "753a22b2eb617204": {
   "en": "Notifications",
@@ -533,17 +815,59 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "75e03edbb11d5c9c": {
+  "en": "Market context for linked instruments",
+  "t": "Dati degli strumenti collegati",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "75fbc50cab844f6b": {
+  "en": "Translated articles",
+  "t": "Articoli in italiano",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.528Z"
+ },
+ "7661e6591fd9aacf": {
+  "en": "What happened",
+  "t": "Cosa è successo",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "768685ca582abd0a": {
+  "en": "United States",
+  "t": "Stati Uniti",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.846Z"
+ },
+ "77dcd849e550afec": {
+  "en": "Switzerland",
+  "t": "Svizzera",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "79488736c07f5497": {
   "en": "Plan reminders for economic events such as inflation releases, employment reports and central bank decisions.",
   "t": "Pianifica promemoria per eventi economici come dati sull’inflazione, rapporti sul lavoro e decisioni delle banche centrali.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "79bcb3dd18f9edc8": {
+  "en": "Win rate",
+  "t": "Tasso di vittoria",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.846Z"
+ },
  "7b4e0ccf45d68c08": {
   "en": "Every Federal Reserve decision since 2016 and every major release FYNX records, measured against the same market on ordinary days. Real prices, linked sources, sample sizes shown.",
   "t": "Ogni decisione della Federal Reserve dal 2016 e ogni dato importante registrato da FYNX, confrontati con lo stesso mercato nei giorni normali. Prezzi reali, fonti collegate, dimensione del campione indicata.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
+ },
+ "7cb6854618c06afb": {
+  "en": "No AI narrative",
+  "t": "Nessun testo narrativo generato da IA",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "811ee5a032b6598d": {
   "en": "Search the news.",
@@ -557,11 +881,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "81f4decaf051072c": {
+  "en": "Investing.com Nigeria",
+  "t": "Investing.com Nigeria",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "85dfa32c97d8618d": {
   "en": "Account",
   "t": "Account",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
+ },
+ "87e36b5d9d980c50": {
+  "en": "Original sources",
+  "t": "Fonti originali",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "883b56923fe78066": {
   "en": "FYNX Finance World home",
@@ -581,6 +917,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "8ae2c7dc4833a4cb": {
+  "en": "Dec 10, 2026, 10:29 AM UTC",
+  "t": "10 dicembre 2026, 10:29 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "8b4f399de33a6481": {
   "en": "Stock Market Hours and Forex Trading Sessions",
   "t": "Orari di borsa e sessioni forex",
@@ -593,6 +935,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "8d044269d665b6cb": {
+  "en": "Dec 10, 2026, 8:33 AM UTC",
+  "t": "10 dicembre 2026, 8:33 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "8f9ff315288eaf52": {
   "en": "CONTINUE YOUR RESEARCH",
   "t": "CONTINUA LA RICERCA",
@@ -604,6 +952,12 @@
   "t": "Cerca notizie su qualsiasi persona, azienda o argomento. Trova gli articoli più recenti, video recenti, chi è e le aziende che guida, con le sintesi FYNX e le testate originali.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
+ },
+ "91f593c22779955c": {
+  "en": "Related intelligence",
+  "t": "Analisi correlate",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "921a5e6b6c0a14ea": {
   "en": "Workspace navigation",
@@ -623,6 +977,18 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "97399612458d1f6e": {
+  "en": "— prices, moves, yields, policy rates, futures pricing and event dates are computed by FYNX from the dated public sources named beside them.",
+  "t": "— FYNX calcola prezzi, variazioni, rendimenti, tassi ufficiali, prezzi dei futures e date degli eventi dalle fonti pubbliche datate indicate accanto ai dati.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "987b9ced08d4ac5d": {
+  "en": "Day",
+  "t": "Giorno",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
   "t": "Risorse del calendario",
@@ -634,6 +1000,12 @@
   "t": "Petrolio, gas, elettricità e transizione energetica. Collega domanda, offerta, infrastrutture e politiche ai dati originali.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
+ },
+ "9db108ba6b7f6571": {
+  "en": "Privacy Policy",
+  "t": "Politica Privacy",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.846Z"
  },
  "9db5020840976b1e": {
   "en": "Symbol news",
@@ -647,6 +1019,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
  },
+ "9edd5a5649a4337d": {
+  "en": "Market context by asset class",
+  "t": "Contesto per classe di attività",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "a037c2c3c807780f": {
   "en": "Stocks",
   "t": "Azioni",
@@ -658,6 +1036,12 @@
   "t": "Il mio spazio di lavoro",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
+ },
+ "a4d454db1f937767": {
+  "en": "Yahoo Finance (delayed)",
+  "t": "Yahoo Finance (in differita)",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "a55a275aa676930d": {
   "en": "Terms",
@@ -707,11 +1091,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "ae8217239a79439c": {
+  "en": "Skip to the analysis",
+  "t": "Vai all’analisi",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "af37119e89ab5e67": {
   "en": "Related resources",
   "t": "Risorse correlate",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
+ },
+ "af729f64492427d8": {
+  "en": "Original reporting",
+  "t": "I diritti sulle notizie originali",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "af90cef80988974d": {
   "en": "Frequently asked questions",
@@ -725,11 +1121,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
  },
+ "b079634868dbaa89": {
+  "en": "Bank for International Settlements central bank policy rates",
+  "t": "Tassi ufficiali delle banche centrali secondo la Banca dei regolamenti internazionali",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "b0bfccb65e602893": {
   "en": "Public information.",
   "t": "Informazioni pubbliche.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
+ },
+ "b0d2262dd5f8275d": {
+  "en": "Search videos",
+  "t": "Cerca video",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.211Z"
  },
  "b0e85c812ac2885b": {
   "en": "Japan edition",
@@ -743,6 +1151,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
  },
+ "b192a7b7683dd93d": {
+  "en": "FYNX Finance World | SNB sees elevated inflation ahead, moderate global growth",
+  "t": "FYNX Finance World | La banca centrale svizzera prevede inflazione elevata e crescita globale moderata",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "b25d14b4b1d904a3": {
   "en": "Market Calendar and Session Planning Tools | FYNX",
   "t": "Calendario dei mercati e strumenti per pianificare le sessioni | FYNX",
@@ -754,6 +1168,12 @@
   "t": "Cerca in Finance World",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
+ },
+ "b33f9dc8f49ec74f": {
+  "en": "Original reporting by Investing.com Nigeria",
+  "t": "Notizia originale di Investing.com Nigeria",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "b37456c4530be810": {
   "en": "Contact",
@@ -779,6 +1199,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
  },
+ "bb5e6f686a8cc545": {
+  "en": "News overview",
+  "t": "Sintesi della notizia",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "bb6872cec5af9692": {
   "en": "Readers finding and interpreting the relevant market research or learning resource.",
   "t": "Per i lettori che cercano e interpretano la risorsa di ricerca di mercato o di apprendimento più adatta.",
@@ -791,11 +1217,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "bc912c808c9219f5": {
+  "en": "each market’s observation time",
+  "t": "l’orario di rilevazione di ogni mercato",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "bce06414177f72ab": {
   "en": "Search",
   "t": "Cerca",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
+ },
+ "bce094fed918ab22": {
+  "en": "USD/CHF +0.13% (0.8569)",
+  "t": "USD/CHF +0.13% (0.8569)",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "be22b98038821ddd": {
+  "en": "Video topics",
+  "t": "Argomenti dei video",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.211Z"
  },
  "be504f616fd1d37b": {
   "en": "Skip to main content",
@@ -808,6 +1252,12 @@
   "t": "Ricerca",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
+ },
+ "bef1962fd25ec045": {
+  "en": "Investing.com Nigeria (Dec 10, 2026, 9:07 AM UTC): SNB sees elevated inflation ahead, moderate global growth By Investing.com",
+  "t": "Investing.com Nigeria (10 dicembre 2026, 9:07 UTC) · La banca centrale svizzera prevede inflazione elevata e crescita globale moderata — Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "c02f772a756cdd9e": {
   "en": "Account and appearance",
@@ -875,11 +1325,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
  },
+ "cb8378b519c61354": {
+  "en": "SNB sees elevated inflation ahead, moderate global growth By Investing.com",
+  "t": "La banca centrale svizzera prevede inflazione elevata e crescita globale moderata — Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "cd2c8580c4f44c6b": {
+  "en": "Videos and live streams come from each broadcaster's YouTube channel and play in YouTube's privacy-enhanced player. FYNX does not host or edit them.",
+  "t": "I video e le dirette provengono dal canale YouTube di ogni emittente e utilizzano il player YouTube con modalità di privacy avanzata. FYNX non li ospita né li modifica.",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.211Z"
+ },
  "cf01481f626d5127": {
   "en": "Privacy",
   "t": "Privacy",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
+ },
+ "cf117e11e4b4a052": {
+  "en": "Published Dec 10, 2026, 10:29 AM UTC · analysed Dec 10, 2026, 10:29 AM UTC · updated Dec 10, 2026, 10:29 AM UTC.",
+  "t": "Pubblicato il 10 dicembre 2026, 10:29 UTC · analizzato il 10 dicembre 2026, 10:29 UTC · aggiornato il 10 dicembre 2026, 10:29 UTC.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "cfadbd7a57713304": {
+  "en": "By",
+  "t": "Di",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "d018b082e8a372d9": {
   "en": "Technology",
@@ -892,6 +1366,12 @@
   "t": "Prima le sintesi FYNX, poi gli articoli delle testate originali degli ultimi 7 giorni.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
+ },
+ "d1c69a859a9638b2": {
+  "en": "Last",
+  "t": "Ultimo",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "d4fba55e096bb16a": {
   "en": "Find a resource",
@@ -911,11 +1391,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
  },
+ "d6c0e6a25009a01e": {
+  "en": "Read the English original",
+  "t": "Leggi l’originale in inglese",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.528Z"
+ },
  "d6c5a0fec4326277": {
   "en": "Edge Radar",
   "t": "Edge Radar",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
+ },
+ "d7d9ef11ac64764d": {
+  "en": "Investing.com",
+  "t": "Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "d93d10ff0fbef1b4": {
   "en": "API",
@@ -935,17 +1427,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
  },
+ "da65f747cff066f0": {
+  "en": "Risk Disclosure",
+  "t": "Informativa sui rischi",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.846Z"
+ },
  "dadd6ac5ba02e2f7": {
   "en": "Data sources",
   "t": "Fonti dei dati",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
  },
+ "db47a8080b3dd436": {
+  "en": "FYNX Video",
+  "t": "FYNX Video",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.211Z"
+ },
  "dccb9cc8ec405a71": {
   "en": "Useful next steps.",
   "t": "Prossimi passi utili.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
+ },
+ "dd87410cc5c25790": {
+  "en": "USD/CHF moved +0.13%, within one typical daily swing (20-day σ 0.4%). Over about a month it has moved +3.9%, and +8.2% since Jan 2, 2026; it sits at its 12-month high of 0.8569.",
+  "t": "USD/CHF ha segnato +0.13%, entro la sua tipica oscillazione giornaliera (σ a 20 giorni dello 0.4%). La variazione è di +3.9% in circa un mese e di +8.2% dal 2 gennaio 2026. Il cambio è al massimo su 12 mesi di 0.8569.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "ddf792b22e86a03b": {
   "en": "FYNX NEWS SEARCH",
@@ -959,11 +1469,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "e070de224434a2ac": {
+  "en": "Currency",
+  "t": "Valutazione",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.846Z"
+ },
+ "e14c192dcfce6a86": {
+  "en": "Verified market data",
+  "t": "Dati di mercato verificati",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "e2fb24c18a93b689": {
+  "en": "Rates and policy context",
+  "t": "Tassi e politica monetaria",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "e30073943de66364": {
   "en": "FYNX Finance World — News Search: Any Person, Company or Topic",
   "t": "FYNX Finance World — Ricerca notizie: qualsiasi persona, azienda o argomento",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
+ },
+ "e32e5760d710406e": {
+  "en": "Dec 10, 2026, 9:07 AM UTC",
+  "t": "10 dicembre 2026, 9:07 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "e3dd56c5adbf6cf8": {
   "en": "Market Hours",
@@ -988,6 +1522,18 @@
   "t": "Cripto",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
+ },
+ "e857a4d189b83fc6": {
+  "en": "belongs to the publishers credited above. FYNX does not reproduce their articles: this page is FYNX’s own summary and market data, so you can follow the story without leaving FYNX.",
+  "t": "appartengono agli editori citati. FYNX non riproduce i loro articoli. Qui trovi la sintesi e i dati di mercato di FYNX, per seguire la vicenda su FYNX.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
+ "ea3173c7d9db3e18": {
+  "en": "Scrollable market observations",
+  "t": "Tabella di mercato scorrevole",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
  },
  "ea567246cd6d8f90": {
   "en": "EUR/USD on US jobless claims days",
@@ -1037,6 +1583,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.299Z"
  },
+ "f59806fe1c0bcbaf": {
+  "en": "Sources (2)",
+  "t": "Fonti (2)",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.450Z"
+ },
  "f6684c59d3246b02": {
   "en": "Skip to Market Memory",
   "t": "Vai a Memoria dei mercati",
@@ -1054,6 +1606,12 @@
   "t": "Strumenti Pro e piani",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.862Z"
+ },
+ "fcf29f6cad323270": {
+  "en": "Japan",
+  "t": "Giappone",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.846Z"
  },
  "fe0a091fdbfb3e9c": {
   "en": "Products",

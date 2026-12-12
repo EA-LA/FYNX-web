@@ -5,17 +5,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "0565587c64af8274": {
+  "en": "Investing.com reported this story on Dec 10, 2026, 9:07 AM UTC, and 1 other outlet (Investing.com Nigeria) covered the same development. Market context as of Dec 10, 2026, 8:33 AM UTC: USD/CHF was at 0.8569, +0.13% on the session.",
+  "t": "Investing.com ने 10 दिसंबर 2026, सुबह 9:07 UTC को यह ख़बर दी। 1 अन्य माध्यम (Investing.com Nigeria) ने भी यही घटनाक्रम बताया। 10 दिसंबर 2026, सुबह 8:33 UTC के आँकड़ों में USD/CHF का भाव 0.8569 था और सत्र में बदलाव +0.13% था।",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "07040d9b13dbb91c": {
   "en": "Middle East edition",
   "t": "मध्य पूर्व संस्करण",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "077cbb701c1cfa64": {
+  "en": "Skip to video content",
+  "t": "वीडियो सामग्री पर जाएँ",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.246Z"
+ },
  "0784b529f901d6bb": {
   "en": "What search covers",
   "t": "खोज में क्या शामिल है",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "09728c3098bd302d": {
+  "en": "Featured and live video",
+  "t": "चुनिंदा वीडियो और लाइव प्रसारण",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.246Z"
+ },
+ "09ca55ca52d207f2": {
+  "en": "Share",
+  "t": "साझा करें",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "0a8b8af7e5fc5727": {
   "en": "Review scheduled economic releases, inflation data and central bank events with the embedded economic calendar.",
@@ -35,11 +59,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "0c700a5bbfa8dc32": {
+  "en": "Linked markets",
+  "t": "संबंधित बाज़ार",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "0c88e5e06f3169ab": {
+  "en": "Investing.com reported this story on Dec 10, 2026, 9:07 AM UTC, and 1 other outlet (Investing.com Nigeria) covered the same development. Market context as…",
+  "t": "Investing.com ने 10 दिसंबर 2026, सुबह 9:07 UTC को यह ख़बर दी। 1 अन्य माध्यम (Investing.com Nigeria) ने भी यही घटनाक्रम बताया। बाज़ार की स्थिति…",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "0c8a9a95e21aeb40": {
+  "en": "Terms of Service",
+  "t": "सेवा की शर्तें",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.121Z"
+ },
  "0c911c3431837732": {
   "en": "News & events",
   "t": "समाचार और घटनाएँ",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "0ca9720031758c68": {
+  "en": "Analysis for education and research. Not investment advice. Publishers are credited and linked; FYNX is not affiliated with or endorsed by them.",
+  "t": "शिक्षा और शोध के लिए विश्लेषण। यह निवेश सलाह नहीं है। प्रकाशकों का श्रेय और लिंक दिए गए हैं। FYNX उनसे संबद्ध नहीं है और न ही उन्हें उनका समर्थन प्राप्त है।",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "0de7d6b3b9874daa": {
   "en": "Gold after Fed cuts",
@@ -59,11 +107,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "101a32ed85ec86f4": {
+  "en": "From 12-mo high",
+  "t": "12 महीने के उच्च स्तर से",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "106dc38102f8bd3f": {
   "en": "Economic Event Reminder Planner",
   "t": "आर्थिक घटना रिमाइंडर प्लानर",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "10dfc9b5f53766ed": {
+  "en": "FYNX INTELLIGENCE · DATA BRIEF · 2 SOURCES",
+  "t": "FYNX INTELLIGENCE · डेटा सारांश · 2 स्रोत",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "1339594268ec0f6d": {
+  "en": "Original reporting by Investing.com",
+  "t": "मूल रिपोर्ट Investing.com की",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "134b914426de7c27": {
   "en": "Show more reports",
@@ -149,6 +215,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "24345a14377fd821": {
+  "en": "Today",
+  "t": "आज",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.121Z"
+ },
  "261c501b258cb630": {
   "en": "Information only, not financial advice. Uses FYNX data; AI answers can be wrong.",
   "t": "केवल जानकारी के लिए, वित्तीय सलाह नहीं। FYNX डेटा का उपयोग करता है; AI के जवाब गलत हो सकते हैं।",
@@ -179,17 +251,59 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "278fe28fa586d019": {
+  "en": "— this page shows the reported headlines and FYNX's own computed market data only.",
+  "t": "— यह पृष्ठ केवल प्रकाशित सुर्खियाँ और FYNX के अपने गणना किए हुए बाज़ार आँकड़े दिखाता है।",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "2a59ca5fa8bb0356": {
   "en": "Which calendar page should I use for a central bank announcement?",
   "t": "केंद्रीय बैंक की घोषणा के लिए कैलेंडर का कौन-सा पेज इस्तेमाल करें?",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "2a92348b07b80d5a": {
+  "en": "Original reporting: Investing.com · Dec 10, 2026, 9:07 AM UTC · also Investing.com Nigeria",
+  "t": "मूल रिपोर्ट Investing.com · 10 दिसंबर 2026, सुबह 9:07 UTC · Investing.com Nigeria ने भी रिपोर्ट की",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "2bc8f8c9c5d1f781": {
+  "en": "The Switzerland policy rate is 0% (observed Dec 1, 2026), against 3.875% in the US — a gap of 388 bp.",
+  "t": "1 दिसंबर 2026 को स्विट्ज़रलैंड की नीतिगत ब्याज दर 0% थी, जबकि अमेरिका की दर 3.875% थी। अंतर 388 आधार अंक था।",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "2bea03ee74987746": {
+  "en": "How Intelligence works",
+  "t": "FYNX Intelligence कैसे काम करता है",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "2d544c0ae5bf6f7d": {
+  "en": "FYNX Finance World | Video: Live Markets TV, Shows and Documentaries",
+  "t": "FYNX Finance World | बाज़ार के लाइव टीवी कार्यक्रम और वृत्तचित्र",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.246Z"
+ },
  "2dd9641f7dc51de7": {
   "en": "Choose Economic Calendar for release dates, Market Holidays for exchange exceptions, and Market Hours for sessions in your timezone. Keep the original publisher or exchange as the reference when a date is time-sensitive.",
   "t": "जारी होने की तारीखों के लिए आर्थिक कैलेंडर, एक्सचेंज के अपवादों के लिए बाज़ार की छुट्टियाँ और अपने टाइम ज़ोन के सेशन के लिए बाज़ार के घंटे चुनें। जब तारीख समय-संवेदनशील हो, तो मूल प्रकाशक या एक्सचेंज को संदर्भ मानें।",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "2f527838702b913c": {
+  "en": "FYNX Analysis",
+  "t": "FYNX विश्लेषण",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "2f9a39230541ed71": {
+  "en": "How this page was made",
+  "t": "यह पृष्ठ कैसे तैयार हुआ",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "2fddf966e602f631": {
   "en": "Africa edition",
@@ -203,6 +317,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "30d3687303a849bc": {
+  "en": "Full translation unavailable.",
+  "t": "पूरा अनुवाद अभी उपलब्ध नहीं है।",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.606Z"
+ },
  "31598ea8e69b4143": {
   "en": "Their companies in the news",
   "t": "खबरों में उनकी कंपनियाँ",
@@ -215,11 +335,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "33ce417454bfd838": {
+  "en": "Loading…",
+  "t": "लोड...",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.121Z"
+ },
  "341e84a7833a7e12": {
   "en": "© 2026 FYNX. All rights reserved.",
   "t": "© 2026 FYNX. सर्वाधिकार सुरक्षित।",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "3455a476b5f2e556": {
+  "en": "Verified data",
+  "t": "सत्यापित आँकड़े",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "34c808d0a63f277e": {
   "en": "News",
@@ -257,11 +389,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "3a58c0011705b39f": {
+  "en": "Archived brief. The sources, market observations and event dates below describe the publication period and are not current market information.",
+  "t": "संग्रहीत सारांश। नीचे दिए गए स्रोत, बाज़ार आँकड़े और घटनाओं की तारीखें प्रकाशन के समय की स्थिति बताते हैं। ये मौजूदा बाज़ार की जानकारी नहीं हैं।",
+  "src": "machine",
+  "at": "2026-12-12T05:50:56.310Z"
+ },
  "3ab0d73100de748c": {
   "en": "Updating…",
   "t": "अपडेट हो रहा है…",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "3c5665e3c0e3f2e9": {
+  "en": "Search videos, shows, companies or topics",
+  "t": "वीडियो, कार्यक्रम, कंपनियाँ या विषय खोजें",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.246Z"
  },
  "3cc739f062dbc791": {
   "en": "Forex Trading Sessions & Market Hours",
@@ -275,11 +419,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "3f809a7a90f06506": {
+  "en": "For education and research only — not investment advice. Markets can move against any analysis.",
+  "t": "केवल शिक्षा और शोध के लिए। यह निवेश सलाह नहीं है। बाज़ार किसी भी विश्लेषण के विपरीत जा सकते हैं।",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "40035e5d4cee64ab": {
   "en": "Use the Economic Calendar and check the specific release publisher. A stock-exchange holiday schedule answers a different question.",
   "t": "आर्थिक कैलेंडर का उपयोग करें और उस आँकड़े के प्रकाशक से पुष्टि करें। किसी एक्सचेंज की छुट्टियों की सूची एक अलग सवाल का जवाब देती है।",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "402cc2df9b9b020a": {
+  "en": "Investing.com (Dec 10, 2026, 9:07 AM UTC): SNB sees elevated inflation ahead, moderate global growth",
+  "t": "Investing.com (10 दिसंबर 2026, सुबह 9:07 UTC) · स्विस नेशनल बैंक को आगे ऊँची महँगाई और मध्यम वैश्विक वृद्धि की उम्मीद",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "40c1f8a4d024f739": {
   "en": "Save resource",
@@ -305,11 +461,47 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "42fa50c1524a3953": {
+  "en": "1 month",
+  "t": "1 महीना",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "4399b81593f36150": {
+  "en": "FYNX Finance World — Video: Live Markets TV, Shows and Documentaries",
+  "t": "FYNX Finance World — बाज़ार के लाइव टीवी कार्यक्रम और वृत्तचित्र",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.246Z"
+ },
+ "441da1bf0eb8dcac": {
+  "en": "Bookmark",
+  "t": "सहेजें",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "445f98ba5a4ba4bd": {
+  "en": "Delayed market context, not a measured response to this story. See",
+  "t": "बाज़ार के आँकड़े विलंबित हैं और इस ख़बर पर प्रतिक्रिया नहीं मापते। देखें",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "48354edac935d70e": {
   "en": "Quant Analyst",
   "t": "Quant Analyst",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "483bf2075c12023a": {
+  "en": "Published",
+  "t": "प्रकाशित",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "49129b457fba8aba": {
+  "en": "FYNX Finance World — SNB sees elevated inflation ahead, moderate global growth",
+  "t": "FYNX Finance World — स्विस नेशनल बैंक को आगे ऊँची महँगाई और मध्यम वैश्विक वृद्धि की उम्मीद",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "49187f610d21a8ac": {
   "en": "Canada edition",
@@ -322,6 +514,12 @@
   "t": "और",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "4fa8cc860c52b268": {
+  "en": "Tools",
+  "t": "टूल्स",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.121Z"
  },
  "509a65741f23f190": {
   "en": "Economic Calendar: Releases & Central Bank Events",
@@ -347,6 +545,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "5301648dcf6b53ce": {
+  "en": "Edit",
+  "t": "Edit के बारे में",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.121Z"
+ },
  "551c4e9e782c4419": {
   "en": "Economic Calendar",
   "t": "आर्थिक कैलेंडर",
@@ -365,17 +569,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "569bbd757e1bb8bb": {
+  "en": "Market",
+  "t": "बाज़ार",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "56b71e89fb1079ca": {
   "en": "Videos",
   "t": "वीडियो",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "56e3badc4e6c5cc9": {
+  "en": "Refresh",
+  "t": "ताज़ा",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.121Z"
+ },
+ "572ea497fabac325": {
+  "en": "FYNX Intelligence",
+  "t": "FYNX Intelligence",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "57d7f743bbd1a285": {
   "en": "Journal",
   "t": "जर्नल",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "57f5f5efbc5990f5": {
+  "en": "Menu",
+  "t": "मेनू",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.121Z"
  },
  "595c8c95feacd8ad": {
   "en": "Suggested searches",
@@ -395,6 +623,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "5e27c709624b4d01": {
+  "en": "Year to date",
+  "t": "वर्ष की शुरुआत से",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "5e6333f9380eddfc": {
   "en": "Europe edition",
   "t": "यूरोप संस्करण",
@@ -406,6 +640,12 @@
   "t": "डार्क थीम पर जाएँ",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "5feb8a67a535c242": {
+  "en": "Original version",
+  "t": "मूल संस्करण",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.606Z"
  },
  "60d61590a833ef53": {
   "en": "Economics News & Research",
@@ -431,17 +671,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "65e0495e30e8cff5": {
+  "en": "Indices",
+  "t": "सूचकांक",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.121Z"
+ },
  "66aabd91fc41cc46": {
   "en": "NEW",
   "t": "नया",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "68d07abe2983b86e": {
+  "en": "SNB sees elevated inflation ahead, moderate global growth",
+  "t": "स्विस नेशनल बैंक को आगे ऊँची महँगाई और मध्यम वैश्विक वृद्धि की उम्मीद",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "69150a308b782623": {
   "en": "Economics",
   "t": "अर्थव्यवस्था",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "6a72085653e4c5be": {
+  "en": "All",
+  "t": "सभी",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.121Z"
+ },
+ "6abb1b41c4c775c3": {
+  "en": "Commodities",
+  "t": "कमोडिटी",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.121Z"
  },
  "6afe0210022cfede": {
   "en": "Can I combine reminders with exchange hours?",
@@ -509,6 +773,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "7266f15385d889fa": {
+  "en": "Watch live market TV, interviews, documentaries and the latest business videos from CNBC, Bloomberg, Yahoo Finance and more, playing inside FYNX.",
+  "t": "FYNX पर CNBC, Bloomberg, Yahoo Finance और अन्य प्रसारकों के लाइव बाज़ार कार्यक्रम, साक्षात्कार, वृत्तचित्र और कारोबार के ताज़ा वीडियो देखें।",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.246Z"
+ },
  "7323fefcb69b50c6": {
   "en": "Data sources and limitations",
   "t": "डेटा स्रोत और सीमाएँ",
@@ -520,6 +790,24 @@
   "t": "FYNX Finance World — मार्केट मेमोरी: फ़ेड के फ़ैसलों और आर्थिक आँकड़ों पर बाज़ारों ने कैसी प्रतिक्रिया दी",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "73c20ded5edce7ee": {
+  "en": "Reported",
+  "t": "स्रोत की रिपोर्ट",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "744cf2376c28e33a": {
+  "en": "The story names Switzerland. Market context; this does not measure a response to the report or event. USD/CHF (+0.13%; Dec 10, 2026, 8:33 AM UTC) moved less than its typical daily swing.",
+  "t": "ख़बर में स्विट्ज़रलैंड का उल्लेख है। ये आँकड़े रिपोर्ट या घटना पर बाज़ार की प्रतिक्रिया नहीं मापते। USD/CHF का बदलाव (+0.13%, 10 दिसंबर 2026, सुबह 8:33 UTC) इसके सामान्य दैनिक उतार-चढ़ाव से कम था।",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "750c2096f3be1a8d": {
+  "en": "Why it matters",
+  "t": "यह अहम क्यों है",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "753a22b2eb617204": {
   "en": "Notifications",
@@ -533,17 +821,59 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "75e03edbb11d5c9c": {
+  "en": "Market context for linked instruments",
+  "t": "संबंधित साधनों के बाज़ार आँकड़े",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "75fbc50cab844f6b": {
+  "en": "Translated articles",
+  "t": "हिन्दी में लेख",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.606Z"
+ },
+ "7661e6591fd9aacf": {
+  "en": "What happened",
+  "t": "क्या हुआ",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "768685ca582abd0a": {
+  "en": "United States",
+  "t": "संयुक्त राज्य अमेरिका",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.121Z"
+ },
+ "77dcd849e550afec": {
+  "en": "Switzerland",
+  "t": "स्विट्ज़रलैंड",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "79488736c07f5497": {
   "en": "Plan reminders for economic events such as inflation releases, employment reports and central bank decisions.",
   "t": "महँगाई के आँकड़ों, रोज़गार रिपोर्टों और केंद्रीय बैंक के फ़ैसलों जैसी आर्थिक घटनाओं के लिए रिमाइंडर तय करें।",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "79bcb3dd18f9edc8": {
+  "en": "Win rate",
+  "t": "जीत दर",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.121Z"
+ },
  "7b4e0ccf45d68c08": {
   "en": "Every Federal Reserve decision since 2016 and every major release FYNX records, measured against the same market on ordinary days. Real prices, linked sources, sample sizes shown.",
   "t": "2016 से फ़ेडरल रिज़र्व का हर फ़ैसला और FYNX द्वारा दर्ज हर बड़ा आँकड़ा, सामान्य दिनों में उसी बाज़ार से तुलना करके। असली कीमतें, स्रोतों के लिंक और सैंपल साइज़।",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "7cb6854618c06afb": {
+  "en": "No AI narrative",
+  "t": "एआई से तैयार विवरण नहीं है",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "811ee5a032b6598d": {
   "en": "Search the news.",
@@ -557,11 +887,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "81f4decaf051072c": {
+  "en": "Investing.com Nigeria",
+  "t": "Investing.com Nigeria",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "85dfa32c97d8618d": {
   "en": "Account",
   "t": "खाता",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "87e36b5d9d980c50": {
+  "en": "Original sources",
+  "t": "मूल स्रोत",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "883b56923fe78066": {
   "en": "FYNX Finance World home",
@@ -581,6 +923,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "8ae2c7dc4833a4cb": {
+  "en": "Dec 10, 2026, 10:29 AM UTC",
+  "t": "10 दिसंबर 2026, सुबह 10:29 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "8b4f399de33a6481": {
   "en": "Stock Market Hours and Forex Trading Sessions",
   "t": "शेयर बाज़ार के घंटे और फ़ॉरेक्स ट्रेडिंग सेशन",
@@ -593,6 +941,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "8d044269d665b6cb": {
+  "en": "Dec 10, 2026, 8:33 AM UTC",
+  "t": "10 दिसंबर 2026, सुबह 8:33 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "8f9ff315288eaf52": {
   "en": "CONTINUE YOUR RESEARCH",
   "t": "अपनी रिसर्च जारी रखें",
@@ -604,6 +958,12 @@
   "t": "किसी भी व्यक्ति, कंपनी या विषय की खबरें खोजें। ताज़ा रिपोर्टें, हाल के वीडियो, वह कौन है और कौन-सी कंपनियाँ चलाता है — FYNX सारांशों और मूल स्रोतों से।",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "91f593c22779955c": {
+  "en": "Related intelligence",
+  "t": "संबंधित विश्लेषण",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "921a5e6b6c0a14ea": {
   "en": "Workspace navigation",
@@ -623,6 +983,18 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "97399612458d1f6e": {
+  "en": "— prices, moves, yields, policy rates, futures pricing and event dates are computed by FYNX from the dated public sources named beside them.",
+  "t": "— FYNX कीमतें, बदलाव, प्रतिफल, नीतिगत दरें, वायदा कीमतें और घटनाओं की तारीखें साथ में दिए गए दिनांकित सार्वजनिक स्रोतों से निकालता है।",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "987b9ced08d4ac5d": {
+  "en": "Day",
+  "t": "दिन",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
   "t": "कैलेंडर संसाधन",
@@ -634,6 +1006,12 @@
   "t": "तेल, गैस, बिजली और ऊर्जा परिवर्तन। आपूर्ति, माँग, बुनियादी ढाँचे और नीति को उनके मूल आँकड़ों से जोड़ें।",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "9db108ba6b7f6571": {
+  "en": "Privacy Policy",
+  "t": "गोपनीयता नीति",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.121Z"
  },
  "9db5020840976b1e": {
   "en": "Symbol news",
@@ -647,6 +1025,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "9edd5a5649a4337d": {
+  "en": "Market context by asset class",
+  "t": "परिसंपत्ति वर्ग के अनुसार बाज़ार",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "a037c2c3c807780f": {
   "en": "Stocks",
   "t": "शेयर",
@@ -658,6 +1042,12 @@
   "t": "मेरा वर्कस्पेस",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "a4d454db1f937767": {
+  "en": "Yahoo Finance (delayed)",
+  "t": "Yahoo Finance (विलंबित)",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "a55a275aa676930d": {
   "en": "Terms",
@@ -707,11 +1097,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "ae8217239a79439c": {
+  "en": "Skip to the analysis",
+  "t": "विश्लेषण पर जाएँ",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "af37119e89ab5e67": {
   "en": "Related resources",
   "t": "संबंधित संसाधन",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "af729f64492427d8": {
+  "en": "Original reporting",
+  "t": "मूल रिपोर्टिंग का अधिकार",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "af90cef80988974d": {
   "en": "Frequently asked questions",
@@ -725,11 +1127,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "b079634868dbaa89": {
+  "en": "Bank for International Settlements central bank policy rates",
+  "t": "अंतरराष्ट्रीय निपटान बैंक के केंद्रीय बैंक नीति दर आँकड़े",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "b0bfccb65e602893": {
   "en": "Public information.",
   "t": "सार्वजनिक जानकारी।",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "b0d2262dd5f8275d": {
+  "en": "Search videos",
+  "t": "वीडियो खोजें",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.246Z"
  },
  "b0e85c812ac2885b": {
   "en": "Japan edition",
@@ -743,6 +1157,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "b192a7b7683dd93d": {
+  "en": "FYNX Finance World | SNB sees elevated inflation ahead, moderate global growth",
+  "t": "FYNX Finance World | स्विस नेशनल बैंक को आगे ऊँची महँगाई और मध्यम वैश्विक वृद्धि की उम्मीद",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "b25d14b4b1d904a3": {
   "en": "Market Calendar and Session Planning Tools | FYNX",
   "t": "मार्केट कैलेंडर और ट्रेडिंग सेशन योजना टूल | FYNX",
@@ -754,6 +1174,12 @@
   "t": "Finance World में खोजें",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "b33f9dc8f49ec74f": {
+  "en": "Original reporting by Investing.com Nigeria",
+  "t": "मूल रिपोर्ट Investing.com Nigeria की",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "b37456c4530be810": {
   "en": "Contact",
@@ -779,6 +1205,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "bb5e6f686a8cc545": {
+  "en": "News overview",
+  "t": "समाचार सारांश",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "bb6872cec5af9692": {
   "en": "Readers finding and interpreting the relevant market research or learning resource.",
   "t": "उन पाठकों के लिए जो सही मार्केट रिसर्च या सीखने का संसाधन खोजते और समझते हैं।",
@@ -791,11 +1223,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "bc912c808c9219f5": {
+  "en": "each market’s observation time",
+  "t": "हर बाज़ार का अवलोकन समय",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "bce06414177f72ab": {
   "en": "Search",
   "t": "खोजें",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "bce094fed918ab22": {
+  "en": "USD/CHF +0.13% (0.8569)",
+  "t": "USD/CHF +0.13% (0.8569)",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "be22b98038821ddd": {
+  "en": "Video topics",
+  "t": "वीडियो के विषय",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.246Z"
  },
  "be504f616fd1d37b": {
   "en": "Skip to main content",
@@ -808,6 +1258,12 @@
   "t": "रिसर्च",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "bef1962fd25ec045": {
+  "en": "Investing.com Nigeria (Dec 10, 2026, 9:07 AM UTC): SNB sees elevated inflation ahead, moderate global growth By Investing.com",
+  "t": "Investing.com Nigeria (10 दिसंबर 2026, सुबह 9:07 UTC) · स्विस नेशनल बैंक को आगे ऊँची महँगाई और मध्यम वैश्विक वृद्धि की उम्मीद — Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "c02f772a756cdd9e": {
   "en": "Account and appearance",
@@ -875,11 +1331,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "cb8378b519c61354": {
+  "en": "SNB sees elevated inflation ahead, moderate global growth By Investing.com",
+  "t": "स्विस नेशनल बैंक को आगे ऊँची महँगाई और मध्यम वैश्विक वृद्धि की उम्मीद — Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "cd2c8580c4f44c6b": {
+  "en": "Videos and live streams come from each broadcaster's YouTube channel and play in YouTube's privacy-enhanced player. FYNX does not host or edit them.",
+  "t": "वीडियो और लाइव प्रसारण संबंधित प्रसारक के YouTube चैनल से आते हैं और YouTube के बेहतर निजता वाले प्लेयर में चलते हैं। FYNX इन्हें होस्ट या संपादित नहीं करता।",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.246Z"
+ },
  "cf01481f626d5127": {
   "en": "Privacy",
   "t": "गोपनीयता",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "cf117e11e4b4a052": {
+  "en": "Published Dec 10, 2026, 10:29 AM UTC · analysed Dec 10, 2026, 10:29 AM UTC · updated Dec 10, 2026, 10:29 AM UTC.",
+  "t": "प्रकाशित 10 दिसंबर 2026, सुबह 10:29 UTC · विश्लेषण 10 दिसंबर 2026, सुबह 10:29 UTC · अपडेट 10 दिसंबर 2026, सुबह 10:29 UTC।",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "cfadbd7a57713304": {
+  "en": "By",
+  "t": "लेखक",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "d018b082e8a372d9": {
   "en": "Technology",
@@ -892,6 +1372,12 @@
   "t": "पहले FYNX सारांश, फिर पिछले 7 दिनों में मूल स्रोतों की रिपोर्टें।",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "d1c69a859a9638b2": {
+  "en": "Last",
+  "t": "अंतिम भाव",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "d4fba55e096bb16a": {
   "en": "Find a resource",
@@ -911,11 +1397,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "d6c0e6a25009a01e": {
+  "en": "Read the English original",
+  "t": "मूल अंग्रेज़ी लेख पढ़ें",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.606Z"
+ },
  "d6c5a0fec4326277": {
   "en": "Edge Radar",
   "t": "Edge Radar",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "d7d9ef11ac64764d": {
+  "en": "Investing.com",
+  "t": "Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "d93d10ff0fbef1b4": {
   "en": "API",
@@ -935,17 +1433,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "da65f747cff066f0": {
+  "en": "Risk Disclosure",
+  "t": "जोखिम प्रकटीकरण",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.121Z"
+ },
  "dadd6ac5ba02e2f7": {
   "en": "Data sources",
   "t": "डेटा स्रोत",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "db47a8080b3dd436": {
+  "en": "FYNX Video",
+  "t": "FYNX Video",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.246Z"
+ },
  "dccb9cc8ec405a71": {
   "en": "Useful next steps.",
   "t": "उपयोगी अगले कदम।",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "dd87410cc5c25790": {
+  "en": "USD/CHF moved +0.13%, within one typical daily swing (20-day σ 0.4%). Over about a month it has moved +3.9%, and +8.2% since Jan 2, 2026; it sits at its 12-month high of 0.8569.",
+  "t": "USD/CHF में +0.13% का बदलाव इसके सामान्य दैनिक दायरे में रहा (20 दिन का मानक विचलन 0.4%)। लगभग एक महीने में बदलाव +3.9% और 2 जनवरी 2026 से +8.2% रहा। यह 0.8569 के अपने 12 महीने के उच्च स्तर पर है।",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "ddf792b22e86a03b": {
   "en": "FYNX NEWS SEARCH",
@@ -959,11 +1475,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "e070de224434a2ac": {
+  "en": "Currency",
+  "t": "मुद्रा",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.121Z"
+ },
+ "e14c192dcfce6a86": {
+  "en": "Verified market data",
+  "t": "सत्यापित बाज़ार आँकड़े",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "e2fb24c18a93b689": {
+  "en": "Rates and policy context",
+  "t": "ब्याज दरें और मौद्रिक नीति",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "e30073943de66364": {
   "en": "FYNX Finance World — News Search: Any Person, Company or Topic",
   "t": "FYNX Finance World — समाचार खोज: कोई भी व्यक्ति, कंपनी या विषय",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "e32e5760d710406e": {
+  "en": "Dec 10, 2026, 9:07 AM UTC",
+  "t": "10 दिसंबर 2026, सुबह 9:07 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "e3dd56c5adbf6cf8": {
   "en": "Market Hours",
@@ -988,6 +1528,18 @@
   "t": "क्रिप्टो",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "e857a4d189b83fc6": {
+  "en": "belongs to the publishers credited above. FYNX does not reproduce their articles: this page is FYNX’s own summary and market data, so you can follow the story without leaving FYNX.",
+  "t": "ऊपर दिए प्रकाशकों का है। FYNX उनके लेख दोबारा प्रकाशित नहीं करता। इस पृष्ठ पर FYNX का अपना सारांश और बाज़ार डेटा है, ताकि पाठक FYNX पर ही ख़बर समझ सकें।",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
+ "ea3173c7d9db3e18": {
+  "en": "Scrollable market observations",
+  "t": "स्क्रॉल करने योग्य बाज़ार आँकड़े",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
  },
  "ea567246cd6d8f90": {
   "en": "EUR/USD on US jobless claims days",
@@ -1037,6 +1589,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "f59806fe1c0bcbaf": {
+  "en": "Sources (2)",
+  "t": "स्रोत (2)",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.496Z"
+ },
  "f6684c59d3246b02": {
   "en": "Skip to Market Memory",
   "t": "मार्केट मेमोरी पर जाएँ",
@@ -1054,6 +1612,12 @@
   "t": "Pro टूल और प्लान",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "fcf29f6cad323270": {
+  "en": "Japan",
+  "t": "जापान",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:24.121Z"
  },
  "fe0a091fdbfb3e9c": {
   "en": "Products",

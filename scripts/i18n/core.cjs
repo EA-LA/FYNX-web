@@ -81,22 +81,19 @@ function segments(html) {
 }
 
 /* ---- validation: nothing factual may change in translation ---- */
-const NUM = /\d+(?:[.,]\d+)*/g;
 // Market symbols that must survive translation exactly: pairs (EURUSD, XAU/USD), symbols with digits (SPX500, US30),
 // currency codes, and well-known tickers. Ordinary acronyms (CPI, ECB, GDP) may be localised (IPC, BCE, PIB).
 const CCY = 'USD|EUR|GBP|JPY|CHF|CAD|AUD|NZD|CNY|CNH|HKD|SGD|SEK|NOK|DKK|MXN|BRL|INR|KRW|TRY|ZAR|RUB|XAU|XAG|BTC|ETH|USDT|USDC|XRP|SOL|BNB|ADA|DOGE';
 const TICKER = new RegExp(`\\b(?:(?:${CCY})\\/?(?:${CCY})|[A-Z]{2,5}\\d{2,4}|(?:${CCY})|AAPL|NVDA|TSLA|MSFT|AMZN|GOOGL?|META|NFLX|AMD|INTC|SPY|QQQ|DIA|IWM|TLT|GLD|VIX|DXY|S&P 500)\\b`, 'g');
 const URLISH = /(?:https?:\/\/|www\.)[^\s)]+|[\w.+-]+@[\w-]+\.[\w.]+/g;
-const digitsOnly = s => (String(s).match(NUM) || []).map(n => n.replace(/[.,]/g, '')).sort();
 /** Same numbers (ignoring thousands/decimal separator style), same tickers and acronyms, same URLs, no markup. */
-function validate(en, t) {
+function validate(en, t, locale = 'de') {
   const problems = [];
   if (typeof t !== 'string' || !t.trim()) return ['empty'];
-  if (/<\/?[a-z][^>]*>/i.test(t) && !/<\/?[a-z][^>]*>/i.test(en)) problems.push('markup added');
-  const a = digitsOnly(en), b = digitsOnly(t);
-  if (a.join(' ') !== b.join(' ')) problems.push(`numbers changed (${a.join(',')} → ${b.join(',')})`);
+  if (/<\/?[a-z][^>]*>/i.test(t)) problems.push('markup added');
+  problems.push(...require('./quality.cjs').meaningChecks(en,t,locale));
   const tick = new Set((String(en).match(TICKER) || []).filter(x => !/^(I|A|AM|PM|OK|TV)$/.test(x)));
-  for (const x of tick) if (!t.includes(x)) problems.push(`ticker/acronym ${x} missing`);
+  for (const x of tick) if (!(t.match(TICKER)||[]).includes(x)) problems.push(`ticker/acronym ${x} missing`);
   for (const u of String(en).match(URLISH) || []) if (!t.includes(u)) problems.push(`link ${u} missing`);
   if (/FYNX/.test(en) && !/FYNX/.test(t)) problems.push('brand FYNX missing');
   if (t.length > en.length * 4 + 40) problems.push('too long');
@@ -106,11 +103,18 @@ function validate(en, t) {
 /* ---- cache ---- */
 const SEG_DIR = process.env.I18N_SEGMENTS_DIR || path.join(ROOT, 'i18n', 'segments');   // overridable for tests
 const segFile = code => path.join(SEG_DIR, `${code}.json`);
-function loadSegments(code) { try { return JSON.parse(fs.readFileSync(segFile(code), 'utf8')); } catch { return {}; } }
+function loadSegments(code) {
+  return fs.existsSync(segFile(code)) ? JSON.parse(fs.readFileSync(segFile(code), 'utf8')) : {};
+}
+function writeJson(file, value) {
+  const temporary = file + '.' + process.pid + '.tmp';
+  fs.writeFileSync(temporary, JSON.stringify(value, null, 1) + '\n');
+  fs.renameSync(temporary, file);
+}
 function saveSegments(code, data) {
   fs.mkdirSync(path.dirname(segFile(code)), {recursive: true});
   const sorted = Object.fromEntries(Object.entries(data).sort(([a], [b]) => a.localeCompare(b)));
-  fs.writeFileSync(segFile(code), JSON.stringify(sorted, null, 1) + '\n');
+  writeJson(segFile(code), sorted);
 }
 /** Add translations ({english: translation}) to a language cache. Machine entries never replace human ones. */
 function addTranslations(code, pairs, src, {at = new Date().toISOString()} = {}) {
@@ -118,7 +122,7 @@ function addTranslations(code, pairs, src, {at = new Date().toISOString()} = {})
   for (const [en, t] of Object.entries(pairs)) {
     const k = key(en), old = data[k];
     if (old && old.src === 'editorial' && src !== 'editorial') continue;   // machine output never replaces editorial text
-    const problems = validate(en, t);
+    const problems = validate(en, t, code);
     if (problems.length) { rejected.push({en, t, problems}); continue; }
     data[k] = {en: norm(en), t: norm(t), src, at};
   }
@@ -179,7 +183,7 @@ function localize(html, {code, route, available = [], routes = new Set(), dict =
     else if (st.t === 0 && el.tagName !== 'body' && el.tagName !== 'main') setAttr(el, 'lang', 'en');
   }
   const htmlEl = findAll(doc, n => n.tagName === 'html')[0];
-  setAttr(htmlEl, 'lang', l.code); setAttr(htmlEl, 'dir', l.dir); setAttr(htmlEl, 'data-fynx-localized', l.code);
+  setAttr(htmlEl, 'lang', l.hreflang); setAttr(htmlEl, 'dir', l.dir); setAttr(htmlEl, 'data-fynx-localized', l.code);
   const head = findAll(doc, n => n.tagName === 'head')[0];
   const self = localUrl(l, route);
   for (const n of findAll(head, n => n.tagName === 'link' && attr(n, 'rel') === 'canonical')) setAttr(n, 'href', self);
@@ -204,7 +208,7 @@ function localize(html, {code, route, available = [], routes = new Set(), dict =
         }
         if (['WebPage', 'NewsArticle', 'Article', 'CollectionPage', 'ItemList'].includes(o['@type'])) o.inLanguage = l.hreflang;
       };
-      visit(data); t.value = JSON.stringify(data);
+      visit(data); t.value = JSON.stringify(data).replace(/</g, '\\u003c');
     } catch {}
   }
   // The localized file lives one folder deeper, so relative URLs are pinned to what they meant on the English page.
@@ -224,6 +228,33 @@ function localize(html, {code, route, available = [], routes = new Set(), dict =
     const p = u.pathname.replace(/\.html$/, '').replace(/\/index$/, '/');
     if (routes.has(p)) setAttr(a, 'href', `/${l.path}${p === '/' ? '/' : p}${u.search}${u.hash}`);
   }
+  // Preserve the order of Latin market identifiers and signed values inside RTL prose.
+  if (l.dir === 'rtl') {
+    const tokens = /(?:[+−-]?[$€£¥]?\d+(?:[.,:]\d+)*(?:%|٪)?|\b[A-Z]{2,8}(?:\/[A-Z]{2,5})?\b)/g;
+    for (const n of findAll(doc, n => n.nodeName==='#text' && n.parentNode?.tagName)) {
+      const parent=n.parentNode;
+      if (!['p','td','th','li','dd','b','i','span','time','h1'].includes(parent.tagName)) continue;
+      if (!/[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(n.value)) continue;
+      const parts=[];let start=0;
+      for (const match of n.value.matchAll(tokens)) {
+        if (match.index>start) parts.push({nodeName:'#text',value:n.value.slice(start,match.index),parentNode:parent});
+        const bdi={nodeName:'bdi',tagName:'bdi',attrs:[{name:'dir',value:'ltr'}],namespaceURI:'http://www.w3.org/1999/xhtml',parentNode:parent,childNodes:[]};
+        bdi.childNodes.push({nodeName:'#text',value:match[0],parentNode:bdi});parts.push(bdi);start=match.index+match[0].length;
+      }
+      if(start) {parts.push({nodeName:'#text',value:n.value.slice(start),parentNode:parent});parent.childNodes.splice(parent.childNodes.indexOf(n),1,...parts);}
+    }
+  }
+  for (const n of findAll(doc, n => n.attrs)) {
+    for (const a of ['data-intel-title','data-story-title']) {
+      const source = attr(n,a);
+      if (source && dict[key(source)]) setAttr(n,a,dict[key(source)].t);
+    }
+    if (attr(n,'data-intel-url') === enUrl(route)) setAttr(n,'data-intel-url',self);
+    if (attr(n,'data-search') !== undefined) {
+      const labels = findAll(n,c=>c.nodeName==='#text').map(c=>c.value).join(' ');
+      setAttr(n,'data-search',attr(n,'data-search')+' '+labels);
+    }
+  }
   let out = parse5.serialize(doc);
   const ui = uiStrings(code, dict);
   const uiTag = Object.keys(ui).length ? `\n<script type="application/json" id="fynx-ui-strings">${JSON.stringify(ui).replace(/</g, '\\u003c')}</script>` : '';
@@ -232,4 +263,4 @@ function localize(html, {code, route, available = [], routes = new Set(), dict =
   return {html: '<!DOCTYPE html>' + out.replace(/^<!DOCTYPE html>/i, ''), coverage: total ? done / total : 0, chars: total, done, missing: [...missing], core};
 }
 
-module.exports = {ROOT, CONFIG, norm, key, translatable, segments, pageSegments, validate, loadSegments, saveSegments, addTranslations, localize, hreflangLinks, localUrl, enUrl, lang};
+module.exports = {walk, writeJson, ROOT, CONFIG, norm, key, translatable, segments, pageSegments, validate, loadSegments, saveSegments, addTranslations, localize, hreflangLinks, localUrl, enUrl, lang};

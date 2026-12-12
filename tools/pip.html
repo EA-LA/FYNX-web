@@ -660,7 +660,9 @@
       return Math.floor(x / step + 1e-9) * step;
     }
 
-    const commaLocale = new Intl.NumberFormat(navigator.language).formatToParts(1.1)
+    const localText = (source, values) => (window.FynxTranslate?.text?.(source) || source)
+      .replace(/\{(\w+)\}/g, (token,key) => values?.[key] ?? token);
+    const commaLocale = new Intl.NumberFormat(document.documentElement.dataset.fynxLocalized || navigator.language).formatToParts(1.1)
       .some(part => part.type === "decimal" && part.value === ",");
     const pipDistanceTool = document.getElementById("pipDistanceTool");
     const distancePrices = ["pipDistanceStart", "pipDistanceEnd"].map(id => document.getElementById(id));
@@ -697,7 +699,7 @@
       const magnitude = delta < 0n ? -delta : delta;
       const fraction = String(magnitude % unit).padStart(decimals, "0").replace(/0+$/, "");
       const pips = String(magnitude / unit) + (fraction ? (commaLocale ? "," : ".") + fraction : "");
-      pipDistanceOut.textContent = pips + (magnitude === unit ? " pip " : " pips ") + (delta > 0n ? "up." : "down.");
+      pipDistanceOut.textContent = localText("{pips}" + (magnitude === unit ? " pip " : " pips ") + (delta > 0n ? "up." : "down."), {pips});
     }
     function clearPipDistance(){
       distancePrices.forEach(input => { input.value = ""; });
@@ -1006,7 +1008,7 @@
       const quote = pair.split("/")[1];
       el.pipIncrement.value = quote === "JPY" ? "0.01" : "0.0001";
       renderPipDistance();
-      if (quote === acct) { rateMode = "exact"; el.price.value = "1"; rateStatus.textContent = `Same currency: ${quote} quote, ${acct} account. Rate is exactly 1.`; recalcIfShown(); return; }
+      if (quote === acct) { rateMode = "exact"; el.price.value = "1"; rateStatus.textContent = localText("Same currency: {quote} quote, {acct} account. Rate is exactly 1.", {quote,acct}); recalcIfShown(); return; }
       rateMode = "loading";
       el.price.value = "";
       rateStatus.textContent = `Loading the ${quote}→${acct} reference rate…`;

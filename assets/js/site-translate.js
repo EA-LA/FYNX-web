@@ -1,76 +1,54 @@
-/* FYNX site translation. One language choice translates every FYNX Finance World page, including news, stories and
- * content that loads later. The picker matches FYNX Funded (same 50 languages, same saved key "fynx-lang"), so a
- * reader's language follows them between FYNX sites. Text is translated in the browser by Google's website translator;
- * prices, tickers, symbols, code and form values are marked "notranslate" first so no number, symbol or input is
- * altered. English needs nothing and loads nothing. ?lang=xx in a link opens the page in that language. */
+/* FYNX language selection and local, published translations. */
 (function () {
   'use strict';
   if (window.FynxTranslate) return;
   const KEY = 'fynx-lang';
-  const LANGS = [
-    ['en', 'English', '🇬🇧'], ['es', 'Español', '🇪🇸'], ['fr', 'Français', '🇫🇷'], ['de', 'Deutsch', '🇩🇪'], ['it', 'Italiano', '🇮🇹'], ['pt', 'Português', '🇧🇷'],
-    ['nl', 'Nederlands', '🇳🇱'], ['sv', 'Svenska', '🇸🇪'], ['no', 'Norsk', '🇳🇴'], ['da', 'Dansk', '🇩🇰'], ['fi', 'Suomi', '🇫🇮'], ['pl', 'Polski', '🇵🇱'],
-    ['cs', 'Čeština', '🇨🇿'], ['sk', 'Slovenčina', '🇸🇰'], ['hu', 'Magyar', '🇭🇺'], ['ro', 'Română', '🇷🇴'], ['bg', 'Български', '🇧🇬'], ['el', 'Ελληνικά', '🇬🇷'],
-    ['tr', 'Türkçe', '🇹🇷'], ['ru', 'Русский', '🇷🇺'], ['uk', 'Українська', '🇺🇦'], ['ar', 'العربية', '🇸🇦'], ['he', 'עברית', '🇮🇱'], ['fa', 'فارسی', '🇮🇷'],
-    ['hi', 'हिन्दी', '🇮🇳'], ['ur', 'اردو', '🇵🇰'], ['bn', 'বাংলা', '🇧🇩'], ['ta', 'தமிழ்', '🇮🇳'], ['te', 'తెలుగు', '🇮🇳'], ['mr', 'मराठी', '🇮🇳'],
-    ['pa', 'ਪੰਜਾਬੀ', '🇮🇳'], ['gu', 'ગુજરાતી', '🇮🇳'], ['vi', 'Tiếng Việt', '🇻🇳'], ['th', 'ไทย', '🇹🇭'], ['id', 'Bahasa Indonesia', '🇮🇩'], ['ms', 'Bahasa Melayu', '🇲🇾'],
-    ['fil', 'Filipino', '🇵🇭'], ['zh-CN', '中文 (简体)', '🇨🇳'], ['zh-TW', '中文 (繁體)', '🇹🇼'], ['ja', '日本語', '🇯🇵'], ['ko', '한국어', '🇰🇷'], ['sw', 'Kiswahili', '🇰🇪'],
-    ['zu', 'isiZulu', '🇿🇦'], ['af', 'Afrikaans', '🇿🇦'], ['am', 'አማርኛ', '🇪🇹'], ['ha', 'Hausa', '🇳🇬'], ['yo', 'Yorùbá', '🇳🇬'], ['ig', 'Igbo', '🇳🇬'], ['so', 'Soomaali', '🇸🇴']
-  ].map(([code, name, flag]) => ({code, name, flag}));
-  // Google's codes differ for a few languages.
-  const GOOGLE = {he: 'iw', fil: 'tl'};
+  /* registry:start */
+  const LANGS = [{"code":"en","name":"English","flag":"🇬🇧","dir":"ltr","hreflang":"en","google":"en","path":"","locale":"en"},{"code":"es","name":"Español","flag":"🇪🇸","dir":"ltr","hreflang":"es","google":"es","path":"es","locale":"es"},{"code":"fr","name":"Français","flag":"🇫🇷","dir":"ltr","hreflang":"fr","google":"fr","path":"fr","locale":"fr"},{"code":"de","name":"Deutsch","flag":"🇩🇪","dir":"ltr","hreflang":"de","google":"de","path":"de","locale":"de"},{"code":"it","name":"Italiano","flag":"🇮🇹","dir":"ltr","hreflang":"it","google":"it","path":"it","locale":"it"},{"code":"pt","name":"Português","flag":"🇧🇷","dir":"ltr","hreflang":"pt","google":"pt","path":"pt","locale":"pt-BR"},{"code":"nl","name":"Nederlands","flag":"🇳🇱","dir":"ltr","hreflang":"nl","google":"nl","path":"nl","locale":"nl"},{"code":"sv","name":"Svenska","flag":"🇸🇪","dir":"ltr","hreflang":"sv","google":"sv","path":"sv","locale":"sv"},{"code":"no","name":"Norsk","flag":"🇳🇴","dir":"ltr","hreflang":"no","google":"no","path":"no","locale":"no"},{"code":"da","name":"Dansk","flag":"🇩🇰","dir":"ltr","hreflang":"da","google":"da","path":"da","locale":"da"},{"code":"fi","name":"Suomi","flag":"🇫🇮","dir":"ltr","hreflang":"fi","google":"fi","path":"fi","locale":"fi"},{"code":"pl","name":"Polski","flag":"🇵🇱","dir":"ltr","hreflang":"pl","google":"pl","path":"pl","locale":"pl"},{"code":"cs","name":"Čeština","flag":"🇨🇿","dir":"ltr","hreflang":"cs","google":"cs","path":"cs","locale":"cs"},{"code":"sk","name":"Slovenčina","flag":"🇸🇰","dir":"ltr","hreflang":"sk","google":"sk","path":"sk","locale":"sk"},{"code":"hu","name":"Magyar","flag":"🇭🇺","dir":"ltr","hreflang":"hu","google":"hu","path":"hu","locale":"hu"},{"code":"ro","name":"Română","flag":"🇷🇴","dir":"ltr","hreflang":"ro","google":"ro","path":"ro","locale":"ro"},{"code":"bg","name":"Български","flag":"🇧🇬","dir":"ltr","hreflang":"bg","google":"bg","path":"bg","locale":"bg"},{"code":"el","name":"Ελληνικά","flag":"🇬🇷","dir":"ltr","hreflang":"el","google":"el","path":"el","locale":"el"},{"code":"tr","name":"Türkçe","flag":"🇹🇷","dir":"ltr","hreflang":"tr","google":"tr","path":"tr","locale":"tr"},{"code":"ru","name":"Русский","flag":"🇷🇺","dir":"ltr","hreflang":"ru","google":"ru","path":"ru","locale":"ru"},{"code":"uk","name":"Українська","flag":"🇺🇦","dir":"ltr","hreflang":"uk","google":"uk","path":"uk","locale":"uk"},{"code":"ar","name":"العربية","flag":"🇸🇦","dir":"rtl","hreflang":"ar","google":"ar","path":"ar","locale":"ar"},{"code":"he","name":"עברית","flag":"🇮🇱","dir":"rtl","hreflang":"he","google":"iw","path":"he","locale":"he"},{"code":"fa","name":"فارسی","flag":"🇮🇷","dir":"rtl","hreflang":"fa","google":"fa","path":"fa","locale":"fa"},{"code":"hi","name":"हिन्दी","flag":"🇮🇳","dir":"ltr","hreflang":"hi","google":"hi","path":"hi","locale":"hi"},{"code":"ur","name":"اردو","flag":"🇵🇰","dir":"rtl","hreflang":"ur","google":"ur","path":"ur","locale":"ur"},{"code":"bn","name":"বাংলা","flag":"🇧🇩","dir":"ltr","hreflang":"bn","google":"bn","path":"bn","locale":"bn"},{"code":"ta","name":"தமிழ்","flag":"🇮🇳","dir":"ltr","hreflang":"ta","google":"ta","path":"ta","locale":"ta"},{"code":"te","name":"తెలుగు","flag":"🇮🇳","dir":"ltr","hreflang":"te","google":"te","path":"te","locale":"te"},{"code":"mr","name":"मराठी","flag":"🇮🇳","dir":"ltr","hreflang":"mr","google":"mr","path":"mr","locale":"mr"},{"code":"pa","name":"ਪੰਜਾਬੀ","flag":"🇮🇳","dir":"ltr","hreflang":"pa","google":"pa","path":"pa","locale":"pa"},{"code":"gu","name":"ગુજરાતી","flag":"🇮🇳","dir":"ltr","hreflang":"gu","google":"gu","path":"gu","locale":"gu"},{"code":"vi","name":"Tiếng Việt","flag":"🇻🇳","dir":"ltr","hreflang":"vi","google":"vi","path":"vi","locale":"vi"},{"code":"th","name":"ไทย","flag":"🇹🇭","dir":"ltr","hreflang":"th","google":"th","path":"th","locale":"th"},{"code":"id","name":"Bahasa Indonesia","flag":"🇮🇩","dir":"ltr","hreflang":"id","google":"id","path":"id","locale":"id"},{"code":"ms","name":"Bahasa Melayu","flag":"🇲🇾","dir":"ltr","hreflang":"ms","google":"ms","path":"ms","locale":"ms"},{"code":"fil","name":"Filipino","flag":"🇵🇭","dir":"ltr","hreflang":"fil","google":"tl","path":"fil","locale":"fil"},{"code":"zh-CN","name":"中文 (简体)","flag":"🇨🇳","dir":"ltr","hreflang":"zh-Hans","google":"zh-CN","path":"zh","locale":"zh-CN"},{"code":"zh-TW","name":"中文 (繁體)","flag":"🇹🇼","dir":"ltr","hreflang":"zh-Hant","google":"zh-TW","path":"zh-hant","locale":"zh-TW"},{"code":"ja","name":"日本語","flag":"🇯🇵","dir":"ltr","hreflang":"ja","google":"ja","path":"ja","locale":"ja"},{"code":"ko","name":"한국어","flag":"🇰🇷","dir":"ltr","hreflang":"ko","google":"ko","path":"ko","locale":"ko"},{"code":"sw","name":"Kiswahili","flag":"🇰🇪","dir":"ltr","hreflang":"sw","google":"sw","path":"sw","locale":"sw"},{"code":"zu","name":"isiZulu","flag":"🇿🇦","dir":"ltr","hreflang":"zu","google":"zu","path":"zu","locale":"zu"},{"code":"af","name":"Afrikaans","flag":"🇿🇦","dir":"ltr","hreflang":"af","google":"af","path":"af","locale":"af"},{"code":"am","name":"አማርኛ","flag":"🇪🇹","dir":"ltr","hreflang":"am","google":"am","path":"am","locale":"am"},{"code":"ha","name":"Hausa","flag":"🇳🇬","dir":"ltr","hreflang":"ha","google":"ha","path":"ha","locale":"ha"},{"code":"yo","name":"Yorùbá","flag":"🇳🇬","dir":"ltr","hreflang":"yo","google":"yo","path":"yo","locale":"yo"},{"code":"ig","name":"Igbo","flag":"🇳🇬","dir":"ltr","hreflang":"ig","google":"ig","path":"ig","locale":"ig"},{"code":"so","name":"Soomaali","flag":"🇸🇴","dir":"ltr","hreflang":"so","google":"so","path":"so","locale":"so"}];
+  /* registry:end */
   const byCode = c => LANGS.find(l => l.code.toLowerCase() === String(c || '').toLowerCase()) || null;
   const store = {get() { try { return localStorage.getItem(KEY); } catch { return null; } }, set(v) { try { localStorage.setItem(KEY, v); } catch {} }};
 
-  // A ?lang= link wins and is remembered; otherwise the saved choice. Default English.
-  /* Language choice, in priority order:
-   *   1. a language the visitor picks (the picker; saved and, for signed-in users, synced to the account)
-   *   2. the language of the page URL (/es/..., /fa/...: server-translated pages say so in <meta name="fynx-page-language">)
-   *   3. the visitor's saved preference
-   *   4. the browser's preferred languages (first visit only, and shown with a one-tap "English" option)
-   *   5. English
-   * There is never a location-based redirect. A localized page always opens in its own language, and English can always
-   * be chosen. When the chosen language has a server-translated version of the page, the picker opens that URL. */
-  const pageLang = (() => { const m = document.querySelector('meta[name="fynx-page-language"]'); return m && byCode(m.content) ? byCode(m.content).code : null; })();
-  const ALT = {'zh-hans': 'zh-CN', 'zh-cn': 'zh-CN'};
-  // hreflang links name the canonical host; stay on the host in use (www, preview deployments).
-  const sameSite = href => { try { const u = new URL(href, location.href); return location.origin + u.pathname + u.search; } catch { return href; } };
+  const pageLang = byCode(document.querySelector('meta[name="fynx-page-language"]')?.content)?.code;
+  const original = document.querySelector('link[hreflang="en"]')?.href || document.querySelector('link[rel="canonical"]')?.href || location.href;
+  const current = new URL(location.href);
+  const originalPath = pageLang ? (document.querySelector('link[hreflang="en"]') ? new URL(original, location.href).pathname : current.pathname.slice(byCode(pageLang).path.length+1)||'/') : current.pathname;
+  const equivalent = path => {
+    const u = new URL(path, location.origin);
+    u.search = location.search; u.searchParams.delete('lang'); u.hash = location.hash;
+    return location.origin + u.pathname + u.search + u.hash;
+  };
   function alternates() {
-    const out = {};
-    for (const l of document.querySelectorAll('link[rel="alternate"][hreflang]')) {
-      const h = l.getAttribute('hreflang').toLowerCase(); if (h === 'x-default') continue;
-      const c = ALT[h] || (byCode(h) ? byCode(h).code : null); if (c) out[c] = sameSite(l.href);
+    const out = {en: equivalent(originalPath)};
+    for (const a of document.querySelectorAll('link[rel="alternate"][hreflang]')) {
+      const l = LANGS.find(item => item.hreflang.toLowerCase() === a.hreflang.toLowerCase());
+      if (l) out[l.code] = equivalent(new URL(a.href).pathname);
     }
     return out;
   }
-  let lang = 'en', detected = false;
-  try {
-    const q = new URLSearchParams(location.search).get('lang'), saved = store.get();
-    if (q && byCode(q)) { lang = byCode(q).code; store.set(lang); }
-    else if (pageLang) { lang = pageLang; store.set(lang); }
-    else if (byCode(saved)) lang = byCode(saved).code;
-    else if (!saved) {
-      for (const b of navigator.languages || [navigator.language]) {
-        const c = String(b || '').toLowerCase(), hit = byCode(c) || byCode(c === 'zh-tw' || c === 'zh-hk' ? 'zh-TW' : c.startsWith('zh') ? 'zh-CN' : c.split('-')[0]);
-        if (hit) { if (hit.code !== 'en') { lang = hit.code; detected = true; } break; }
-      }
-    }
-  } catch {}
-  // A saved or detected language with a server-translated version of this page: open that version instead.
-  if (!pageLang && lang !== 'en') {
-    const alt = alternates()[lang];
-    if (alt && alt !== location.origin + location.pathname + location.search) { try { if (detected) sessionStorage.setItem('fynx-lang-detected', lang); } catch {} location.replace(alt + location.hash); return; }
+  const requested = byCode(current.searchParams.get('lang'));
+  const saved = byCode(store.get());
+  const entry = originalPath==='/' || originalPath==='/index.html';
+  // An explicit locale never writes account preferences. English stays independently addressable.
+  let lang = pageLang || requested?.code || (!entry && saved?.code) || 'en';
+  const suggested = entry && !pageLang && !requested ? saved || (navigator.languages || [navigator.language]).map(tag => {
+    if (/^zh-(?:Hant|TW|HK|MO)/i.test(tag)) return byCode('zh-TW');
+    return byCode(tag) || (/^zh/i.test(tag) ? byCode('zh-CN') : byCode(tag.split('-')[0]));
+  }).find(Boolean) : null;
+  const known = alternates();
+  if (pageLang && current.searchParams.has('lang')) history.replaceState(history.state,'',equivalent(location.pathname));
+  else if (!pageLang && requested && known[requested.code] && known[requested.code]!==location.href) {
+    // Retain an explicit English parameter where it overrides an existing preference.
+    if (requested.code!=='en') { location.replace(known[requested.code]); return; }
   }
-  try { if (pageLang && sessionStorage.getItem('fynx-lang-detected') === pageLang) { detected = true; sessionStorage.removeItem('fynx-lang-detected'); } } catch {}
-
-  const host = location.hostname.replace(/^www\./, '');
-  function setCookie(value) {
-    const expire = value ? '' : ';expires=Thu, 01 Jan 1970 00:00:00 GMT';
-    const v = value ? `/en/${value}` : '';
-    document.cookie = `googtrans=${v};path=/${expire}`;
-    if (host.includes('.')) { document.cookie = `googtrans=${v};path=/;domain=.${host}${expire}`; document.cookie = `googtrans=${v};path=/;domain=${location.hostname}${expire}`; }
+  if (!pageLang && !requested && known[lang] && saved && !entry && lang!=='en') { location.replace(known[lang]); return; }
+  let labels=Object.create(null);
+  try {Object.assign(labels,JSON.parse(document.getElementById('fynx-ui-strings')?.textContent||'{}'));} catch {}
+  let packPromise;
+  function pack() {
+    if (lang==='en') return Promise.resolve(null);
+    return packPromise ||= fetch('/assets/i18n/'+encodeURIComponent(lang)+'.json').then(r=>r.ok?r.json():null).catch(()=>null);
   }
-
   /* Numbers, prices, tickers, code and inputs never go through translation. Runs before the translator and again
      whenever new content arrives, so live quotes and news cards keep their exact figures. */
   const PROTECT = ['code', 'pre', 'kbd', 'samp', 'script', 'style', 'svg', 'canvas', 'input', 'textarea', 'select', 'time',
@@ -114,64 +92,29 @@ html.fynx-translated body{top:0!important;position:static!important}
 html.fynx-translated iframe.skiptranslate,html.fynx-translated .goog-te-banner-frame,#goog-gt-tt,.goog-te-balloon-frame,#fynx-gt{display:none!important}
 html.fynx-translated font[style]{background:none!important;box-shadow:none!important}
 html.fynx-translated .VIpgJd-yAWNEb-VIpgJd-fmcmS-sn54Q{background:none!important;box-shadow:none!important}
+a[data-source-language-label]::after{content:" · " attr(data-source-language-label);font-size:.75em;font-weight:400}.fynx-lang-fallback{padding:.6rem 1rem;font:inherit}.fynx-lang-fallback a{text-decoration:underline}
+html[dir=rtl] :is(.fx-table-wrap,canvas,[data-price],[data-symbol],.fx-chips b,.fx-chips i,time){direction:ltr;unicode-bidi:isolate}
+html[dir=rtl] .fx-btn{white-space:normal}html[dir=rtl] .fx-article{overflow-wrap:anywhere}
 html:is([lang^="ar"],[lang^="fa"]) body *{letter-spacing:normal!important}`;
   function addStyle() { if (document.getElementById('fynx-lang-css')) return; const st = document.createElement('style'); st.id = 'fynx-lang-css'; st.textContent = CSS; (document.head || document.documentElement).appendChild(st); }
 
-  let engineLoading = false;
-  function startEngine() {
-    if (lang === 'en' || engineLoading) return;
-    engineLoading = true;
-    protect(document);
-    try {
-      new MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) protect(n); }).observe(document.documentElement, {childList: true, subtree: true});
-    } catch {}
-    const holder = document.createElement('div'); holder.id = 'fynx-gt'; holder.hidden = true; holder.className = 'notranslate'; document.body.appendChild(holder);
-    window.fynxGoogleTranslateInit = function () {
-      try {
-        /* global google */
-        new google.translate.TranslateElement({pageLanguage: 'en', autoDisplay: false, layout: 0}, 'fynx-gt');
-        document.documentElement.setAttribute('lang', lang);
-        document.documentElement.classList.add('fynx-translated');
-        markReady('ready');
-      } catch { markReady('failed'); }
-    };
-    const s = document.createElement('script');
-    s.src = 'https://translate.google.com/translate_a/element.js?cb=fynxGoogleTranslateInit';
-    s.async = true; s.onerror = () => markReady('failed');
-    document.head.appendChild(s);
-    setTimeout(() => { if (status === 'loading') markReady('failed'); }, 15000);
-  }
-
-  let status = lang === 'en' ? 'idle' : 'loading';
+  let status = pageLang ? 'ready' : lang==='en' ? 'idle' : 'partial';
   const listeners = new Set();
-  function markReady(next) { status = next; listeners.forEach(fn => { try { fn(status); } catch {} }); }
-
   function choose(code) {
-    const next = byCode(code); if (!next) return;
+    const next=byCode(code); if(!next) return;
     store.set(next.code);
-    try { sessionStorage.removeItem('fynx-lang-detected'); } catch {}
-    const alts = alternates();
-    // Server-translated version of this page in the chosen language (or the English original): open it.
-    const enLink = document.querySelector('link[rel="alternate"][hreflang="en"]');
-    const target = next.code === 'en' ? (pageLang && enLink ? sameSite(enLink.href) : null) : alts[next.code];
-    if (target) { setCookie(next.code === 'en' ? null : (GOOGLE[next.code] || next.code)); location.assign(target + location.hash); return; }
-    if (next.code === lang) return;
-    // Otherwise the page reloads once and the browser translates it, so every component renders in the new language.
-    setCookie(next.code === 'en' ? null : (GOOGLE[next.code] || next.code));
-    try { const u = new URL(location.href); if (u.searchParams.has('lang')) { u.searchParams.delete('lang'); history.replaceState(null, '', u); } } catch {}
-    location.reload();
+    const target=alternates()[next.code];
+    if (target) { location.assign(target); return; }
+    const u=new URL(equivalent(originalPath));u.searchParams.set('lang', next.code);
+    location.assign(u.href);
   }
-  /* First visit in a browser language: a small, one-time note with a one-tap way back to English. */
   function detectedNote() {
-    if (!detected || lang === 'en' || !document.body) return;
-    const l = byCode(lang), box = document.createElement('div');
-    box.className = 'fynx-lang-detected notranslate'; box.setAttribute('translate', 'no'); box.setAttribute('role', 'status');
-    box.innerHTML = '<span></span><button type="button" data-en>English</button><button type="button" data-ok aria-label="Close">✕</button>';
-    box.firstChild.textContent = `${l.flag} ${l.name}`;
-    box.querySelector('[data-en]').addEventListener('click', () => choose('en'));
-    box.querySelector('[data-ok]').addEventListener('click', () => { store.set(lang); box.remove(); });
-    document.body.append(box);
-    setTimeout(() => { if (box.isConnected) { store.set(lang); box.remove(); } }, 12000);
+    if (!suggested || suggested.code==='en') return;
+    const box=document.createElement('aside'); box.className='fynx-lang-detected';
+    const pick=document.createElement('button');pick.type='button';pick.lang=suggested.code;pick.textContent=suggested.name+' →';
+    pick.onclick=()=>choose(suggested.code);
+    const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close');close.onclick=()=>box.remove();
+    box.append(pick,close);document.body.append(box);
   }
 
   /* Picker: same behaviour as FYNX Funded (flag + code, searchable list of 50 languages). */
@@ -186,7 +129,7 @@ html:is([lang^="ar"],[lang^="fa"]) body *{letter-spacing:normal!important}`;
     const search = document.createElement('input'); search.type = 'search'; search.className = 'fynx-lang-search'; search.placeholder = 'Search language…'; search.setAttribute('aria-label', 'Search language'); search.autocomplete = 'off';
     const list = document.createElement('div'); list.className = 'fynx-lang-list'; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', 'Languages');
     const note = document.createElement('p'); note.className = 'fynx-lang-note';
-    const paintNote = () => { note.textContent = status === 'failed' ? 'Translation could not load on this network. The page stays in English.' : lang === 'en' ? 'Pages, news and tools translate automatically. Prices and symbols stay exact.' : 'Machine translation. Prices, symbols and numbers are never changed.'; };
+    const paintNote = () => { note.textContent = pageLang ? 'Published language edition' : lang==='en' ? 'Choose a reading language.' : 'Available interface text is translated. The original page is in English.'; };
     listeners.add(paintNote); paintNote();
     const fill = () => {
       const q = search.value.trim().toLowerCase(); list.replaceChildren();
@@ -244,25 +187,37 @@ html:is([lang^="ar"],[lang^="fa"]) body *{letter-spacing:normal!important}`;
     let tries = 0; const t = setInterval(() => { if (mount() || ++tries > 20) { clearInterval(t); if (!document.querySelector('.fynx-lang') && !document.documentElement.classList.contains('fynx-embedded') && window.top === window.self) document.body.append(picker('float')); } }, 150);
   }
 
-  if (lang !== 'en') setCookie(GOOGLE[lang] || lang);
-  else if (/googtrans=\/en\/(?!en)/.test(document.cookie)) setCookie(null);
   addStyle();
-  if (lang !== 'en') document.documentElement.classList.add('fynx-translated');
-  // Localized pages carry reviewed translations for labels that scripts draw (header, menus, footer).
-  function applyUiStrings() {
-    if (!pageLang) return;
-    let dict = null;
-    try { const el = document.getElementById('fynx-ui-strings'); dict = el ? JSON.parse(el.textContent) : null; } catch {}
-    if (!dict) return;
+  // Only first-party published strings enter the DOM. Visitor and account data never leave it.
+  async function applyUiStrings() {
+    if (lang==='en') return;
+    let embedded={};
+    try {embedded=JSON.parse(document.getElementById('fynx-ui-strings')?.textContent || '{}');} catch {}
+    const data=await pack(), dict=Object.assign(labels,embedded,data?.labels);
+    const l=byCode(lang), routes=new Set(data?.routes||[]), stories=new Map((data?.stories||[]).map(s=>[s.original,s]));
+    const localizeLink = el => {
+      if (el.tagName!=='A' || !el.getAttribute('href') || el.closest('noscript,.fynx-lang,[data-original-language]')) return;
+      const u=new URL(el.href,location.href);
+      if (u.origin!==location.origin || el.getAttribute('href').startsWith('#')) return;
+      const path=u.pathname.replace(/\.html$/,'').replace(/\/index$/,'/');
+      if (!routes.has(path) && (path==='/news/article' || /^\/intelligence\/[^/]+-[a-f0-9]{6}\/$/.test(path)) && el.textContent.trim() && !el.closest('.fx-actions')) {
+        el.dataset.sourceLanguageLabel=dict['Original version']||'Original version';
+      }
+      if(routes.has(path)){
+        el.setAttribute('href','/'+l.path+path+u.search+u.hash);
+        const story=stories.get(path);
+        if(story && el.textContent.trim()===story.originalTitle) el.textContent=story.title;
+      }
+    };
     const ATTRS = ['placeholder', 'aria-label', 'title'];
     const clean = v => String(v || '').replace(/\s+/g, ' ').trim();
     const textNode = n => {
       const p = n.parentElement;
-      if (!p || p.closest('script,style,textarea,[contenteditable="true"]')) return;
+      if (!p || p.closest('script,style,textarea,code,pre,input,[contenteditable],[data-no-translate],[data-private],.fynx-lang,.fynx-lang-pop')) return;
       const raw = n.nodeValue, t = clean(raw), hit = t && dict[t];
       if (!hit || hit === t) return;
       n.nodeValue = raw.replace(t, hit);
-      if (p.childNodes.length === 1) { p.classList.add('notranslate'); p.setAttribute('translate', 'no'); }
+      if (p.childNodes.length === 1) p.lang=l.hreflang;
       // Arabic-script letters must join; monospace fonts often draw them unjoined.
       if (/^(ar|fa)/.test(pageLang) && /monospace/i.test(getComputedStyle(p).fontFamily)) p.style.fontFamily = 'system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif';
     };
@@ -272,6 +227,8 @@ html:is([lang^="ar"],[lang^="fa"]) body *{letter-spacing:normal!important}`;
     const walk = root => {
       if (root.nodeType === 3) { textNode(root); return; }
       if (root.nodeType !== 1) return;
+      localizeLink(root);
+      for (const a of root.querySelectorAll('a[href]')) localizeLink(a);
       element(root);
       for (const el of root.querySelectorAll('[placeholder],[aria-label],[title]')) element(el);
       const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -281,15 +238,42 @@ html:is([lang^="ar"],[lang^="fa"]) body *{letter-spacing:normal!important}`;
     try {
       new MutationObserver(list => {
         for (const m of list) {
-          if (m.type === 'characterData') textNode(m.target);
+          if (m.type === 'attributes') { localizeLink(m.target); element(m.target); }
+          else if (m.type === 'characterData') textNode(m.target);
           else for (const n of m.addedNodes) walk(n);
         }
-      }).observe(document.body, {childList: true, subtree: true, characterData: true});
+      }).observe(document.body, {childList: true, subtree: true, characterData: true, attributes:true, attributeFilter:['href',...ATTRS]});
     } catch {}
   }
 
-  const boot = () => { applyUiStrings(); mountWhenReady(); startEngine(); detectedNote(); };
+  window.addEventListener('fynx:saved-settings', event=>{
+    if (pageLang || requested || entry || !event.detail?.keys?.includes(KEY)) return;
+    const restored=byCode(store.get())?.code || 'en';
+    if (restored!==lang) location.reload();
+  });
+  const boot = async () => {
+    applyUiStrings(); mountWhenReady(); detectedNote();
+    if (lang!=='en' && !pageLang) {
+      const box=document.createElement('aside');box.className='fynx-lang-fallback';box.lang='en';box.dataset.originalLanguage='en';
+      const labels=(await pack())?.labels||{};box.lang=byCode(lang).hreflang;box.dir=byCode(lang).dir;
+      box.append((labels['Full translation unavailable.']||'Full translation unavailable.')+' ');
+      const a=document.createElement('a');const u=new URL(equivalent(originalPath));u.searchParams.set('lang','en');
+      a.href=u.href;a.textContent=labels['Read the English original']||'Read the English original';box.append(a);
+      // Offer the existing external translation service only for public canonical documents.
+      // This link transmits a public path after a click. It carries no query, account or form values.
+      if (/^\/(?:learn\/|news\/(?:finance|economics|markets|energy|world|technology)$|intelligence\/(?:[a-z0-9-]+\/)?$|about$|video$)/.test(originalPath)) {
+        const external=document.createElement('a'), url=new URL('https://translate.google.com/translate');
+        url.search=new URLSearchParams({sl:'en',tl:byCode(lang).google,u:'https://www.fynxfinanceworld.com'+originalPath}).toString();
+        external.href=url.href;external.rel='noopener noreferrer';external.textContent='Google Translate ↗';box.append(' · ',external);
+      }
+      (document.querySelector('main')||document.body).prepend(box);
+    }
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, {once: true}); else boot();
 
-  window.FynxTranslate = {languages: LANGS, get language() { return lang; }, get status() { return status; }, choose, protect};
+  function videoParams() {
+    const tag=byCode(lang)?.locale || 'en';
+    return {hl:tag,cc_lang_pref:tag};
+  }
+  window.FynxTranslate = {languages: LANGS, get language() { return lang; }, get status() { return status; }, choose, protect, pack, videoParams, text:source=>labels[source]||source};
 })();

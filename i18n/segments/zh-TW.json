@@ -1,0 +1,62 @@
+{
+ "16b6e0c696afc500": {
+  "en": "Calculator",
+  "t": "計算機",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.652Z"
+ },
+ "30d3687303a849bc": {
+  "en": "Full translation unavailable.",
+  "t": "目前尚無完整譯文。",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.652Z"
+ },
+ "34c808d0a63f277e": {
+  "en": "News",
+  "t": "新聞",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.652Z"
+ },
+ "5feb8a67a535c242": {
+  "en": "Original version",
+  "t": "原文",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.652Z"
+ },
+ "70f8bb9a8a5393ef": {
+  "en": "Home",
+  "t": "首頁",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.652Z"
+ },
+ "75fbc50cab844f6b": {
+  "en": "Translated articles",
+  "t": "繁體中文文章",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.652Z"
+ },
+ "adab5090ac6a1b7b": {
+  "en": "Calendar",
+  "t": "行事曆",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.652Z"
+ },
+ "b048378ee8f5a029": {
+  "en": "Learn",
+  "t": "學習",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.652Z"
+ },
+ "bce06414177f72ab": {
+  "en": "Search",
+  "t": "搜尋",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.652Z"
+ },
+ "d6c0e6a25009a01e": {
+  "en": "Read the English original",
+  "t": "閱讀英文原文",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.652Z"
+ }
+}

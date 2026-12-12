@@ -5,17 +5,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "0565587c64af8274": {
+  "en": "Investing.com reported this story on Dec 10, 2026, 9:07 AM UTC, and 1 other outlet (Investing.com Nigeria) covered the same development. Market context as of Dec 10, 2026, 8:33 AM UTC: USD/CHF was at 0.8569, +0.13% on the session.",
+  "t": "Investing.com bu gelişmeyi 10 Aralık 2026, 9:07 UTC tarihinde bildirdi. Aynı gelişmeyi 1 başka yayın (Investing.com Nigeria) da aktardı. 10 Aralık 2026, 8:33 UTC itibarıyla USD/CHF 0.8569 seviyesindeydi ve seansta +0.13% değişti.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "07040d9b13dbb91c": {
   "en": "Middle East edition",
   "t": "Orta Doğu sürümü",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "077cbb701c1cfa64": {
+  "en": "Skip to video content",
+  "t": "Videolara geç",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.225Z"
+ },
  "0784b529f901d6bb": {
   "en": "What search covers",
   "t": "Arama neleri kapsar",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "09728c3098bd302d": {
+  "en": "Featured and live video",
+  "t": "Öne çıkan videolar ve canlı yayınlar",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.225Z"
+ },
+ "09ca55ca52d207f2": {
+  "en": "Share",
+  "t": "Paylaş",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "0a8b8af7e5fc5727": {
   "en": "Review scheduled economic releases, inflation data and central bank events with the embedded economic calendar.",
@@ -35,11 +59,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "0c700a5bbfa8dc32": {
+  "en": "Linked markets",
+  "t": "İlgili piyasalar",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "0c88e5e06f3169ab": {
+  "en": "Investing.com reported this story on Dec 10, 2026, 9:07 AM UTC, and 1 other outlet (Investing.com Nigeria) covered the same development. Market context as…",
+  "t": "Investing.com bu gelişmeyi 10 Aralık 2026, 9:07 UTC tarihinde bildirdi. Aynı gelişmeyi 1 başka yayın (Investing.com Nigeria) da aktardı. Piyasa verileri…",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "0c8a9a95e21aeb40": {
+  "en": "Terms of Service",
+  "t": "Hizmet Koşulları",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.977Z"
+ },
  "0c911c3431837732": {
   "en": "News & events",
   "t": "Haberler ve etkinlikler",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "0ca9720031758c68": {
+  "en": "Analysis for education and research. Not investment advice. Publishers are credited and linked; FYNX is not affiliated with or endorsed by them.",
+  "t": "Eğitim ve araştırma amaçlı analizdir. Yatırım tavsiyesi değildir. Yayıncılar belirtilmiş ve bağlantıları verilmiştir. FYNX bu yayıncılarla bağlantılı değildir ve onların onayını almamıştır.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "0de7d6b3b9874daa": {
   "en": "Gold after Fed cuts",
@@ -59,11 +107,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "101a32ed85ec86f4": {
+  "en": "From 12-mo high",
+  "t": "12 aylık zirveye göre",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "106dc38102f8bd3f": {
   "en": "Economic Event Reminder Planner",
   "t": "Ekonomik etkinlik hatırlatıcı planlayıcısı",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "10dfc9b5f53766ed": {
+  "en": "FYNX INTELLIGENCE · DATA BRIEF · 2 SOURCES",
+  "t": "FYNX INTELLIGENCE · VERİ ÖZETİ · 2 KAYNAK",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "1339594268ec0f6d": {
+  "en": "Original reporting by Investing.com",
+  "t": "İlk haber Investing.com tarafından yayımlandı",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "134b914426de7c27": {
   "en": "Show more reports",
@@ -149,6 +215,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "24345a14377fd821": {
+  "en": "Today",
+  "t": "Bugün",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.977Z"
+ },
  "261c501b258cb630": {
   "en": "Information only, not financial advice. Uses FYNX data; AI answers can be wrong.",
   "t": "Yalnızca bilgi amaçlıdır, finansal tavsiye değildir. FYNX verilerini kullanır; yapay zekâ yanıtları hatalı olabilir.",
@@ -179,17 +251,59 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "278fe28fa586d019": {
+  "en": "— this page shows the reported headlines and FYNX's own computed market data only.",
+  "t": "— bu sayfada yalnızca yayımlanan başlıklar ve FYNX tarafından hesaplanan piyasa verileri gösterilir.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "2a59ca5fa8bb0356": {
   "en": "Which calendar page should I use for a central bank announcement?",
   "t": "Bir merkez bankası duyurusu için hangi takvim sayfasını kullanmalıyım?",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "2a92348b07b80d5a": {
+  "en": "Original reporting: Investing.com · Dec 10, 2026, 9:07 AM UTC · also Investing.com Nigeria",
+  "t": "İlk haber Investing.com · 10 Aralık 2026, 9:07 UTC · Investing.com Nigeria da aktardı",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "2bc8f8c9c5d1f781": {
+  "en": "The Switzerland policy rate is 0% (observed Dec 1, 2026), against 3.875% in the US — a gap of 388 bp.",
+  "t": "1 Aralık 2026 verisinde İsviçre politika faizi 0%, ABD’deki oran ise 3.875% idi. Fark 388 baz puandı.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "2bea03ee74987746": {
+  "en": "How Intelligence works",
+  "t": "FYNX Intelligence nasıl çalışır",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "2d544c0ae5bf6f7d": {
+  "en": "FYNX Finance World | Video: Live Markets TV, Shows and Documentaries",
+  "t": "FYNX Finance World | Canlı piyasa yayınları, programlar ve belgeseller",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.225Z"
+ },
  "2dd9641f7dc51de7": {
   "en": "Choose Economic Calendar for release dates, Market Holidays for exchange exceptions, and Market Hours for sessions in your timezone. Keep the original publisher or exchange as the reference when a date is time-sensitive.",
   "t": "Yayın tarihleri için Ekonomik takvimi, borsa istisnaları için Piyasa tatillerini ve kendi saat diliminizdeki seanslar için Piyasa saatlerini seçin. Bir tarih zamana duyarlıysa orijinal yayıncıyı veya borsayı referans alın.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "2f527838702b913c": {
+  "en": "FYNX Analysis",
+  "t": "FYNX analizi",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "2f9a39230541ed71": {
+  "en": "How this page was made",
+  "t": "Bu sayfa nasıl hazırlandı",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "2fddf966e602f631": {
   "en": "Africa edition",
@@ -203,6 +317,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "30d3687303a849bc": {
+  "en": "Full translation unavailable.",
+  "t": "Tam çeviri henüz hazır değil.",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.576Z"
+ },
  "31598ea8e69b4143": {
   "en": "Their companies in the news",
   "t": "Şirketleri haberlerde",
@@ -215,11 +335,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "33ce417454bfd838": {
+  "en": "Loading…",
+  "t": "Yükleme...",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.977Z"
+ },
  "341e84a7833a7e12": {
   "en": "© 2026 FYNX. All rights reserved.",
   "t": "© 2026 FYNX. Tüm hakları saklıdır.",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "3455a476b5f2e556": {
+  "en": "Verified data",
+  "t": "Doğrulanmış veriler",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "34c808d0a63f277e": {
   "en": "News",
@@ -257,11 +389,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "3a58c0011705b39f": {
+  "en": "Archived brief. The sources, market observations and event dates below describe the publication period and are not current market information.",
+  "t": "Arşiv özeti. Aşağıdaki kaynaklar, piyasa gözlemleri ve etkinlik tarihleri yayın dönemine aittir ve güncel piyasa bilgisi değildir.",
+  "src": "machine",
+  "at": "2026-12-12T05:50:56.302Z"
+ },
  "3ab0d73100de748c": {
   "en": "Updating…",
   "t": "Güncelleniyor…",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "3c5665e3c0e3f2e9": {
+  "en": "Search videos, shows, companies or topics",
+  "t": "Video, program, şirket veya konu ara",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.225Z"
  },
  "3cc739f062dbc791": {
   "en": "Forex Trading Sessions & Market Hours",
@@ -275,11 +419,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "3f809a7a90f06506": {
+  "en": "For education and research only — not investment advice. Markets can move against any analysis.",
+  "t": "Yalnızca eğitim ve araştırma içindir. Yatırım tavsiyesi değildir. Piyasalar herhangi bir analizin tersine hareket edebilir.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "40035e5d4cee64ab": {
   "en": "Use the Economic Calendar and check the specific release publisher. A stock-exchange holiday schedule answers a different question.",
   "t": "Ekonomik takvimi kullanın ve ilgili verinin yayıncısını kontrol edin. Bir borsanın tatil takvimi farklı bir soruyu yanıtlar.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "402cc2df9b9b020a": {
+  "en": "Investing.com (Dec 10, 2026, 9:07 AM UTC): SNB sees elevated inflation ahead, moderate global growth",
+  "t": "Investing.com (10 Aralık 2026, 9:07 UTC) · İsviçre Merkez Bankası yüksek enflasyon ve ılımlı küresel büyüme bekliyor",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "40c1f8a4d024f739": {
   "en": "Save resource",
@@ -305,11 +461,47 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "42fa50c1524a3953": {
+  "en": "1 month",
+  "t": "1 ay",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "4399b81593f36150": {
+  "en": "FYNX Finance World — Video: Live Markets TV, Shows and Documentaries",
+  "t": "FYNX Finance World — Canlı piyasa yayınları, programlar ve belgeseller",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.225Z"
+ },
+ "441da1bf0eb8dcac": {
+  "en": "Bookmark",
+  "t": "Kaydet",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "445f98ba5a4ba4bd": {
+  "en": "Delayed market context, not a measured response to this story. See",
+  "t": "Gecikmeli piyasa verileri bu habere verilen tepkiyi ölçmez. Bkz.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "48354edac935d70e": {
   "en": "Quant Analyst",
   "t": "Quant Analyst",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "483bf2075c12023a": {
+  "en": "Published",
+  "t": "Yayın",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "49129b457fba8aba": {
+  "en": "FYNX Finance World — SNB sees elevated inflation ahead, moderate global growth",
+  "t": "FYNX Finance World — İsviçre Merkez Bankası yüksek enflasyon ve ılımlı küresel büyüme bekliyor",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "49187f610d21a8ac": {
   "en": "Canada edition",
@@ -322,6 +514,12 @@
   "t": "Daha fazla",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "4fa8cc860c52b268": {
+  "en": "Tools",
+  "t": "Araçlar",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.977Z"
  },
  "509a65741f23f190": {
   "en": "Economic Calendar: Releases & Central Bank Events",
@@ -347,6 +545,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "5301648dcf6b53ce": {
+  "en": "Edit",
+  "t": "Düzenle",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.977Z"
+ },
  "551c4e9e782c4419": {
   "en": "Economic Calendar",
   "t": "Ekonomik takvim",
@@ -365,17 +569,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "569bbd757e1bb8bb": {
+  "en": "Market",
+  "t": "Piyasa",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "56b71e89fb1079ca": {
   "en": "Videos",
   "t": "Videolar",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "56e3badc4e6c5cc9": {
+  "en": "Refresh",
+  "t": "Taze",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.977Z"
+ },
+ "572ea497fabac325": {
+  "en": "FYNX Intelligence",
+  "t": "FYNX Intelligence",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "57d7f743bbd1a285": {
   "en": "Journal",
   "t": "Günlük",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "57f5f5efbc5990f5": {
+  "en": "Menu",
+  "t": "Menü",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.977Z"
  },
  "595c8c95feacd8ad": {
   "en": "Suggested searches",
@@ -395,6 +623,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "5e27c709624b4d01": {
+  "en": "Year to date",
+  "t": "Yılbaşından beri",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "5e6333f9380eddfc": {
   "en": "Europe edition",
   "t": "Avrupa sürümü",
@@ -406,6 +640,12 @@
   "t": "Koyu temaya geç",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "5feb8a67a535c242": {
+  "en": "Original version",
+  "t": "Özgün sürüm",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.576Z"
  },
  "60d61590a833ef53": {
   "en": "Economics News & Research",
@@ -431,17 +671,41 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "65e0495e30e8cff5": {
+  "en": "Indices",
+  "t": "Endeksler",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.977Z"
+ },
  "66aabd91fc41cc46": {
   "en": "NEW",
   "t": "YENİ",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "68d07abe2983b86e": {
+  "en": "SNB sees elevated inflation ahead, moderate global growth",
+  "t": "İsviçre Merkez Bankası yüksek enflasyon ve ılımlı küresel büyüme bekliyor",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "69150a308b782623": {
   "en": "Economics",
   "t": "Ekonomi",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "6a72085653e4c5be": {
+  "en": "All",
+  "t": "Tümü",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.977Z"
+ },
+ "6abb1b41c4c775c3": {
+  "en": "Commodities",
+  "t": "Emtialar",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.977Z"
  },
  "6afe0210022cfede": {
   "en": "Can I combine reminders with exchange hours?",
@@ -509,6 +773,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "7266f15385d889fa": {
+  "en": "Watch live market TV, interviews, documentaries and the latest business videos from CNBC, Bloomberg, Yahoo Finance and more, playing inside FYNX.",
+  "t": "CNBC, Bloomberg, Yahoo Finance ve diğer yayıncıların canlı piyasa yayınlarını, röportajlarını, belgesellerini ve güncel iş dünyası videolarını FYNX içinde izleyin.",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.225Z"
+ },
  "7323fefcb69b50c6": {
   "en": "Data sources and limitations",
   "t": "Veri kaynakları ve sınırlamalar",
@@ -520,6 +790,24 @@
   "t": "FYNX Finance World — Piyasa Hafızası: Piyasalar Fed kararlarına ve ekonomik verilere nasıl tepki verdi",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "73c20ded5edce7ee": {
+  "en": "Reported",
+  "t": "Aktarılan bilgi",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "744cf2376c28e33a": {
+  "en": "The story names Switzerland. Market context; this does not measure a response to the report or event. USD/CHF (+0.13%; Dec 10, 2026, 8:33 AM UTC) moved less than its typical daily swing.",
+  "t": "Haberde İsviçre geçiyor. Bu piyasa verileri habere veya olaya verilen tepkiyi ölçmez. USD/CHF hareketi (+0.13%, 10 Aralık 2026, 8:33 UTC) olağan günlük dalgalanmasından daha küçüktü.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "750c2096f3be1a8d": {
+  "en": "Why it matters",
+  "t": "Neden önemli",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "753a22b2eb617204": {
   "en": "Notifications",
@@ -533,17 +821,59 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "75e03edbb11d5c9c": {
+  "en": "Market context for linked instruments",
+  "t": "İlgili araçlara ait piyasa verileri",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "75fbc50cab844f6b": {
+  "en": "Translated articles",
+  "t": "Türkçe makaleler",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.576Z"
+ },
+ "7661e6591fd9aacf": {
+  "en": "What happened",
+  "t": "Ne oldu",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "768685ca582abd0a": {
+  "en": "United States",
+  "t": "Amerika Birleşik Devletleri",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.977Z"
+ },
+ "77dcd849e550afec": {
+  "en": "Switzerland",
+  "t": "İsviçre",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "79488736c07f5497": {
   "en": "Plan reminders for economic events such as inflation releases, employment reports and central bank decisions.",
   "t": "Enflasyon verileri, istihdam raporları ve merkez bankası kararları gibi ekonomik etkinlikler için hatırlatıcılar planlayın.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "79bcb3dd18f9edc8": {
+  "en": "Win rate",
+  "t": "kazanma oranı",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.977Z"
+ },
  "7b4e0ccf45d68c08": {
   "en": "Every Federal Reserve decision since 2016 and every major release FYNX records, measured against the same market on ordinary days. Real prices, linked sources, sample sizes shown.",
   "t": "2016’dan bu yana her Federal Reserve kararı ve FYNX’in kaydettiği her önemli veri, aynı piyasanın olağan günleriyle karşılaştırılarak. Gerçek fiyatlar, bağlantılı kaynaklar, örneklem büyüklüğü gösterilir.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "7cb6854618c06afb": {
+  "en": "No AI narrative",
+  "t": "Yapay zekâ anlatımı yok",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "811ee5a032b6598d": {
   "en": "Search the news.",
@@ -557,11 +887,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "81f4decaf051072c": {
+  "en": "Investing.com Nigeria",
+  "t": "Investing.com Nigeria",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "85dfa32c97d8618d": {
   "en": "Account",
   "t": "Hesap",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "87e36b5d9d980c50": {
+  "en": "Original sources",
+  "t": "Özgün kaynaklar",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "883b56923fe78066": {
   "en": "FYNX Finance World home",
@@ -581,6 +923,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "8ae2c7dc4833a4cb": {
+  "en": "Dec 10, 2026, 10:29 AM UTC",
+  "t": "10 Aralık 2026, 10:29 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "8b4f399de33a6481": {
   "en": "Stock Market Hours and Forex Trading Sessions",
   "t": "Borsa saatleri ve forex işlem seansları",
@@ -593,6 +941,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "8d044269d665b6cb": {
+  "en": "Dec 10, 2026, 8:33 AM UTC",
+  "t": "10 Aralık 2026, 8:33 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "8f9ff315288eaf52": {
   "en": "CONTINUE YOUR RESEARCH",
   "t": "ARAŞTIRMAYA DEVAM EDİN",
@@ -604,6 +958,12 @@
   "t": "Herhangi bir kişi, şirket veya konu hakkında haber arayın. En son haberleri, yeni videoları, kişinin kim olduğunu ve yönettiği şirketleri FYNX özetleri ve orijinal kaynaklardan görün.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "91f593c22779955c": {
+  "en": "Related intelligence",
+  "t": "İlgili analizler",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "921a5e6b6c0a14ea": {
   "en": "Workspace navigation",
@@ -623,6 +983,18 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "97399612458d1f6e": {
+  "en": "— prices, moves, yields, policy rates, futures pricing and event dates are computed by FYNX from the dated public sources named beside them.",
+  "t": "— FYNX fiyatları, değişimleri, getirileri, politika faizlerini, vadeli fiyatları ve etkinlik tarihlerini yanlarında belirtilen tarihli kamu kaynaklarından hesaplar.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "987b9ced08d4ac5d": {
+  "en": "Day",
+  "t": "Gün",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
   "t": "Takvim kaynakları",
@@ -634,6 +1006,12 @@
   "t": "Petrol, gaz, elektrik ve enerji dönüşümü. Arz, talep, altyapı ve politikayı orijinal verileriyle ilişkilendirin.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "9db108ba6b7f6571": {
+  "en": "Privacy Policy",
+  "t": "Gizlilik Politikası",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.977Z"
  },
  "9db5020840976b1e": {
   "en": "Symbol news",
@@ -647,6 +1025,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "9edd5a5649a4337d": {
+  "en": "Market context by asset class",
+  "t": "Varlık sınıfına göre piyasalar",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "a037c2c3c807780f": {
   "en": "Stocks",
   "t": "Hisseler",
@@ -658,6 +1042,12 @@
   "t": "Çalışma alanım",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "a4d454db1f937767": {
+  "en": "Yahoo Finance (delayed)",
+  "t": "Yahoo Finance (gecikmeli)",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "a55a275aa676930d": {
   "en": "Terms",
@@ -707,11 +1097,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "ae8217239a79439c": {
+  "en": "Skip to the analysis",
+  "t": "Analize geç",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "af37119e89ab5e67": {
   "en": "Related resources",
   "t": "İlgili kaynaklar",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "af729f64492427d8": {
+  "en": "Original reporting",
+  "t": "Özgün haberlerin hakları",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "af90cef80988974d": {
   "en": "Frequently asked questions",
@@ -725,11 +1127,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "b079634868dbaa89": {
+  "en": "Bank for International Settlements central bank policy rates",
+  "t": "Uluslararası Ödemeler Bankasının merkez bankası politika faizleri serisi",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "b0bfccb65e602893": {
   "en": "Public information.",
   "t": "Kamuya açık bilgiler.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "b0d2262dd5f8275d": {
+  "en": "Search videos",
+  "t": "Video ara",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.225Z"
  },
  "b0e85c812ac2885b": {
   "en": "Japan edition",
@@ -743,6 +1157,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "b192a7b7683dd93d": {
+  "en": "FYNX Finance World | SNB sees elevated inflation ahead, moderate global growth",
+  "t": "FYNX Finance World | İsviçre Merkez Bankası yüksek enflasyon ve ılımlı küresel büyüme bekliyor",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "b25d14b4b1d904a3": {
   "en": "Market Calendar and Session Planning Tools | FYNX",
   "t": "Piyasa takvimi ve seans planlama araçları | FYNX",
@@ -754,6 +1174,12 @@
   "t": "Finance World’de ara",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "b33f9dc8f49ec74f": {
+  "en": "Original reporting by Investing.com Nigeria",
+  "t": "İlk haber Investing.com Nigeria tarafından yayımlandı",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "b37456c4530be810": {
   "en": "Contact",
@@ -779,6 +1205,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "bb5e6f686a8cc545": {
+  "en": "News overview",
+  "t": "Haber özeti",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "bb6872cec5af9692": {
   "en": "Readers finding and interpreting the relevant market research or learning resource.",
   "t": "Uygun piyasa araştırması veya öğrenme kaynağını bulan ve yorumlayan okuyucular için.",
@@ -791,11 +1223,29 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "bc912c808c9219f5": {
+  "en": "each market’s observation time",
+  "t": "her piyasanın gözlem saati",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "bce06414177f72ab": {
   "en": "Search",
   "t": "Ara",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "bce094fed918ab22": {
+  "en": "USD/CHF +0.13% (0.8569)",
+  "t": "USD/CHF +0.13% (0.8569)",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "be22b98038821ddd": {
+  "en": "Video topics",
+  "t": "Video konuları",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.225Z"
  },
  "be504f616fd1d37b": {
   "en": "Skip to main content",
@@ -808,6 +1258,12 @@
   "t": "Araştırma",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "bef1962fd25ec045": {
+  "en": "Investing.com Nigeria (Dec 10, 2026, 9:07 AM UTC): SNB sees elevated inflation ahead, moderate global growth By Investing.com",
+  "t": "Investing.com Nigeria (10 Aralık 2026, 9:07 UTC) · İsviçre Merkez Bankası yüksek enflasyon ve ılımlı küresel büyüme bekliyor — Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "c02f772a756cdd9e": {
   "en": "Account and appearance",
@@ -875,11 +1331,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "cb8378b519c61354": {
+  "en": "SNB sees elevated inflation ahead, moderate global growth By Investing.com",
+  "t": "İsviçre Merkez Bankası yüksek enflasyon ve ılımlı küresel büyüme bekliyor — Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "cd2c8580c4f44c6b": {
+  "en": "Videos and live streams come from each broadcaster's YouTube channel and play in YouTube's privacy-enhanced player. FYNX does not host or edit them.",
+  "t": "Videolar ve canlı yayınlar yayıncıların kendi YouTube kanallarından gelir ve YouTube oynatıcısının gelişmiş gizlilik modunda oynatılır. FYNX bunları barındırmaz veya düzenlemez.",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.225Z"
+ },
  "cf01481f626d5127": {
   "en": "Privacy",
   "t": "Gizlilik",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "cf117e11e4b4a052": {
+  "en": "Published Dec 10, 2026, 10:29 AM UTC · analysed Dec 10, 2026, 10:29 AM UTC · updated Dec 10, 2026, 10:29 AM UTC.",
+  "t": "Yayın 10 Aralık 2026, 10:29 UTC · analiz 10 Aralık 2026, 10:29 UTC · güncelleme 10 Aralık 2026, 10:29 UTC.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "cfadbd7a57713304": {
+  "en": "By",
+  "t": "Yazan",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "d018b082e8a372d9": {
   "en": "Technology",
@@ -892,6 +1372,12 @@
   "t": "Önce FYNX özetleri, ardından son 7 günde orijinal kaynakların haberleri.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "d1c69a859a9638b2": {
+  "en": "Last",
+  "t": "Son",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "d4fba55e096bb16a": {
   "en": "Find a resource",
@@ -911,11 +1397,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "d6c0e6a25009a01e": {
+  "en": "Read the English original",
+  "t": "İngilizce aslını oku",
+  "src": "machine",
+  "at": "2026-12-12T05:40:36.576Z"
+ },
  "d6c5a0fec4326277": {
   "en": "Edge Radar",
   "t": "Edge Radar",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "d7d9ef11ac64764d": {
+  "en": "Investing.com",
+  "t": "Investing.com",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "d93d10ff0fbef1b4": {
   "en": "API",
@@ -935,17 +1433,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "da65f747cff066f0": {
+  "en": "Risk Disclosure",
+  "t": "Risk Bildirimi",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.977Z"
+ },
  "dadd6ac5ba02e2f7": {
   "en": "Data sources",
   "t": "Veri kaynakları",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "db47a8080b3dd436": {
+  "en": "FYNX Video",
+  "t": "FYNX Video",
+  "src": "machine",
+  "at": "2026-12-12T05:46:19.225Z"
+ },
  "dccb9cc8ec405a71": {
   "en": "Useful next steps.",
   "t": "Faydalı sonraki adımlar.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "dd87410cc5c25790": {
+  "en": "USD/CHF moved +0.13%, within one typical daily swing (20-day σ 0.4%). Over about a month it has moved +3.9%, and +8.2% since Jan 2, 2026; it sits at its 12-month high of 0.8569.",
+  "t": "USD/CHF +0.13% değişti ve olağan günlük dalgalanma aralığında kaldı (20 günlük standart sapma 0.4%). Yaklaşık bir ayda +3.9%, 2 Ocak 2026’dan bu yana +8.2% değişti. 0.8569 ile 12 ayın en yüksek seviyesinde.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "ddf792b22e86a03b": {
   "en": "FYNX NEWS SEARCH",
@@ -959,11 +1475,35 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "e070de224434a2ac": {
+  "en": "Currency",
+  "t": "para birimi",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.977Z"
+ },
+ "e14c192dcfce6a86": {
+  "en": "Verified market data",
+  "t": "Doğrulanmış piyasa verileri",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "e2fb24c18a93b689": {
+  "en": "Rates and policy context",
+  "t": "Faiz ve para politikası",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "e30073943de66364": {
   "en": "FYNX Finance World — News Search: Any Person, Company or Topic",
   "t": "FYNX Finance World — Haber arama: her kişi, şirket veya konu",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "e32e5760d710406e": {
+  "en": "Dec 10, 2026, 9:07 AM UTC",
+  "t": "10 Aralık 2026, 9:07 UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "e3dd56c5adbf6cf8": {
   "en": "Market Hours",
@@ -988,6 +1528,18 @@
   "t": "Kripto",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "e857a4d189b83fc6": {
+  "en": "belongs to the publishers credited above. FYNX does not reproduce their articles: this page is FYNX’s own summary and market data, so you can follow the story without leaving FYNX.",
+  "t": "yukarıda belirtilen yayıncılara aittir. FYNX onların yazılarını yeniden yayımlamaz. Gelişmeyi FYNX içinde takip edebilmeniz için FYNX kendi özetini ve piyasa verilerini sunar.",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
+ "ea3173c7d9db3e18": {
+  "en": "Scrollable market observations",
+  "t": "Kaydırılabilir piyasa verileri",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
  },
  "ea567246cd6d8f90": {
   "en": "EUR/USD on US jobless claims days",
@@ -1037,6 +1589,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "f59806fe1c0bcbaf": {
+  "en": "Sources (2)",
+  "t": "Kaynaklar (2)",
+  "src": "machine",
+  "at": "2026-12-12T05:48:02.462Z"
+ },
  "f6684c59d3246b02": {
   "en": "Skip to Market Memory",
   "t": "Piyasa Hafızası’na geç",
@@ -1054,6 +1612,12 @@
   "t": "Pro araçlar ve planlar",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "fcf29f6cad323270": {
+  "en": "Japan",
+  "t": "Japonya",
+  "src": "shared-app",
+  "at": "2026-12-12T05:48:23.977Z"
  },
  "fe0a091fdbfb3e9c": {
   "en": "Products",
