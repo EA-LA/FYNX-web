@@ -49,12 +49,12 @@ async function request(lang, items, model, key, fetcher) {
 async function main({dist=path.resolve(process.argv[2]||path.join(C.ROOT,'dist')), statusFile=process.env.I18N_STATUS_FILE||path.join(C.ROOT,'i18n/status.json'),
     langs=C.CONFIG.languages, key=process.env.GEMINI_API_KEY, limit=Number(process.env.I18N_MAX_REQUESTS??18), gap=7000, fetcher=global.fetch, now=Date.now, collect=collections}={}) {
   if (!Number.isSafeInteger(limit)||limit<0||limit>100) throw Error('Request budget must be an integer from 0 to 100');
-  if (!fs.existsSync(path.join(dist,'index.html')) && !fs.existsSync(dist)) throw Error('Build and package the English site first');
+  if (!fs.existsSync(path.join(dist,'index.html'))) throw Error('Build and package the English site first');
   const model=process.env.GEMINI_MODEL||'gemini-3.5-flash-lite';
   const previous=fs.existsSync(statusFile)?JSON.parse(fs.readFileSync(statusFile,'utf8')):{};
   const failures=previous.schema===2?previous.failures:{}, cursors=previous.cursors||{};
   const lanes=collect(dist,now()), all=new Map(Object.values(lanes).flatMap(x=>[...x]));
-  const dictionaries=Object.fromEntries(langs.map(l=>[l.code,C.loadSegments(l.code)]));
+  const dictionaries=Object.fromEntries(langs.map(l=>[l.code,C.usableSegments(l.code)]));
   // Separate language and lane clocks prevent a large language set from starving the archive.
   const priority=langs.filter(l=>C.CONFIG.priorityLanguages.includes(l.code)), extra=langs.filter(l=>!priority.includes(l));
   const rotation=priority.length?[...priority,...priority,...extra]:langs;
@@ -116,7 +116,7 @@ async function main({dist=path.resolve(process.argv[2]||path.join(C.ROOT,'dist')
     }
     if (Object.keys(pairs).length) {
       C.addTranslations(code,pairs,'machine');
-      dictionaries[code]=C.loadSegments(code);
+      dictionaries[code]=C.usableSegments(code);
       for (const text of Object.keys(pairs)) {
         const id=C.key(text); if (!dictionaries[code][id]) continue;
         stats.translated++; counts.pendingTranslations--; counts.languages[code].pending--;

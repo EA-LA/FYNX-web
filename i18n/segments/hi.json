@@ -119,6 +119,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "10b28a8c1e445017": {
+  "en": "Full",
+  "t": "पूर्ण",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
+ },
  "10dfc9b5f53766ed": {
   "en": "FYNX INTELLIGENCE · DATA BRIEF · 2 SOURCES",
   "t": "FYNX INTELLIGENCE · डेटा सारांश · 2 स्रोत",
@@ -269,6 +275,12 @@
   "src": "machine",
   "at": "2026-12-12T05:48:02.496Z"
  },
+ "2af83afa990bb131": {
+  "en": "Reading view",
+  "t": "पढ़ने का दृश्य",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
+ },
  "2bc8f8c9c5d1f781": {
   "en": "The Switzerland policy rate is 0% (observed Dec 1, 2026), against 3.875% in the US — a gap of 388 bp.",
   "t": "1 दिसंबर 2026 को स्विट्ज़रलैंड की नीतिगत ब्याज दर 0% थी, जबकि अमेरिका की दर 3.875% थी। अंतर 388 आधार अंक था।",
@@ -292,6 +304,12 @@
   "t": "जारी होने की तारीखों के लिए आर्थिक कैलेंडर, एक्सचेंज के अपवादों के लिए बाज़ार की छुट्टियाँ और अपने टाइम ज़ोन के सेशन के लिए बाज़ार के घंटे चुनें। जब तारीख समय-संवेदनशील हो, तो मूल प्रकाशक या एक्सचेंज को संदर्भ मानें।",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "2e0b45f2a456e8db": {
+  "en": "Go",
+  "t": "जाएँ",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
  },
  "2f527838702b913c": {
   "en": "FYNX Analysis",
@@ -407,6 +425,12 @@
   "src": "machine",
   "at": "2026-12-12T05:46:19.246Z"
  },
+ "3cc6e124a8e4ead7": {
+  "en": "Text size",
+  "t": "पाठ का आकार",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
+ },
  "3cc739f062dbc791": {
   "en": "Forex Trading Sessions & Market Hours",
   "t": "फ़ॉरेक्स ट्रेडिंग सेशन और बाज़ार के घंटे",
@@ -484,6 +508,12 @@
   "t": "बाज़ार के आँकड़े विलंबित हैं और इस ख़बर पर प्रतिक्रिया नहीं मापते। देखें",
   "src": "machine",
   "at": "2026-12-12T05:48:02.496Z"
+ },
+ "45e118d0563ea858": {
+  "en": "Normal",
+  "t": "सामान्य",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
  },
  "48354edac935d70e": {
   "en": "Quant Analyst",
@@ -695,6 +725,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "69bd4ef9fbd0894a": {
+  "en": "View",
+  "t": "दृश्य",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
+ },
  "6a72085653e4c5be": {
   "en": "All",
   "t": "सभी",
@@ -791,6 +827,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "73a03229ad334f95": {
+  "en": "Extra large text",
+  "t": "बहुत बड़ा पाठ",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
+ },
  "73c20ded5edce7ee": {
   "en": "Reported",
   "t": "स्रोत की रिपोर्ट",
@@ -802,6 +844,12 @@
   "t": "ख़बर में स्विट्ज़रलैंड का उल्लेख है। ये आँकड़े रिपोर्ट या घटना पर बाज़ार की प्रतिक्रिया नहीं मापते। USD/CHF का बदलाव (+0.13%, 10 दिसंबर 2026, सुबह 8:33 UTC) इसके सामान्य दैनिक उतार-चढ़ाव से कम था।",
   "src": "machine",
   "at": "2026-12-12T05:48:02.496Z"
+ },
+ "74769f12a17538ee": {
+  "en": "Reading tools",
+  "t": "पढ़ने के विकल्प",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
  },
  "750c2096f3be1a8d": {
   "en": "Why it matters",
@@ -851,6 +899,12 @@
   "src": "machine",
   "at": "2026-12-12T05:48:02.496Z"
  },
+ "781961bc81c25697": {
+  "en": "Pause",
+  "t": "विराम दें",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
+ },
  "79488736c07f5497": {
   "en": "Plan reminders for economic events such as inflation releases, employment reports and central bank decisions.",
   "t": "महँगाई के आँकड़ों, रोज़गार रिपोर्टों और केंद्रीय बैंक के फ़ैसलों जैसी आर्थिक घटनाओं के लिए रिमाइंडर तय करें।",
@@ -892,6 +946,12 @@
   "t": "Investing.com Nigeria",
   "src": "machine",
   "at": "2026-12-12T05:48:02.496Z"
+ },
+ "846f33147ccc8e4e": {
+  "en": "Standard text",
+  "t": "सामान्य पाठ",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
  },
  "85dfa32c97d8618d": {
   "en": "Account",
@@ -1001,6 +1061,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
  },
+ "9afdb636b01a84ab": {
+  "en": "❚❚ Pause",
+  "t": "❚❚ विराम दें",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
+ },
  "9c9e0e375788148f": {
   "en": "Oil, gas, power and the energy transition. Connect supply, demand, infrastructure and policy with their original data.",
   "t": "तेल, गैस, बिजली और ऊर्जा परिवर्तन। आपूर्ति, माँग, बुनियादी ढाँचे और नीति को उनके मूल आँकड़ों से जोड़ें।",
@@ -1018,6 +1084,12 @@
   "t": "सिंबल के अनुसार खबरें",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "9e253470c876ee6d": {
+  "en": "Stop",
+  "t": "रोकें",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
  },
  "9e5ba0f0f6b52d08": {
   "en": "Light theme",
@@ -1091,6 +1163,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "adc7ac2ae5c83cc9": {
+  "en": "Faster",
+  "t": "तेज़",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
+ },
  "ae08b9a5aca88ffe": {
   "en": "Recent interviews and broadcasts, playable right here.",
   "t": "हाल के इंटरव्यू और प्रसारण, जिन्हें यहीं देखा जा सकता है।",
@@ -1151,6 +1229,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "b11a13391c776ddf": {
+  "en": "▶ Listen",
+  "t": "▶ सुनें",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
+ },
  "b187a5796f6d7940": {
   "en": "Search tools, lessons, market topics",
   "t": "टूल, पाठ और बाज़ार के विषय खोजें",
@@ -1186,6 +1270,18 @@
   "t": "संपर्क",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "b3bd0b5a70497bec": {
+  "en": "Resume",
+  "t": "जारी रखें",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
+ },
+ "b54746f4a8767c7d": {
+  "en": "▶ Resume",
+  "t": "▶ जारी रखें",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
  },
  "b694bec4c6f17ded": {
   "en": "Trading forex, CFDs, futures, options, crypto and stocks carries a high risk of loss and is not suitable for everyone. Leveraged products can lose money quickly. FYNX provides education, research and tools only. Nothing on this site is financial, investment or tax advice, and FYNX is not a broker or a registered investment adviser.",
@@ -1247,6 +1343,12 @@
   "src": "machine",
   "at": "2026-12-12T05:46:19.246Z"
  },
+ "be4454c1285613bd": {
+  "en": "Article section",
+  "t": "लेख का खंड",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
+ },
  "be504f616fd1d37b": {
   "en": "Skip to main content",
   "t": "मुख्य सामग्री पर जाएँ",
@@ -1283,11 +1385,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
  },
+ "c3328c39b0e29f78": {
+  "en": "Text",
+  "t": "पाठ",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
+ },
  "c3c49d3e838c8fe8": {
   "en": "Markets",
   "t": "बाज़ार",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.874Z"
+ },
+ "c518fb067439705f": {
+  "en": "Listen",
+  "t": "सुनें",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
  },
  "c57d0bb6661c8669": {
   "en": "FYNX Finance World | News Search: Any Person, Company or Topic",
@@ -1355,6 +1469,18 @@
   "src": "machine",
   "at": "2026-12-12T05:48:02.496Z"
  },
+ "cf2357a4d86fa641": {
+  "en": "Back to start",
+  "t": "शुरुआत पर लौटें",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
+ },
+ "cf606d0913b0d18f": {
+  "en": "Slower",
+  "t": "धीमा",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
+ },
  "cfadbd7a57713304": {
   "en": "By",
   "t": "लेखक",
@@ -1415,6 +1541,12 @@
   "src": "machine",
   "at": "2026-12-12T05:48:02.496Z"
  },
+ "d7f442ef62cb3d9a": {
+  "en": "Large text",
+  "t": "बड़ा पाठ",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
+ },
  "d93d10ff0fbef1b4": {
   "en": "API",
   "t": "API",
@@ -1468,6 +1600,12 @@
   "t": "FYNX समाचार खोज",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.310Z"
+ },
+ "de72ea9e60d3b038": {
+  "en": "Simple",
+  "t": "सरल",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
  },
  "dfce39ad06c7ef0b": {
   "en": "Reporting, sources and tools for your own research.",
@@ -1534,6 +1672,12 @@
   "t": "ऊपर दिए प्रकाशकों का है। FYNX उनके लेख दोबारा प्रकाशित नहीं करता। इस पृष्ठ पर FYNX का अपना सारांश और बाज़ार डेटा है, ताकि पाठक FYNX पर ही ख़बर समझ सकें।",
   "src": "machine",
   "at": "2026-12-12T05:48:02.496Z"
+ },
+ "e9b365b4878c433a": {
+  "en": "■ Stop",
+  "t": "■ रोकें",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.227Z"
  },
  "ea3173c7d9db3e18": {
   "en": "Scrollable market observations",

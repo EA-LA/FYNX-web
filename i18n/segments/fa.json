@@ -119,6 +119,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.303Z"
  },
+ "10b28a8c1e445017": {
+  "en": "Full",
+  "t": "کامل",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
+ },
  "10dfc9b5f53766ed": {
   "en": "FYNX INTELLIGENCE · DATA BRIEF · 2 SOURCES",
   "t": "FYNX INTELLIGENCE · گزارش داده‌ها · 2 منبع",
@@ -275,6 +281,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:00.487Z"
  },
+ "2af83afa990bb131": {
+  "en": "Reading view",
+  "t": "حالت مطالعه",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
+ },
  "2bc8f8c9c5d1f781": {
   "en": "The Switzerland policy rate is 0% (observed Dec 1, 2026), against 3.875% in the US — a gap of 388 bp.",
   "t": "نرخ بهره سیاستی سوئیس بر پایه داده 1 دسامبر 2026 برابر 0% و در آمریکا 3.875% بود؛ اختلافی معادل 388 واحد پایه.",
@@ -298,6 +310,12 @@
   "t": "برای تاریخ انتشارها تقویم اقتصادی، برای استثناهای بورس‌ها تعطیلات بازار و برای جلسه‌ها در منطقه زمانی خود ساعات بازار را انتخاب کنید. وقتی تاریخی حساس است، ناشر اصلی یا بورس را مرجع قرار دهید.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.303Z"
+ },
+ "2e0b45f2a456e8db": {
+  "en": "Go",
+  "t": "برو",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
  },
  "2f527838702b913c": {
   "en": "FYNX Analysis",
@@ -419,6 +437,12 @@
   "src": "machine",
   "at": "2026-12-12T05:46:19.220Z"
  },
+ "3cc6e124a8e4ead7": {
+  "en": "Text size",
+  "t": "اندازهٔ متن",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
+ },
  "3cc739f062dbc791": {
   "en": "Forex Trading Sessions & Market Hours",
   "t": "جلسه‌های معاملاتی فارکس و ساعات بازار",
@@ -514,6 +538,12 @@
   "t": "داده‌های بازار با تأخیر ارائه شده‌اند و واکنش به این خبر را نمی‌سنجند. مراجعه کنید به",
   "src": "machine",
   "at": "2026-12-12T05:37:46.108Z"
+ },
+ "45e118d0563ea858": {
+  "en": "Normal",
+  "t": "عادی",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
  },
  "48354edac935d70e": {
   "en": "Quant Analyst",
@@ -731,6 +761,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.866Z"
  },
+ "69bd4ef9fbd0894a": {
+  "en": "View",
+  "t": "نمایش",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
+ },
  "6a026acb1373647d": {
   "en": "Snowflake pops 10% on Q3 revenue beat, strong forecast",
   "t": "رشد 10% سهام Snowflake پس از درآمد فراتر از انتظار در سه‌ماهه 3 و پیش‌بینی قوی شرکت",
@@ -833,6 +869,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.303Z"
  },
+ "73a03229ad334f95": {
+  "en": "Extra large text",
+  "t": "متن بسیار بزرگ",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
+ },
  "73c20ded5edce7ee": {
   "en": "Reported",
   "t": "به نقل از منبع",
@@ -844,6 +886,12 @@
   "t": "در خبر از سوئیس نام برده شده است. داده‌های بازار واکنش به این گزارش یا رویداد را نمی‌سنجند. تغییر USD/CHF برابر +0.13% در 10 دسامبر 2026، ساعت 8:33 صبح UTC و کمتر از نوسان معمول روزانه آن بود.",
   "src": "machine",
   "at": "2026-12-12T05:45:00.487Z"
+ },
+ "74769f12a17538ee": {
+  "en": "Reading tools",
+  "t": "ابزارهای مطالعه",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
  },
  "750c2096f3be1a8d": {
   "en": "Why it matters",
@@ -892,6 +940,12 @@
   "t": "سوئیس",
   "src": "machine",
   "at": "2026-12-12T05:45:00.487Z"
+ },
+ "781961bc81c25697": {
+  "en": "Pause",
+  "t": "مکث",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
  },
  "79488736c07f5497": {
   "en": "Plan reminders for economic events such as inflation releases, employment reports and central bank decisions.",
@@ -946,6 +1000,12 @@
   "t": "Investing.com Nigeria",
   "src": "machine",
   "at": "2026-12-12T05:45:00.487Z"
+ },
+ "846f33147ccc8e4e": {
+  "en": "Standard text",
+  "t": "متن عادی",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
  },
  "85dfa32c97d8618d": {
   "en": "Account",
@@ -1067,6 +1127,12 @@
   "src": "machine",
   "at": "2026-12-12T05:37:46.108Z"
  },
+ "9afdb636b01a84ab": {
+  "en": "❚❚ Pause",
+  "t": "❚❚ مکث",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
+ },
  "9c9e0e375788148f": {
   "en": "Oil, gas, power and the energy transition. Connect supply, demand, infrastructure and policy with their original data.",
   "t": "نفت، گاز، برق و گذار انرژی. عرضه، تقاضا، زیرساخت و سیاست‌ها را به داده‌های اصلی‌شان مرتبط کنید.",
@@ -1084,6 +1150,12 @@
   "t": "اخبار بر اساس نماد",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.303Z"
+ },
+ "9e253470c876ee6d": {
+  "en": "Stop",
+  "t": "توقف",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
  },
  "9e5ba0f0f6b52d08": {
   "en": "Light theme",
@@ -1157,6 +1229,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.866Z"
  },
+ "adc7ac2ae5c83cc9": {
+  "en": "Faster",
+  "t": "سریع‌تر",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
+ },
  "ae08b9a5aca88ffe": {
   "en": "Recent interviews and broadcasts, playable right here.",
   "t": "مصاحبه‌ها و برنامه‌های اخیر که همین‌جا قابل پخش‌اند.",
@@ -1217,6 +1295,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.866Z"
  },
+ "b11a13391c776ddf": {
+  "en": "▶ Listen",
+  "t": "▶ گوش دادن",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
+ },
  "b187a5796f6d7940": {
   "en": "Search tools, lessons, market topics",
   "t": "جستجوی ابزارها، درس‌ها و موضوعات بازار",
@@ -1253,11 +1337,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.866Z"
  },
+ "b3bd0b5a70497bec": {
+  "en": "Resume",
+  "t": "ادامه",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
+ },
  "b4dcbc70d682295b": {
   "en": "Dec 3, 2026, 7:41 AM UTC",
   "t": "3 دسامبر 2026، ساعت 7:41 صبح UTC",
   "src": "machine",
   "at": "2026-12-12T05:37:46.108Z"
+ },
+ "b54746f4a8767c7d": {
+  "en": "▶ Resume",
+  "t": "▶ ادامه",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
  },
  "b694bec4c6f17ded": {
   "en": "Trading forex, CFDs, futures, options, crypto and stocks carries a high risk of loss and is not suitable for everyone. Leveraged products can lose money quickly. FYNX provides education, research and tools only. Nothing on this site is financial, investment or tax advice, and FYNX is not a broker or a registered investment adviser.",
@@ -1325,6 +1421,12 @@
   "src": "machine",
   "at": "2026-12-12T05:46:19.220Z"
  },
+ "be4454c1285613bd": {
+  "en": "Article section",
+  "t": "بخش مقاله",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
+ },
  "be504f616fd1d37b": {
   "en": "Skip to main content",
   "t": "رفتن به محتوای اصلی",
@@ -1373,11 +1475,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.866Z"
  },
+ "c3328c39b0e29f78": {
+  "en": "Text",
+  "t": "متن",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
+ },
  "c3c49d3e838c8fe8": {
   "en": "Markets",
   "t": "بازارها",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.866Z"
+ },
+ "c518fb067439705f": {
+  "en": "Listen",
+  "t": "گوش دادن",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
  },
  "c57d0bb6661c8669": {
   "en": "FYNX Finance World | News Search: Any Person, Company or Topic",
@@ -1451,6 +1565,18 @@
   "src": "machine",
   "at": "2026-12-12T05:45:00.487Z"
  },
+ "cf2357a4d86fa641": {
+  "en": "Back to start",
+  "t": "بازگشت به ابتدا",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
+ },
+ "cf606d0913b0d18f": {
+  "en": "Slower",
+  "t": "آهسته‌تر",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
+ },
  "cfadbd7a57713304": {
   "en": "By",
   "t": "نویسنده",
@@ -1511,6 +1637,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:00.487Z"
  },
+ "d7f442ef62cb3d9a": {
+  "en": "Large text",
+  "t": "متن بزرگ",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
+ },
  "d833c727c97ebafb": {
   "en": "Sources (1)",
   "t": "منابع (1)",
@@ -1570,6 +1702,12 @@
   "t": "جستجوی اخبار FYNX",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.303Z"
+ },
+ "de72ea9e60d3b038": {
+  "en": "Simple",
+  "t": "ساده",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
  },
  "dfce39ad06c7ef0b": {
   "en": "Reporting, sources and tools for your own research.",
@@ -1642,6 +1780,12 @@
   "t": "متعلق به ناشرانی است که در بالا ذکر شده‌اند. FYNX مقالات آن‌ها را بازنشر نمی‌کند. در این صفحه خلاصه و داده‌های بازار خود FYNX را می‌خوانید تا خبر را در FYNX دنبال کنید.",
   "src": "machine",
   "at": "2026-12-12T05:37:46.108Z"
+ },
+ "e9b365b4878c433a": {
+  "en": "■ Stop",
+  "t": "■ توقف",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.207Z"
  },
  "ea3173c7d9db3e18": {
   "en": "Scrollable market observations",

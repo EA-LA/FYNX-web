@@ -24,7 +24,7 @@ function sitemap(name,rows,namespace,maximum,dist) {
   write(name,'<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+children.join('\n')+'</sitemapindex>');
 }
 function build(dist=path.join(C.ROOT,'dist'),{log=console.log,now=Date.now()}={}) {
-  const locales=registry(), langs=C.CONFIG.languages, dicts=new Map(langs.map(l=>[l.code,C.loadSegments(l.code)]));
+  const locales=registry(), langs=C.CONFIG.languages, dicts=new Map(langs.map(l=>[l.code,C.usableSegments(l.code)]));
   const pages=sources(dist), published=new Map(), metrics=[], previews=[], summary={}, indexes=new Map();
   const output=path.join(dist,'assets','i18n');fs.mkdirSync(output,{recursive:true});
   const manifest=path.join(output,'build.json');
@@ -49,7 +49,8 @@ function build(dist=path.join(C.ROOT,'dist'),{log=console.log,now=Date.now()}={}
       }
       if(!published.has(p.route)) published.set(p.route,[]);
       published.get(p.route).push(l.code);routes[l.code].add(p.route);
-      const dates=[...layout.entries.keys()].map(k=>Date.parse(dict[k]?.at)).filter(Number.isFinite);
+      const requiredKeys=['metadata','heading','main','interface'].flatMap(group=>[...(layout.groups[group]||[])]);
+      const dates=requiredKeys.map(k=>Date.parse(dict[k]?.at)).filter(Number.isFinite);
       const translatedAt=dates.length?new Date(Math.max(...dates)).toISOString():null;
       metrics.push({code:l.code,route:p.route,kind:p.kind,coverage:result.coverage,sourceUpdatedAt:p.meta?.updatedAt||null,publishedAt:p.meta?.publishedAt||null,translatedAt});
     }

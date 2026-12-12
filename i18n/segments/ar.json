@@ -119,6 +119,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.301Z"
  },
+ "10b28a8c1e445017": {
+  "en": "Full",
+  "t": "كامل",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
+ },
  "10dfc9b5f53766ed": {
   "en": "FYNX INTELLIGENCE · DATA BRIEF · 2 SOURCES",
   "t": "FYNX INTELLIGENCE · موجز بيانات · 2 مصادر",
@@ -275,6 +281,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:00.479Z"
  },
+ "2af83afa990bb131": {
+  "en": "Reading view",
+  "t": "وضع القراءة",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
+ },
  "2bc8f8c9c5d1f781": {
   "en": "The Switzerland policy rate is 0% (observed Dec 1, 2026), against 3.875% in the US — a gap of 388 bp.",
   "t": "بلغ سعر الفائدة الأساسي في سويسرا 0% بحسب رصد 1 ديسمبر 2026، مقابل 3.875% في الولايات المتحدة، بفارق 388 نقطة أساس.",
@@ -298,6 +310,12 @@
   "t": "اختر التقويم الاقتصادي لمواعيد الإصدارات، وعطلات الأسواق لاستثناءات البورصات، وساعات التداول للجلسات بحسب منطقتك الزمنية. اعتمد على الناشر الأصلي أو البورصة مرجعاً عندما يكون التاريخ حساساً للوقت.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.301Z"
+ },
+ "2e0b45f2a456e8db": {
+  "en": "Go",
+  "t": "انتقل",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
  },
  "2f527838702b913c": {
   "en": "FYNX Analysis",
@@ -419,6 +437,12 @@
   "src": "machine",
   "at": "2026-12-12T05:46:19.215Z"
  },
+ "3cc6e124a8e4ead7": {
+  "en": "Text size",
+  "t": "حجم النص",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
+ },
  "3cc739f062dbc791": {
   "en": "Forex Trading Sessions & Market Hours",
   "t": "جلسات تداول الفوركس وساعات الأسواق",
@@ -514,6 +538,12 @@
   "t": "بيانات السوق متأخرة ولا تقيس رد الفعل على هذا الخبر. راجع",
   "src": "machine",
   "at": "2026-12-12T05:37:46.089Z"
+ },
+ "45e118d0563ea858": {
+  "en": "Normal",
+  "t": "عادي",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
  },
  "48354edac935d70e": {
   "en": "Quant Analyst",
@@ -731,6 +761,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.863Z"
  },
+ "69bd4ef9fbd0894a": {
+  "en": "View",
+  "t": "العرض",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
+ },
  "6a026acb1373647d": {
   "en": "Snowflake pops 10% on Q3 revenue beat, strong forecast",
   "t": "سهم Snowflake يرتفع 10% بعد إيرادات فاقت التوقعات في الربع 3 وتوقعات قوية للفترة المقبلة",
@@ -833,6 +869,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.301Z"
  },
+ "73a03229ad334f95": {
+  "en": "Extra large text",
+  "t": "نص كبير جدًا",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
+ },
  "73c20ded5edce7ee": {
   "en": "Reported",
   "t": "بحسب المصدر",
@@ -844,6 +886,12 @@
   "t": "يذكر الخبر سويسرا. لا تقيس بيانات السوق هذه رد الفعل على التقرير أو الحدث. كان تغير USD/CHF بمقدار +0.13% في 10 ديسمبر 2026، 8:33 صباحًا UTC أقل من تذبذبه اليومي المعتاد.",
   "src": "machine",
   "at": "2026-12-12T05:45:00.479Z"
+ },
+ "74769f12a17538ee": {
+  "en": "Reading tools",
+  "t": "أدوات القراءة",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
  },
  "750c2096f3be1a8d": {
   "en": "Why it matters",
@@ -892,6 +940,12 @@
   "t": "سويسرا",
   "src": "machine",
   "at": "2026-12-12T05:45:00.479Z"
+ },
+ "781961bc81c25697": {
+  "en": "Pause",
+  "t": "إيقاف مؤقت",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
  },
  "79488736c07f5497": {
   "en": "Plan reminders for economic events such as inflation releases, employment reports and central bank decisions.",
@@ -946,6 +1000,12 @@
   "t": "Investing.com Nigeria",
   "src": "machine",
   "at": "2026-12-12T05:45:00.479Z"
+ },
+ "846f33147ccc8e4e": {
+  "en": "Standard text",
+  "t": "نص عادي",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
  },
  "85dfa32c97d8618d": {
   "en": "Account",
@@ -1067,6 +1127,12 @@
   "src": "machine",
   "at": "2026-12-12T05:37:46.089Z"
  },
+ "9afdb636b01a84ab": {
+  "en": "❚❚ Pause",
+  "t": "❚❚ إيقاف مؤقت",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
+ },
  "9c9e0e375788148f": {
   "en": "Oil, gas, power and the energy transition. Connect supply, demand, infrastructure and policy with their original data.",
   "t": "النفط والغاز والكهرباء وتحوّل الطاقة. اربط العرض والطلب والبنية التحتية والسياسات ببياناتها الأصلية.",
@@ -1084,6 +1150,12 @@
   "t": "أخبار حسب الرمز",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.301Z"
+ },
+ "9e253470c876ee6d": {
+  "en": "Stop",
+  "t": "إيقاف",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
  },
  "9e5ba0f0f6b52d08": {
   "en": "Light theme",
@@ -1157,6 +1229,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.863Z"
  },
+ "adc7ac2ae5c83cc9": {
+  "en": "Faster",
+  "t": "أسرع",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
+ },
  "ae08b9a5aca88ffe": {
   "en": "Recent interviews and broadcasts, playable right here.",
   "t": "مقابلات وبرامج حديثة يمكنك مشاهدتها هنا مباشرة.",
@@ -1217,6 +1295,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.863Z"
  },
+ "b11a13391c776ddf": {
+  "en": "▶ Listen",
+  "t": "▶ استمع",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
+ },
  "b187a5796f6d7940": {
   "en": "Search tools, lessons, market topics",
   "t": "ابحث عن أدوات ودروس وموضوعات السوق",
@@ -1253,11 +1337,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.863Z"
  },
+ "b3bd0b5a70497bec": {
+  "en": "Resume",
+  "t": "استئناف",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
+ },
  "b4dcbc70d682295b": {
   "en": "Dec 3, 2026, 7:41 AM UTC",
   "t": "3 ديسمبر 2026، 7:41 صباحًا UTC",
   "src": "machine",
   "at": "2026-12-12T05:37:46.089Z"
+ },
+ "b54746f4a8767c7d": {
+  "en": "▶ Resume",
+  "t": "▶ استئناف",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
  },
  "b694bec4c6f17ded": {
   "en": "Trading forex, CFDs, futures, options, crypto and stocks carries a high risk of loss and is not suitable for everyone. Leveraged products can lose money quickly. FYNX provides education, research and tools only. Nothing on this site is financial, investment or tax advice, and FYNX is not a broker or a registered investment adviser.",
@@ -1325,6 +1421,12 @@
   "src": "machine",
   "at": "2026-12-12T05:46:19.215Z"
  },
+ "be4454c1285613bd": {
+  "en": "Article section",
+  "t": "قسم المقال",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
+ },
  "be504f616fd1d37b": {
   "en": "Skip to main content",
   "t": "انتقل إلى المحتوى الرئيسي",
@@ -1373,11 +1475,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.863Z"
  },
+ "c3328c39b0e29f78": {
+  "en": "Text",
+  "t": "النص",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
+ },
  "c3c49d3e838c8fe8": {
   "en": "Markets",
   "t": "الأسواق",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.863Z"
+ },
+ "c518fb067439705f": {
+  "en": "Listen",
+  "t": "استمع",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
  },
  "c57d0bb6661c8669": {
   "en": "FYNX Finance World | News Search: Any Person, Company or Topic",
@@ -1451,6 +1565,18 @@
   "src": "machine",
   "at": "2026-12-12T05:45:00.479Z"
  },
+ "cf2357a4d86fa641": {
+  "en": "Back to start",
+  "t": "العودة إلى البداية",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
+ },
+ "cf606d0913b0d18f": {
+  "en": "Slower",
+  "t": "أبطأ",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
+ },
  "cfadbd7a57713304": {
   "en": "By",
   "t": "إعداد",
@@ -1511,6 +1637,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:00.479Z"
  },
+ "d7f442ef62cb3d9a": {
+  "en": "Large text",
+  "t": "نص كبير",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
+ },
  "d833c727c97ebafb": {
   "en": "Sources (1)",
   "t": "المصادر (1)",
@@ -1570,6 +1702,12 @@
   "t": "البحث في أخبار FYNX",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.301Z"
+ },
+ "de72ea9e60d3b038": {
+  "en": "Simple",
+  "t": "مبسّط",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
  },
  "dfce39ad06c7ef0b": {
   "en": "Reporting, sources and tools for your own research.",
@@ -1642,6 +1780,12 @@
   "t": "تعود إلى الناشرين المذكورين أعلاه. لا تعيد FYNX نشر مقالاتهم. تقدم الصفحة ملخص FYNX وبياناتها السوقية كي تتابع الخبر على FYNX.",
   "src": "machine",
   "at": "2026-12-12T05:37:46.089Z"
+ },
+ "e9b365b4878c433a": {
+  "en": "■ Stop",
+  "t": "■ إيقاف",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.204Z"
  },
  "ea3173c7d9db3e18": {
   "en": "Scrollable market observations",

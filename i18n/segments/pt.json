@@ -119,6 +119,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.298Z"
  },
+ "10b28a8c1e445017": {
+  "en": "Full",
+  "t": "Completa",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
+ },
  "10dfc9b5f53766ed": {
   "en": "FYNX INTELLIGENCE · DATA BRIEF · 2 SOURCES",
   "t": "FYNX INTELLIGENCE · BOLETIM DE DADOS · 2 FONTES",
@@ -269,6 +275,12 @@
   "src": "machine",
   "at": "2026-12-12T05:48:02.435Z"
  },
+ "2af83afa990bb131": {
+  "en": "Reading view",
+  "t": "Modo de leitura",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
+ },
  "2bc8f8c9c5d1f781": {
   "en": "The Switzerland policy rate is 0% (observed Dec 1, 2026), against 3.875% in the US — a gap of 388 bp.",
   "t": "A taxa básica na Suíça era de 0% em 1 de dezembro de 2026, ante 3.875% nos EUA, uma diferença de 388 pontos-base.",
@@ -292,6 +304,12 @@
   "t": "Escolha Calendário econômico para datas de divulgação, Feriados das bolsas para exceções das bolsas e Horários de mercado para as sessões no seu fuso horário. Use o editor original ou a bolsa como referência quando uma data for sensível ao tempo.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.298Z"
+ },
+ "2e0b45f2a456e8db": {
+  "en": "Go",
+  "t": "Ir",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
  },
  "2f527838702b913c": {
   "en": "FYNX Analysis",
@@ -407,6 +425,12 @@
   "src": "machine",
   "at": "2026-12-12T05:46:19.206Z"
  },
+ "3cc6e124a8e4ead7": {
+  "en": "Text size",
+  "t": "Tamanho do texto",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
+ },
  "3cc739f062dbc791": {
   "en": "Forex Trading Sessions & Market Hours",
   "t": "Sessões de forex e horários de mercado",
@@ -484,6 +508,12 @@
   "t": "Os dados de mercado têm atraso e não medem a reação à notícia. Consulte",
   "src": "machine",
   "at": "2026-12-12T05:48:02.435Z"
+ },
+ "45e118d0563ea858": {
+  "en": "Normal",
+  "t": "Normal",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
  },
  "48354edac935d70e": {
   "en": "Quant Analyst",
@@ -689,6 +719,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.860Z"
  },
+ "69bd4ef9fbd0894a": {
+  "en": "View",
+  "t": "Visualização",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
+ },
  "6a72085653e4c5be": {
   "en": "All",
   "t": "Todos",
@@ -785,6 +821,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.298Z"
  },
+ "73a03229ad334f95": {
+  "en": "Extra large text",
+  "t": "Texto muito grande",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
+ },
  "73c20ded5edce7ee": {
   "en": "Reported",
   "t": "Segundo as fontes",
@@ -796,6 +838,12 @@
   "t": "A notícia menciona a Suíça. Os dados de mercado não medem a reação à reportagem ou ao evento. O USD/CHF (+0.13% em 10 de dezembro de 2026, 8:33 UTC) variou menos do que sua oscilação diária típica.",
   "src": "machine",
   "at": "2026-12-12T05:48:02.435Z"
+ },
+ "74769f12a17538ee": {
+  "en": "Reading tools",
+  "t": "Ferramentas de leitura",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
  },
  "750c2096f3be1a8d": {
   "en": "Why it matters",
@@ -845,6 +893,12 @@
   "src": "machine",
   "at": "2026-12-12T05:48:02.435Z"
  },
+ "781961bc81c25697": {
+  "en": "Pause",
+  "t": "Pausar",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
+ },
  "79488736c07f5497": {
   "en": "Plan reminders for economic events such as inflation releases, employment reports and central bank decisions.",
   "t": "Planeje lembretes para eventos econômicos como dados de inflação, relatórios de emprego e decisões de bancos centrais.",
@@ -886,6 +940,12 @@
   "t": "Investing.com Nigeria",
   "src": "machine",
   "at": "2026-12-12T05:48:02.435Z"
+ },
+ "846f33147ccc8e4e": {
+  "en": "Standard text",
+  "t": "Texto padrão",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
  },
  "85dfa32c97d8618d": {
   "en": "Account",
@@ -995,6 +1055,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.298Z"
  },
+ "9afdb636b01a84ab": {
+  "en": "❚❚ Pause",
+  "t": "❚❚ Pausar",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
+ },
  "9c9e0e375788148f": {
   "en": "Oil, gas, power and the energy transition. Connect supply, demand, infrastructure and policy with their original data.",
   "t": "Petróleo, gás, eletricidade e transição energética. Relacione oferta, demanda, infraestrutura e políticas aos dados originais.",
@@ -1012,6 +1078,12 @@
   "t": "Notícias por ativo",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.298Z"
+ },
+ "9e253470c876ee6d": {
+  "en": "Stop",
+  "t": "Parar",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
  },
  "9e5ba0f0f6b52d08": {
   "en": "Light theme",
@@ -1085,6 +1157,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.860Z"
  },
+ "adc7ac2ae5c83cc9": {
+  "en": "Faster",
+  "t": "Mais rápido",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
+ },
  "ae08b9a5aca88ffe": {
   "en": "Recent interviews and broadcasts, playable right here.",
   "t": "Entrevistas e transmissões recentes, para assistir aqui mesmo.",
@@ -1145,6 +1223,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.860Z"
  },
+ "b11a13391c776ddf": {
+  "en": "▶ Listen",
+  "t": "▶ Ouvir",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
+ },
  "b187a5796f6d7940": {
   "en": "Search tools, lessons, market topics",
   "t": "Busque ferramentas, aulas e temas de mercado",
@@ -1180,6 +1264,18 @@
   "t": "Contato",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.860Z"
+ },
+ "b3bd0b5a70497bec": {
+  "en": "Resume",
+  "t": "Retomar",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
+ },
+ "b54746f4a8767c7d": {
+  "en": "▶ Resume",
+  "t": "▶ Retomar",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
  },
  "b694bec4c6f17ded": {
   "en": "Trading forex, CFDs, futures, options, crypto and stocks carries a high risk of loss and is not suitable for everyone. Leveraged products can lose money quickly. FYNX provides education, research and tools only. Nothing on this site is financial, investment or tax advice, and FYNX is not a broker or a registered investment adviser.",
@@ -1241,6 +1337,12 @@
   "src": "machine",
   "at": "2026-12-12T05:46:19.206Z"
  },
+ "be4454c1285613bd": {
+  "en": "Article section",
+  "t": "Seção do artigo",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
+ },
  "be504f616fd1d37b": {
   "en": "Skip to main content",
   "t": "Ir para o conteúdo principal",
@@ -1277,11 +1379,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.860Z"
  },
+ "c3328c39b0e29f78": {
+  "en": "Text",
+  "t": "Texto",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
+ },
  "c3c49d3e838c8fe8": {
   "en": "Markets",
   "t": "Mercados",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.860Z"
+ },
+ "c518fb067439705f": {
+  "en": "Listen",
+  "t": "Ouvir",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
  },
  "c57d0bb6661c8669": {
   "en": "FYNX Finance World | News Search: Any Person, Company or Topic",
@@ -1349,6 +1463,18 @@
   "src": "machine",
   "at": "2026-12-12T05:48:02.435Z"
  },
+ "cf2357a4d86fa641": {
+  "en": "Back to start",
+  "t": "Voltar ao início",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
+ },
+ "cf606d0913b0d18f": {
+  "en": "Slower",
+  "t": "Mais devagar",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
+ },
  "cfadbd7a57713304": {
   "en": "By",
   "t": "Por",
@@ -1409,6 +1535,12 @@
   "src": "machine",
   "at": "2026-12-12T05:48:02.435Z"
  },
+ "d7f442ef62cb3d9a": {
+  "en": "Large text",
+  "t": "Texto grande",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
+ },
  "d93d10ff0fbef1b4": {
   "en": "API",
   "t": "API",
@@ -1462,6 +1594,12 @@
   "t": "BUSCA DE NOTÍCIAS FYNX",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.298Z"
+ },
+ "de72ea9e60d3b038": {
+  "en": "Simple",
+  "t": "Simples",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
  },
  "dfce39ad06c7ef0b": {
   "en": "Reporting, sources and tools for your own research.",
@@ -1528,6 +1666,12 @@
   "t": "pertence aos veículos citados acima. A FYNX não reproduz seus artigos. Esta página reúne o resumo e os dados de mercado da própria FYNX para que você acompanhe o assunto na FYNX.",
   "src": "machine",
   "at": "2026-12-12T05:48:02.435Z"
+ },
+ "e9b365b4878c433a": {
+  "en": "■ Stop",
+  "t": "■ Parar",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.193Z"
  },
  "ea3173c7d9db3e18": {
   "en": "Scrollable market observations",

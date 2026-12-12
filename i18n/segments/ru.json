@@ -119,6 +119,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.305Z"
  },
+ "10b28a8c1e445017": {
+  "en": "Full",
+  "t": "Полностью",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
+ },
  "10dfc9b5f53766ed": {
   "en": "FYNX INTELLIGENCE · DATA BRIEF · 2 SOURCES",
   "t": "FYNX INTELLIGENCE · ОБЗОР ДАННЫХ · 2 ИСТОЧНИКА",
@@ -269,6 +275,12 @@
   "src": "machine",
   "at": "2026-12-12T05:48:02.473Z"
  },
+ "2af83afa990bb131": {
+  "en": "Reading view",
+  "t": "Режим чтения",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
+ },
  "2bc8f8c9c5d1f781": {
   "en": "The Switzerland policy rate is 0% (observed Dec 1, 2026), against 3.875% in the US — a gap of 388 bp.",
   "t": "На 1 декабря 2026 года ключевая ставка в Швейцарии составляла 0%, в США — 3.875%. Разница — 388 базисных пунктов.",
@@ -292,6 +304,12 @@
   "t": "Выбирайте Экономический календарь для дат публикаций, Биржевые выходные для исключений бирж и Часы работы рынков для сессий в вашем часовом поясе. Если дата важна, сверяйтесь с первоначальным издателем или биржей.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.305Z"
+ },
+ "2e0b45f2a456e8db": {
+  "en": "Go",
+  "t": "Перейти",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
  },
  "2f527838702b913c": {
   "en": "FYNX Analysis",
@@ -407,6 +425,12 @@
   "src": "machine",
   "at": "2026-12-12T05:46:19.229Z"
  },
+ "3cc6e124a8e4ead7": {
+  "en": "Text size",
+  "t": "Размер текста",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
+ },
  "3cc739f062dbc791": {
   "en": "Forex Trading Sessions & Market Hours",
   "t": "Торговые сессии форекс и часы работы рынков",
@@ -484,6 +508,12 @@
   "t": "Данные с задержкой не измеряют реакцию рынка на новость. См.",
   "src": "machine",
   "at": "2026-12-12T05:48:02.473Z"
+ },
+ "45e118d0563ea858": {
+  "en": "Normal",
+  "t": "Обычно",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
  },
  "48354edac935d70e": {
   "en": "Quant Analyst",
@@ -695,6 +725,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.869Z"
  },
+ "69bd4ef9fbd0894a": {
+  "en": "View",
+  "t": "Вид",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
+ },
  "6a72085653e4c5be": {
   "en": "All",
   "t": "Все",
@@ -791,6 +827,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.305Z"
  },
+ "73a03229ad334f95": {
+  "en": "Extra large text",
+  "t": "Очень крупный текст",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
+ },
  "73c20ded5edce7ee": {
   "en": "Reported",
   "t": "По сообщениям СМИ",
@@ -802,6 +844,12 @@
   "t": "В сообщении упомянута Швейцария. Рыночные данные не измеряют реакцию на публикацию или событие. Изменение USD/CHF (+0.13% на 10 декабря 2026 года, 8:33 UTC) оказалось меньше обычного дневного колебания.",
   "src": "machine",
   "at": "2026-12-12T05:48:02.473Z"
+ },
+ "74769f12a17538ee": {
+  "en": "Reading tools",
+  "t": "Настройки чтения",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
  },
  "750c2096f3be1a8d": {
   "en": "Why it matters",
@@ -851,6 +899,12 @@
   "src": "machine",
   "at": "2026-12-12T05:48:02.473Z"
  },
+ "781961bc81c25697": {
+  "en": "Pause",
+  "t": "Пауза",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
+ },
  "79488736c07f5497": {
   "en": "Plan reminders for economic events such as inflation releases, employment reports and central bank decisions.",
   "t": "Настраивайте напоминания об экономических событиях: данных по инфляции, отчётах о занятости и решениях центральных банков.",
@@ -892,6 +946,12 @@
   "t": "Investing.com Nigeria",
   "src": "machine",
   "at": "2026-12-12T05:48:02.473Z"
+ },
+ "846f33147ccc8e4e": {
+  "en": "Standard text",
+  "t": "Обычный текст",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
  },
  "85dfa32c97d8618d": {
   "en": "Account",
@@ -1001,6 +1061,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.305Z"
  },
+ "9afdb636b01a84ab": {
+  "en": "❚❚ Pause",
+  "t": "❚❚ Пауза",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
+ },
  "9c9e0e375788148f": {
   "en": "Oil, gas, power and the energy transition. Connect supply, demand, infrastructure and policy with their original data.",
   "t": "Нефть, газ, электроэнергия и энергетический переход. Связывайте спрос, предложение, инфраструктуру и политику с исходными данными.",
@@ -1018,6 +1084,12 @@
   "t": "Новости по тикеру",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.305Z"
+ },
+ "9e253470c876ee6d": {
+  "en": "Stop",
+  "t": "Остановить",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
  },
  "9e5ba0f0f6b52d08": {
   "en": "Light theme",
@@ -1091,6 +1163,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.869Z"
  },
+ "adc7ac2ae5c83cc9": {
+  "en": "Faster",
+  "t": "Быстрее",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
+ },
  "ae08b9a5aca88ffe": {
   "en": "Recent interviews and broadcasts, playable right here.",
   "t": "Свежие интервью и эфиры, которые можно смотреть прямо здесь.",
@@ -1151,6 +1229,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.869Z"
  },
+ "b11a13391c776ddf": {
+  "en": "▶ Listen",
+  "t": "▶ Слушать",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
+ },
  "b187a5796f6d7940": {
   "en": "Search tools, lessons, market topics",
   "t": "Ищите инструменты, уроки и рыночные темы",
@@ -1186,6 +1270,18 @@
   "t": "Контакты",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.869Z"
+ },
+ "b3bd0b5a70497bec": {
+  "en": "Resume",
+  "t": "Продолжить",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
+ },
+ "b54746f4a8767c7d": {
+  "en": "▶ Resume",
+  "t": "▶ Продолжить",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
  },
  "b694bec4c6f17ded": {
   "en": "Trading forex, CFDs, futures, options, crypto and stocks carries a high risk of loss and is not suitable for everyone. Leveraged products can lose money quickly. FYNX provides education, research and tools only. Nothing on this site is financial, investment or tax advice, and FYNX is not a broker or a registered investment adviser.",
@@ -1247,6 +1343,12 @@
   "src": "machine",
   "at": "2026-12-12T05:46:19.229Z"
  },
+ "be4454c1285613bd": {
+  "en": "Article section",
+  "t": "Раздел статьи",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
+ },
  "be504f616fd1d37b": {
   "en": "Skip to main content",
   "t": "Перейти к основному содержанию",
@@ -1283,11 +1385,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.869Z"
  },
+ "c3328c39b0e29f78": {
+  "en": "Text",
+  "t": "Текст",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
+ },
  "c3c49d3e838c8fe8": {
   "en": "Markets",
   "t": "Рынки",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.869Z"
+ },
+ "c518fb067439705f": {
+  "en": "Listen",
+  "t": "Слушать",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
  },
  "c57d0bb6661c8669": {
   "en": "FYNX Finance World | News Search: Any Person, Company or Topic",
@@ -1355,6 +1469,18 @@
   "src": "machine",
   "at": "2026-12-12T05:48:02.473Z"
  },
+ "cf2357a4d86fa641": {
+  "en": "Back to start",
+  "t": "К началу",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
+ },
+ "cf606d0913b0d18f": {
+  "en": "Slower",
+  "t": "Медленнее",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
+ },
  "cfadbd7a57713304": {
   "en": "By",
   "t": "Автор",
@@ -1415,6 +1541,12 @@
   "src": "machine",
   "at": "2026-12-12T05:48:02.473Z"
  },
+ "d7f442ef62cb3d9a": {
+  "en": "Large text",
+  "t": "Крупный текст",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
+ },
  "d93d10ff0fbef1b4": {
   "en": "API",
   "t": "API",
@@ -1468,6 +1600,12 @@
   "t": "ПОИСК НОВОСТЕЙ FYNX",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.305Z"
+ },
+ "de72ea9e60d3b038": {
+  "en": "Simple",
+  "t": "Кратко",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
  },
  "dfce39ad06c7ef0b": {
   "en": "Reporting, sources and tools for your own research.",
@@ -1534,6 +1672,12 @@
   "t": "принадлежат указанным выше издателям. FYNX не перепечатывает их статьи. На странице приведены собственные сводка и рыночные данные FYNX, чтобы за темой можно было следить на FYNX.",
   "src": "machine",
   "at": "2026-12-12T05:48:02.473Z"
+ },
+ "e9b365b4878c433a": {
+  "en": "■ Stop",
+  "t": "■ Остановить",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.214Z"
  },
  "ea3173c7d9db3e18": {
   "en": "Scrollable market observations",

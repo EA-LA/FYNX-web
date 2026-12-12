@@ -49,7 +49,7 @@
  },
  "0565587c64af8274": {
   "en": "Investing.com reported this story on Dec 10, 2026, 9:07 AM UTC, and 1 other outlet (Investing.com Nigeria) covered the same development. Market context as of Dec 10, 2026, 8:33 AM UTC: USD/CHF was at 0.8569, +0.13% on the session.",
-  "t": "Investing.com publicó la noticia el 10 de diciembre de 2026, 9:07 a. m. UTC y 1 medio más (Investing.com Nigeria) informó sobre el mismo hecho. A las 10 de diciembre de 2026, 8:33 a. m. UTC, el USD/CHF cotizaba a 0.8569, con una variación de +0.13% en la sesión.",
+  "t": "Investing.com publicó la noticia el 10 de diciembre de 2026 a las 9:07 a. m. UTC y 1 medio más (Investing.com Nigeria) informó sobre el mismo hecho. El 10 de diciembre de 2026 a las 8:33 a. m. UTC, el USD/CHF cotizaba a 0.8569, con una variación de +0.13% en la sesión.",
   "src": "machine",
   "at": "2026-12-12T05:45:00.359Z"
  },
@@ -58,6 +58,12 @@
   "t": "Edición Oriente Medio",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "073b4bacb76dd7b9": {
+  "en": "Dec 6, 2026, 1:37 PM UTC",
+  "t": "6 de diciembre de 2026, 1:37 p. m. UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
  },
  "077cbb701c1cfa64": {
   "en": "Skip to video content",
@@ -127,7 +133,7 @@
  },
  "0c88e5e06f3169ab": {
   "en": "Investing.com reported this story on Dec 10, 2026, 9:07 AM UTC, and 1 other outlet (Investing.com Nigeria) covered the same development. Market context as…",
-  "t": "Investing.com publicó la noticia el 10 de diciembre de 2026, 9:07 a. m. UTC y 1 medio más (Investing.com Nigeria) informó sobre el mismo hecho. Datos de mercado…",
+  "t": "Investing.com publicó la noticia el 10 de diciembre de 2026 a las 9:07 a. m. UTC y 1 medio más (Investing.com Nigeria) informó sobre el mismo hecho. Datos de mercado…",
   "src": "machine",
   "at": "2026-12-12T05:45:00.359Z"
  },
@@ -161,6 +167,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "0f94441e7953a29e": {
+  "en": "CNBC reported this story on Dec 5, 2026, 9:18 PM UTC. Market context as of Dec 4, 2026, 9:00 PM UTC: Nvidia was at 138.81, -7.81% on the session.",
+  "t": "CNBC publicó esta noticia el 5 de diciembre de 2026 a las 9:18 p. m. UTC. A las 9:00 p. m. UTC del 4 de diciembre de 2026, Nvidia cotizaba a 138.81, con una variación del -7.81% en la sesión.",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
+ },
  "0fefd9e9c82c45ee": {
   "en": "FYNX Terminal",
   "t": "FYNX Terminal",
@@ -178,6 +190,12 @@
   "t": "Planificador de recordatorios de eventos económicos",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "10b28a8c1e445017": {
+  "en": "Full",
+  "t": "Completa",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
  },
  "10dfc9b5f53766ed": {
   "en": "FYNX INTELLIGENCE · DATA BRIEF · 2 SOURCES",
@@ -226,6 +244,12 @@
   "t": "Política y gobierno",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "15792758655ab9da": {
+  "en": "· Semiconductors",
+  "t": "· Semiconductores",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
  },
  "15cea0a10dcedbd1": {
   "en": "Price distance",
@@ -401,6 +425,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "23d6e5896dfb44ab": {
+  "en": "Nvidia's 10-Q delay adds to investor anxiety over Huang testimony",
+  "t": "El retraso del formulario 10-Q de Nvidia aumenta la inquietud de los inversores por la declaración de Huang",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
+ },
  "241a5d96bbefec04": {
   "en": "Skip to search",
   "t": "Ir a la búsqueda",
@@ -473,6 +503,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:00.359Z"
  },
+ "2af83afa990bb131": {
+  "en": "Reading view",
+  "t": "Vista de lectura",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
+ },
  "2bb39762fe9f4323": {
   "en": "Manual Currency Conversion and Exchange Rate Calculator",
   "t": "Calculadora manual de conversión de divisas y tipos de cambio",
@@ -502,6 +538,12 @@
   "t": "Elige Calendario económico para las fechas de publicación, Festivos de mercado para las excepciones bursátiles y Horarios de mercado para las sesiones en tu zona horaria. Toma como referencia al editor original o a la bolsa cuando una fecha sea sensible al tiempo.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "2e0b45f2a456e8db": {
+  "en": "Go",
+  "t": "Ir",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
  },
  "2e6fc7d5441b5750": {
   "en": "Copy scenario link",
@@ -599,6 +641,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "3874ded46a83b720": {
+  "en": "· Updated",
+  "t": "· Actualizado",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
+ },
  "387e9d915cf5ecb6": {
   "en": "Asia edition",
   "t": "Edición Asia",
@@ -640,6 +688,12 @@
   "t": "Buscar vídeos, programas, empresas o temas",
   "src": "machine",
   "at": "2026-12-12T05:46:19.072Z"
+ },
+ "3cc6e124a8e4ead7": {
+  "en": "Text size",
+  "t": "Tamaño del texto",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
  },
  "3cc739f062dbc791": {
   "en": "Forex Trading Sessions & Market Hours",
@@ -767,6 +821,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
  },
+ "45e118d0563ea858": {
+  "en": "Normal",
+  "t": "Normal",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
+ },
  "48354edac935d70e": {
   "en": "Quant Analyst",
   "t": "Quant Analyst",
@@ -821,11 +881,23 @@
   "src": "machine",
   "at": "2026-12-12T05:37:45.894Z"
  },
+ "4cf711505ea5a5db": {
+  "en": "Dec 4, 2026, 9:00 PM UTC",
+  "t": "4 de diciembre de 2026, 9:00 p. m. UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
+ },
  "4d23c3157d920161": {
   "en": "Put a tool to work →",
   "t": "Aplicar una herramienta →",
   "src": "machine",
   "at": "2026-12-12T05:45:27.082Z"
+ },
+ "4d28d10e6e3f1940": {
+  "en": "Dec 6, 2026, 3:18 AM UTC",
+  "t": "6 de diciembre de 2026, 3:18 a. m. UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
  },
  "4dcdeb485a7c88dd": {
   "en": "Convert two prices to pips",
@@ -1055,6 +1127,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "61eda47caa814a6b": {
+  "en": "Published Dec 6, 2026, 3:18 AM UTC · analysed Dec 6, 2026, 3:18 AM UTC · updated Dec 6, 2026, 1:37 PM UTC.",
+  "t": "Publicado el 6 de diciembre de 2026 a las 3:18 a. m. UTC · analizado el 6 de diciembre de 2026 a las 3:18 a. m. UTC · actualizado el 6 de diciembre de 2026 a la 1:37 p. m. UTC.",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
+ },
  "62d01b7e6bd97e00": {
   "en": "Enter a pip move of at least 0.1, or leave it blank",
   "t": "Introduce una variación de al menos 0.1 pips o deja el campo vacío",
@@ -1126,6 +1204,12 @@
   "t": "Economía",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "69bd4ef9fbd0894a": {
+  "en": "View",
+  "t": "Vista",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
  },
  "6a026acb1373647d": {
   "en": "Snowflake pops 10% on Q3 revenue beat, strong forecast",
@@ -1199,6 +1283,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:26.982Z"
  },
+ "6ec2131e42d877de": {
+  "en": "Context image: NVIDIA headquarters in Santa Clara, California, photographed in 2018.",
+  "t": "Imagen de contexto: sede de NVIDIA en Santa Clara, California, fotografiada en 2018.",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
+ },
  "6efcc43cd973198a": {
   "en": "Illustrative assumptions; no live quote or promised outcome.",
   "t": "Supuestos ilustrativos. No son cotizaciones en tiempo real ni resultados garantizados.",
@@ -1265,6 +1355,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "73a03229ad334f95": {
+  "en": "Extra large text",
+  "t": "Texto muy grande",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
+ },
  "73c20ded5edce7ee": {
   "en": "Reported",
   "t": "Según la fuente",
@@ -1282,6 +1378,12 @@
   "t": "La noticia menciona a Suiza. Estos datos no miden la reacción al informe o al suceso. La variación del USD/CHF (+0.13%, 10 de diciembre de 2026, 8:33 a. m. UTC) fue menor que su oscilación diaria habitual.",
   "src": "machine",
   "at": "2026-12-12T05:45:00.359Z"
+ },
+ "74769f12a17538ee": {
+  "en": "Reading tools",
+  "t": "Herramientas de lectura",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
  },
  "750c2096f3be1a8d": {
   "en": "Why it matters",
@@ -1349,6 +1451,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:00.359Z"
  },
+ "781961bc81c25697": {
+  "en": "Pause",
+  "t": "Pausar",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
+ },
  "79029175a3c37045": {
   "en": "Lots",
   "t": "Lotes",
@@ -1384,6 +1492,12 @@
   "t": "Acceso para desarrolladores",
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
+ },
+ "7a7f15bcf280ed75": {
+  "en": "CNBC (Dec 5, 2026, 9:18 PM UTC): Nvidia's 10-Q delay adds to investor anxiety over Huang testimony",
+  "t": "CNBC (5 de diciembre de 2026, 9:18 p. m. UTC): el retraso del formulario 10-Q de Nvidia aumenta la inquietud de los inversores por la declaración de Huang",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
  },
  "7b4e0ccf45d68c08": {
   "en": "Every Federal Reserve decision since 2016 and every major release FYNX records, measured against the same market on ordinary days. Real prices, linked sources, sample sizes shown.",
@@ -1480,6 +1594,12 @@
   "t": "Si el valor del pip es $1 y el stop está a 30 pips, el riesgo de precio previsto es $30 antes de gastos. El margen exigido se calcula por separado.",
   "src": "machine",
   "at": "2026-12-12T05:45:26.982Z"
+ },
+ "846f33147ccc8e4e": {
+  "en": "Standard text",
+  "t": "Texto normal",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
  },
  "84c85b92055552e4": {
   "en": "your lots",
@@ -1637,6 +1757,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "96db50fc5a6a9aa5": {
+  "en": "The story names Nvidia (NVDA).",
+  "t": "La noticia menciona a Nvidia (NVDA).",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
+ },
  "97399612458d1f6e": {
   "en": "— prices, moves, yields, policy rates, futures pricing and event dates are computed by FYNX from the dated public sources named beside them.",
   "t": "— FYNX calcula precios, variaciones, rendimientos, tipos oficiales, precios de futuros y fechas de eventos a partir de las fuentes públicas fechadas que se citan junto a cada dato.",
@@ -1649,6 +1775,12 @@
   "src": "machine",
   "at": "2026-12-12T05:37:45.894Z"
  },
+ "99a2eea7fca5c3ae": {
+  "en": "CC BY-SA 4.0",
+  "t": "CC BY-SA 4.0",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
+ },
  "9aceea53aece30f1": {
   "en": "Calendar resources",
   "t": "Recursos del calendario",
@@ -1660,6 +1792,12 @@
   "t": "Software",
   "src": "machine",
   "at": "2026-12-12T05:37:45.894Z"
+ },
+ "9afdb636b01a84ab": {
+  "en": "❚❚ Pause",
+  "t": "❚❚ Pausar",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
  },
  "9c9e0e375788148f": {
   "en": "Oil, gas, power and the energy transition. Connect supply, demand, infrastructure and policy with their original data.",
@@ -1697,6 +1835,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
  },
+ "9e253470c876ee6d": {
+  "en": "Stop",
+  "t": "Detener",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
+ },
  "9e5ba0f0f6b52d08": {
   "en": "Light theme",
   "t": "Tema claro",
@@ -1732,6 +1876,12 @@
   "t": "Variación en pips",
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
+ },
+ "a3e78b4bb754b88c": {
+  "en": "Dec 5, 2026, 9:18 PM UTC",
+  "t": "5 de diciembre de 2026, 9:18 p. m. UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
  },
  "a4d454db1f937767": {
   "en": "Yahoo Finance (delayed)",
@@ -1769,6 +1919,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "ab78b67de68e128b": {
+  "en": "CNBC reported this story on Dec 5, 2026, 9:18 PM UTC. Market context as of Dec 4, 2026, 9:00 PM UTC: Nvidia was at 138.81, -7.81% on the…",
+  "t": "CNBC publicó esta noticia el 5 de diciembre de 2026 a las 9:18 p. m. UTC. A las 9:00 p. m. UTC del 4 de diciembre de 2026, Nvidia cotizaba a 138.81, con una variación del -7.81%…",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
+ },
  "ac39b38e9214a51f": {
   "en": "FYNX Finance World — Forex Trade Planning Calculators",
   "t": "FYNX Finance World — Calculadoras para planificar operaciones en divisas",
@@ -1798,6 +1954,12 @@
   "t": "Advertencia de riesgo:",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "adc7ac2ae5c83cc9": {
+  "en": "Faster",
+  "t": "Más rápido",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
  },
  "ae08b9a5aca88ffe": {
   "en": "Recent interviews and broadcasts, playable right here.",
@@ -1841,6 +2003,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
  },
+ "aff656aba9eebe09": {
+  "en": "FYNX Finance World | Nvidia's 10-Q delay adds to investor anxiety over Huang testimony",
+  "t": "FYNX Finance World | El retraso del formulario 10-Q de Nvidia aumenta la inquietud de los inversores por la declaración de Huang",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
+ },
  "b048378ee8f5a029": {
   "en": "Learn",
   "t": "Aprender",
@@ -1870,6 +2038,12 @@
   "t": "Edición Japón",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
+ },
+ "b11a13391c776ddf": {
+  "en": "▶ Listen",
+  "t": "▶ Escuchar",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
  },
  "b16c7ac6faff07d7": {
   "en": "(optional)",
@@ -1931,6 +2105,18 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.835Z"
  },
+ "b3bd0b5a70497bec": {
+  "en": "Resume",
+  "t": "Reanudar",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
+ },
+ "b453ccbb91370cb4": {
+  "en": "Context image · Coolcaesar / Wikimedia Commons; perspective corrected and cropped by Jacek Halicki — CC BY-SA 4.0 ·",
+  "t": "Imagen de contexto · Coolcaesar / Wikimedia Commons. Corrección de perspectiva y recorte de Jacek Halicki — CC BY-SA 4.0 ·",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
+ },
  "b4dcbc70d682295b": {
   "en": "Dec 3, 2026, 7:41 AM UTC",
   "t": "3 de diciembre de 2026, 7:41 a. m. UTC",
@@ -1948,6 +2134,12 @@
   "t": "Volver",
   "src": "machine",
   "at": "2026-12-12T05:45:26.982Z"
+ },
+ "b54746f4a8767c7d": {
+  "en": "▶ Resume",
+  "t": "▶ Reanudar",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
  },
  "b63a9c508cc06a6b": {
   "en": "Enter a positive quote-to-account conversion rate",
@@ -2015,6 +2207,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
  },
+ "bbdaeab92d844a1e": {
+  "en": "Image source",
+  "t": "Fuente de la imagen",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
+ },
  "bc7136d89898f2de": {
   "en": "Observe one liquid and one less liquid stock at the same time. Record bid, ask and displayed size. Explain which order would be more exposed to slippage and why.",
   "t": "Observa al mismo tiempo una acción líquida y otra menos líquida. Anota los precios comprador y vendedor y el volumen visible. Explica qué orden estaría más expuesta al deslizamiento y por qué.",
@@ -2050,6 +2248,12 @@
   "t": "Temas de vídeo",
   "src": "machine",
   "at": "2026-12-12T05:46:19.072Z"
+ },
+ "be4454c1285613bd": {
+  "en": "Article section",
+  "t": "Sección del artículo",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
  },
  "be504f616fd1d37b": {
   "en": "Skip to main content",
@@ -2135,6 +2339,18 @@
   "src": "machine",
   "at": "2026-12-12T05:49:19.983Z"
  },
+ "c3328c39b0e29f78": {
+  "en": "Text",
+  "t": "Texto",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
+ },
+ "c348eeb30735435f": {
+  "en": "Nvidia -7.81% (138.81)",
+  "t": "Nvidia -7.81% (138.81)",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
+ },
  "c34b64d8e89cc66f": {
   "en": "Forex Margin and Leverage Calculator",
   "t": "Calculadora de margen y apalancamiento en divisas",
@@ -2152,6 +2368,12 @@
   "t": "Guardado",
   "src": "machine",
   "at": "2026-12-12T05:49:19.983Z"
+ },
+ "c518fb067439705f": {
+  "en": "Listen",
+  "t": "Escuchar",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
  },
  "c57d0bb6661c8669": {
   "en": "FYNX Finance World | News Search: Any Person, Company or Topic",
@@ -2261,6 +2483,18 @@
   "src": "machine",
   "at": "2026-12-12T05:45:00.359Z"
  },
+ "cf2357a4d86fa641": {
+  "en": "Back to start",
+  "t": "Volver al inicio",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
+ },
+ "cf606d0913b0d18f": {
+  "en": "Slower",
+  "t": "Más lento",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
+ },
  "cfadbd7a57713304": {
   "en": "By",
   "t": "Por",
@@ -2309,6 +2543,18 @@
   "src": "machine",
   "at": "2026-12-12T05:37:45.894Z"
  },
+ "d1cda7d1e5367103": {
+  "en": "Original reporting: CNBC · Dec 5, 2026, 9:18 PM UTC",
+  "t": "Información original de CNBC · 5 de diciembre de 2026, 9:18 p. m. UTC",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
+ },
+ "d26ac6a7b80abb6d": {
+  "en": "Nvidia",
+  "t": "Nvidia",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
+ },
  "d4fba55e096bb16a": {
   "en": "Find a resource",
   "t": "Buscar un recurso",
@@ -2350,6 +2596,12 @@
   "t": "Investing.com",
   "src": "machine",
   "at": "2026-12-12T05:45:00.359Z"
+ },
+ "d7f442ef62cb3d9a": {
+  "en": "Large text",
+  "t": "Texto grande",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
  },
  "d833c727c97ebafb": {
   "en": "Sources (1)",
@@ -2422,6 +2674,12 @@
   "t": "Cómo calcular el tamaño de una posición a partir de la distancia al stop y un riesgo fijo para la cuenta.",
   "src": "machine",
   "at": "2026-12-12T05:45:27.082Z"
+ },
+ "de72ea9e60d3b038": {
+  "en": "Simple",
+  "t": "Sencilla",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
  },
  "debc3e839f814a56": {
   "en": "per 1.00 lot",
@@ -2561,6 +2819,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
  },
+ "e9b365b4878c433a": {
+  "en": "■ Stop",
+  "t": "■ Detener",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.085Z"
+ },
  "e9f3f66dcaa6c471": {
   "en": "Position Sizing Without Guesswork",
   "t": "Cómo calcular el tamaño de una posición",
@@ -2663,6 +2927,12 @@
   "src": "machine",
   "at": "2026-12-12T05:45:47.726Z"
  },
+ "f2387660a5073b55": {
+  "en": "Semiconductors",
+  "t": "Semiconductores",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
+ },
  "f37ede63beae8160": {
   "en": "Stocks / Beginner",
   "t": "Acciones / Nivel inicial",
@@ -2698,6 +2968,12 @@
   "t": "¿Cómo reaccionaron los mercados?",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.278Z"
+ },
+ "f7d1e0bc6848e559": {
+  "en": "Nvidia moved -7.81%, within one typical daily swing (20-day σ 8.05%). Over about a month it has moved -30.6%, and -26.5% since Jan 2, 2026; it sits 42.0% below its 12-month high of 239.24 (Oct 6, 2026).",
+  "t": "Nvidia varió un -7.81%, dentro de su oscilación diaria habitual (σ de 20 días del 8.05%). En aproximadamente un mes acumula un -30.6%, y desde el 2 de enero de 2026, un -26.5%. Cotiza un 42.0% por debajo del máximo de 12 meses de 239.24, registrado el 6 de octubre de 2026.",
+  "src": "machine",
+  "at": "2026-12-12T05:54:41.327Z"
  },
  "f80a940656d5aeb3": {
   "en": "CNBC reported this story on Dec 2, 2026, 9:37 PM UTC. Market context as of Dec 2, 2026, 9:00 PM UTC: Snowflake was at 298.75, -0.32% on the…",

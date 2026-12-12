@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        id: source
         with:
           ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}
       - uses: actions/setup-node@v4
@@ -39,7 +40,17 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Build the English site to read its text
         run: npm run -s build:site && node scripts/package-static.cjs
+      - name: Recover interrupted translations for this exact source revision
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/restore@v4
+        with:
+          key: translations-v2-${{ steps.source.outputs.commit }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: translations-v2-${{ steps.source.outputs.commit }}-
+          path: |
+            i18n/status.json
+            i18n/segments
       - name: Translate new text
+        id: translate
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           I18N_MAX_REQUESTS: ${{ github.event.inputs.max_requests || '18' }}
@@ -65,3 +76,12 @@ jobs:
           git switch --discard-changes --detach origin/main
           git cherry-pick "$checkpoint"
           git push origin HEAD:main
+
+      - name: Preserve validated partial work if publishing was interrupted
+        if: ${{ !success() && github.ref == 'refs/heads/main' && steps.translate.outcome != 'skipped' }}
+        uses: actions/cache/save@v4
+        with:
+          key: translations-v2-${{ steps.source.outputs.commit }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            i18n/status.json
+            i18n/segments

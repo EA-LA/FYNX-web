@@ -106,6 +106,10 @@ const segFile = code => path.join(SEG_DIR, `${code}.json`);
 function loadSegments(code) {
   return fs.existsSync(segFile(code)) ? JSON.parse(fs.readFileSync(segFile(code), 'utf8')) : {};
 }
+function usableSegments(code) {
+  return Object.fromEntries(Object.entries(loadSegments(code)).filter(([id, entry]) =>
+    typeof entry.en === 'string' && key(entry.en) === id && !validate(entry.en, entry.t, code).length));
+}
 function writeJson(file, value) {
   const temporary = file + '.' + process.pid + '.tmp';
   fs.writeFileSync(temporary, JSON.stringify(value, null, 1) + '\n');
@@ -263,4 +267,4 @@ function localize(html, {code, route, available = [], routes = new Set(), dict =
   return {html: '<!DOCTYPE html>' + out.replace(/^<!DOCTYPE html>/i, ''), coverage: total ? done / total : 0, chars: total, done, missing: [...missing], core};
 }
 
-module.exports = {walk, writeJson, ROOT, CONFIG, norm, key, translatable, segments, pageSegments, validate, loadSegments, saveSegments, addTranslations, localize, hreflangLinks, localUrl, enUrl, lang};
+module.exports = {walk, writeJson, ROOT, CONFIG, norm, key, translatable, segments, pageSegments, validate, loadSegments, usableSegments, saveSegments, addTranslations, localize, hreflangLinks, localUrl, enUrl, lang};

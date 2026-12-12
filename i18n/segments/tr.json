@@ -119,6 +119,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "10b28a8c1e445017": {
+  "en": "Full",
+  "t": "Tam",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
+ },
  "10dfc9b5f53766ed": {
   "en": "FYNX INTELLIGENCE · DATA BRIEF · 2 SOURCES",
   "t": "FYNX INTELLIGENCE · VERİ ÖZETİ · 2 KAYNAK",
@@ -269,6 +275,12 @@
   "src": "machine",
   "at": "2026-12-12T05:48:02.462Z"
  },
+ "2af83afa990bb131": {
+  "en": "Reading view",
+  "t": "Okuma görünümü",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
+ },
  "2bc8f8c9c5d1f781": {
   "en": "The Switzerland policy rate is 0% (observed Dec 1, 2026), against 3.875% in the US — a gap of 388 bp.",
   "t": "1 Aralık 2026 verisinde İsviçre politika faizi 0%, ABD’deki oran ise 3.875% idi. Fark 388 baz puandı.",
@@ -292,6 +304,12 @@
   "t": "Yayın tarihleri için Ekonomik takvimi, borsa istisnaları için Piyasa tatillerini ve kendi saat diliminizdeki seanslar için Piyasa saatlerini seçin. Bir tarih zamana duyarlıysa orijinal yayıncıyı veya borsayı referans alın.",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "2e0b45f2a456e8db": {
+  "en": "Go",
+  "t": "Git",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
  },
  "2f527838702b913c": {
   "en": "FYNX Analysis",
@@ -407,6 +425,12 @@
   "src": "machine",
   "at": "2026-12-12T05:46:19.225Z"
  },
+ "3cc6e124a8e4ead7": {
+  "en": "Text size",
+  "t": "Metin boyutu",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
+ },
  "3cc739f062dbc791": {
   "en": "Forex Trading Sessions & Market Hours",
   "t": "Forex işlem seansları ve piyasa saatleri",
@@ -484,6 +508,12 @@
   "t": "Gecikmeli piyasa verileri bu habere verilen tepkiyi ölçmez. Bkz.",
   "src": "machine",
   "at": "2026-12-12T05:48:02.462Z"
+ },
+ "45e118d0563ea858": {
+  "en": "Normal",
+  "t": "Normal",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
  },
  "48354edac935d70e": {
   "en": "Quant Analyst",
@@ -695,6 +725,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "69bd4ef9fbd0894a": {
+  "en": "View",
+  "t": "Görünüm",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
+ },
  "6a72085653e4c5be": {
   "en": "All",
   "t": "Tümü",
@@ -791,6 +827,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "73a03229ad334f95": {
+  "en": "Extra large text",
+  "t": "Çok büyük metin",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
+ },
  "73c20ded5edce7ee": {
   "en": "Reported",
   "t": "Aktarılan bilgi",
@@ -802,6 +844,12 @@
   "t": "Haberde İsviçre geçiyor. Bu piyasa verileri habere veya olaya verilen tepkiyi ölçmez. USD/CHF hareketi (+0.13%, 10 Aralık 2026, 8:33 UTC) olağan günlük dalgalanmasından daha küçüktü.",
   "src": "machine",
   "at": "2026-12-12T05:48:02.462Z"
+ },
+ "74769f12a17538ee": {
+  "en": "Reading tools",
+  "t": "Okuma araçları",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
  },
  "750c2096f3be1a8d": {
   "en": "Why it matters",
@@ -851,6 +899,12 @@
   "src": "machine",
   "at": "2026-12-12T05:48:02.462Z"
  },
+ "781961bc81c25697": {
+  "en": "Pause",
+  "t": "Duraklat",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
+ },
  "79488736c07f5497": {
   "en": "Plan reminders for economic events such as inflation releases, employment reports and central bank decisions.",
   "t": "Enflasyon verileri, istihdam raporları ve merkez bankası kararları gibi ekonomik etkinlikler için hatırlatıcılar planlayın.",
@@ -892,6 +946,12 @@
   "t": "Investing.com Nigeria",
   "src": "machine",
   "at": "2026-12-12T05:48:02.462Z"
+ },
+ "846f33147ccc8e4e": {
+  "en": "Standard text",
+  "t": "Standart metin",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
  },
  "85dfa32c97d8618d": {
   "en": "Account",
@@ -1001,6 +1061,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
  },
+ "9afdb636b01a84ab": {
+  "en": "❚❚ Pause",
+  "t": "❚❚ Duraklat",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
+ },
  "9c9e0e375788148f": {
   "en": "Oil, gas, power and the energy transition. Connect supply, demand, infrastructure and policy with their original data.",
   "t": "Petrol, gaz, elektrik ve enerji dönüşümü. Arz, talep, altyapı ve politikayı orijinal verileriyle ilişkilendirin.",
@@ -1018,6 +1084,12 @@
   "t": "Sembole göre haberler",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "9e253470c876ee6d": {
+  "en": "Stop",
+  "t": "Durdur",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
  },
  "9e5ba0f0f6b52d08": {
   "en": "Light theme",
@@ -1091,6 +1163,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "adc7ac2ae5c83cc9": {
+  "en": "Faster",
+  "t": "Daha hızlı",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
+ },
  "ae08b9a5aca88ffe": {
   "en": "Recent interviews and broadcasts, playable right here.",
   "t": "Burada izlenebilen yeni röportajlar ve yayınlar.",
@@ -1151,6 +1229,12 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "b11a13391c776ddf": {
+  "en": "▶ Listen",
+  "t": "▶ Dinle",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
+ },
  "b187a5796f6d7940": {
   "en": "Search tools, lessons, market topics",
   "t": "Araç, ders ve piyasa konusu ara",
@@ -1186,6 +1270,18 @@
   "t": "İletişim",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "b3bd0b5a70497bec": {
+  "en": "Resume",
+  "t": "Sürdür",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
+ },
+ "b54746f4a8767c7d": {
+  "en": "▶ Resume",
+  "t": "▶ Sürdür",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
  },
  "b694bec4c6f17ded": {
   "en": "Trading forex, CFDs, futures, options, crypto and stocks carries a high risk of loss and is not suitable for everyone. Leveraged products can lose money quickly. FYNX provides education, research and tools only. Nothing on this site is financial, investment or tax advice, and FYNX is not a broker or a registered investment adviser.",
@@ -1247,6 +1343,12 @@
   "src": "machine",
   "at": "2026-12-12T05:46:19.225Z"
  },
+ "be4454c1285613bd": {
+  "en": "Article section",
+  "t": "Makale bölümü",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
+ },
  "be504f616fd1d37b": {
   "en": "Skip to main content",
   "t": "Ana içeriğe geç",
@@ -1283,11 +1385,23 @@
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
  },
+ "c3328c39b0e29f78": {
+  "en": "Text",
+  "t": "Metin",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
+ },
  "c3c49d3e838c8fe8": {
   "en": "Markets",
   "t": "Piyasalar",
   "src": "editorial",
   "at": "2026-12-11T05:22:12.867Z"
+ },
+ "c518fb067439705f": {
+  "en": "Listen",
+  "t": "Dinle",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
  },
  "c57d0bb6661c8669": {
   "en": "FYNX Finance World | News Search: Any Person, Company or Topic",
@@ -1355,6 +1469,18 @@
   "src": "machine",
   "at": "2026-12-12T05:48:02.462Z"
  },
+ "cf2357a4d86fa641": {
+  "en": "Back to start",
+  "t": "Başa dön",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
+ },
+ "cf606d0913b0d18f": {
+  "en": "Slower",
+  "t": "Daha yavaş",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
+ },
  "cfadbd7a57713304": {
   "en": "By",
   "t": "Yazan",
@@ -1415,6 +1541,12 @@
   "src": "machine",
   "at": "2026-12-12T05:48:02.462Z"
  },
+ "d7f442ef62cb3d9a": {
+  "en": "Large text",
+  "t": "Büyük metin",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
+ },
  "d93d10ff0fbef1b4": {
   "en": "API",
   "t": "API",
@@ -1468,6 +1600,12 @@
   "t": "FYNX HABER ARAMA",
   "src": "editorial",
   "at": "2026-12-11T05:15:37.304Z"
+ },
+ "de72ea9e60d3b038": {
+  "en": "Simple",
+  "t": "Basit",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
  },
  "dfce39ad06c7ef0b": {
   "en": "Reporting, sources and tools for your own research.",
@@ -1534,6 +1672,12 @@
   "t": "yukarıda belirtilen yayıncılara aittir. FYNX onların yazılarını yeniden yayımlamaz. Gelişmeyi FYNX içinde takip edebilmeniz için FYNX kendi özetini ve piyasa verilerini sunar.",
   "src": "machine",
   "at": "2026-12-12T05:48:02.462Z"
+ },
+ "e9b365b4878c433a": {
+  "en": "■ Stop",
+  "t": "■ Durdur",
+  "src": "machine",
+  "at": "2026-12-12T05:59:31.211Z"
  },
  "ea3173c7d9db3e18": {
   "en": "Scrollable market observations",

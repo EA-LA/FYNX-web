@@ -1,7 +1,7 @@
 [
   {"concept":"basis points","source":"\\b(?:basis points?|bps?)\\b","targets":{"es":"puntos? básicos?|\\bpb\\b|\\bbp\\b","fr":"points? de base|\\bpb\\b","ar":"نقطة أساس|نقاط أساس","fa":"واحد پایه|نقطه پایه","ja":"ベーシスポイント|bp"}},
   {"concept":"percentage points","source":"\\bpercentage points?\\b","targets":{"es":"puntos? porcentual","fr":"points? de pourcentage","ar":"نقطة مئوية|نقاط مئوية","ja":"ポイント"}},
-  {"concept":"forecast","source":"\\bforecast\\b","targets":{"es":"previsi[oó]n|pron[oó]stic|perspectiva","fr":"prévision|perspective","ar":"توقع","fa":"پیش‌بینی","ja":"見通し|予想"}},
+  {"concept":"forecast","source":"\\bforecast\\b","targets":{"es":"previsi[oó]n|pron[oó]stic|perspectiva|previst","fr":"prévision|perspective|prévu","ar":"توقع","fa":"پیش‌بینی","ja":"見通し|予想"}},
   {"concept":"billion","source":"\\bbillions?\\b","targets":{"es":"mil millones|miles de millones","fr":"milliard","ar":"مليار","fa":"میلیارد"}},
   {"concept":"million","source":"\\bmillions?\\b","targets":{"es":"mill[oó]n","fr":"million","ar":"مليون|ملايين","fa":"میلیون"}}
 ]

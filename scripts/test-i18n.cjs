@@ -83,6 +83,7 @@ test('pipeline counts real attempts, checkpoints partial keyed responses, resume
   const {main}=require('./i18n/translate.cjs'), file=path.join(tmp,'queue-status.json');
   const lines=['Quarterly earnings rose','A loss of -2.5%','Read the market report'];
   const collect=()=>({ui:new Map(lines.map(t=>[C.key(t),t])),pages:new Map(),archive:new Map(),recent:new Map()});
+  fs.writeFileSync(path.join(tmp,'index.html'),PAGE);
   const opts={dist:tmp,statusFile:file,langs:[C.lang('es'),C.lang('it')],limit:2,gap:0,collect,now:()=>100000};
   let calls=0;
   const fetcher=async (url, init)=>{

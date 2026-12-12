@@ -29,7 +29,8 @@ function meaningChecks(en,t,locale) {
   const errors = [];
   const script={ar:'Arabic',fa:'Arabic',ur:'Arabic',he:'Hebrew',ru:'Cyrillic',uk:'Cyrillic',bg:'Cyrillic',hi:'Devanagari',mr:'Devanagari',bn:'Bengali',el:'Greek',gu:'Gujarati',pa:'Gurmukhi',ta:'Tamil',te:'Telugu',th:'Thai',am:'Ethiopic','zh-CN':'Han','zh-TW':'Han'};
   const target=script[locale];
-  if (en.split(/\s+/).length>=6 && (t===en || (target && !new RegExp('\\p{Script='+target+'}','u').test(t)) ||
+  const retainedLegalNotice = /^© \d{4} FYNX\. All rights reserved\.$/.test(en) && t===en;
+  if (!retainedLegalNotice && en.split(/\s+/).length>=6 && (t===en || (target && !new RegExp('\\p{Script='+target+'}','u').test(t)) ||
       (locale==='ja' && !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(t)))) errors.push('target language mismatch');
   if (!sameQuantities(en,t,locale)) errors.push('numbers changed (value, sign, currency or percent)');
   if ((en.match(placeholders)||[]).sort().join('|') !== (t.match(placeholders)||[]).sort().join('|')) errors.push('placeholder mismatch');
