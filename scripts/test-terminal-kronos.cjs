@@ -91,5 +91,14 @@ ok([null,NaN,Infinity,0].every(act=>K.pastRangeOutcome({...lo,act})==='unavailab
 ok(K.pastCheckMatches(lo,'flat','below')&&!K.pastCheckMatches(lo,'kronos','below')&&!K.pastCheckMatches(lo,'flat','above')&&K.pastCheckMatches(hi,'all','above')&&K.pastCheckMatches(lo,'all','all'),'benchmark and range filters combine by intersection');
 ok(K.pastCheckMatches({...lo,lo:null},'flat','unavailable')&&!K.pastCheckMatches({...lo,lo:null},'unavailable','unavailable'),'range values and benchmark availability are separate');
 
+const band = K.pastBandStats;
+ok(same(band([]),{width:null,miss:null,measured:0,missCount:0,measuredMisses:0}),'range summary omits empty metrics');
+const zero={c0:100,lo:100,hi:100,act:100}, inside={c0:100,lo:98,hi:102,act:100};
+const down={c0:200,lo:196,hi:204,act:190}, up={c0:100,lo:98,hi:102,act:110};
+ok(same(band([zero,inside,down,up]),{width:4,miss:5.5,measured:4,missCount:2,measuredMisses:2}),'median width and nearest edge use the starting close of each window');
+ok(same(band([zero]),{width:0,miss:null,measured:1,missCount:0,measuredMisses:0}),'a zero-width valid range is not missing or a miss');
+ok(same(band([{...inside,hi:90},{...down,c0:0}]),{width:null,miss:null,measured:0,missCount:1,measuredMisses:0}),'invalid bands and unusable starting closes do not contaminate medians');
+ok(band([{...inside,c0:Number.MIN_VALUE}]).measured===0,'non-finite percentages are excluded');
+
 console.log(fail ? `${fail} Kronos page check(s) failed` : 'Kronos Terminal page checks passed');
 process.exit(fail ? 1 : 0);

@@ -178,6 +178,39 @@
     });
     return [header, ...rows].join('\r\n') + '\r\n';
   }
+  // A range can be wide or narrow regardless of whether it contained the close.
+  // Use the same filtered held-out windows as the table and normalize by the starting close.
+  function pastBandStats(windows) {
+    const widths = [], misses = [];
+    let missCount = 0;
+    for (const row of windows) {
+      const outcome = pastRangeOutcome(row), miss = outcome === 'below' || outcome === 'above';
+      if (miss) missCount++;
+      if (outcome === 'unavailable' || !finite(row.c0) || row.c0 <= 0) continue;
+      const width = (row.hi - row.lo) / row.c0 * 100;
+      if (finite(width)) widths.push(width);
+      if (miss) {
+        const distance = (outcome === 'below' ? row.lo - row.act : row.act - row.hi) / row.c0 * 100;
+        if (finite(distance)) misses.push(distance);
+      }
+    }
+    const median = values => {
+      if (!values.length) return null;
+      values.sort((a, b) => a - b);
+      const lower = values[Math.floor((values.length - 1) / 2)], upper = values[Math.floor(values.length / 2)];
+      return lower + (upper - lower) / 2;
+    };
+    return {width: median(widths), miss: median(misses), measured: widths.length, missCount, measuredMisses: misses.length};
+  }
+  function pastBandLine(windows) {
+    if (!windows.length) return 'Range detail: no held-out windows match these filters.';
+    const h = pastBandStats(windows);
+    const display = v => v === null ? 'unavailable' : v > 0 && v < 0.005 ? '<0.01%' : v.toFixed(2) + '%';
+    const coverage = h.measured === windows.length ? '' : `, ${windows.length - h.measured} unavailable`;
+    return `Historical range detail (% of starting close): median band width ${display(h.width)} (${h.measured}/${windows.length} measured${coverage}). ` +
+      (h.missCount ? `Median distance outside the band ${display(h.miss)} (${h.measuredMisses}/${h.missCount} misses measured).` :
+       'Median distance outside the band: not applicable (no classified misses).');
+  }
   async function check(r, n, progress) {
     const {B, N, o} = r, H = o.H, tests = [], es = pastCheckStarts(N, H, n);
     if (!es.length) return null;
@@ -367,6 +400,7 @@
         [...tbody.rows].forEach((row, i) => { row.hidden = !shown.has(c.tests[i]); });
         download.disabled = shown.size === 0; downloadStatus.textContent = '';
         summary.textContent = `Showing ${shown.size} of ${c.m} windows. Kronos closer: ${totals.kronos}; no change closer: ${totals.flat}; same error: ${totals.tie}; unavailable: ${totals.unavailable}. Range totals: ${rangeTotals.inside} inside; ${rangeTotals.below} below; ${rangeTotals.above} above; ${rangeTotals.unavailable} unavailable.`;
+        summary.append(el('br'), el('span', '', pastBandLine([...shown])));
       };
       filter.addEventListener('change', updateRows); rangeFilter.addEventListener('change', updateRows);
       updateRows(); controls.append(label, rangeLabel, download, downloadStatus);
@@ -489,5 +523,5 @@
   T.RENDER.kronos = renderPanel;
   const grp = T.EXTRA_GROUPS.find(g => g[0] === 'Strategy lab'); if (grp) grp[1].push('kronos'); else T.EXTRA_GROUPS.push(['Strategy lab', ['kronos']]);
   if (PG) { PG.add('kronos', 'Kronos AI forecast', renderPage); T.PAGE_NAMES.push('KRONOS'); }
-  T.Kronos = {futureBars, stampOf, summarize, sampledCloseTarget, pastCheckStarts, pastBenchmarkError, pastRangeOutcome, pastCheckMatches, pastChecksCsv, MODELS};
+  T.Kronos = {futureBars, stampOf, summarize, sampledCloseTarget, pastCheckStarts, pastBenchmarkError, pastRangeOutcome, pastCheckMatches, pastChecksCsv, pastBandStats, MODELS};
 });
