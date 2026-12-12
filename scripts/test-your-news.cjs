@@ -65,9 +65,9 @@ test('requests are bounded to three, and rapid edition changes discard old respo
  assert.equal(max,3);assert.ok(h.calls.slice(3).every(call=>call.edition==='uk'));assert.doesNotMatch(h.w.document.querySelector('[data-your-stories]').textContent,/us fixture/);assert.match(h.w.document.querySelector('[data-your-stories]').textContent,/uk fixture/);h.close();
 });
 
-test('five-minute refresh pauses while hidden and catches up on return, re-pruning stale items',async()=>{
- const h=harness();h.start();await tick();await tick();assert.equal(h.timers.size,1);assert.equal([...h.timers.values()][0].ms,300000);
- h.visible(false);assert.equal(h.timers.size,0);h.advance(300001);h.visible(true);await tick();await tick();assert.equal(h.calls.length,6);assert.equal(h.timers.size,1);
+test('fifteen-minute refresh pauses while hidden and catches up on return, re-pruning stale items',async()=>{
+ const h=harness();h.start();await tick();await tick();assert.equal(h.timers.size,1);assert.equal([...h.timers.values()][0].ms,900000);
+ h.visible(false);assert.equal(h.timers.size,0);h.advance(900001);h.visible(true);await tick();await tick();assert.equal(h.calls.length,6);assert.equal(h.timers.size,1);
  h.visible(false);h.advance(25*3600000);h.visible(true);await tick();await tick();assert.equal(h.w.document.querySelectorAll('.your-news-story').length,0);assert.match(h.w.document.querySelector('[data-your-empty-title]').textContent,/No current/);h.close();
 });
 
@@ -117,7 +117,7 @@ test('partial fresh coverage distinguishes unavailable sources from saved report
 test('automatic refresh keeps current reporting until its replacement is ready and switches editions cleanly',async()=>{
  let wait=false;const pending=[];
  const h=harness({load:(category,options)=>wait?new Promise(resolve=>pending.push(()=>resolve(result([item(ID,{category,edition:options.edition,title:'Replacement fixture report'})])))):Promise.resolve(result([item(ID,{category,edition:options.edition,title:'Current fixture report'})]))});
- h.start();await tick();await tick();wait=true;h.advance(300000);const timer=[...h.timers.values()][0];timer.fn();await tick();
+ h.start();await tick();await tick();wait=true;h.advance(900000);const timer=[...h.timers.values()][0];timer.fn();await tick();
  assert.match(h.w.document.querySelector('[data-your-stories]').textContent,/Current fixture report/);assert.equal(h.w.document.querySelector('[data-your-empty]').hidden,true);
  for(const done of pending.splice(0))done();await tick();await tick();assert.match(h.w.document.querySelector('[data-your-stories]').textContent,/Replacement fixture report/);assert.doesNotMatch(h.w.document.querySelector('[data-your-stories]').textContent,/Current fixture report/);
  h.edition('uk');assert.equal(h.w.document.querySelectorAll('.your-news-story').length,0);await tick();for(const done of pending.splice(0))done();await tick();await tick();assert.match(h.w.document.querySelector('[data-your-edition]').textContent,/UK/);h.close();

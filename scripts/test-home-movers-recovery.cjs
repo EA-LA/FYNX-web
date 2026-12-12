@@ -22,7 +22,7 @@ function setup(initialMode = 'ok', initialSnapshot = snapshot, withoutAbortContr
   let mode = initialMode, requests = 0, pending = null, payload = initialSnapshot;
   const intervals = [], timeouts = new Map();
   let nextTimer = 0;
-  w.setInterval = (fn, ms) => { assert.equal(ms, 300000); intervals.push(fn); return ++nextTimer; };
+  w.setInterval = (fn, ms) => { assert.equal(ms, 900000); intervals.push(fn); return ++nextTimer; };
   w.setTimeout = (fn, ms) => { assert.equal(ms, 12000); const id = ++nextTimer; timeouts.set(id, fn); return id; };
   w.clearTimeout = id => { timeouts.delete(id); };
   w.fetch = (_url, opts) => {

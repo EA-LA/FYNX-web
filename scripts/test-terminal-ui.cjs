@@ -115,7 +115,7 @@ test('concurrent consumers share one quote request; refresh failures expose date
   assert.equal(saved.quotes.SPY.asOf, iso(-60000));
   assert.equal(saved.quotes.SPY.price, 123.45);
   assert.match(saved.message, /dated saved quotes/);
-  clock = NOW + 16 * 60000;
+  clock = NOW + 61 * 60000;
   const expired = await data.loadQuotes({ force: true });
   assert.deepEqual(expired.quotes, {});
   assert.equal(expired.status, 'unavailable');
