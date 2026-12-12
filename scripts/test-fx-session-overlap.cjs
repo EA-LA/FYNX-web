@@ -278,3 +278,54 @@ test('session-local comparison uses the same modeled instants across both cities
   assert.match(p.compare('london', 'newyork', '2026-01-04'), /no scheduled overlap/);
   assert.equal(details.hidden, true);
 });
+
+test('copy uses the current overlap with UTC, selected zone, date and limitations', async t => {
+  const p = open(t);
+  const writes = [];
+  Object.defineProperty(p.window.navigator, 'clipboard', {value: {writeText: async text => writes.push(text)}});
+  const copy = p.id('fx-overlap-copy');
+  assert.ok(copy, 'the planner offers a plain-text copy action');
+  assert.equal(copy.disabled, true);
+  const line = p.compare('london', 'newyork', '2026-03-11', 'Asia/Tokyo');
+  assert.equal(copy.disabled, false);
+  copy.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(writes.length, 1);
+  assert.ok(writes[0].startsWith(line + '\n'));
+  assert.match(writes[0], /2026-03-11 \(UTC\).*12:00 to .*17:00 UTC; 11 Mar.*21:00 to 12 Mar.*02:00 Asia\/Tokyo/);
+  assert.match(writes[0], /not.*live.*holidays/i);
+  assert.equal(p.id('fx-overlap-copy-status').textContent, 'Overlap copied.');
+  p.select('tz', 'UTC');
+  assert.equal(copy.disabled, true);
+  assert.equal(p.id('fx-overlap-copy-status').textContent, '');
+  copy.click();
+  assert.equal(writes.length, 1);
+  p.compare('london', 'newyork', '2026-03-14');
+  assert.equal(copy.disabled, true);
+});
+
+test('denied clipboard offers a selectable fallback, and a late reply cannot restore it after an edit', async t => {
+  const p = open(t);
+  let reject, writes = 0;
+  Object.defineProperty(p.window.navigator, 'clipboard', {value: {writeText: () => {
+    writes++;
+    return new Promise((_, no) => { reject = no; });
+  }}});
+  const copy = p.id('fx-overlap-copy'), fallback = p.id('fx-overlap-copy-text');
+  assert.ok(copy && fallback);
+  const expected = p.compare('london', 'newyork', '2026-03-11');
+  copy.focus();copy.click();copy.click();
+  assert.equal(writes, 1, 'a second click does not start a second write');
+  reject(new Error('Denied'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(fallback.hidden, false);
+  assert.ok(fallback.value.startsWith(expected));
+  assert.equal(p.window.document.activeElement, fallback);
+  copy.click();
+  p.select('fx-overlap-date', '2026-03-12');
+  reject(new Error('Late denial'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(fallback.hidden, true);
+  assert.equal(fallback.value, '');
+  assert.equal(p.id('fx-overlap-copy-status').textContent, '');
+});

@@ -32,6 +32,11 @@
   run.addEventListener('click', () => { nextClicked = false; });
   const calendar = get('fx-overlap-calendar');
   const calendarStatus = get('fx-overlap-calendar-status');
+  const copy = get('fx-overlap-copy');
+  const copyStatus = get('fx-overlap-copy-status');
+  const copyText = get('fx-overlap-copy-text');
+  const hasCopy = !!(copy && copyStatus && copyText);
+  let copyResult = null, pendingCopy = null;
   // Cached planner HTML can load this newer script without the calendar markup.
   const hasCalendar = !!(calendar && calendarStatus);
   const dayMs = 86_400_000;
@@ -133,6 +138,36 @@
   }
 
   const selectionKey = () => [first.value, second.value, date.value, displayZone.value].join('|');
+  function clearCopy() {
+    copyResult = null;
+    pendingCopy = null;
+    if (!hasCopy) return;
+    copy.disabled = true;
+    copyStatus.textContent = '';
+    copyText.value = '';
+    copyText.hidden = true;
+  }
+
+  if (hasCopy) copy.addEventListener('click', async () => {
+    const snapshot = copyResult;
+    if (!snapshot || snapshot.key !== selectionKey()) { clearCopy(); return; }
+    if (pendingCopy === snapshot) return;
+    pendingCopy = snapshot;
+    copyText.hidden = true;
+    copyText.value = '';
+    try {
+      await navigator.clipboard.writeText(snapshot.text);
+      if (copyResult === snapshot && snapshot.key === selectionKey()) copyStatus.textContent = 'Overlap copied.';
+    } catch {
+      if (copyResult !== snapshot || snapshot.key !== selectionKey()) return;
+      copyText.value = snapshot.text;
+      copyText.hidden = false;
+      copyStatus.textContent = 'Automatic copying is unavailable. Select and copy the text below.';
+      if (document.activeElement === copy) { copyText.focus(); copyText.select(); }
+    } finally {
+      if (pendingCopy === snapshot) pendingCopy = null;
+    }
+  });
   function icsStamp(value) {
     return new Date(value).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
   }
@@ -178,6 +213,7 @@
     const wantsNext = !!next && (event.submitter ? event.submitter === next : nextClicked);
     nextClicked = false;
     clearCalendar();
+    clearCopy();
     clearVenueTimes();
     const a = sessions.get(first.value);
     const b = sessions.get(second.value);
@@ -229,6 +265,10 @@
       });
       result.textContent = `${label}: ${times.join(' | ')}.`;
       showVenueTimes(periods, [a, b]);
+      if (hasCopy) {
+        copyResult = { key: selectionKey(), text: result.textContent + '\n' + get('fx-overlap-limits').textContent };
+        copy.disabled = false;
+      }
       if (!hasCalendar) return;
       // Sort the pair for stable event IDs when the two dropdowns are reversed.
       const order = [a, b].sort((x, y) => x.id.localeCompare(y.id));
@@ -243,6 +283,7 @@
   const invalidate = () => {
     nextClicked = false;
     clearCalendar();
+    clearCopy();
     clearVenueTimes();
     if (hasResult) result.textContent = 'Selection changed. Find overlap again for the current inputs.';
   };
