@@ -423,3 +423,14 @@ body.dark-mode .lesson-tool-table.rx-table tr.rx-warn td{color:#fdb022}
 @media(max-width:700px){#cmBox .cm-fields{grid-template-columns:repeat(2,minmax(0,1fr))}#cmBox .cm-name{grid-column:1/-1}#cmBox .cm-settings{grid-template-columns:repeat(2,minmax(0,1fr))}#cmBox .cm-stats div:first-child{grid-column:1/-1}.lesson-tool-table.cm-table th:nth-child(2),.lesson-tool-table.cm-table td:nth-child(2){display:none}}
 @media(max-width:400px){#cmBox .cm-market{padding:10px 8px}#cmBox .cm-fields{gap:10px}#cmBox input[type=time]{padding:10px 8px}#cmBox input[type=time]::-webkit-calendar-picker-indicator{display:none}.lesson-tool-table.cm-table th:nth-child(4),.lesson-tool-table.cm-table td:nth-child(4){display:table-cell}.lesson-tool-table.cm-table{font-size:13px}.lesson-tool-table.cm-table th,.lesson-tool-table.cm-table td{padding:8px 3px}}
 @media(max-width:380px){#cmBox .cm-settings{grid-template-columns:1fr}#cmBox .cm-stats{grid-template-columns:1fr 1fr}.lesson-tool-table.cm-table{font-size:12px}}
+/* site-qa run 155: Top-Down Multi-Timeframe lesson box (#mtBox) */
+.lesson-tool fieldset.mt-group{margin:12px 0 0;padding:12px;border:1px solid var(--fynx-line,#ddd);border-radius:6px;min-width:0}
+.lesson-tool fieldset.mt-group legend{padding:0 6px;font-size:14px;font-weight:700}
+.lesson-tool-stats.mt-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+#mtBox .lesson-tool-table th:nth-child(4),#mtBox .lesson-tool-table td:nth-child(4){display:table-cell}
+.lesson-tool-table.mt-table tr.mt-flag th,.lesson-tool-table.mt-table tr.mt-flag td{font-weight:700;color:#b42318}
+.mt-readings{margin:12px 0 0;padding-left:20px}
+.mt-readings li{margin:6px 0;line-height:1.5}
+@media(max-width:760px){.lesson-tool-stats.mt-stats{grid-template-columns:1fr 1fr}.lesson-tool-stats.mt-stats div:first-child{grid-column:auto}}
+@media(max-width:600px){.lesson-tool fieldset.mt-group{padding:10px 8px}}
+@media(max-width:380px){.lesson-tool-stats.mt-stats{grid-template-columns:1fr 1fr}#mtBox fieldset.mt-group .lesson-tool-fields{grid-template-columns:1fr 1fr}}

@@ -108,3 +108,12 @@ html body .spot-card .spot-table td,html body .spot-card .spot-table th{color:#d
 html body .spot-card .spot-table td:first-child{color:#fff;font-weight:600}
 html body .spot-card .spot-table tr.is-limit td{color:#cfe7b0}
 html body .spot-card .spot-table tr.is-limit td:first-child:after{content:' ✓'}
+
+/* Sample result cards: keep the small result tables inside the card on phones
+   (the shared api.css gives every phone table cell a 180px minimum width). */
+.spot-grid>*{min-width:0}
+html body .spot-card .spot-table th,html body .spot-card .spot-table td{min-width:0}
+@media(max-width:1000px){.spot-grid{grid-template-columns:minmax(0,1fr)}}
+/* Touch screens: code-language buttons and product filter chips reach 44px
+   (the catalog's 36px/40px sizes loaded after api.css's touch rule). */
+@media(pointer:coarse){.hero-langs button,.catalog-filter button{min-height:44px}}

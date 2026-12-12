@@ -7,3 +7,6 @@
 /* Include padding in guide width, including legacy tool-explainer rules. */
 .product-seo-content,.product-guide-header,.product-guide-main,.product-guide-footer{box-sizing:border-box}
 .product-guide-main .product-seo-content{width:100%;max-width:100%;min-width:0}
+
+/* Touch screens: one-line FAQ questions were 26px tall; padding brings them to 44px. */
+@media(pointer:coarse){.product-seo-content summary{padding-block:9px}}
