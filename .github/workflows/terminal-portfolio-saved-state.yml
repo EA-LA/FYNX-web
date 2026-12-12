@@ -6,6 +6,7 @@ on:
       - "assets/js/terminal/portfolio.js"
       - "terminal.html"
       - "scripts/test-terminal-portfolio-saved-state.cjs"
+      - "scripts/test-terminal-portfolio-ticks.cjs"
       - ".github/workflows/terminal-portfolio-saved-state.yml"
   push:
     branches: [main]
@@ -13,6 +14,7 @@ on:
       - "assets/js/terminal/portfolio.js"
       - "terminal.html"
       - "scripts/test-terminal-portfolio-saved-state.cjs"
+      - "scripts/test-terminal-portfolio-ticks.cjs"
       - ".github/workflows/terminal-portfolio-saved-state.yml"
   workflow_dispatch:
 
@@ -32,5 +34,8 @@ jobs:
         run: |
           node --check assets/js/terminal/portfolio.js
           node --check scripts/test-terminal-portfolio-saved-state.cjs
+          node --check scripts/test-terminal-portfolio-ticks.cjs
       - name: Verify damaged preferences recover without losing valid items
         run: node --test scripts/test-terminal-portfolio-saved-state.cjs
+      - name: Verify live ticks keep coverage labels and amounts consistent (#1042)
+        run: node --test scripts/test-terminal-portfolio-ticks.cjs

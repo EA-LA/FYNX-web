@@ -219,6 +219,12 @@
   const TK = window.FynxTick || null;
   const portTicks = a => { if (TK) { TK.observe('port:value', Math.round(a.total), {digits: 0}); TK.observe('port:day', Math.round(a.dayPL), {digits: 0}); } };
   const tickCard = (b, t) => TK && t ? TK.mark(b, t.key, t.value) : b;
+  /* Coverage snapshot. Labels (VALUE vs COVERED VALUE), the coverage note, risk figures and amounts must all come from
+     the same analysis. Each rendered view records which holdings it covers; a live tick may only patch amounts in a
+     view whose coverage still matches, otherwise the whole view is redrawn (or marked out of date). */
+  const coverageKey = a => !a || a.empty ? 'none' : a.series.map(h => `${h.symbol}:${h.qty}`).join('|') + '/' + a.excluded.join(',');
+  const markView = (node, view, a) => { node.dataset.portView = view; node.dataset.portCoverage = coverageKey(a); };
+  const unmarkView = node => { delete node.dataset.portView; delete node.dataset.portCoverage; };
   const coverageNote = a => a.excluded.length
     ? `Partial coverage: risk and value use ${a.series.length} of ${a.series.length + a.excluded.length} holdings. Not included (insufficient daily history): ${a.excluded.join(', ')}.`
     : '';
@@ -265,10 +271,14 @@
 
   T.PANELS.port = ['PORT', 'Portfolio risk', 'port'];
   T.PANEL_DESC.port = 'Your holdings: value, P/L, volatility, beta, VaR';
+  let panelRun = 0;
   T.RENDER.port = async () => {
-    const host = T.panel('port'); if (!holdings().length) { host.append(el('p', 'fx-empty', 'Add your holdings to see value, risk and diversification from real prices.')); host.append(btn('Set up portfolio ▸', 'fx-chip fx-chip-link pg-primary', () => T.openPage('port'))); return; }
+    const run = ++panelRun, host = T.panel('port'); unmarkView(host);
+    if (!holdings().length) { host.append(el('p', 'fx-empty', 'Add your holdings to see value, risk and diversification from real prices.')); host.append(btn('Set up portfolio ▸', 'fx-chip fx-chip-link pg-primary', () => T.openPage('port'))); return; }
     host.append(el('p', 'fx-empty', 'Analyzing…'));
-    const a = await analyze(); if (!host.isConnected) return; host.replaceChildren();
+    // An older, slower analysis must never replace a newer one (refreshes can resolve out of order).
+    const a = await analyze(); if (!host.isConnected || run !== panelRun) return; host.replaceChildren();
+    markView(host, 'panel', a);
     if (!a || a.empty) return host.append(el('p', 'fx-empty', 'Price history is not available for these holdings.'));
     portTicks(a);
     if (a.excluded.length) host.append(el('p', 'pg-note', coverageNote(a)));
@@ -277,14 +287,33 @@
     host.append(btn('Full analysis ▸', 'fx-chip fx-chip-link', () => T.openPage('port')));
   };
   T.EXTRA_GROUPS.push(['Portfolio & charts', ['port', 'cmp']]);
-  // New prices arrived: update the value and today's P/L where they are shown, in place (no redraw, no layout
-  // change), and flash them by their own direction. Runs only while one of them is on screen.
+  // New prices arrived: when coverage is unchanged, update the value and today's P/L in place (no redraw, no layout
+  // change) and flash them by their own direction. If new prices changed which holdings are covered (or left none),
+  // redraw that view instead so labels, coverage note, risk and amounts stay one snapshot. Runs only while a view is shown.
+  let tickRun = 0;
+  const liveViews = () => [...document.querySelectorAll('[data-port-coverage]')].filter(v => v.isConnected !== false);
   if (TK && typeof window.addEventListener === 'function') window.addEventListener('fynx:ticks', async () => {
-    if (!holdings().length || !document.querySelector('[data-tick="port:value"],[data-tick="port:day"]')) return;
-    const a = await analyze(); if (!a || a.empty) return;
-    for (const [key, value, text, cls] of [['port:value', Math.round(a.total), '$' + Math.round(a.total).toLocaleString(), ''], ['port:day', Math.round(a.dayPL), signed(a.dayPL, 0), tone(a.dayPL)]]) {
-      const dir = TK.ingest(key, value, {digits: 0});
-      document.querySelectorAll(`[data-tick="${key}"]`).forEach(b => { b.textContent = text; b.classList.remove('fx-up', 'fx-down', 'fx-flat'); if (cls) b.classList.add(cls); b.dataset.tickV = String(value); if (dir) TK.flash(b, dir); });
+    if (!liveViews().length) return;
+    const run = ++tickRun;
+    const a = holdings().length ? await analyze() : null;
+    // A newer price batch started its own analysis; only the latest one may touch the screen.
+    if (run !== tickRun) return;
+    const key = coverageKey(a), views = liveViews(), stale = views.filter(v => v.dataset.portCoverage !== key);
+    const stalePanel = stale.some(v => v.dataset.portView === 'panel'), stalePage = stale.find(v => v.dataset.portView === 'page');
+    stale.forEach(unmarkView);
+    if (stalePanel) { try { const r = T.RENDER.port(); r?.catch?.(e => T.report?.('render-port', e)); } catch (e) { T.report?.('render-port', e); } }
+    if (stalePage) {
+      // Do not pull the page out from under someone editing a quantity: say the figures are out of date instead.
+      const pageHost = stalePage.closest?.('#fx-page'), active = document.activeElement;
+      if (pageHost && active && active !== document.body && pageHost.contains(active)) {
+        stalePage.replaceChildren(el('p', 'pg-note', 'Holdings coverage changed with new prices. These figures are out of date.'), btn('Refresh analysis', 'fx-chip fx-chip-link pg-primary', () => PG.refresh?.('port')));
+      } else PG.refresh?.('port');
+    }
+    if (!a || a.empty) return;
+    for (const [k, value, text, cls] of [['port:value', Math.round(a.total), '$' + Math.round(a.total).toLocaleString(), ''], ['port:day', Math.round(a.dayPL), signed(a.dayPL, 0), tone(a.dayPL)]]) {
+      const dir = TK.ingest(k, value, {digits: 0});
+      // Only views drawn from this same coverage get new amounts; stale ones are being redrawn above.
+      views.filter(v => !stale.includes(v)).forEach(v => v.querySelectorAll(`[data-tick="${k}"]`).forEach(b => { b.textContent = text; b.classList.remove('fx-up', 'fx-down', 'fx-flat'); if (cls) b.classList.add(cls); b.dataset.tickV = String(value); if (dir) TK.flash(b, dir); }));
     }
   });
   PG.add('port', 'Portfolio', async (host, arg, alive) => {
@@ -338,6 +367,7 @@
     if (!holdings().length) return host.append(el('p', 'pg-lead', 'Add the stocks, funds, coins or currencies you hold. The terminal prices them live and measures volatility, beta, drawdown, Value at Risk and diversification from their real daily history.'));
     const res = el('div'); res.append(el('p', 'fx-empty', 'Loading a year of prices…')); host.append(res);
     const a = await analyze(); if (!alive()) return; res.replaceChildren();
+    markView(res, 'page', a);
     if (!a || a.empty) return res.append(el('p', 'fx-empty', 'Price history is not available for these holdings.'));
     portTicks(a);
     if (a.excluded.length) res.append(PG.sourceNote(coverageNote(a)));
